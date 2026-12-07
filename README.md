@@ -175,6 +175,8 @@ VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=TU_ANON_KEY_PUBLICABLE
 ```
 
+Opcionalmente, `VITE_USERBACK_TOKEN` habilita el widget de feedback. Si se deja vacío, el botón de feedback no se inicializa.
+
 La clave publishable/anon es pública por diseño; **nunca** pongas la `service_role` en variables `VITE_*` ni subas `.env.local` al repositorio (ya está en `.gitignore`).
 
 Ajusta la CSP en `vercel.json` si añades dominios externos: sustituye `TU_PROYECTO.supabase.co` por tu URL real en `connect-src`.

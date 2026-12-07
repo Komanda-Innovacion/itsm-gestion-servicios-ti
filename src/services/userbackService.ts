@@ -1,5 +1,5 @@
 const USERBACK_SCRIPT_SRC = "https://static.userback.io/widget/v1.js";
-const USERBACK_TOKEN = "A-eQooPZQAen7pCKIjh7RQhZhRj";
+const USERBACK_TOKEN = import.meta.env.VITE_USERBACK_TOKEN || "";
 
 declare global {
   interface Window {

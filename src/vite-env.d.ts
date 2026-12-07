@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_CLOUDINARY_ENABLED?: string;
   /** Nombre del cloud de Cloudinary. */
   readonly VITE_CLOUDINARY_CLOUD_NAME?: string;
+  /** Token del widget de Userback (feedback). Opcional. */
+  readonly VITE_USERBACK_TOKEN?: string;
   /** Activa o desactiva la instrumentación de OpenTelemetry en el navegador. */
   readonly VITE_OTEL_ENABLED?: string;
   /** Umbral en milisegundos a partir del cual una petición se considera lenta. */
