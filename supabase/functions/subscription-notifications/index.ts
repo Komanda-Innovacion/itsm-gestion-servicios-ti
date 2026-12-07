@@ -636,7 +636,7 @@ async function resolverRemitente(
   svc: SupabaseClient,
   config: ConfigNotificaciones,
 ): Promise<string> {
-  const env = Deno.env.get("FROM_EMAIL") || "soporte@grupohorizonte.mx";
+  const env = Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com";
   if (!config.default_sender_id) return env;
   const { data } = await svc
     .from("subscription_senders")
@@ -707,7 +707,7 @@ function nombreRelacion(rel: unknown): string {
 }
 
 function construirVariables(sub: Suscripcion, evento: EventoSubscripcion): Record<string, string> {
-  const base = "https://sistemas.grupohorizonte.mx";
+  const base = "https://ejemplo.com";
   const diasRestantes = sub.fecha_vencimiento
     ? diasEntre(hoyEnZona(ZONA_DEFAULT), sub.fecha_vencimiento)
     : null;

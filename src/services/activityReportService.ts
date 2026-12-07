@@ -385,7 +385,7 @@ const exportWeeklyReportPDF = async (summary: WeeklyReportSummary): Promise<Blob
       doc.setTextColor(...MUTED);
       doc.setFont("helvetica", "normal");
       doc.text(
-        `Tech Pulse · Informe semanal · Página ${i}/${pages} · Generado ${formatDateTimeES(new Date())}`,
+        `ITSM · Informe semanal · Página ${i}/${pages} · Generado ${formatDateTimeES(new Date())}`,
         pageWidth / 2,
         pageHeight - 8,
         { align: "center" },
@@ -848,7 +848,7 @@ const exportWeeklyReportHTML = async (summary: WeeklyReportSummary): Promise<Blo
         })
         .join("");
     })()}
-    <div class="footer">Tech Pulse · Informe generado el ${escapeHtml(formatDateTimeES(new Date()))} · Semana ${escapeHtml(summary.weekStart)} al ${escapeHtml(summary.weekEnd)}</div>
+    <div class="footer">ITSM · Informe generado el ${escapeHtml(formatDateTimeES(new Date()))} · Semana ${escapeHtml(summary.weekStart)} al ${escapeHtml(summary.weekEnd)}</div>
   </div>
 </body>
 </html>

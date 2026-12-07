@@ -230,7 +230,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Nombre del servicio *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ej. Dominio grupohorizonte.mx" {...field} />
+                    <Input placeholder="Ej. Dominio ejemplo.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -11,6 +11,6 @@ if %errorlevel% neq 0 (
   exit /b
 )
 set /p TOKEN=Token de enrolamiento (ITSM ^> Endpoints ^> Reglas): 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://sistemas.grupohorizonte.mx/downloads/Instalar-Agente-Endpoints.ps1' -OutFile \"$env:TEMP\Instalar-Agente-Endpoints.ps1\"; & \"$env:TEMP\Instalar-Agente-Endpoints.ps1\" -EnrollToken '%TOKEN%'"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://ejemplo.com/downloads/Instalar-Agente-Endpoints.ps1' -OutFile \"$env:TEMP\Instalar-Agente-Endpoints.ps1\"; & \"$env:TEMP\Instalar-Agente-Endpoints.ps1\" -EnrollToken '%TOKEN%'"
 echo.
 pause

@@ -1,4 +1,4 @@
-# ITSM - IT System Manager
+# ITSM - Gestión de Servicios de TI
 
 Sistema integral de gestión de activos tecnológicos, helpdesk y mantenimiento.
 
@@ -102,12 +102,20 @@ npm run build
 
 ## Variables de Entorno
 
-Crear archivo `.env` con:
+Copia `.env.example` como `.env.local` y sustituye los valores con los de tu propia instancia de Supabase. La clave `VITE_SUPABASE_PUBLISHABLE_KEY` es pública por diseño; **nunca** pongas la `service_role` en variables `VITE_*` ni las subas al repositorio.
+
+```bash
+cp .env.example .env.local
+```
+
+Variables mínimas para arrancar:
 
 ```env
-VITE_SUPABASE_URL=tu_supabase_url
-VITE_SUPABASE_ANON_KEY=tu_supabase_anon_key
+VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=TU_ANON_KEY_PUBLICABLE
 ```
+
+El resto de variables (Edge Functions, Cloudinary, OpenRouter, Resend, VAPID) se configuran como secrets de Supabase. Consulta `.env.example` para la lista completa.
 
 ## Roles y Permisos
 
@@ -117,4 +125,4 @@ VITE_SUPABASE_ANON_KEY=tu_supabase_anon_key
 
 ## Licencia
 
-Privado - Todos los derechos reservados
+Proyecto de código abierto. Pendiente de definir licencia específica (por ejemplo MIT o Apache-2.0). Consulta el archivo `LICENSE` cuando esté presente.

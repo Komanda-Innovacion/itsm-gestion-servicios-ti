@@ -1310,9 +1310,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "icons/*.png"],
       manifest: {
-        name: "ITSM - IT System Manager - Gestión TI",
+        name: "ITSM - Gestión de Servicios de TI - Gestión TI",
         short_name: "ITSM",
-        description: "Sistema de Gestión TI para Grupo Horizonte",
+        description: "Sistema de Gestión TI para la organización",
         theme_color: "#1e293b",
         background_color: "#0f172a",
         display: "standalone",

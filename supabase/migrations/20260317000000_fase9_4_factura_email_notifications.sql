@@ -43,5 +43,5 @@ $$ LANGUAGE plpgsql;
 
 -- Insertar destinatarios de ejemplo
 INSERT INTO factura_email_destinatarios (email, nombre, rol) VALUES
-  ('administracion@grupohorizonte.mx', 'Departamento de Administración', 'administracion')
+  ('administracion@ejemplo.com', 'Departamento de Administración', 'administracion')
 ON CONFLICT (email) DO NOTHING;

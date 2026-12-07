@@ -110,7 +110,7 @@ const handler = async (req: Request): Promise<Response> => {
       case "ticket_closed": {
         // Se conserva el dominio personalizado de la encuesta (no depende de
         // PUBLIC_SITE_URL: el enlace ya se comparte con los clientes).
-        const surveyUrl = `https://sistemas.grupohorizonte.mx/encuesta?ticket=${emailData.ticketId}&number=${encodeURIComponent(emailData.ticketNumber)}`;
+        const surveyUrl = `https://ejemplo.com/encuesta?ticket=${emailData.ticketId}&number=${encodeURIComponent(emailData.ticketNumber)}`;
         subject = `Ticket ${emailData.ticketNumber} cerrado | ${emailData.ticketTitle}`;
         html = renderTicketClosedEmail({
           clientName: emailData.clientName,
@@ -145,7 +145,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const emailResponse = await resend.emails.send({
-      from: `Soporte Grupo Horizonte <${Deno.env.get("FROM_EMAIL") || "soporte@grupohorizonte.mx"}>`,
+      from: `Soporte la organización <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`,
       to: [emailData.to],
       subject: subject,
       html: html,

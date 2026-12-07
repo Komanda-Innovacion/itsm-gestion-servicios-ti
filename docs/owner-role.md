@@ -41,7 +41,7 @@ Contiene:
 
 ### Aplicación
 
-Aplicada en producción (proyecto **"Inventario"**, `oveqaxavcsskanbsrrzx`) el
+Aplicada en producción (proyecto **"Inventario"**, `tu-proyecto`) el
 2026-10-28 vía `supabase db push`. Durante la aplicación se detectó que
 `is_admin_user()` no existía en el remoto (migraciones tempranas con nombres de
 archivo no rastreables por la CLI), por lo que la migración final define sus

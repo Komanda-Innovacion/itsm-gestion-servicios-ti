@@ -24,7 +24,7 @@ const base = {
   ticketTitle: "No puedo acceder al sistema de facturación",
 };
 
-const surveyUrl = "https://sistemas.grupohorizonte.mx/encuesta?ticket=t1&number=TCK-000842";
+const surveyUrl = "https://ejemplo.com/encuesta?ticket=t1&number=TCK-000842";
 
 function documents() {
   return {
@@ -82,7 +82,7 @@ describe("plantillas de correo de tickets", () => {
 
   it("enlaza al detalle del ticket en el Portal de Sistemas", () => {
     expect(portalTicketUrl(base.ticketId)).toBe(
-      `https://sistemas.grupohorizonte.mx/portal/solicitud/${base.ticketId}`,
+      `https://ejemplo.com/portal/solicitud/${base.ticketId}`,
     );
 
     for (const html of Object.values(documents())) {

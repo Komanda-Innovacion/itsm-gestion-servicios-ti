@@ -8,8 +8,8 @@
 #>
 param(
   [string]$EnrollToken = '',
-  [string]$ItsmUrl = 'https://oveqaxavcsskanbsrrzx.supabase.co',
-  [string]$AppBase = 'https://sistemas.grupohorizonte.mx'
+  [string]$ItsmUrl = 'https://TU_PROYECTO.supabase.co',
+  [string]$AppBase = 'https://ejemplo.com'
 )
 
 Set-StrictMode -Version Latest

@@ -1,6 +1,6 @@
 # Módulo de Log de Auditoría Transversal
 
-Sistema completo de registro de acciones críticas para ITSM - IT System Manager V3.09+.
+Sistema completo de registro de acciones críticas para ITSM - Gestión de Servicios de TI V3.09+.
 
 ## Arquitectura
 
@@ -127,7 +127,7 @@ supabase functions deploy send-audit-alert
 
 # 3. Configurar secrets
 supabase secrets set RESEND_API_KEY=<key>
-supabase secrets set ALERT_EMAIL=admin@grupohorizonte.mx
+supabase secrets set ALERT_EMAIL=admin@ejemplo.com
 supabase secrets set SLACK_WEBHOOK_URL=<url>
 
 # 4. Actualizar audit_config (insertar fila inicial ya está en la migración)

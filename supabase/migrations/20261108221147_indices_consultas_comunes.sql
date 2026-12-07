@@ -1,7 +1,7 @@
 -- ============================================================================
 -- Índices para las consultas más comunes
 -- ============================================================================
--- Diagnóstico previo (medido contra producción, proyecto oveqaxavcsskanbsrrzx):
+-- Diagnóstico previo (medido contra producción, proyecto tu-proyecto):
 --
 --   1) Las tablas `assets`, `purchases`, `knowledge_articles`, `meeting_minutes`
 --      y `meeting_agenda_items` sólo tenían su índice PRIMARY KEY. Todos los

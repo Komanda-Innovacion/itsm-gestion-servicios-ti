@@ -694,7 +694,7 @@ BEGIN
       $$
       SELECT
         net.http_post(
-          url := 'https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/subscription-notifications',
+          url := 'https://TU_PROYECTO.supabase.co/functions/v1/subscription-notifications',
           headers := jsonb_build_object(
             'Content-Type', 'application/json',
             'x-cron-secret',

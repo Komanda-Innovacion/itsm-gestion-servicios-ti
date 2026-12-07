@@ -62,7 +62,7 @@ const TIMEOUT_MS = 60_000;
 const MAX_PREGUNTA_CHARS = 4000;
 
 const SYSTEM_PROMPT = [
-  "Eres el analista de datos del AI Playground de un ITSM (Grupo Horizonte).",
+  "Eres el analista de datos del AI Playground de un ITSM (la organización).",
   "Responderás SIEMPRE en español, con formato Markdown conciso.",
   "Reglas estrictas:",
   "1. SOLO puedes afirmar datos provenientes de los resultados de herramientas. Si una herramienta devolvió un error o no hay datos, dilo explícitamente y NO inventes cifras, listas ni enlaces.",
@@ -173,8 +173,8 @@ async function llamadaOpenRouter(
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${Deno.env.get("OPENROUTER_API_KEY") ?? ""}`,
-          "HTTP-Referer": "https://sistemas.grupohorizonte.mx",
-          "X-Title": "ITSM - IT System Manager - AI Playground",
+          "HTTP-Referer": "https://ejemplo.com",
+          "X-Title": "ITSM - Gestión de Servicios de TI - AI Playground",
         },
         body: JSON.stringify({
           model: modelo,

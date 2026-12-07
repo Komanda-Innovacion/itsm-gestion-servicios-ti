@@ -1,4 +1,4 @@
-# ITSM - IT System Manager - Features
+# ITSM - Gestión de Servicios de TI - Features
 
 Documento técnico detallado con todas las funcionalidades del sistema.
 
@@ -16,7 +16,7 @@ Documento técnico detallado con todas las funcionalidades del sistema.
 
 ## 1. Visión General
 
-**ITSM (IT System Manager)** es un sistema ITSM (IT Service Management) para Grupo Horizonte que integra:
+**ITSM (Gestión de Servicios de TI)** es un sistema ITSM (IT Service Management) para la organización que integra:
 
 - **Helpdesk**: Sistema de tickets con clasificación IA, comentarios, adjuntos, base de conocimientos
 - **Asset Management**: Inventario de equipos, mantenimiento preventivo/correctivo

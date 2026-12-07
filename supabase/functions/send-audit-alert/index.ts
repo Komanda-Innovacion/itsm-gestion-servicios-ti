@@ -64,7 +64,7 @@ const handler = async (req: Request): Promise<Response> => {
     `;
 
     const emailResponse = await resend.emails.send({
-      from: "Auditoría Grupo Horizonte <auditoria@grupohorizonte.mx>",
+      from: "Auditoría la organización <auditoria@ejemplo.com>",
       to: [to],
       subject: `🚨 [CRITICAL] ${entry.action} en ${entry.module} por ${entry.username}`,
       html,

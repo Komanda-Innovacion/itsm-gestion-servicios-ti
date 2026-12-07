@@ -156,7 +156,7 @@ export default function AuditSettings() {
             <Label>Email de alerta</Label>
             <Input
               type="email"
-              placeholder="admin@grupohorizonte.mx"
+              placeholder="admin@ejemplo.com"
               value={form.alert_email ?? ""}
               onChange={(e) => setForm({ ...form, alert_email: e.target.value || null })}
             />

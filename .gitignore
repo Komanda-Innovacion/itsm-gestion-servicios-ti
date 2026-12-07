@@ -29,6 +29,7 @@ storybook-static
 .env*.local
 .env
 .env.*
+!.env.example
 
 # OpenCode config con PAT de Supabase (importar via variable de entorno)
 opencode.json

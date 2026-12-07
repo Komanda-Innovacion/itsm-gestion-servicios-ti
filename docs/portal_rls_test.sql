@@ -15,8 +15,8 @@
 
 \set ON_ERROR_STOP 1
 
-\set cliente_a_email '''tecnico.sucursal_norte@grupohorizonte.mx'''
-\set cliente_b_email '''tecnico.sucursal_sur@grupohorizonte.mx'''
+\set cliente_a_email '''tecnico.sucursal_norte@ejemplo.com'''
+\set cliente_b_email '''tecnico.sucursal_sur@ejemplo.com'''
 \set admin_id '''00000000-0000-0000-0000-000000000000'''
 
 -- ----------------------------------------------------------------------------
@@ -24,14 +24,14 @@
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@ejemplo.com"}';
 
 -- Debe ser exactamente 0: tickets cuyo cliente NO es el del JWT
 SELECT count(*) AS tickets_ajenos
 FROM tickets t
 WHERE t.client_id IS NOT NULL
   AND t.client_id <> public.portal_client_id()
-  AND t.sender_email IS DISTINCT FROM 'tecnico.sucursal_norte@grupohorizonte.mx';
+  AND t.sender_email IS DISTINCT FROM 'tecnico.sucursal_norte@ejemplo.com';
 -- Esperado: 0 filas visibles (count = 0)
 
 -- La función helper debe devolver el cliente correcto
@@ -50,7 +50,7 @@ ROLLBACK;
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","email":"tecnico.sucursal_sur@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","email":"tecnico.sucursal_sur@ejemplo.com"}';
 
 -- Sin comentarios internos de tickets propios (is_internal) visibles
 SELECT count(*) AS comentarios_internos_vistos
@@ -75,7 +75,7 @@ ROLLBACK;
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@ejemplo.com"}';
 
 SELECT count(*) AS tareas_ajenas
 FROM ticket_tasks tk
@@ -90,7 +90,7 @@ ROLLBACK;
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@ejemplo.com"}';
 
 SELECT count(*) AS articulos_invalidos
 FROM knowledge_articles k
@@ -106,7 +106,7 @@ ROLLBACK;
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@ejemplo.com"}';
 
 SELECT count(*) AS feedback_ajeno
 FROM article_feedback
@@ -120,7 +120,7 @@ ROLLBACK;
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","email":"tecnico.sucursal_sur@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","email":"tecnico.sucursal_sur@ejemplo.com"}';
 
 SELECT count(*) AS sesiones_ajenas
 FROM portal_chat_sessions
@@ -140,7 +140,7 @@ ROLLBACK;
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@grupohorizonte.mx"}';
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"tecnico.sucursal_norte@ejemplo.com"}';
 
 SELECT public.portal_analytics_summary(30);
 ROLLBACK; -- la exception interrumpe la transacción; el ROLLBACK libera la sesión
@@ -150,7 +150,7 @@ ROLLBACK; -- la exception interrumpe la transacción; el ROLLBACK libera la sesi
 -- ----------------------------------------------------------------------------
 BEGIN;
 SET LOCAL role authenticated;
-SET LOCAL request.jwt.claims = $${"sub":"<admin auth uid>","email":"admin@grupohorizonte.mx", "role":"admin"}$$;
+SET LOCAL request.jwt.claims = $${"sub":"<admin auth uid>","email":"admin@ejemplo.com", "role":"admin"}$$;
 
 SELECT public.portal_is_support_staff() AS staff_puede_ver_todo;
 -- Esperado: true (asumiendo admin con fila de profile role='admin')

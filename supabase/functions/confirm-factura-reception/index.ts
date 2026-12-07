@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
-const APP_URL = Deno.env.get("APP_URL") || "https://sistemas.grupohorizonte.mx";
+const APP_URL = Deno.env.get("APP_URL") || "https://ejemplo.com";
 
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {

@@ -94,8 +94,8 @@ async function manejarAiChat(req: Request): Promise<Response> {
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-              "HTTP-Referer": "https://sistemas.grupohorizonte.mx",
-              "X-Title": "ITSM - IT System Manager",
+              "HTTP-Referer": "https://ejemplo.com",
+              "X-Title": "ITSM - Gestión de Servicios de TI",
             },
             body: JSON.stringify({
               model: embModel,
@@ -290,8 +290,8 @@ async function manejarAiChat(req: Request): Promise<Response> {
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-              "HTTP-Referer": "https://sistemas.grupohorizonte.mx",
-              "X-Title": "ITSM - IT System Manager",
+              "HTTP-Referer": "https://ejemplo.com",
+              "X-Title": "ITSM - Gestión de Servicios de TI",
             },
             body,
           });

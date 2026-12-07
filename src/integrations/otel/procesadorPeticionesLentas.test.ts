@@ -9,7 +9,7 @@ import {
   suscribirEventosLentos,
 } from "./storePeticionesLentas";
 
-const BASE = "https://oveqaxavcsskanbsrrzx.supabase.co";
+const BASE = "https://TU_PROYECTO.supabase.co";
 
 /** Construye un span de cliente con la duración y los atributos indicados. */
 function spanSimulado(

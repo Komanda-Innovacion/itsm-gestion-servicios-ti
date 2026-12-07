@@ -396,7 +396,7 @@ const Proveedores: React.FC = () => {
                   <FormItem>
                     <FormLabel>Correo de contacto</FormLabel>
                     <FormControl>
-                      <Input placeholder="usuario@grupohorizonte.mx" {...field} />
+                      <Input placeholder="usuario@ejemplo.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

@@ -191,8 +191,8 @@ Si no puedes determinar un campo, usa null.`;
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-          "HTTP-Referer": "https://sistemas.grupohorizonte.mx",
-          "X-Title": "ITSM - IT System Manager",
+          "HTTP-Referer": "https://ejemplo.com",
+          "X-Title": "ITSM - Gestión de Servicios de TI",
         },
         body: JSON.stringify({
           model,
@@ -449,7 +449,7 @@ async function fetchEquipmentTypes(
 }
 
 async function handleStart(chatId: number) {
-  const welcome = `🤖 <b>ITSM - IT System Manager Bot</b>
+  const welcome = `🤖 <b>ITSM - Gestión de Servicios de TI Bot</b>
 
 Este bot te permite identificar y registrar activos de cómputo usando inteligencia artificial.
 
@@ -469,7 +469,7 @@ Este bot te permite identificar y registrar activos de cómputo usando inteligen
 }
 
 async function handleHelp(chatId: number) {
-  const help = `📖 <b>Ayuda - ITSM - IT System Manager Bot</b>
+  const help = `📖 <b>Ayuda - ITSM - Gestión de Servicios de TI Bot</b>
 
 <b>📸 Reconocimiento por foto:</b>
 Envía una foto clara del equipo, mostrando la etiqueta con número de serie si es posible.

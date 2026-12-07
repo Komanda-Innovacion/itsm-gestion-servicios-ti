@@ -14,7 +14,7 @@ Dashboard y submódulos de suscripciones recurrentes: catálogo, detalle, alta/e
 Administradores, técnicos y lectores consultan contratos, vigencias y pagos; responsables identifican qué servicio requiere atención y cuánto cuesta. Editar y configurar queda sujeto a permisos ya definidos en la aplicación.
 
 ## Dirección de interfaz
-Se conserva el lenguaje visual existente de Tech Pulse y shadcn/ui. Jerarquía orientada a operación: urgencia y acción primero, detalle financiero después. Barra de sección común; fechas legibles con urgencia semántica; estados dark-safe; tablas densas en escritorio y tarjetas de lectura en móvil. Los filtros muestran conteo y estado activo. Evitar tarjetas KPI genéricas y gráficos decorativos.
+Se conserva el lenguaje visual existente de ITSM y shadcn/ui. Jerarquía orientada a operación: urgencia y acción primero, detalle financiero después. Barra de sección común; fechas legibles con urgencia semántica; estados dark-safe; tablas densas en escritorio y tarjetas de lectura en móvil. Los filtros muestran conteo y estado activo. Evitar tarjetas KPI genéricas y gráficos decorativos.
 
 ## Comportamiento
 Dashboard prioriza los vencimientos que requieren decisión y enlaza métricas filtrables al catálogo. La agenda agrupa vencidos, semana, próximos 30 días y más adelante. El catálogo persiste el estado en URL, calcula los estados derivados de la fecha y muestra el gasto mensual equivalente. Pagos, proveedores, notificaciones y formularios conservan sus flujos y permisos actuales.

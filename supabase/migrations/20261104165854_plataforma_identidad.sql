@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.platform_identity (
 );
 
 INSERT INTO public.platform_identity (id, nombre_organizacion)
-VALUES (true, 'Grupo Horizonte')
+VALUES (true, 'la organización')
 ON CONFLICT (id) DO NOTHING;
 
 ALTER TABLE public.platform_identity ENABLE ROW LEVEL SECURITY;

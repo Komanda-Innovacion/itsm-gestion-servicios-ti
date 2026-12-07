@@ -76,7 +76,7 @@ serve(async (req: Request) => {
       });
     }
 
-    const ticketUrl = `https://sistemas.grupohorizonte.mx/helpdesk/tickets/${record.id}`;
+    const ticketUrl = `https://ejemplo.com/helpdesk/tickets/${record.id}`;
 
     const slackMessage = {
       blocks: [

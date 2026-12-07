@@ -8,11 +8,11 @@ web
 
 ## Users
 
-IT staff, administrators, and managers at Grupo Horizonte who oversee technology infrastructure. Primary users are helpdesk agents, asset managers, purchasing coordinators, and maintenance technicians. Managers use the dashboard for operational KPIs and decision support.
+IT staff, administrators, and managers at la organización who oversee technology infrastructure. Primary users are helpdesk agents, asset managers, purchasing coordinators, and maintenance technicians. Managers use the dashboard for operational KPIs and decision support.
 
 ## Product Purpose
 
-ITSM (IT System Manager) is an internal IT Service Management platform for Grupo Horizonte. It centralizes asset tracking, helpdesk ticketing, toner inventory management, purchase/invoice (CFDI) control, maintenance scheduling, newsletter distribution, meeting minutes, and follow-up agreements (acuerdos). The dashboard is the landing page that gives a real-time snapshot of the entire operation.
+ITSM (Gestión de Servicios de TI) is an internal IT Service Management platform for la organización. It centralizes asset tracking, helpdesk ticketing, toner inventory management, purchase/invoice (CFDI) control, maintenance scheduling, newsletter distribution, meeting minutes, and follow-up agreements (acuerdos). The dashboard is the landing page that gives a real-time snapshot of the entire operation.
 
 ## Positioning
 
@@ -40,7 +40,7 @@ Used during business hours in office environments across multiple business units
 
 ## Brand Commitments
 
-Product name: "ITSM - IT System Manager". Spanish interface for all users. Grupo Horizonte is the parent organization. No existing brand guidelines or visual identity system are established beyond the current codebase implementation.
+Product name: "ITSM - Gestión de Servicios de TI". Spanish interface for all users. la organización is the parent organization. No existing brand guidelines or visual identity system are established beyond the current codebase implementation.
 
 ## Evidence on Hand
 

@@ -53,7 +53,7 @@ BEGIN
         job_command := format($job$
             SET search_path = public, extensions;
             SELECT net.http_post(
-                url := 'https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/send-subscription-notifications',
+                url := 'https://TU_PROYECTO.supabase.co/functions/v1/send-subscription-notifications',
                 headers := jsonb_build_object(%s),
                 body := jsonb_build_object('time', now())
             );

@@ -10,7 +10,7 @@
 
 1. En el ITSM: **Endpoints > Nuevo token** (requiere admin) → copiar token de un uso.
 2. En el equipo, como administrador:
-   `.\Install.ps1 -ItsmUrl https://oveqaxavcsskanbsrrzx.supabase.co -EnrollToken <token>`
+   `.\Install.ps1 -ItsmUrl https://TU_PROYECTO.supabase.co -EnrollToken <token>`
 3. Verificar: `.\Diagnose.ps1` y revisar que el equipo aparezca en **Endpoints > Inventario**.
 
 ## Despliegue centralizado (si hay herramienta administrativa)

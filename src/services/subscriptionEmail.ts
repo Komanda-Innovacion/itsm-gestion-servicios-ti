@@ -58,7 +58,7 @@ const EMAIL_SHELL = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light only">
   <meta name="supported-color-schemes" content="light">
-  <title>Notificación de servicios · Grupo Horizonte</title>
+  <title>Notificación de servicios · la organización</title>
 </head>
 <body bgcolor="#edf2f6" style="margin:0;padding:0;background-color:#edf2f6;color:#18344a;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
   <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#edf2f6" style="width:100%;border-collapse:collapse;background-color:#edf2f6;">

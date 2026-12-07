@@ -19,7 +19,7 @@ describe("plantilla de correo de Servicios", () => {
       importe: "$1,614.04 (Anual)",
       responsable: "Equipo de TI",
       estado: "Activa",
-      url: "https://sistemas.grupohorizonte.mx/servicios/suscripciones/ejemplo",
+      url: "https://ejemplo.com/servicios/suscripciones/ejemplo",
     });
     const html = envolverEmailServicios(contenido);
 
@@ -28,7 +28,7 @@ describe("plantilla de correo de Servicios", () => {
     expect(html).toContain("GRUPO HORIZONTE");
     expect(html).toContain("dominio-ejemplo.mx");
     expect(html).toContain(
-      'href="https://sistemas.grupohorizonte.mx/servicios/suscripciones/ejemplo"',
+      'href="https://ejemplo.com/servicios/suscripciones/ejemplo"',
     );
     expect(html).toContain("Revisar servicio en el ITSM");
     expect(html).not.toContain("%%CONTENIDO%%");

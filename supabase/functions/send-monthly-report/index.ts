@@ -516,7 +516,7 @@ const handler = async (req: Request): Promise<Response> => {
       activityGridWeeks: gridWeekLabels,
     };
 
-    const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://sistemas.grupohorizonte.mx";
+    const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
 
     // ---------- Contenido ----------
     const verdict = (() => {
@@ -638,7 +638,7 @@ const handler = async (req: Request): Promise<Response> => {
     <p style="font-size:11px;color:${THEME.FAINT};margin:6px 0 0 0;">Barra = tickets creados · a la derecha: creados · resueltos. El mes en cian es el reportado.</p>`;
 
     const bodyInner = `
-${reportHeader("Grupo Horizonte · ITSM", `Reporte mensual · ${stats.monthLabel}`, verdict)}
+${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabel}`, verdict)}
 <tr><td>
   ${card(
     THEME.VIOLET,
@@ -786,7 +786,7 @@ ${reportHeader("Grupo Horizonte · ITSM", `Reporte mensual · ${stats.monthLabel
       );
     }
 
-    const fromAddress = `Gestión TI Grupo Horizonte <${Deno.env.get("FROM_EMAIL") || "soporte@grupohorizonte.mx"}>`;
+    const fromAddress = `Gestión TI ITSM <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`;
     const subject = `Reporte mensual ITSM · ${stats.monthLabel}`;
     let sent = 0;
     let failed = 0;

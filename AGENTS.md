@@ -1,4 +1,4 @@
-# AGENTS.md - ITSM - IT System Manager
+# AGENTS.md - ITSM - Gestión de Servicios de TI
 
 > **REGLA OBLIGATORIA:** **TODAS las respuestas, mensajes, comentarios de código, commits y textos de UI deben ser EN ESPAÑOL.**
 > **Esta regla es inmutable.**

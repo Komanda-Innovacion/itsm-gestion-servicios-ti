@@ -51,7 +51,7 @@ export default function NewsletterFeedback() {
 
       try {
         const response = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL || "https://oveqaxavcsskanbsrrzx.supabase.co"}/functions/v1/newsletter-feedback?tid=${trackingId}`,
+          `${import.meta.env.VITE_SUPABASE_URL || "https://TU_PROYECTO.supabase.co"}/functions/v1/newsletter-feedback?tid=${trackingId}`,
           { method: "GET" },
         );
 
@@ -83,7 +83,7 @@ export default function NewsletterFeedback() {
     setSubmitting(true);
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL || "https://oveqaxavcsskanbsrrzx.supabase.co"}/functions/v1/newsletter-feedback`,
+        `${import.meta.env.VITE_SUPABASE_URL || "https://TU_PROYECTO.supabase.co"}/functions/v1/newsletter-feedback`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

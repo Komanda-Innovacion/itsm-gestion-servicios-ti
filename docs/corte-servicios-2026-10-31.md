@@ -1,7 +1,7 @@
 # Corte a producción — módulo de Servicios
 
 **Fecha:** sábado 31/10/2026, ventana 20:00–21:00 (hora del servidor, UTC-7)
-**Proyecto Supabase:** `oveqaxavcsskanbsrrzx` (Inventario)
+**Proyecto Supabase:** `tu-proyecto` (Inventario)
 **PR:** [#1](https://github.com/surfweba/itsm/pull/1) — rama `integracion/servicios-local`
 
 ---
@@ -16,7 +16,7 @@
 | Objetos en bucket `subscription-documents`   | 0                                                                                                                                    |
 | Cron remoto vigente                          | `daily-subscription-notifications @ 0 15 * * *`                                                                                      |
 | Función remota                               | `send-subscription-notifications` (se retira)                                                                                        |
-| Secretos                                     | `RESEND_API_KEY` ✅, `SLACK_WEBHOOK_URL` ✅, `FROM_EMAIL` ✅ (`soporte@grupohorizonte.mx`, fijado el 31/10)                          |
+| Secretos                                     | `RESEND_API_KEY` ✅, `SLACK_WEBHOOK_URL` ✅, `FROM_EMAIL` ✅ (`soporte@ejemplo.com`, fijado el 31/10)                          |
 | Tests                                        | 196 en verde · `npm run build` OK · `deno check` de la función sin errores                                                           |
 | Migración de corte                           | probada en Docker `postgres:15` (146 columnas y 34 índices idénticos a BD fresca; idempotente; guarda de datos aborta correctamente) |
 
@@ -24,7 +24,7 @@
 
 ### Definido por adelantado
 
-1. `FROM_EMAIL` = `soporte@grupohorizonte.mx` — **ya configurado** en el proyecto (31/10, 10:55). Es el mismo remitente que ya usan `send-ticket-email`, `send-factura-notification`, `send-weekly-summary`, `send-monthly-report`, `send-meeting-email` y `_shared/ticket-email.ts` como fallback, así que no cambia el comportamiento de ninguna función existente.
+1. `FROM_EMAIL` = `soporte@ejemplo.com` — **ya configurado** en el proyecto (31/10, 10:55). Es el mismo remitente que ya usan `send-ticket-email`, `send-factura-notification`, `send-weekly-summary`, `send-monthly-report`, `send-meeting-email` y `_shared/ticket-email.ts` como fallback, así que no cambia el comportamiento de ninguna función existente.
 2. Correo de la prueba funcional: `eavalos@towerpizza.net`.
 3. Avisar al canal de Slack que habrá un mensaje de prueba.
 
@@ -108,21 +108,21 @@ Esperado: 12 categorías, 9 reglas, 1 settings, job `subscription-notifications-
 `FROM_EMAIL` ya está configurado; solo confirmar:
 
 ```bash
-supabase secrets list --project-ref oveqaxavcsskanbsrrzx | grep -E 'RESEND|SLACK|FROM_EMAIL'
+supabase secrets list --project-ref tu-proyecto | grep -E 'RESEND|SLACK|FROM_EMAIL'
 ```
 
 ```bash
 # --use-api es obligatorio: la función importa src/ fuera de supabase/
-supabase functions deploy subscription-notifications --use-api --project-ref oveqaxavcsskanbsrrzx
+supabase functions deploy subscription-notifications --use-api --project-ref tu-proyecto
 ```
 
 ## Paso 5 — Prueba funcional (20:20)
 
 ```bash
-SERVICE_ROLE=$(supabase projects api-keys --project-ref oveqaxavcsskanbsrrzx -o json \
+SERVICE_ROLE=$(supabase projects api-keys --project-ref tu-proyecto -o json \
   | jq -r '.[] | select(.name == "service_role") | .api_key')
 
-curl -sS -X POST "https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/subscription-notifications" \
+curl -sS -X POST "https://TU_PROYECTO.supabase.co/functions/v1/subscription-notifications" \
   -H "Authorization: Bearer $SERVICE_ROLE" \
   -H "Content-Type: application/json" \
   -d '{"trigger":"cron"}' | jq
@@ -172,7 +172,7 @@ DELETE FROM public.subscription_recipients WHERE nombre = 'Prueba corte';
 
 ```bash
 supabase db query --linked "SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'daily-subscription-notifications';"
-supabase functions delete send-subscription-notifications --project-ref oveqaxavcsskanbsrrzx
+supabase functions delete send-subscription-notifications --project-ref tu-proyecto
 supabase db query --linked "SELECT jobname, schedule FROM cron.job WHERE jobname LIKE '%subscription%';"
 ```
 

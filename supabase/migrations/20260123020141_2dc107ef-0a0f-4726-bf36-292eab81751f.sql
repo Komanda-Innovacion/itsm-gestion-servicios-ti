@@ -13,8 +13,8 @@ SELECT cron.schedule(
   $$
   SELECT
     net.http_post(
-      url := 'https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/process-scheduled-newsletters',
-      headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92ZXFheGF2Y3Nza2FuYnNycnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU2Nzc2NDAsImV4cCI6MjA2MTI1MzY0MH0.uIKpNYAHmhCtDRWQ0ind8dBcQmfbSVvnGgtxsbfP9Ow"}'::jsonb,
+      url := 'https://TU_PROYECTO.supabase.co/functions/v1/process-scheduled-newsletters',
+      headers := '{"Content-Type": "application/json", "Authorization": "Bearer TU_ANON_KEY_PUBLICABLE"}'::jsonb,
       body := concat('{"time": "', now(), '"}')::jsonb
     ) AS request_id;
   $$

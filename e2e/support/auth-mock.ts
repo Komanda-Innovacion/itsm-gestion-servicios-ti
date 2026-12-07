@@ -22,7 +22,7 @@ const CABECERAS_CORS: Record<string, string> = {
 
 export const IDENTIDAD_PREDETERMINADA = {
   id: true,
-  nombre_organizacion: "Grupo Horizonte",
+  nombre_organizacion: "la organización",
   logo_claro: null,
   logo_oscuro: null,
   tema_predeterminado: "light",

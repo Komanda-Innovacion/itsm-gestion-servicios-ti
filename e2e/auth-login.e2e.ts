@@ -53,7 +53,7 @@ test.describe("Login ITSM — renderizado y temas", () => {
     await expect(page.getByRole("heading", { level: 2, name: /Bienvenido a ITSM/i })).toBeVisible();
     await expect(page.getByLabel("Correo electrónico")).toBeVisible();
     await expect(page.getByRole("button", { name: /Enviar código de acceso/i })).toBeDisabled();
-    await expect(page.locator("footer")).toContainText("ITSM — IT System Manager");
+    await expect(page.locator("footer")).toContainText("ITSM - Gestión de Servicios de TI");
     await expect(page.getByText("Soporte", { exact: true })).toBeVisible();
   });
 
@@ -61,8 +61,8 @@ test.describe("Login ITSM — renderizado y temas", () => {
     await instalarSupabaseSimulado(page);
     await abrirLogin(page);
 
-    await expect(page.locator("header").getByText("IT System Manager")).toBeVisible();
-    await expect(page.locator("header").getByText("Grupo Horizonte")).toBeVisible();
+    await expect(page.locator("header").getByText("Gestión de Servicios de TI")).toBeVisible();
+    await expect(page.locator("header").getByText("la organización")).toBeVisible();
   });
 
   test("3. aplica el tema claro con los tokens corregidos", async ({ page }) => {

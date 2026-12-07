@@ -9,7 +9,7 @@ const AppFooter = ({ variant = "app", className }: AppFooterProps) => {
   const year = new Date().getFullYear();
 
   if (variant === "public") {
-    return <footer className={cn("login-sitefoot", className)}>EliteTechMx | 2018 - {year}</footer>;
+    return <footer className={cn("login-sitefoot", className)}>ITSM - Gestión de Servicios de TI | 2018 - {year}</footer>;
   }
 
   return (
@@ -19,7 +19,7 @@ const AppFooter = ({ variant = "app", className }: AppFooterProps) => {
         className,
       )}
     >
-      EliteTechMx | 2018 - {year}
+      ITSM - Gestión de Servicios de TI | 2018 - {year}
     </footer>
   );
 };

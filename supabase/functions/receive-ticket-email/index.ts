@@ -29,7 +29,7 @@ const MODELO_CLASIFICACION = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
 const MAX_TOKENS_CLASIFICACION = 1000;
 
 const ALLOWED_ORIGINS = Deno.env.get("ALLOWED_ORIGINS")?.split(",") || [
-  "https://sistemas.grupohorizonte.mx",
+  "https://ejemplo.com",
   "https://*.supabase.co",
   "https://*.resend.com",
 ];
@@ -282,8 +282,8 @@ IMPORTANTE:
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-        "HTTP-Referer": "https://sistemas.grupohorizonte.mx",
-        "X-Title": "ITSM - IT System Manager",
+        "HTTP-Referer": "https://ejemplo.com",
+        "X-Title": "ITSM - Gestión de Servicios de TI",
       },
       body: JSON.stringify({
         model: MODELO_CLASIFICACION,
@@ -706,7 +706,7 @@ serve(async (req) => {
     // Skip emails from the system's own sender address (to avoid creating tickets from notifications)
     const systemEmails = (
       Deno.env.get("SYSTEM_EMAILS") ||
-      "soporte@grupohorizonte.mx,noreply@grupohorizonte.mx,no-reply@grupohorizonte.mx"
+      "soporte@ejemplo.com,noreply@ejemplo.com,no-reply@ejemplo.com"
     ).split(",");
     const senderEmail = fromEmail.toLowerCase();
     const isFromSystem = systemEmails.some((email) => senderEmail.includes(email));
@@ -1233,7 +1233,7 @@ serve(async (req) => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: `Soporte Grupo Horizonte <${Deno.env.get("FROM_EMAIL") || "soporte@grupohorizonte.mx"}>`,
+            from: `Soporte la organización <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`,
             to: [normalizedFromEmail],
             subject: `Ticket ${ticketNumber} recibido | ${subject}`,
             html: renderTicketReceivedEmail({

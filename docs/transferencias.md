@@ -1,6 +1,6 @@
 # Transferencia de Activos 🔄
 
-Módulo para gestionar el movimiento de activos entre unidades de negocio de Grupo Horizonte, con flujo de aprobación, urgencias operativas, evidencia, auditoría y reportes.
+Módulo para gestionar el movimiento de activos entre unidades de negocio de la organización, con flujo de aprobación, urgencias operativas, evidencia, auditoría y reportes.
 
 ## Workflow
 

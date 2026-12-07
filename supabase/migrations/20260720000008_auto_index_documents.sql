@@ -44,7 +44,7 @@ BEGIN
   -- Construir URLs usando current_setting
   edge_function_url := COALESCE(
     current_setting('app.settings.supabase_url', true),
-    'https://oveqaxavcsskanbsrrzx.supabase.co'
+    'https://TU_PROYECTO.supabase.co'
   ) || '/functions/v1/ai-embedding';
 
   service_role_key := COALESCE(

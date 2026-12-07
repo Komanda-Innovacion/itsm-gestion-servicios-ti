@@ -21,8 +21,8 @@ serve(async (req) => {
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${KEY}`,
-      "HTTP-Referer": "https://sistemas.grupohorizonte.mx",
-      "X-Title": "ITSM - IT System Manager",
+      "HTTP-Referer": "https://ejemplo.com",
+      "X-Title": "ITSM - Gestión de Servicios de TI",
     },
     body: JSON.stringify({
       model,

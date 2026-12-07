@@ -1,6 +1,6 @@
 # Design System — Login ITSM
 
-**Producto:** ITSM — IT System Manager
+**Producto:** ITSM - Gestión de Servicios de TI
 **Pantalla:** `/auth` (`src/pages/Auth.tsx`)
 **Estado:** baseline visual aprobado (V3.16). Este documento describe el diseño vigente; no propone un rediseño.
 **Tema:** claro y oscuro con identidad propia (sin inversión automática de color).
@@ -14,7 +14,7 @@
 | Elemento            | Definición                                                                              |
 | ------------------- | --------------------------------------------------------------------------------------- |
 | Nombre              | `ITSM`                                                                                  |
-| Nombre comercial    | `IT System Manager`                                                                     |
+| Nombre comercial    | `Gestión de Servicios de TI`                                                                     |
 | Isotipo             | Retícula 2 × 2 de cuatro celdas cuadradas con borde de 3 px (`currentColor` = `primary`) |
 | Composición de marca | Isotipo + separador vertical 1 px + nombre y nombre comercial                          |
 | Ubicación           | Encabezado del panel editorial (escritorio) y encabezado superior del panel de acceso (tablet/móvil) |

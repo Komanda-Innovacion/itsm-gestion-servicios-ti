@@ -1,4 +1,4 @@
-# Push Notifications - ITSM - IT System Manager
+# Push Notifications - ITSM - Gestión de Servicios de TI
 
 Sistema de notificaciones push basado en Web Push API con Firebase Cloud Messaging (FCM) y VAPID authentication.
 

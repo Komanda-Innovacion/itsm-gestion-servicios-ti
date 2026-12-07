@@ -14,7 +14,7 @@ DECLARE
   edge_function_url TEXT;
 BEGIN
   -- Construct the edge function URL using the Supabase project reference
-  edge_function_url := 'https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/notify-ticket-slack';
+  edge_function_url := 'https://TU_PROYECTO.supabase.co/functions/v1/notify-ticket-slack';
   
   -- Build the payload
   payload := jsonb_build_object(

@@ -13,7 +13,7 @@ BEGIN
       $job$
       DO $inner$
       DECLARE
-        base_url TEXT := 'https://oveqaxavcsskanbsrrzx.supabase.co';
+        base_url TEXT := 'https://TU_PROYECTO.supabase.co';
         svc_key TEXT := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'endpoint_service_role_key' LIMIT 1);
       BEGIN
         IF svc_key IS NULL THEN

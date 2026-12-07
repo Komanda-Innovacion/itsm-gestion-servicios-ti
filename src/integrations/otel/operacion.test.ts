@@ -2,7 +2,7 @@ import { describe, it, expect } from "vite-plus/test";
 import { describirOperacion } from "./operacion";
 import { resolverUrlTracesOtlp } from "./config";
 
-const BASE = "https://oveqaxavcsskanbsrrzx.supabase.co";
+const BASE = "https://TU_PROYECTO.supabase.co";
 
 describe("describirOperacion", () => {
   it("normaliza las tablas de PostgREST", () => {

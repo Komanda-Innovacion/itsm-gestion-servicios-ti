@@ -1,6 +1,16 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  /** URL base del proyecto Supabase. */
+  readonly VITE_SUPABASE_URL?: string;
+  /** Clave pública (anon/publishable) de Supabase. Nunca uses la service_role aquí. */
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  /** Correos con permisos de administrador (separados por coma). */
+  readonly VITE_ADMIN_EMAILS?: string;
+  /** Habilita la subida de archivos a Cloudinary. */
+  readonly VITE_CLOUDINARY_ENABLED?: string;
+  /** Nombre del cloud de Cloudinary. */
+  readonly VITE_CLOUDINARY_CLOUD_NAME?: string;
   /** Activa o desactiva la instrumentación de OpenTelemetry en el navegador. */
   readonly VITE_OTEL_ENABLED?: string;
   /** Umbral en milisegundos a partir del cual una petición se considera lenta. */

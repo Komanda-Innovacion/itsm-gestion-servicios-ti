@@ -1,8 +1,8 @@
-# ITSM - IT System Manager - Component Library
+# ITSM - Gestión de Servicios de TI - Component Library
 
 ## Overview
 
-This document describes the component library used in ITSM - IT System Manager. Built with React, Tailwind CSS, and Radix UI primitives.
+This document describes the component library used in ITSM - Gestión de Servicios de TI. Built with React, Tailwind CSS, and Radix UI primitives.
 
 ## Design Tokens
 

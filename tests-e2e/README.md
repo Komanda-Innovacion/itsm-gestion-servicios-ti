@@ -1,7 +1,7 @@
 # Prueba E2E real de Web Push
 
 Harness para verificar de extremo a extremo las notificaciones Web Push del ITSM
-contra el proyecto real (`oveqaxavcsskanbsrrzx`). **No simula la recepción**: el
+contra el proyecto real (`tu-proyecto`). **No simula la recepción**: el
 navegador se suscribe a FCM y la Edge Function `send-push-notification` desplegada
 envía el mensaje cifrado con RFC 8291.
 

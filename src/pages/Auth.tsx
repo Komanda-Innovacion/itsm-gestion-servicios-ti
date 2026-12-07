@@ -21,7 +21,7 @@ const SERVICIOS = [
 
 function MarcaITSM() {
   return (
-    <div className="flex shrink-0 items-center gap-3" aria-label="ITSM, IT System Manager">
+    <div className="flex shrink-0 items-center gap-3" aria-label="ITSM, Gestión de Servicios de TI">
       <div className="grid h-11 w-11 grid-cols-2 gap-1.5 text-primary" aria-hidden="true">
         {[0, 1, 2, 3].map((celda) => <span key={celda} className="rounded-[5px] border-[3px] border-current" />)}
       </div>

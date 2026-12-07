@@ -1,4 +1,4 @@
-# Informe de Auditoría de Seguridad - Tech Pulse Inventory
+# Informe de Auditoría de Seguridad - ITSM - Gestión de Servicios de TI
 
 Fecha: 2026-03-21
 Autor: OpenCode (AI assistant)

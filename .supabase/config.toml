@@ -1,4 +1,4 @@
-project_id = "oveqaxavcsskanbsrrzx"
+project_id = "tu-proyecto"
 
 [api]
 enabled = true
@@ -32,7 +32,7 @@ file_size_limit = "50MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["https://sistemas.grupohorizonte.mx"]
+additional_redirect_urls = ["https://ejemplo.com"]
 jwt_expiry = 3600
 enable_signup = true
 

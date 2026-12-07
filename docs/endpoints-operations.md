@@ -45,7 +45,7 @@ tickets llevan `[endpoint:<id>][rule:<código>]` en la descripción + enlace a l
    Verificado: el cuerpo del job invoca al evaluador y escribe en `endpoint_rule_executions`.
 4. Tipos regenerados (`supabase gen types`) y `endpointService.ts` sin `as any` ✅. Build prod ✅.
 5. Generar token (ITSM → Endpoints → Reglas → Generar token, requiere admin) → en el equipo Windows como admin:
-   `.\Install.ps1 -ItsmUrl https://oveqaxavcsskanbsrrzx.supabase.co -EnrollToken <token>` → `.\Diagnose.ps1`.
+   `.\Install.ps1 -ItsmUrl https://TU_PROYECTO.supabase.co -EnrollToken <token>` → `.\Diagnose.ps1`.
 6. Validar §12: un solo registro por equipo, hardware/disco correctos, uptime desde `last_boot_at`,
    pendientes ≠ instaladas, offline no figura como actualizado, sin duplicados de tickets,
    401 sin credencial, alertas según regla, recuperación tras reinicio, revocación efectiva.
@@ -63,7 +63,7 @@ tickets llevan `[endpoint:<id>][rule:<código>]` en la descripción + enlace a l
   Invoke-WebRequest -Uri "<URL-APP>/downloads/endpoint-agent-v1.0.0.zip" -OutFile "$env:TEMP\endpoint-agent.zip"
   Expand-Archive -Path "$env:TEMP\endpoint-agent.zip" -DestinationPath "$env:TEMP\epagent" -Force
   cd "$env:TEMP\epagent\endpoint-agent"
-  .\Install.ps1 -ItsmUrl "https://oveqaxavcsskanbsrrzx.supabase.co" -EnrollToken "<TOKEN-DE-UN-USO>"
+  .\Install.ps1 -ItsmUrl "https://TU_PROYECTO.supabase.co" -EnrollToken "<TOKEN-DE-UN-USO>"
   .\Diagnose.ps1
   ```
   Un token de enrolamiento por equipo (Endpoints → Reglas, admin). La instalación en cada equipo

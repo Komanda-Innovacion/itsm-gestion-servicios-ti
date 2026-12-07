@@ -27,7 +27,7 @@ const handler = async (req: Request): Promise<Response> => {
       Deno.env.get("QUIZ_FROM") ||
       Deno.env.get("NEWSLETTER_FROM") ||
       "Mesa de Ayuda TI <noreply@resend.dev>";
-    const baseUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://sistemas.grupohorizonte.mx";
+    const baseUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
 
     const { gameId }: SendQuizInvitationRequest = await req.json();
     if (!gameId) {

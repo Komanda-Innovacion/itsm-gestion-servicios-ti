@@ -4,7 +4,7 @@ export { validarLogotipo } from "./logoValidation";
 
 export const IDENTIDAD_PRODUCTO = {
   nombre: "ITSM",
-  nombreComercial: "IT System Manager",
+  nombreComercial: "Gestión de Servicios de TI",
 } as const;
 
 export type TemaPlataforma = "light" | "dark";

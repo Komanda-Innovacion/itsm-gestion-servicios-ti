@@ -226,7 +226,7 @@ export function totpSecondsRemaining(atMs = Date.now()): number {
 export function totpProvisioningUri(
   secret: string,
   label: string,
-  issuer = "GrupoHorizonte",
+  issuer = "ITSM",
 ): string {
   const l = encodeURIComponent(label);
   const i = encodeURIComponent(issuer);

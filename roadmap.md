@@ -1,4 +1,4 @@
-# ITSM - IT System Manager - Roadmap de Mejoras
+# ITSM - Gestión de Servicios de TI - Roadmap de Mejoras
 
 ## Prioridades de Desarrollo
 
@@ -325,7 +325,7 @@ Sistema de trazabilidad de facturas desde TI hacia Administración.
 #### 7.5 Notificaciones por Email
 
 - [x] Edge Function send-factura-notification configurada
-- [x] Emisor: "Sistemas Grupo Horizonte <soporte@grupohorizonte.mx>"
+- [x] Emisor: "Sistemas ITSM <soporte@ejemplo.com>"
 - [x] Formato de email con ": " después de cada etiqueta
 - [x] Botón de confirmación en el email
 - [x] Página pública de confirmación sin login (/facturas/confirmar)

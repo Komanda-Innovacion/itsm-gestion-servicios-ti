@@ -1,4 +1,4 @@
-project_id = "oveqaxavcsskanbsrrzx"
+project_id = "tu-proyecto"
 
 [functions.send-ticket-email]
 # Relay de correo con el dominio de la empresa: exige token válido y valida el

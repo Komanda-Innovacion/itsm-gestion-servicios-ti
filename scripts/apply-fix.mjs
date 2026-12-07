@@ -9,9 +9,9 @@ const sql = readFileSync(
   "utf-8",
 );
 
-const supabaseUrl = "https://oveqaxavcsskanbsrrzx.supabase.co";
+const supabaseUrl = "https://TU_PROYECTO.supabase.co";
 const anonKey =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92ZXFheGF2Y3Nza2FuYnNycnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU2Nzc2NDAsImV4cCI6MjA2MTI1MzY0MH0.uIKpNYAHmhCtDRWQ0ind8dBcQmfbSVvnGgtxsbfP9Ow";
+  "TU_ANON_KEY_PUBLICABLE";
 
 const supabase = createClient(supabaseUrl, anonKey);
 

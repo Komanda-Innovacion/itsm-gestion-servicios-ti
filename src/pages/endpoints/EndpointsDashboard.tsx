@@ -294,7 +294,7 @@ export default function EndpointsDashboard() {
             <Input
               readOnly
               className="mt-1 font-mono text-xs"
-              value={`Invoke-WebRequest -Uri "${window.location.origin}/downloads/endpoint-agent-v1.0.0.zip" -OutFile "$env:TEMP\\endpoint-agent.zip"; Expand-Archive -Path "$env:TEMP\\endpoint-agent.zip" -DestinationPath "$env:TEMP\\epagent" -Force; cd "$env:TEMP\\epagent\\endpoint-agent"; .\\Install.ps1 -ItsmUrl "https://oveqaxavcsskanbsrrzx.supabase.co" -EnrollToken "<TOKEN-DE-UN-USO>"`}
+              value={`Invoke-WebRequest -Uri "${window.location.origin}/downloads/endpoint-agent-v1.0.0.zip" -OutFile "$env:TEMP\\endpoint-agent.zip"; Expand-Archive -Path "$env:TEMP\\endpoint-agent.zip" -DestinationPath "$env:TEMP\\epagent" -Force; cd "$env:TEMP\\epagent\\endpoint-agent"; .\\Install.ps1 -ItsmUrl "https://TU_PROYECTO.supabase.co" -EnrollToken "<TOKEN-DE-UN-USO>"`}
               onFocus={(e) => e.target.select()}
               aria-label="Comando de instalación manual"
             />

@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Dominio de producción**: el dominio real de correo y producción es `sistemas.grupohorizonte.mx`. El repositorio arrastraba dos dominios obsoletos: `https://itsm.grupohorizonte.mx` (funciones de IA, `receive-ticket-email` y `SEGURIDAD-AUDITORIA.md`) y `https://tech-pulse.groupohotizonte.mx` (con error tipográfico en `grupo`). Se corrigieron las 10 referencias: orígenes CORS y `HTTP-Referer` de OpenRouter, `X-Title` = "ITSM - IT System Manager" y la documentación de auditoría.
+- **Dominio de producción**: el dominio real de correo y producción es `ejemplo.com`. El repositorio arrastraba dos dominios obsoletos: `https://ejemplo.com` (funciones de IA, `receive-ticket-email` y `SEGURIDAD-AUDITORIA.md`) y `https://ejemplo.com` (con error tipográfico en `grupo`). Se corrigieron las 10 referencias: orígenes CORS y `HTTP-Referer` de OpenRouter, `X-Title` = "ITSM - Gestión de Servicios de TI" y la documentación de auditoría.
 
 ### Changed
 
@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Notas de despliegue
 
-- Migraciones de Fase 0 aplicadas al proyecto Supabase `oveqaxavcsskanbsrrzx`: `20261105000000_optimize_helpdesk_perf`, `20261105000001_ticket_number_single_source` y `20261105000002_endurecer_permisos_folios`. Se aplicaron con `supabase db query --linked --file` porque el historial de migraciones remoto y local está desfasado (versiones remotas ausentes en el repositorio y ~45 versiones locales sin registrar), por lo que `supabase db push` no es seguro todavía.
+- Migraciones de Fase 0 aplicadas al proyecto Supabase `tu-proyecto`: `20261105000000_optimize_helpdesk_perf`, `20261105000001_ticket_number_single_source` y `20261105000002_endurecer_permisos_folios`. Se aplicaron con `supabase db query --linked --file` porque el historial de migraciones remoto y local está desfasado (versiones remotas ausentes en el repositorio y ~45 versiones locales sin registrar), por lo que `supabase db push` no es seguro todavía.
 - Edge Function `receive-ticket-email` redesplegada: el código desplegado es idéntico al del repositorio y responde correctamente (HTTP 400 con `{"error":"No sender email"}` ante un payload vacío, sin crear tickets).
 - Las pruebas de folios consumieron los folios `TCK-007767` a `TCK-007774` (inserts revertidos o bloqueados por RLS; las secuencias de PostgreSQL no son transaccionales). **Los folios no se reutilizan**: el siguiente folio real es `TCK-007775`.
 - Pendiente de configuración del usuario: el backfill de `description_html` a Cloudinary (384 MB de TOAST) requiere `CLOUDINARY_ENABLED=true` y `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` como secrets de Edge Functions. Sin esas credenciales no puede ejecutarse ni el posterior `VACUUM FULL`.
@@ -297,7 +297,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Complete ITSM - IT System Manager sistema de gestión de inventario y activos IT
+- Complete ITSM - Gestión de Servicios de TI sistema de gestión de inventario y activos IT
 - Helpdesk module with AI-powered ticket classification
 - Asset management with maintenance tracking
 - Toner tracking by business unit

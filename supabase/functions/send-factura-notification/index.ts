@@ -13,7 +13,7 @@ interface FacturaEmailRequest {
   facturaId: string;
 }
 
-const APP_URL = Deno.env.get("APP_URL") || "https://sistemas.grupohorizonte.mx";
+const APP_URL = Deno.env.get("APP_URL") || "https://ejemplo.com";
 
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -96,7 +96,7 @@ const handler = async (req: Request): Promise<Response> => {
     <div class="container">
       <div class="header">
         <h1 style="margin: 0; font-size: 24px;">📄 Nueva Factura Registrada</h1>
-        <p style="margin: 10px 0 0 0; opacity: 0.9;">Sistemas Grupo Horizonte</p>
+        <p style="margin: 10px 0 0 0; opacity: 0.9;">Sistemas ITSM</p>
       </div>
       <div class="content">
         <p>Estimado equipo de Administración,</p>
@@ -150,10 +150,10 @@ const handler = async (req: Request): Promise<Response> => {
           <a href="${confirmationUrl}">${confirmationUrl}</a>
         </div>
 
-        <p style="margin-top: 30px;">Este correo fue enviado automáticamente por Sistemas Grupo Horizonte. Por favor no responder directamente a este correo.</p>
+        <p style="margin-top: 30px;">Este correo fue enviado automáticamente por Sistemas ITSM. Por favor no responder directamente a este correo.</p>
       </div>
       <div class="footer">
-        <p>© ${new Date().getFullYear()} Sistemas Grupo Horizonte</p>
+        <p>© ${new Date().getFullYear()} Sistemas ITSM</p>
       </div>
     </div>
   </body>
@@ -163,7 +163,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Send emails to all recipients
     const emailPromises = destinatarios.map((destinatario: any) =>
       resend.emails.send({
-        from: `Sistemas Grupo Horizonte <${Deno.env.get("FROM_EMAIL") || "soporte@grupohorizonte.mx"}>`,
+        from: `Sistemas ITSM <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`,
         to: [destinatario.email],
         subject: `📄 Nueva Factura Pendiente de Confirmación - Folio: ${factura.folio}`,
         html: html,

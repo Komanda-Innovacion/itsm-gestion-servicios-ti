@@ -10,7 +10,7 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const resendApiKey = Deno.env.get("RESEND_API_KEY");
-const EMAIL_FROM = Deno.env.get("EMAIL_FROM") || "soporte@grupohorizonte.mx";
+const EMAIL_FROM = Deno.env.get("EMAIL_FROM") || "soporte@ejemplo.com";
 
 const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY!, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -114,7 +114,7 @@ serve(async (req) => {
     const { error: sendErr } = await resend.emails.send({
       from: EMAIL_FROM,
       to: [email],
-      subject: "Tu código de recuperación - Grupo Horizonte",
+      subject: "Tu código de recuperación - la organización",
       html: `
         <div style="font-family: Arial, sans-serif; color:#111827">
           <h2>Recuperación de contraseña</h2>
@@ -123,7 +123,7 @@ serve(async (req) => {
           <p>Este código expira en <strong>10 minutos</strong>.</p>
           <p>Si no solicitaste este cambio, puedes ignorar este mensaje.</p>
           <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 16px 0;" />
-          <p style="color: #6b7280; font-size: 12px;">Grupo Horizonte - Gestión de Inventario y Activos IT</p>
+          <p style="color: #6b7280; font-size: 12px;">la organización - Gestión de Inventario y Activos IT</p>
         </div>
       `,
     });

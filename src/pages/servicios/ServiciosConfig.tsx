@@ -145,7 +145,7 @@ const DATOS_PREVIA_PLANTILLA: Record<string, string> = {
   responsable: "Equipo de TI",
   estado: "Activa",
   evento: "Próxima a vencer",
-  url: "https://sistemas.grupohorizonte.mx/servicios/suscripciones/ejemplo",
+  url: "https://ejemplo.com/servicios/suscripciones/ejemplo",
   accion: "Revisar la renovación en el ITSM para evitar la interrupción del servicio.",
 };
 
@@ -1099,7 +1099,7 @@ const SeccionDestinatarios: React.FC = () => {
                   <FormItem>
                     <FormLabel>Correo *</FormLabel>
                     <FormControl>
-                      <Input placeholder="usuario@grupohorizonte.mx" {...field} />
+                      <Input placeholder="usuario@ejemplo.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1321,7 +1321,7 @@ const SeccionRemitentes: React.FC = () => {
                   <FormItem>
                     <FormLabel>Nombre *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ej. TI Grupo Horizonte" {...field} />
+                      <Input placeholder="Ej. TI la organización" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1334,7 +1334,7 @@ const SeccionRemitentes: React.FC = () => {
                   <FormItem>
                     <FormLabel>Dirección de envío *</FormLabel>
                     <FormControl>
-                      <Input placeholder="notificaciones@grupohorizonte.mx" {...field} />
+                      <Input placeholder="notificaciones@ejemplo.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

@@ -1,8 +1,8 @@
-# Informe de Auditoría de Seguridad - ITSM - IT System Manager
+# Informe de Auditoría de Seguridad - ITSM - Gestión de Servicios de TI
 
 ## Resumen Ejecutivo
 
-Este informe presenta un análisis de seguridad del sistema ITSM (IT System Manager) para Grupo Horizonte basado en la inspección de código fuente, configuraciones de base de datos y políticas RLS (Row Level Security).
+Este informe presenta un análisis de seguridad del sistema ITSM (Gestión de Servicios de TI) para la organización basado en la inspección de código fuente, configuraciones de base de datos y políticas RLS (Row Level Security).
 
 **Estado General: ALTO RIESGO** - Múltiples vulnerabilidades críticas detectadas que requieren atención inmediata.
 
@@ -206,7 +206,7 @@ public boolean default true
 4. **Configurar CORS específicamente**
    ```typescript
    const ALLOWED_ORIGINS = [
-     "https://sistemas.grupohorizonte.mx",
+     "https://ejemplo.com",
      "https://*.supabase.co"
    ];
    ```

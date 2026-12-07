@@ -26,7 +26,7 @@ function readEnv(name: string): string | undefined {
   }
 }
 
-const DEFAULT_SITE_URL = "https://sistemas.grupohorizonte.mx";
+const DEFAULT_SITE_URL = "https://ejemplo.com";
 
 /** Base pública del sitio (sin barra final). */
 export function publicSiteUrl(): string {
@@ -44,7 +44,7 @@ export function portalTicketUrl(ticketId: string): string {
 }
 
 export function supportEmail(): string {
-  return readEnv("FROM_EMAIL")?.trim() || "soporte@grupohorizonte.mx";
+  return readEnv("FROM_EMAIL")?.trim() || "soporte@ejemplo.com";
 }
 
 // ---------------------------------------------------------------------------
@@ -396,7 +396,7 @@ export function footer(): string {
   return `
   <tr>
     <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;border-radius:0 0 12px 12px;padding:20px 32px;text-align:center;font-family:${FONT};">
-      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;"><strong style="color:#475569;">Grupo Horizonte</strong> · Sistema de Soporte</p>
+      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;"><strong style="color:#475569;">la organización</strong> · Sistema de Soporte</p>
       <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;">¿Dudas? Escríbenos a <a href="mailto:${esc(contact)}" style="color:#1d4ed8;text-decoration:none;">${esc(contact)}</a></p>
       <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">Puedes responder este correo para agregar información a tu ticket.</p>
     </td>
@@ -441,7 +441,7 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;">
         <tr>
           <td bgcolor="${accent}" style="background-color:${accent};border-radius:12px 12px 0 0;padding:26px 32px;">
-            <div style="font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#dbeafe;">Grupo Horizonte · Soporte</div>
+            <div style="font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#dbeafe;">la organización · Soporte</div>
             <h1 class="ticket-title" style="margin:8px 0 0 0;font-family:${FONT};font-size:26px;line-height:1.25;font-weight:700;color:#ffffff;">${esc(options.title)}</h1>
           </td>
         </tr>

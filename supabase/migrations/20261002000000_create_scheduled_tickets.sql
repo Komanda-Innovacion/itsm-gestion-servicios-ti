@@ -165,7 +165,7 @@ headers_json := CASE
 job_command := format($job$
             SET search_path = public, extensions;
             SELECT net.http_post(
-                url := 'https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/process-scheduled-tickets',
+                url := 'https://TU_PROYECTO.supabase.co/functions/v1/process-scheduled-tickets',
                 headers := jsonb_build_object(%s),
                 body := jsonb_build_object('time', now())
             );

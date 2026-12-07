@@ -44,7 +44,7 @@ function esDefinitivo(status: number, cuerpo: string): boolean {
 
 async function sendPush(subscription: any, payload: PushPayload): Promise<ResultadoEnvio> {
   const VAPID_PRIVATE_KEY_B64 = Deno.env.get("VAPID_PRIVATE_KEY_B64");
-  const VAPID_EMAIL = Deno.env.get("VAPID_EMAIL") || "sistemas@grupohorizonte.mx";
+  const VAPID_EMAIL = Deno.env.get("VAPID_EMAIL") || "sistemas@ejemplo.com";
 
   if (!VAPID_PRIVATE_KEY_B64) {
     console.error("VAPID private key not configured");

@@ -45,7 +45,7 @@ BEGIN
       '*/15 * * * *',
       $job$
       SELECT net.http_post(
-        url := 'https://oveqaxavcsskanbsrrzx.supabase.co/functions/v1/process-scheduled-newsletters',
+        url := 'https://TU_PROYECTO.supabase.co/functions/v1/process-scheduled-newsletters',
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
           'x-cron-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'cron_newsletters_secret')

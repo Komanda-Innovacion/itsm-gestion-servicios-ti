@@ -153,7 +153,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log(`Sending to ${recipients.length} recipients`);
 
-    const baseUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://sistemas.grupohorizonte.mx";
+    const baseUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
     let successCount = 0;
     let failCount = 0;
 
@@ -254,7 +254,7 @@ const handler = async (req: Request): Promise<Response> => {
                     Danos tu opinión
                   </a>
                   <p style="margin-top: 20px !important; color: #9ca3af; font-size: 12px;">
-                    Grupo Horizonte - Mesa de Ayuda TI
+                    la organización - Mesa de Ayuda TI
                   </p>
                 </div>
               </div>

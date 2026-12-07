@@ -156,7 +156,7 @@ function generateIcsDataUri(
   const icsContent = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Grupo Horizonte//ES",
+    "PRODID:-//la organización//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
@@ -347,7 +347,7 @@ const handler = async (req: Request): Promise<Response> => {
           <div class="container">
             <div class="header">
               <h1>${meeting.title}</h1>
-              <p>Grupo Horizonte - Minuta de Reunión</p>
+              <p>la organización - Minuta de Reunión</p>
             </div>
             <div class="content">
               <p>Hola,</p>
@@ -448,18 +448,18 @@ const handler = async (req: Request): Promise<Response> => {
                 Este correo contiene la información completa de la minuta. No es necesario acceder al sistema para consultarla.
               </p>
               <p style="color: #6b7280; font-size: 13px;">
-                Este es un correo automático generado desde el sistema de Gestión TI de Grupo Horizonte.
+                Este es un correo automático generado desde el sistema de Gestión TI de la organización.
               </p>
             </div>
             <div class="footer">
-              <p>Grupo Horizonte - Sistema de Gestión TI</p>
+              <p>la organización - Sistema de Gestión TI</p>
             </div>
           </div>
         </body>
       </html>
     `;
 
-    const fromEmail = Deno.env.get("FROM_EMAIL") || "soporte@grupohorizonte.mx";
+    const fromEmail = Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com";
 
     for (const recipient of recipients) {
       let email = recipient.email;
@@ -481,7 +481,7 @@ const handler = async (req: Request): Promise<Response> => {
       }
 
       const emailResponse = await resend.emails.send({
-        from: `Gestión TI Grupo Horizonte <${fromEmail}>`,
+        from: `Gestión TI ITSM <${fromEmail}>`,
         to: [email],
         subject: `Minuta: ${meeting.title}`,
         html: html,
