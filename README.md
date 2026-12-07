@@ -125,4 +125,4 @@ El resto de variables (Edge Functions, Cloudinary, OpenRouter, Resend, VAPID) se
 
 ## Licencia
 
-Proyecto de código abierto. Pendiente de definir licencia específica (por ejemplo MIT o Apache-2.0). Consulta el archivo `LICENSE` cuando esté presente.
+MIT. Consulta el archivo [LICENSE](LICENSE) para los términos completos. Puedes usar, modificar y distribuir este proyecto, incluso con fines comerciales, conservando el aviso de copyright.

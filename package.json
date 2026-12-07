@@ -1,7 +1,9 @@
 {
-  "name": "vite_react_shadcn_ts",
+  "name": "itsm-gestion-servicios-ti",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
+  "author": "surfweba",
   "type": "module",
   "scripts": {
     "dev": "vp dev",
