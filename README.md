@@ -83,39 +83,127 @@ src/
 
 ## Requisitos
 
-- Node.js 18+
-- npm o yarn
-- Cuenta de Supabase
+- Node.js 22 o superior (recomendado; el proyecto se desarrolló con Node 26)
+- npm
+- CLI de Supabase (`npm i -g supabase`) e iniciar sesión con `supabase login`
+- Cuenta de Supabase, cuenta de Vercel y un dominio de correo verificado para enviar correos
 
-## Instalación
+## 1. Crear el proyecto de Supabase
+
+1. En [supabase.com/dashboard](https://supabase.com/dashboard) crea un proyecto nuevo.
+2. Anota el **Project URL** (`https://<ref>.supabase.co`) y el **Project ID** (`<ref>`).
+3. En *Project Settings → API* copia la **anon key** (publishable key). Nunca uses la `service_role` en el frontend.
+4. En *Authentication → URL Configuration* añade como **Site URL** y **Redirect URLs** la URL de tu despliegue (por ejemplo `https://tu-app.vercel.app`).
+
+## 2. Crear la base de datos
+
+El esquema completo vive en `supabase/migrations/`. No hay que escribir SQL a mano: basta con aplicar las migraciones en orden.
+
+Con el proyecto vinculado:
 
 ```bash
-# Instalar dependencias
-npm install
-
-# Iniciar servidor de desarrollo
-npm run dev
-
-# Construir para producción
-npm run build
+supabase link --project-ref <TU_PROJECT_ID>
+supabase db push
 ```
 
-## Variables de Entorno
+También puedes aplicarlas una por una desde *SQL Editor* del dashboard, en orden cronológico por nombre de archivo.
 
-Copia `.env.example` como `.env.local` y sustituye los valores con los de tu propia instancia de Supabase. La clave `VITE_SUPABASE_PUBLISHABLE_KEY` es pública por diseño; **nunca** pongas la `service_role` en variables `VITE_*` ni las subas al repositorio.
+Las migraciones crean las tablas, políticas RLS, funciones RPC, vistas, buckets de Storage (`avatars`, `ticket-attachments`, `newsletter-images`, `transfer-evidence`, `activity-report-photos`, `quiz-images`) y trabajos programados con `pg_cron`. Revisa `supabase/config.toml` para los parámetros de las Edge Functions.
+
+Para comprobar el estado de la base de datos puedes usar `supabase db remote commit` desde el dashboard o revisar la pestaña *Table Editor*.
+
+## 3. Configurar los secrets de Supabase
+
+Las Edge Functions leen su configuración de los secrets del proyecto. Configura como mínimo:
+
+```bash
+supabase secrets set \
+  SUPABASE_URL="https://TU_PROYECTO.supabase.co" \
+  SUPABASE_SERVICE_ROLE_KEY="TU_SERVICE_ROLE_KEY" \
+  RESEND_API_KEY="re_TU_KEY" \
+  FROM_EMAIL="soporte@TU_DOMINIO.com" \
+  PUBLIC_SITE_URL="https://TU_APP.vercel.app" \
+  APP_URL="https://TU_APP.vercel.app"
+```
+
+Opcionales, según qué módulos actives:
+
+```bash
+supabase secrets set \
+  OPENROUTER_API_KEY="sk-or-TU_KEY" \
+  SLACK_WEBHOOK_URL="https://hooks.slack.com/services/TU/WEBHOOK" \
+  TELEGRAM_BOT_TOKEN="TU_TOKEN" \
+  REGISTER_RUSTDESK_API_KEY="TU_KEY" \
+  CLOUDINARY_ENABLED="true" \
+  CLOUDINARY_CLOUD_NAME="TU_CLOUD" \
+  CLOUDINARY_API_KEY="TU_KEY" \
+  CLOUDINARY_API_SECRET="TU_SECRET" \
+  VAPID_EMAIL="mailto:sistemas@TU_DOMINIO.com" \
+  VAPID_PRIVATE_KEY_B64="TU_CLAVE_B64"
+```
+
+Lista completa y descripción en `.env.example`. Consulta los secrets cargados con `supabase secrets list`.
+
+> **Resend:** para enviar correos desde tu propio dominio, verifícalo en *Resend → Domains* y usa un remitente como `soporte@TU_DOMINIO.com` en `FROM_EMAIL`. Para recibir tickets por correo, configura el webhook de Resend apuntando a `https://TU_PROYECTO.supabase.co/functions/v1/receive-ticket-email`.
+
+## 4. Desplegar las Edge Functions
+
+```bash
+supabase functions deploy
+```
+
+Esto despliega todas las funciones declaradas en `supabase/functions/`. Si prefieres desplegar una sola:
+
+```bash
+supabase functions deploy send-ticket-email
+```
+
+`supabase/config.toml` define qué funciones exigen JWT (`verify_jwt = true`). Las funciones de cron/backend internas validan internamente con `service_role` o secretos de Vault; no las expongas sin autenticación.
+
+## 5. Configurar el frontend
+
+Copia `.env.example` como `.env.local` y rellena los valores de tu proyecto:
 
 ```bash
 cp .env.example .env.local
 ```
 
-Variables mínimas para arrancar:
+Variables mínimas:
 
 ```env
 VITE_SUPABASE_URL=https://TU_PROYECTO.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=TU_ANON_KEY_PUBLICABLE
 ```
 
-El resto de variables (Edge Functions, Cloudinary, OpenRouter, Resend, VAPID) se configuran como secrets de Supabase. Consulta `.env.example` para la lista completa.
+La clave publishable/anon es pública por diseño; **nunca** pongas la `service_role` en variables `VITE_*` ni subas `.env.local` al repositorio (ya está en `.gitignore`).
+
+Ajusta la CSP en `vercel.json` si añades dominios externos: sustituye `TU_PROYECTO.supabase.co` por tu URL real en `connect-src`.
+
+Arranca en local:
+
+```bash
+npm install
+npm run dev      # http://localhost:8080
+```
+
+## 6. Desplegar en Vercel
+
+1. En [vercel.com/new](https://vercel.com/new) importa este repositorio.
+2. Vercel detecta Vite automáticamente. **Build Command** `npm run build`, **Output Directory** `dist`.
+3. En *Project Settings → Environment Variables* añade las mismas variables `VITE_*` de `.env.local` para Production, Preview y Development.
+4. Despliega. La SPA usa el rewrite de `vercel.json` para el enrutado del cliente.
+5. Añade la URL resultante a las Redirect URLs de Supabase (paso 1) y al secret `PUBLIC_SITE_URL`.
+
+## 7. Verificación
+
+```bash
+npm run lint            # oxlint
+npx vitest run          # pruebas unitarias
+npm run build           # compilación de producción
+npm run test:e2e        # pruebas E2E (requieren servidor en marcha)
+```
+
+Las pruebas E2E de push requieren `npm run build` previo; consulta `tests-e2e/README.md`.
 
 ## Roles y Permisos
 
