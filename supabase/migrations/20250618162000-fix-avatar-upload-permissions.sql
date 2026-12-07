@@ -32,7 +32,7 @@ CREATE POLICY "Enable admin access to all profiles"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 

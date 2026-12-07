@@ -3,7 +3,7 @@ import { sanitizeText } from "@/utils/inputValidation";
 import { UserProfile } from "@/types/auth";
 
 const ADMIN_EMAILS = (
-  import.meta.env.VITE_ADMIN_EMAILS || "eavalos@towerpizza.net,supervisorsistemas@towerpizza.net"
+  import.meta.env.VITE_ADMIN_EMAILS || "admin@ejemplo.com,supervisor@ejemplo.com"
 )
   .split(",")
   .map((email) => email.trim().toLowerCase());

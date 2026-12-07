@@ -241,7 +241,7 @@ async function ensureLoggedIn(
 
   if (await findSession(context, capture)) return;
 
-  const email = process.env.E2E_EMAIL || "eavalos@towerpizza.net";
+  const email = process.env.E2E_EMAIL || "admin@ejemplo.com";
   try {
     const emailInput = page.locator("#email");
     const formVisible = await withTimeout(emailInput.isVisible(), 5_000, "isVisible(#email)").catch(

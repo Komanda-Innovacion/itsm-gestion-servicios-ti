@@ -46,7 +46,7 @@ BEGIN
         'role', p.role,
         'is_active', p.is_active
       ) FROM public.profiles p
-      WHERE p.username = 'eavalos@towerpizza.net'
+      WHERE p.username = 'admin@ejemplo.com'
     ),
     'conteo_roles', (
       SELECT coalesce(jsonb_object_agg(role, total), '{}'::jsonb)

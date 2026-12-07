@@ -44,7 +44,7 @@ BEGIN
   );
 
   -- 2. Simulación de la sesión owner
-  SELECT id INTO v_owner FROM public.profiles WHERE username = 'eavalos@towerpizza.net';
+  SELECT id INTO v_owner FROM public.profiles WHERE username = 'admin@ejemplo.com';
   v_claims := '{"sub":"' || v_owner::text || '","role":"authenticated"}'::text;
 
   PERFORM set_config('request.jwt.claims', v_claims, true);

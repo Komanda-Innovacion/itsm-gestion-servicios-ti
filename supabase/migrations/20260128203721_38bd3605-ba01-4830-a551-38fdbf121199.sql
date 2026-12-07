@@ -18,7 +18,7 @@ ADD COLUMN has_global_asset_access boolean DEFAULT false;
 -- Mark special clients with global access
 UPDATE helpdesk_clients 
 SET has_global_asset_access = true 
-WHERE email IN ('jcornejo@towerpizza.net', 'cmercado@towerpizza.net');
+WHERE email IN ('tecnico.norte@ejemplo.com', 'tecnico.sur@ejemplo.com');
 
 -- Create index for better performance on asset_id lookups
 CREATE INDEX idx_tickets_asset_id ON tickets(asset_id) WHERE asset_id IS NOT NULL;

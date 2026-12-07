@@ -29,8 +29,8 @@ El resto de categorias mostraran el campo "Equipo Afectado" con opciones:
 
 | Cliente                 | Equipos Visibles                                                   |
 | ----------------------- | ------------------------------------------------------------------ |
-| jcornejo@towerpizza.net | **TODOS** los equipos activos de **TODAS** las unidades de negocio |
-| cmercado@towerpizza.net | **TODOS** los equipos activos de **TODAS** las unidades de negocio |
+| tecnico.norte@ejemplo.com | **TODOS** los equipos activos de **TODAS** las unidades de negocio |
+| tecnico.sur@ejemplo.com | **TODOS** los equipos activos de **TODAS** las unidades de negocio |
 | Cualquier otro cliente  | Solo equipos activos de **SU** unidad de negocio                   |
 
 ---
@@ -68,7 +68,7 @@ ADD COLUMN has_global_asset_access boolean DEFAULT false;
 -- Marcar los clientes especiales
 UPDATE helpdesk_clients
 SET has_global_asset_access = true
-WHERE email IN ('jcornejo@towerpizza.net', 'cmercado@towerpizza.net');
+WHERE email IN ('tecnico.norte@ejemplo.com', 'tecnico.sur@ejemplo.com');
 ```
 
 Esta solucion permite:

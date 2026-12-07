@@ -107,7 +107,7 @@ Este informe presenta un análisis de seguridad del sistema ITSM (Gestión de Se
 **1. Hardcodeo de emails en políticas RLS (CRÍTICO)**
 ```sql
 -- En migración 20250619002222
-AND email = 'eavalos@towerpizza.net'
+AND email = 'admin@ejemplo.com'
 ```
 - ❌ **Vulnerabilidad CRÍTICA**: El email del administrador está hardcodeado en múltiples políticas RLS
 - ❌ Si el email cambia, el admin pierde acceso

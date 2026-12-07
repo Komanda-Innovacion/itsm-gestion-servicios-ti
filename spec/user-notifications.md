@@ -321,7 +321,7 @@ Deno.serve(async (req) => {
   const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
   await resend.emails.send({
-    from: "TechPulse <notificaciones@techpulse.io>",
+    from: "ITSM <notificaciones@ejemplo.com>",
     to: email,
     subject: title,
     html: `<p>${message}</p>`,

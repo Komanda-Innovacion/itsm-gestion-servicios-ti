@@ -84,7 +84,7 @@ WHERE tgrelid = 'public.profiles'::regclass AND NOT tgisinternal;
    `admin-update-user-email` (v3), `admin-change-password` (v176).
    Prueba de humo: `POST /functions/v1/admin-create-user` con token anónimo →
    **401 `{"error":"Unauthorized"}`** (ruta de validación operativa).
-3. ✅ Owner inicial asignado: **eavalos@towerpizza.net** (migraciones
+3. ✅ Owner inicial asignado: **admin@ejemplo.com** (migraciones
    `20261028000001_assign_initial_owner.sql` + parche del guard
    `20261028000002_fix_guard_system_actor.sql`; ver §4).
 4. ✅ **Paridad owner = admin + AI Playground** (decisión del propietario,

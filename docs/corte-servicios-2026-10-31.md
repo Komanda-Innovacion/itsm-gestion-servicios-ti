@@ -25,7 +25,7 @@
 ### Definido por adelantado
 
 1. `FROM_EMAIL` = `soporte@ejemplo.com` — **ya configurado** en el proyecto (31/10, 10:55). Es el mismo remitente que ya usan `send-ticket-email`, `send-factura-notification`, `send-weekly-summary`, `send-monthly-report`, `send-meeting-email` y `_shared/ticket-email.ts` como fallback, así que no cambia el comportamiento de ninguna función existente.
-2. Correo de la prueba funcional: `eavalos@towerpizza.net`.
+2. Correo de la prueba funcional: `admin@ejemplo.com`.
 3. Avisar al canal de Slack que habrá un mensaje de prueba.
 
 ---
@@ -134,7 +134,7 @@ se le enviaría a él):
 
 ```sql
 INSERT INTO public.subscription_recipients (nombre, email)
-VALUES ('Prueba corte', 'eavalos@towerpizza.net');
+VALUES ('Prueba corte', 'admin@ejemplo.com');
 
 INSERT INTO public.subscriptions
   (nombre, categoria_id, estado, fecha_inicio, fecha_vencimiento,
@@ -144,7 +144,7 @@ SELECT 'DEMO corte', id, 'activa', current_date - 300, current_date + 7,
 FROM public.subscription_categories ORDER BY orden LIMIT 1;
 ```
 
-Resultado esperado del `curl`: 1 correo a `eavalos@towerpizza.net` y 1 mensaje en el
+Resultado esperado del `curl`: 1 correo a `admin@ejemplo.com` y 1 mensaje en el
 canal de Slack configurado en `SLACK_WEBHOOK_URL`.
 
 Verificación:

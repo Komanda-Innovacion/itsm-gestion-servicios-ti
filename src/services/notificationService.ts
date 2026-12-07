@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 // Emails that should not receive ticket notifications
-const EXCLUDED_EMAILS = ["towerpizza.ia@gmail.com"];
+const EXCLUDED_EMAILS = ["acceso.global@ejemplo.com"];
 
 function shouldSkipEmail(email: string): boolean {
   return EXCLUDED_EMAILS.includes(email.toLowerCase());

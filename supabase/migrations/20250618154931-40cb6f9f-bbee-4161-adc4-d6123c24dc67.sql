@@ -29,7 +29,7 @@ CREATE POLICY "Admins can view all profiles"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -52,7 +52,7 @@ CREATE POLICY "Only admins can modify suppliers"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -64,7 +64,7 @@ CREATE POLICY "Only admins can modify equipment types"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -76,7 +76,7 @@ CREATE POLICY "Only admins can modify locations"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -88,7 +88,7 @@ CREATE POLICY "Only admins can modify business units"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -100,7 +100,7 @@ CREATE POLICY "Only admins can modify purchases"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -112,7 +112,7 @@ CREATE POLICY "Only admins can modify assets"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -124,7 +124,7 @@ CREATE POLICY "Only admins can modify toner tracking"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
 
@@ -136,6 +136,6 @@ CREATE POLICY "Only admins can modify invoice files"
     EXISTS (
       SELECT 1 FROM auth.users 
       WHERE id = auth.uid() 
-      AND email = 'eavalos@towerpizza.net'
+      AND email = 'admin@ejemplo.com'
     )
   );
