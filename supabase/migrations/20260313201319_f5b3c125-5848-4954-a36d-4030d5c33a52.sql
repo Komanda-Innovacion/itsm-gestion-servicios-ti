@@ -1,0 +1,1 @@
+ALTER TABLE public.ticket_categories ADD COLUMN keywords text[] NULL DEFAULT '{}'::text[];

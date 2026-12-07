@@ -1,0 +1,384 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: hsl(var(--background));
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    min-height: 100vh;
+  }
+
+  .font-sans {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-display: swap;
+  }
+
+  :root {
+    --background: 40 12% 94%;
+    --foreground: 225 20% 12%;
+
+    --card: 40 10% 98%;
+    --card-foreground: 225 20% 12%;
+
+    --popover: 40 10% 98%;
+    --popover-foreground: 225 20% 12%;
+
+    --primary: 184 100% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 8% 88%;
+    --secondary-foreground: 225 20% 12%;
+
+    --accent: 36 90% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 40 8% 90%;
+    /* Oscurecido desde 45%: 5.17:1 sobre --background y 4.72:1 sobre --muted (WCAG AA). */
+    --muted-foreground: 225 8% 41%;
+
+    --destructive: 0 70% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 40 8% 84%;
+    --input: 40 8% 84%;
+    /* Cyan institucional oscurecido solo para el anillo de foco: 3.88:1 sobre fondo claro. */
+    --ring: 184 100% 28%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 225 20% 10%;
+    --sidebar-foreground: 40 10% 92%;
+    --sidebar-primary: 184 100% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 225 12% 22%;
+    --sidebar-accent-foreground: 40 10% 92%;
+    --sidebar-border: 225 12% 20%;
+    --sidebar-ring: 184 100% 42%;
+
+    --signal: 184 100% 42%;
+    --signal-dim: 184 60% 35%;
+    --instrument-bg: 40 8% 96%;
+    --instrument-border: 40 8% 80%;
+    --graticule: 40 6% 78%;
+    --trace: 184 100% 42%;
+    --trace-warm: 36 90% 55%;
+  }
+
+  .dark {
+    --background: 225 20% 7%;
+    --foreground: 40 10% 92%;
+
+    --card: 225 16% 11%;
+    --card-foreground: 40 10% 92%;
+
+    --popover: 225 16% 11%;
+    --popover-foreground: 40 10% 92%;
+
+    --primary: 184 100% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 225 12% 18%;
+    --secondary-foreground: 40 10% 92%;
+
+    --accent: 36 90% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 225 12% 16%;
+    /* 5.93:1 sobre --background y 4.70:1 sobre --muted: cumple AA sin cambios. */
+    --muted-foreground: 225 8% 58%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 225 12% 20%;
+    --input: 225 12% 20%;
+    /* 9.26:1 sobre --background oscuro: el cyan institucional ya cumple en tema oscuro. */
+    --ring: 184 100% 42%;
+
+    --sidebar-background: 225 20% 7%;
+    --sidebar-foreground: 40 10% 92%;
+    --sidebar-primary: 184 100% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 225 12% 18%;
+    --sidebar-accent-foreground: 40 10% 92%;
+    --sidebar-border: 225 12% 18%;
+    --sidebar-ring: 184 100% 42%;
+
+    --signal: 184 100% 42%;
+    --signal-dim: 184 50% 28%;
+    --instrument-bg: 225 16% 11%;
+    --instrument-border: 225 12% 22%;
+    --graticule: 225 8% 22%;
+    --trace: 184 100% 42%;
+    --trace-warm: 36 90% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Inter", sans-serif;
+  }
+
+  img:not([width]):not([height]) {
+    aspect-ratio: 16 / 9;
+    background-color: hsl(var(--muted));
+  }
+
+  img[src*="avatar"] {
+    aspect-ratio: 1;
+  }
+}
+
+@layer components {
+  .instrument-panel {
+    @apply rounded-xl border bg-card text-card-foreground shadow-sm;
+    border-color: hsl(var(--instrument-border));
+    background-color: hsl(var(--instrument-bg));
+  }
+
+  .instrument-panel-header {
+    @apply flex items-center justify-between px-5 py-3;
+    border-bottom: 1px solid hsl(var(--instrument-border));
+  }
+
+  .instrument-panel-title {
+    @apply text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground;
+  }
+
+  .instrument-value {
+    font-family: "JetBrains Mono", monospace;
+    @apply font-semibold tracking-tight;
+  }
+
+  .instrument-label {
+    @apply text-xs text-muted-foreground font-medium;
+  }
+
+  .signal-glow {
+    box-shadow:
+      0 0 12px hsl(var(--signal) / 0.15),
+      0 0 4px hsl(var(--signal) / 0.1);
+  }
+
+  .graticule-grid {
+    background-image:
+      linear-gradient(hsl(var(--graticule) / 0.3) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--graticule) / 0.3) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .card-hover {
+    @apply transition-all duration-300 ease-out-expo;
+  }
+  .card-hover:hover {
+    box-shadow:
+      0 0 0 1px hsl(var(--signal) / 0.3),
+      0 8px 32px hsl(var(--signal) / 0.08);
+    transform: translateY(-1px);
+  }
+
+  /* Magnetic bento hover (progressive enhancement).
+     Sin soporte de anchor positioning el .bento-indicator queda oculto
+     y se conserva el card-hover de arriba como fallback. */
+  .bento {
+    position: relative;
+    --bento-dur: 0.35s;
+    --bento-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .bento-indicator {
+    display: none;
+  }
+
+  @supports (anchor-name: --bento-a) and (position-anchor: --bento-a) {
+    @media (hover: hover) and (pointer: fine) {
+      /* anchor-name es global: sin anchor-scope los indicadores de las
+         demas secciones tambien seguirian a la card hover. */
+      .bento {
+        anchor-scope: --bento-a;
+      }
+
+      .bento > .bento-grid > li:hover > article,
+      .bento > .bento-grid > li:focus-within > article {
+        anchor-name: --bento-a;
+      }
+
+      .bento-indicator {
+        display: block;
+        position: absolute;
+        position-anchor: --bento-a;
+        inset: anchor(inside);
+        border-radius: var(--radius);
+        border: 1px solid hsl(var(--signal) / 0.45);
+        box-shadow:
+          0 0 0 1px hsl(var(--signal) / 0.25),
+          0 8px 32px hsl(var(--signal) / 0.12);
+        background: hsl(var(--signal) / 0.06);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          inset var(--bento-dur) var(--bento-ease),
+          opacity 0.2s ease-out;
+        z-index: 1;
+      }
+
+      .bento:has(> .bento-grid > li:hover) .bento-indicator,
+      .bento:has(> .bento-grid > li:focus-within) .bento-indicator {
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bento-indicator {
+      transition: none;
+    }
+  }
+
+  .stat-card {
+    @apply instrument-panel card-hover;
+  }
+
+  .table-container {
+    @apply w-full overflow-auto rounded-xl border;
+    border-color: hsl(var(--instrument-border));
+  }
+
+  .data-table {
+    @apply w-full caption-bottom text-sm;
+  }
+
+  .data-table-header {
+    @apply [&_tr]:border-b;
+    border-color: hsl(var(--instrument-border));
+  }
+
+  .data-table-body {
+    @apply [&_tr:last-child]:border-0;
+  }
+
+  .data-table-row {
+    @apply border-b transition-colors duration-150 hover:bg-muted/40 data-[state=selected]:bg-muted;
+    border-color: hsl(var(--instrument-border) / 0.5);
+  }
+
+  .data-table-head {
+    @apply h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-[0.06em] align-middle;
+  }
+
+  .data-table-cell {
+    @apply p-4 align-middle;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
+  }
+
+  .badge-success {
+    @apply border-transparent bg-emerald-500/15 text-emerald-500;
+  }
+
+  .badge-warning {
+    @apply border-transparent bg-amber-500/15 text-amber-500;
+  }
+
+  .badge-error {
+    @apply border-transparent bg-rose-500/15 text-rose-500;
+  }
+
+  .badge-secondary {
+    @apply border-transparent bg-secondary text-secondary-foreground;
+  }
+
+  .dashboard-section-title {
+    @apply text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground flex items-center gap-2;
+  }
+
+  .dashboard-section-dot {
+    @apply h-1 w-1 rounded-full bg-signal;
+  }
+
+  .login-sitefoot {
+    @apply w-full py-4 text-center text-sm text-muted-foreground;
+  }
+
+  .trace-line {
+    fill: none;
+    stroke: hsl(var(--trace));
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .trace-line-warm {
+    fill: none;
+    stroke: hsl(var(--trace-warm));
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+@layer utilities {
+  .transition-transform {
+    transition-property: transform, opacity;
+    transform: translateZ(0);
+    will-change: transform;
+  }
+
+  .bg-signal {
+    background-color: hsl(var(--signal));
+  }
+
+  .text-signal {
+    color: hsl(var(--signal));
+  }
+
+  .border-signal {
+    border-color: hsl(var(--signal));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift {
+      transition: transform 160ms ease-out;
+    }
+    .hover-lift:hover {
+      transform: translateY(-2px);
+    }
+    .hover-lift:active {
+      transform: translateY(0);
+    }
+
+    .hover-scale {
+      transition: transform 160ms ease-out;
+    }
+    .hover-scale:hover {
+      transform: scale(1.05);
+    }
+    .hover-scale:active {
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

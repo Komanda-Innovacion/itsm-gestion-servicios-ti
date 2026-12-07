@@ -1,0 +1,106 @@
+project_id = "oveqaxavcsskanbsrrzx"
+
+[functions.send-ticket-email]
+# Relay de correo con el dominio de la empresa: exige token válido y valida el
+# usuario contra Auth (ver `_shared/edge-auth.ts`).
+verify_jwt = true
+
+[functions.receive-ticket-email]
+verify_jwt = false
+
+[functions.send-push-notification]
+# Exige un JWT válido: sin esto cualquiera con la URL podía enviar
+# notificaciones arbitrarias a cualquier userId (phishing con la marca del ITSM).
+# Los llamadores cumplen: el frontend usa `functions.invoke` (envía el JWT del
+# usuario) y `receive-ticket-email` envía la service role key, que es un JWT.
+verify_jwt = true
+
+[functions.send-newsletter]
+# Envío masivo: exige token válido; el cron interno usa la service role key.
+verify_jwt = true
+
+[functions.newsletter-tracking]
+verify_jwt = false
+
+[functions.newsletter-feedback]
+verify_jwt = false
+
+[functions.process-scheduled-newsletters]
+verify_jwt = false
+
+[functions.admin-change-password]
+verify_jwt = false
+
+[functions.notify-ticket-slack]
+verify_jwt = false
+
+[functions.send-factura-notification]
+verify_jwt = false
+
+[functions.confirm-factura-reception]
+verify_jwt = false
+
+[functions.cleanup-anomalous-tickets]
+verify_jwt = false
+
+[functions.recovery-request]
+verify_jwt = false
+
+[functions.register-rustdesk]
+verify_jwt = false
+
+[functions.recovery-verify]
+verify_jwt = false
+
+[functions.telegram-asset-bot]
+verify_jwt = false
+
+[functions.classify-ticket]
+verify_jwt = false
+
+[functions.ai-embedding]
+verify_jwt = false
+
+[functions.ai-chat]
+verify_jwt = false
+
+[functions.ai-playground-chat]
+# Endpoint exclusivo del rol owner: exige JWT válido (rechaza anon key y
+# service_role) y verifica `profiles.role = 'owner'` en cada solicitud
+# (_shared/app-role.ts + _shared/edge-auth.ts).
+verify_jwt = true
+
+[functions.ai-index-existing]
+verify_jwt = false
+
+[functions.migrate-ticket-html-to-cloudinary]
+verify_jwt = false
+
+[functions.delete-cloudinary-asset]
+verify_jwt = false
+
+[functions.get-cloudinary-signature]
+verify_jwt = false
+
+[functions.send-weekly-summary]
+verify_jwt = false
+
+[functions.send-monthly-report]
+verify_jwt = false
+
+[functions.endpoint-enroll]
+verify_jwt = false
+
+[functions.endpoint-report]
+verify_jwt = false
+
+[functions.endpoint-config]
+verify_jwt = false
+
+[functions.evaluate-endpoint-rules]
+verify_jwt = false
+
+[functions.subscription-notifications]
+# Cron diario (08:00 CDMX) + eventos y reintentos: autoriza service_role o el
+# secreto del Vault (x-cron-secret); usuarios solo con rol admin/owner/tecnico.
+verify_jwt = false

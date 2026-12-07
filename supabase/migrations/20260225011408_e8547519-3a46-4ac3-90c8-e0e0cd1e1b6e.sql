@@ -1,0 +1,1 @@
+ALTER FUNCTION public.notify_ticket_slack_webhook() SET search_path = public;

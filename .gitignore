@@ -1,0 +1,46 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+*storybook.log
+storybook-static
+.vercel
+.env*.local
+.env
+.env.*
+
+# OpenCode config con PAT de Supabase (importar via variable de entorno)
+opencode.json
+.opencode/
+.vitest/
+
+# Artefactos de Playwright (trazas, capturas, reportes)
+test-results/
+playwright-report/
+
+# Estado temporal de la CLI de Supabase (incluye pooler-url y refs del proyecto)
+supabase/.temp/
+
+# Artefactos de TypeScript
+*.tsbuildinfo

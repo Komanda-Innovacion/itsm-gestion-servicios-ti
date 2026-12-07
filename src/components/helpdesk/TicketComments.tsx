@@ -1,0 +1,560 @@
+import { useState, useRef, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { ticketService } from "@/services/ticketService";
+import { ticketAttachmentService } from "@/services/ticketAttachmentService";
+import { ticketHistoryService } from "@/services/ticketHistoryService";
+import { notificationService } from "@/services/notificationService";
+import { nowUTC, formatInTimezone } from "@/config/timezone";
+import { toast } from "sonner";
+import { formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale";
+import {
+  MessageSquare,
+  Lock,
+  Paperclip,
+  X,
+  FileIcon,
+  Send,
+  History,
+  User,
+  Tag,
+  Flag,
+  Building,
+  Monitor,
+  GitMerge,
+  RotateCcw,
+  Pencil,
+  PlusCircle,
+} from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { PredefinedResponsesPopover } from "./PredefinedResponsesPopover";
+import { TicketHistory, TicketHistoryAction, TicketComment } from "@/types/helpdesk";
+import { cn } from "@/lib/utils";
+import { prepareOptimistic, restoreQueries, updateListQueries } from "@/lib/optimisticUpdate";
+
+const historyActionConfig: Record<TicketHistoryAction, { label: string; Icon: typeof Tag }> = {
+  creado: { label: "Creado", Icon: PlusCircle },
+  comentario: { label: "Comentario", Icon: MessageSquare },
+  asignacion: { label: "Asignación", Icon: User },
+  estatus: { label: "Estatus", Icon: History },
+  categoria: { label: "Categoría", Icon: Tag },
+  prioridad: { label: "Prioridad", Icon: Flag },
+  cliente: { label: "Cliente", Icon: Building },
+  activo: { label: "Equipo", Icon: Monitor },
+  adjunto: { label: "Adjunto", Icon: Paperclip },
+  fusion: { label: "Fusión", Icon: GitMerge },
+  reapertura: { label: "Reapertura", Icon: RotateCcw },
+  edicion: { label: "Edición", Icon: Pencil },
+};
+
+function formatEventDate(iso?: string): string {
+  if (!iso) return "—";
+  try {
+    return formatInTimezone(iso, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+interface TicketCommentsProps {
+  ticketId: string;
+  currentStatus?: string;
+  ticket?: {
+    ticket_number: string;
+    title: string;
+    helpdesk_clients?: {
+      email: string;
+      full_name: string;
+    } | null;
+    sender_email?: string | null;
+    sender_name?: string | null;
+    created_by?: string;
+  };
+}
+
+export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommentsProps) {
+  const [newComment, setNewComment] = useState("");
+  const [isInternal, setIsInternal] = useState(false);
+  const [closeOnComment, setCloseOnComment] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const [filter, setFilter] = useState<"todos" | "comentarios" | "movimientos">("todos");
+  const { data: comments, refetch } = useQuery({
+    queryKey: ["ticket-comments", ticketId],
+    queryFn: () => ticketService.fetchTicketComments(ticketId),
+  });
+
+  const { data: history, refetch: refetchHistory } = useQuery({
+    queryKey: ["ticket-history", ticketId],
+    queryFn: () => ticketHistoryService.fetchHistory(ticketId),
+  });
+
+  // IDs de responsables referenciados por eventos de asignación.
+  // valor_anterior/valor_nuevo guardan UUIDs; se resuelven a nombre en render
+  // para que filas históricas con id en crudo muestren el nombre.
+  const assigneeIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const h of history ?? []) {
+      if (h.accion !== "asignacion") continue;
+      if (h.valor_anterior) ids.add(h.valor_anterior);
+      if (h.valor_nuevo) ids.add(h.valor_nuevo);
+    }
+    return [...ids].sort();
+  }, [history]);
+
+  const { data: assigneeNames } = useQuery({
+    queryKey: ["ticket-history-names", ticketId, assigneeIds],
+    queryFn: () => ticketHistoryService.fetchAssigneeNames(assigneeIds),
+    enabled: assigneeIds.length > 0,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const feed = useMemo(() => {
+    const commentItems = (comments ?? []).map((c) => ({
+      kind: "comment" as const,
+      date: c.created_at ?? "",
+      comment: c,
+    }));
+    // Los eventos de comentario ya están representados por el comentario real:
+    // se ocultan de la lista de movimientos para no duplicar.
+    const eventItems = (history ?? [])
+      .filter((h: TicketHistory) => h.accion !== "comentario")
+      .map((h) => ({ kind: "event" as const, date: h.created_at ?? "", event: h }));
+    const all = [...commentItems, ...eventItems].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    );
+    if (filter === "comentarios") return all.filter((i) => i.kind === "comment");
+    if (filter === "movimientos") return all.filter((i) => i.kind === "event");
+    return all;
+  }, [comments, history, filter]);
+
+  const addCommentMutation = useMutation({
+    mutationFn: async ({ text, internal }: { text: string; internal: boolean }) => {
+      // Upload attachments first and collect their URLs
+      const uploadedAttachments: { filename: string; url: string }[] = [];
+      for (const file of selectedFiles) {
+        const attachment = await ticketService.addAttachment(ticketId, file);
+        if (attachment) {
+          const url = await ticketAttachmentService.resolveAttachmentUrl(attachment);
+          uploadedAttachments.push({
+            filename: attachment.file_name,
+            url: url,
+          });
+        }
+      }
+
+      // Add comment with attachments info for notifications
+      // addComment auto-reabre (cerrado → abierto) si es comentario NO interno
+      // en ticket cerrado hace ≤30 días; retorna { ..., reopened }.
+      const result = (await ticketService.addComment(
+        ticketId,
+        text,
+        internal,
+        uploadedAttachments.length > 0 ? uploadedAttachments : undefined,
+      )) as unknown as { reopened?: boolean };
+      const wasReopened = Boolean(result?.reopened);
+
+      // Close ticket if checkbox is checked
+      if (closeOnComment && currentStatus !== "cerrado") {
+        await ticketService.updateTicket(
+          ticketId,
+          {
+            status: "cerrado",
+            closed_at: nowUTC(),
+          },
+          false,
+        ); // Don't auto-assign on close
+
+        // Send closing email with comment and attachments to client (or external sender if no client)
+        const closingEmail = ticket?.helpdesk_clients?.email || ticket?.sender_email;
+        const closingName = ticket?.helpdesk_clients?.full_name || ticket?.sender_name || "";
+        if (!internal) {
+          await notificationService.notifyTicketClosed(
+            ticketId,
+            ticket.ticket_number,
+            closingEmail,
+            closingName,
+            ticket.title,
+            text,
+            uploadedAttachments.length > 0 ? uploadedAttachments : undefined,
+            ticket.created_by,
+          );
+        }
+      }
+
+      return {
+        wasReopened,
+        closedTicket: closeOnComment && currentStatus !== "cerrado",
+        wasClosed: currentStatus === "cerrado",
+        wasInternal: internal,
+      };
+    },
+    onMutate: async ({ text, internal }) => {
+      const snapshot = await prepareOptimistic(queryClient, ["ticket-comments", ticketId]);
+      const tempId = `optimistic-${Date.now()}`;
+
+      updateListQueries<TicketComment>(queryClient, ["ticket-comments", ticketId], (items) => [
+        ...items,
+        {
+          id: tempId,
+          ticket_id: ticketId,
+          comment: text,
+          is_internal: internal,
+          created_at: nowUTC(),
+          profiles: { full_name: "Tú" },
+        },
+      ]);
+
+      return { snapshot, tempId };
+    },
+    onError: (error: any, _variables, context) => {
+      if (context?.snapshot) restoreQueries(queryClient, context.snapshot);
+      toast.error("Error al agregar el comentario");
+    },
+    onSuccess: (result, _variables, context) => {
+      if (context?.tempId) {
+        updateListQueries<TicketComment>(queryClient, ["ticket-comments", ticketId], (items) =>
+          items.filter((comment) => comment.id !== context.tempId),
+        );
+      }
+      if (result?.closedTicket) {
+        toast.success("Comentario agregado y ticket cerrado");
+      } else if (result?.wasReopened) {
+        toast.success("Comentario agregado y ticket reabierto");
+      } else if (result?.wasClosed && !result?.wasInternal) {
+        toast.success("Comentario agregado (el ticket sigue cerrado por antigüedad >30 días)");
+      } else {
+        toast.success("Comentario agregado");
+      }
+      setNewComment("");
+      setIsInternal(false);
+      setCloseOnComment(false);
+      setSelectedFiles([]);
+
+      // If ticket was closed, navigate to tickets list
+      if (closeOnComment) {
+        queryClient.invalidateQueries({ queryKey: ["tickets"] });
+        queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId] });
+        navigate("/helpdesk/tickets");
+      } else {
+        refetch();
+        refetchHistory();
+        // Invalidate ticket and attachments queries
+        queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+        queryClient.invalidateQueries({ queryKey: ["ticket-attachments", ticketId] });
+        queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId] });
+      }
+    },
+  });
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      setSelectedFiles((prev) => [...prev, ...Array.from(files)]);
+    }
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <MessageSquare className="h-5 w-5" />
+          Actividad
+          <span className="text-sm font-normal text-muted-foreground">
+            (
+            {(comments?.length ?? 0) +
+              (history?.filter((h) => h.accion !== "comentario").length ?? 0)}
+            )
+          </span>
+        </CardTitle>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {(
+            [
+              { value: "todos", label: "Todo" },
+              { value: "comentarios", label: "Comentarios" },
+              { value: "movimientos", label: "Movimientos" },
+            ] as const
+          ).map((opt) => (
+            <Button
+              key={opt.value}
+              variant={filter === opt.value ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setFilter(opt.value)}
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4 min-w-0">
+        <div className="space-y-4 min-w-0">
+          {feed.length === 0 && (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              Sin actividad registrada aún.
+            </p>
+          )}
+          {feed.map((item) => {
+            if (item.kind === "comment") {
+              const comment = item.comment;
+              return (
+                <div
+                  key={`c-${comment.id}`}
+                  className="flex gap-3 p-3 rounded-lg bg-muted/50 min-w-0 overflow-hidden"
+                >
+                  <Avatar className="shrink-0">
+                    <AvatarImage src={comment.profiles?.avatar_url} />
+                    <AvatarFallback>
+                      {comment.profiles?.full_name?.[0] || comment.profiles?.username?.[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="font-medium text-sm break-words">
+                          {comment.profiles?.full_name || comment.profiles?.username}
+                        </span>
+                        {comment.is_internal && (
+                          <Badge variant="outline" className="text-xs">
+                            <Lock className="h-3 w-3 mr-1" />
+                            Interno
+                          </Badge>
+                        )}
+                      </div>
+                      <span
+                        className="text-xs text-muted-foreground shrink-0"
+                        title={formatEventDate(comment.created_at)}
+                      >
+                        {comment.created_at &&
+                          formatDistanceToNow(new Date(comment.created_at), {
+                            addSuffix: true,
+                            locale: es,
+                          })}
+                        <span className="hidden sm:inline">
+                          {" · "}
+                          {formatEventDate(comment.created_at)}
+                        </span>
+                      </span>
+                    </div>
+                    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                      {comment.comment}
+                    </p>
+                  </div>
+                </div>
+              );
+            }
+            const h = item.event;
+            const config = historyActionConfig[h.accion] ?? historyActionConfig.edicion;
+            const { Icon } = config;
+            const actor =
+              h.profiles?.full_name ||
+              h.profiles?.username ||
+              h.actor_nombre ||
+              (h.actor_tipo === "email" ? "Correo entrante" : "Sistema");
+            // Los eventos de asignación guardan UUIDs en valor_anterior/valor_nuevo.
+            // Se reconstruye el texto con nombres resueltos para no mostrar el id,
+            // incluyendo filas históricas cuyo `detalle` persistido trae el id en crudo.
+            let detalle = h.detalle;
+            if (h.accion === "asignacion" && (h.valor_anterior || h.valor_nuevo)) {
+              const prevName = h.valor_anterior
+                ? (assigneeNames?.[h.valor_anterior] ?? "Usuario")
+                : "Sin asignar";
+              const newName = h.valor_nuevo
+                ? (assigneeNames?.[h.valor_nuevo] ?? "Usuario")
+                : "Sin asignar";
+              detalle = h.valor_nuevo
+                ? `Asignado a ${newName} (antes: ${prevName})`
+                : `Ticket desasignado (antes: ${prevName})`;
+            }
+            return (
+              <div
+                key={`h-${h.id}`}
+                className="flex gap-3 p-3 rounded-lg border bg-background min-w-0 overflow-hidden"
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <Icon className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className={cn("text-xs")}>
+                        {config.label}
+                      </Badge>
+                      <span className="font-medium text-sm break-words">{actor}</span>
+                      {h.actor_tipo !== "usuario" && (
+                        <Badge variant="outline" className="text-xs">
+                          {h.actor_tipo === "email" ? "Email" : "Sistema"}
+                        </Badge>
+                      )}
+                    </div>
+                    <span
+                      className="text-xs text-muted-foreground shrink-0"
+                      title={formatEventDate(h.created_at)}
+                    >
+                      {h.created_at &&
+                        formatDistanceToNow(new Date(h.created_at), {
+                          addSuffix: true,
+                          locale: es,
+                        })}
+                      <span className="hidden sm:inline">
+                        {" · "}
+                        {formatEventDate(h.created_at)}
+                      </span>
+                    </span>
+                  </div>
+                  {detalle && (
+                    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-foreground/90">
+                      {detalle}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="space-y-3 pt-4 border-t">
+          <Textarea
+            placeholder="Agregar un comentario..."
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            rows={3}
+          />
+
+          {/* Selected files preview */}
+          {selectedFiles.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {selectedFiles.map((file, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-2 bg-muted px-3 py-1.5 rounded-md text-sm"
+                >
+                  <FileIcon className="h-4 w-4 text-muted-foreground" />
+                  <span className="max-w-[150px] truncate">{file.name}</span>
+                  <span className="text-muted-foreground text-xs">
+                    ({formatFileSize(file.size)})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeFile(index)}
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Actions row */}
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+              {/* Internal comment checkbox */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="internal"
+                  checked={isInternal}
+                  onCheckedChange={(checked) => setIsInternal(checked as boolean)}
+                />
+                <Label htmlFor="internal" className="text-sm font-normal cursor-pointer">
+                  Interno
+                </Label>
+              </div>
+
+              {/* Close ticket checkbox */}
+              {currentStatus !== "cerrado" && (
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="closeTicket"
+                    checked={closeOnComment}
+                    onCheckedChange={(checked) => setCloseOnComment(checked as boolean)}
+                  />
+                  <Label htmlFor="closeTicket" className="text-sm font-normal cursor-pointer">
+                    Cerrar ticket
+                  </Label>
+                </div>
+              )}
+
+              {/* Predefined responses button */}
+              <PredefinedResponsesPopover
+                onSelectResponse={(content) =>
+                  setNewComment((prev) => (prev ? `${prev}\n${content}` : content))
+                }
+              />
+
+              {/* Attach file button */}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Paperclip className="h-5 w-5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Adjuntar archivos</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                id="file-upload"
+              />
+            </div>
+
+            {/* Send button */}
+            <Button
+              onClick={() =>
+                addCommentMutation.mutate({ text: newComment, internal: isInternal })
+              }
+              disabled={!newComment.trim() || addCommentMutation.isPending}
+              size="sm"
+              className="shrink-0 ml-auto"
+            >
+              <Send className="h-4 w-4 mr-2" />
+              {addCommentMutation.isPending ? "Enviando..." : "Enviar"}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

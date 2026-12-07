@@ -1,0 +1,964 @@
+import React, { useState, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  CheckCircle,
+  Clock,
+  Database,
+  DollarSign,
+  ShoppingCart,
+  CreditCard,
+  BarChart3,
+  Headphones,
+  Printer,
+  Package,
+  Wrench,
+  ArrowRightLeft,
+  Monitor,
+} from "lucide-react";
+import { DateRange } from "react-day-picker";
+import { startOfMonth, endOfMonth, format } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import StatCards from "@/components/dashboard/StatCards";
+import DateRangeSelector from "@/components/dashboard/DateRangeSelector";
+import EquipmentByTypeCard from "@/components/dashboard/EquipmentByTypeCard";
+import EquipmentByBusinessCard from "@/components/dashboard/EquipmentByBusinessCard";
+import MonthlyPurchasesByBUCard from "@/components/dashboard/MonthlyPurchasesByBUCard";
+import MonthlySpendingByAssetTypeCard from "@/components/dashboard/MonthlySpendingByAssetTypeCard";
+import PurchaseFrequencyByBUCard from "@/components/dashboard/PurchaseFrequencyByBUCard";
+import PurchasesBySupplierCard from "@/components/dashboard/PurchasesBySupplierCard";
+import RecentAssetsTable from "@/components/dashboard/RecentAssetsTable";
+import MonthlyPurchaseTrendCard from "@/components/dashboard/MonthlyPurchaseTrendCard";
+import MonthlyInvestmentTrendCard from "@/components/dashboard/MonthlyInvestmentTrendCard";
+
+import AvgCostPerPurchaseByBUCard from "@/components/dashboard/AvgCostPerPurchaseByBUCard";
+import AssetTypesByBUCard from "@/components/dashboard/AssetTypesByBUCard";
+import TonerEfficiencyIndex from "@/components/dashboard/toner/TonerEfficiencyIndex";
+import TonerGeneralSummary from "@/components/dashboard/toner/TonerGeneralSummary";
+import TonerBusinessUnits from "@/components/dashboard/toner/TonerBusinessUnits";
+import TonerMaintenance from "@/components/dashboard/toner/TonerMaintenance";
+import TonerFinancialEfficiency from "@/components/dashboard/toner/TonerFinancialEfficiency";
+import RecentTonersTable from "@/components/dashboard/RecentTonersTable";
+import { HelpdeskOperationalKPIs } from "@/components/dashboard/helpdesk/HelpdeskOperationalKPIs";
+import { HelpdeskQualityKPIs } from "@/components/dashboard/helpdesk/HelpdeskQualityKPIs";
+import { HelpdeskCategoryCharts } from "@/components/dashboard/helpdesk/HelpdeskCategoryCharts";
+import { HelpdeskAgentPerformance } from "@/components/dashboard/helpdesk/HelpdeskAgentPerformance";
+import { HelpdeskTrendCharts } from "@/components/dashboard/helpdesk/HelpdeskTrendCharts";
+import TicketHeatmapCard from "@/components/dashboard/helpdesk/TicketHeatmapCard";
+import HelpdeskFunnelCard from "@/components/dashboard/helpdesk/HelpdeskFunnelCard";
+import UBComparisonRadarCard from "@/components/dashboard/helpdesk/UBComparisonRadarCard";
+import TicketStatusEvolutionCard from "@/components/dashboard/helpdesk/TicketStatusEvolutionCard";
+import RankingsCard from "@/components/dashboard/helpdesk/RankingsCard";
+import SLAGaugeCard from "@/components/dashboard/helpdesk/SLAGaugeCard";
+import InvestmentTreemapCard from "@/components/dashboard/InvestmentTreemapCard";
+import CostVolumeUptimeBubbleCard from "@/components/dashboard/CostVolumeUptimeBubbleCard";
+import SatisfactionLikertCard from "@/components/dashboard/SatisfactionLikertCard";
+import PurchaseForecastCard from "@/components/dashboard/PurchaseForecastCard";
+import EquipmentHierarchyCard from "@/components/dashboard/EquipmentHierarchyCard";
+import KPICorrelationMatrixCard from "@/components/dashboard/KPICorrelationMatrixCard";
+import AnomalyDetectionCard from "@/components/dashboard/AnomalyDetectionCard";
+import TicketFlowSankeyCard from "@/components/dashboard/helpdesk/TicketFlowSankeyCard";
+import MaintenanceGanttCard from "@/components/dashboard/maintenance/MaintenanceGanttCard";
+import TransferReportsCard from "@/components/dashboard/TransferReportsCard";
+import { WavePhysicsLoader } from "@/components/common/WavePhysicsLoader";
+import { MaintenanceOperationalKPIs } from "@/components/dashboard/maintenance/MaintenanceOperationalKPIs";
+import { MaintenanceQualityIndicators } from "@/components/dashboard/maintenance/MaintenanceQualityIndicators";
+import { MaintenanceTrendCharts } from "@/components/dashboard/maintenance/MaintenanceTrendCharts";
+import { MaintenanceDistributionCharts } from "@/components/dashboard/maintenance/MaintenanceDistributionCharts";
+import { MaintenanceQualityAnalysis } from "@/components/dashboard/maintenance/MaintenanceQualityAnalysis";
+import { MaintenancePerformanceCharts } from "@/components/dashboard/maintenance/MaintenancePerformanceCharts";
+
+import {
+  fetchAssetStatsWithTrends,
+  fetchRecentAssets,
+  fetchEquipmentByType,
+  fetchEquipmentByBusiness,
+} from "@/services/assetService";
+
+import { fetchTonerTrackingRecords } from "@/services/tonerTrackingService";
+
+import {
+  fetchMonthlyStatsWithTrends,
+  fetchMonthlyPurchasesByBU,
+  fetchMonthlySpendingByAssetType,
+  fetchPurchaseFrequencyByBU,
+  fetchPurchasesBySupplier,
+} from "@/services/purchaseStatsService";
+
+import {
+  fetchMonthlyPurchaseTrend,
+  fetchMonthlyInvestmentTrend,
+  fetchInvestmentPercentageByBU,
+  fetchAvgCostPerPurchaseByBU,
+  fetchAssetTypesByBU,
+} from "@/services/purchaseAnalyticsService";
+
+import { calculateTonerAnalytics } from "@/services/tonerAnalyticsService";
+import { useExtendedKpis, useBuCoverage, useComplianceData } from "@/hooks/useEndpointAnalytics";
+import {
+  OsDonutCard,
+  BuCoverageCard,
+  ComplianceStackedCard,
+} from "@/components/endpoints/analytics/AnalyticsCards";
+import { classifyOs } from "@/services/endpointAnalyticsService";
+import { useAnalyticsEndpoints } from "@/hooks/useEndpointAnalytics";
+import {
+  calculateHelpdeskAnalytics,
+  HelpdeskAnalyticsFilters,
+} from "@/services/helpdeskAnalyticsService";
+import { satisfactionSurveyService } from "@/services/satisfactionSurveyService";
+import { calculateMaintenanceAnalytics } from "@/services/maintenanceStatsService";
+import { calculatePurchaseForecast, detectAnomalies } from "@/services/predictionService";
+
+/** Resumen de endpoints dentro de Estadísticas: KPIs + OS + cobertura + cumplimiento.
+ *  Reutiliza los mismos hooks/cards del módulo (sin queries duplicadas de lógica). */
+const EndpointsSummaryTab: React.FC = () => {
+  const { data: kpis, isLoading: kLoading } = useExtendedKpis();
+  const { data: endpoints } = useAnalyticsEndpoints();
+  const { data: coverage } = useBuCoverage();
+  const { data: compliance } = useComplianceData();
+
+  const osData = (endpoints ?? []).reduce<{ name: string; value: number }[]>((acc, e) => {
+    const k = classifyOs(e.os_name);
+    const f = acc.find((a) => a.name === k);
+    if (f) f.value++;
+    else acc.push({ name: k, value: 1 });
+    return acc;
+  }, []);
+
+  const stats = [
+    {
+      id: "ep-total",
+      title: "Agentes activos",
+      value: kpis?.total ?? 0,
+      icon: Monitor,
+      change: kpis?.deltas.total ?? null,
+      color: "text-sky-500",
+      section: "equipment" as const,
+    },
+    {
+      id: "ep-cov",
+      title: "Cobertura del agente",
+      value: kpis?.coveragePct == null ? "—" : `${kpis.coveragePct}%`,
+      icon: Database,
+      change: null,
+      color: "text-violet-500",
+      section: "equipment" as const,
+    },
+    {
+      id: "ep-comp",
+      title: "Cumplimiento updates",
+      value: kpis?.compliancePct == null ? "—" : `${kpis.compliancePct}%`,
+      icon: CheckCircle,
+      change: null,
+      color: "text-green-500",
+      section: "equipment" as const,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 border border-primary/10">
+        <div className="p-2 rounded-lg bg-primary/10">
+          <Monitor className="h-5 w-5 text-primary" />
+        </div>
+        <div className="flex-1">
+          <p className="font-medium">Resumen de Endpoints</p>
+          <p className="text-sm text-muted-foreground">
+            Vista ejecutiva. El análisis técnico completo está en Gestión de Endpoints.
+          </p>
+        </div>
+        <a href="/endpoints" className="text-sm font-medium text-primary hover:underline">
+          Abrir módulo →
+        </a>
+      </div>
+      {kLoading ? (
+        <div className="h-24 border rounded-xl animate-pulse" />
+      ) : (
+        <StatCards stats={stats} />
+      )}
+      <div className="grid gap-4 md:grid-cols-2">
+        <OsDonutCard data={osData} to="/endpoints/estadisticas?tab=inventario" />
+        <BuCoverageCard data={(coverage ?? []) as never} />
+      </div>
+      <ComplianceStackedCard data={(compliance ?? []) as never} />
+    </div>
+  );
+};
+
+const Statistics: React.FC = () => {
+  const today = new Date();
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: startOfMonth(today),
+    to: endOfMonth(today),
+  });
+
+  const formattedDateRange = useMemo(() => {
+    if (!dateRange?.from || !dateRange?.to) {
+      return {
+        startDate: format(startOfMonth(today), "yyyy-MM-dd"),
+        endDate: format(endOfMonth(today), "yyyy-MM-dd"),
+      };
+    }
+    return {
+      startDate: format(dateRange.from, "yyyy-MM-dd"),
+      endDate: format(dateRange.to, "yyyy-MM-dd"),
+    };
+  }, [dateRange]);
+
+  // Queries de activos
+  const {
+    data: assetStats = {
+      total: 0,
+      active: 0,
+      inactive: 0,
+      totalChange: null,
+      activeChange: null,
+      inactiveChange: null,
+    },
+  } = useQuery({
+    queryKey: ["assetStatsWithTrends", formattedDateRange],
+    queryFn: () => fetchAssetStatsWithTrends(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: recentAssets = [] } = useQuery({
+    queryKey: ["recentAssets", formattedDateRange],
+    queryFn: () => fetchRecentAssets(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: equipmentByType = [] } = useQuery({
+    queryKey: ["equipmentByType"],
+    queryFn: fetchEquipmentByType,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const { data: equipmentByBusiness = [] } = useQuery({
+    queryKey: ["equipmentByBusiness"],
+    queryFn: fetchEquipmentByBusiness,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Queries de compras
+  const {
+    data: monthlyStats = {
+      totalInvestment: 0,
+      purchaseCount: 0,
+      averagePurchaseCost: 0,
+      totalInvestmentChange: null,
+      purchaseCountChange: null,
+      averagePurchaseCostChange: null,
+    },
+  } = useQuery({
+    queryKey: ["monthlyStatsWithTrends", formattedDateRange],
+    queryFn: () => fetchMonthlyStatsWithTrends(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: monthlyPurchasesByBU = [] } = useQuery({
+    queryKey: ["monthlyPurchasesByBU", formattedDateRange],
+    queryFn: () => fetchMonthlyPurchasesByBU(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: monthlySpendingByAssetType = [] } = useQuery({
+    queryKey: ["monthlySpendingByAssetType", formattedDateRange],
+    queryFn: () => fetchMonthlySpendingByAssetType(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: purchaseFrequencyByBU = [] } = useQuery({
+    queryKey: ["purchaseFrequencyByBU", formattedDateRange],
+    queryFn: () => fetchPurchaseFrequencyByBU(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: purchasesBySupplier = [] } = useQuery({
+    queryKey: ["purchasesBySupplier", formattedDateRange],
+    queryFn: () => fetchPurchasesBySupplier(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const { data: monthlyPurchaseTrend = [] } = useQuery({
+    queryKey: ["monthlyPurchaseTrend", formattedDateRange],
+    queryFn: () => fetchMonthlyPurchaseTrend(formattedDateRange),
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const { data: monthlyInvestmentTrend = [] } = useQuery({
+    queryKey: ["monthlyInvestmentTrend", formattedDateRange],
+    queryFn: () => fetchMonthlyInvestmentTrend(formattedDateRange),
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const { data: investmentPercentageByBU = [] } = useQuery({
+    queryKey: ["investmentPercentageByBU", formattedDateRange],
+    queryFn: () => fetchInvestmentPercentageByBU(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const {
+    data: avgCostPerPurchaseByBU = {
+      businessUnits: [],
+      overallAverage: 0,
+    },
+  } = useQuery({
+    queryKey: ["avgCostPerPurchaseByBU", formattedDateRange],
+    queryFn: () => fetchAvgCostPerPurchaseByBU(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const {
+    data: assetTypesByBU = {
+      data: [],
+      assetTypes: [],
+      assetTypeColors: {},
+    },
+  } = useQuery({
+    queryKey: ["assetTypesByBU", formattedDateRange],
+    queryFn: () => fetchAssetTypesByBU(formattedDateRange),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  // Queries de tóner - Analytics completos
+  const {
+    data: tonerAnalytics,
+    isLoading: isTonerAnalyticsLoading,
+    refetch: refetchTonerAnalytics,
+  } = useQuery({
+    queryKey: ["tonerAnalytics", "all-time"],
+    queryFn: calculateTonerAnalytics,
+    staleTime: 1000 * 60 * 5, // 5 minutos - tiempo antes de considerar datos obsoletos
+    refetchOnMount: "always", // Siempre actualizar al montar
+    refetchOnWindowFocus: true, // Actualizar al volver a la ventana
+    refetchInterval: 1000 * 60 * 5, // Actualizar cada 5 minutos automáticamente
+  });
+
+  // Query para últimos tóners comprados
+  const { data: recentToners = [], refetch: refetchRecentToners } = useQuery({
+    queryKey: ["recentToners", "all-time"],
+    queryFn: () => fetchTonerTrackingRecords(),
+    staleTime: 1000 * 60 * 5, // 5 minutos
+    refetchOnMount: "always",
+  });
+
+  // Queries de Help Desk Analytics - with date filters
+  const helpdeskFilters: HelpdeskAnalyticsFilters = useMemo(
+    () => ({
+      startDate: formattedDateRange.startDate,
+      endDate: formattedDateRange.endDate,
+    }),
+    [formattedDateRange],
+  );
+
+  const {
+    data: helpdeskAnalytics,
+    isLoading: isHelpdeskLoading,
+    isFetching: isHelpdeskFetching,
+    refetch: refetchHelpdesk,
+  } = useQuery({
+    queryKey: ["helpdeskAnalytics", helpdeskFilters],
+    queryFn: () => calculateHelpdeskAnalytics(helpdeskFilters),
+    staleTime: 1000 * 60 * 5, // 5 minutos - datos considerados frescos
+    gcTime: 1000 * 60 * 30, // 30 minutos en caché
+    refetchOnMount: false, // No refetch automático al montar
+    refetchOnWindowFocus: false, // No refetch al cambiar de ventana
+    placeholderData: (previousData) => previousData, // Mantener datos anteriores mientras carga
+  });
+
+  // Query para estadísticas de mantenimiento
+  const {
+    data: maintenanceAnalytics,
+    isLoading: isMaintenanceLoading,
+    isFetching: isMaintenanceFetching,
+    refetch: refetchMaintenance,
+  } = useQuery({
+    queryKey: ["maintenanceAnalytics", formattedDateRange],
+    queryFn: () => calculateMaintenanceAnalytics(formattedDateRange),
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 30,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    placeholderData: (previousData) => previousData,
+  });
+
+  // Query para estadísticas de satisfacción (CSAT)
+  const { data: csatStats } = useQuery({
+    queryKey: ["csatStats", formattedDateRange],
+    queryFn: () =>
+      satisfactionSurveyService.getSurveyStats(
+        formattedDateRange.startDate,
+        formattedDateRange.endDate,
+      ),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  // Query para forecasting de compras
+  const {
+    data: purchaseForecast = {
+      data: [],
+      trend: "stable",
+      changePercent: 0,
+      rSquared: 0,
+      nextMonthPrediction: 0,
+    },
+  } = useQuery({
+    queryKey: ["purchaseForecast"],
+    queryFn: () => calculatePurchaseForecast(3),
+    staleTime: 1000 * 60 * 30,
+  });
+
+  // Query para detección de anomalías (compras)
+  const { data: purchaseAnomalies = { anomalies: [], totalAnomalies: 0, averageDeviation: 0 } } =
+    useQuery({
+      queryKey: ["purchaseAnomalies"],
+      queryFn: () => detectAnomalies("purchases"),
+      staleTime: 1000 * 60 * 30,
+    });
+
+  // Query para detección de anomalías (tickets)
+  const { data: ticketAnomalies = { anomalies: [], totalAnomalies: 0, averageDeviation: 0 } } =
+    useQuery({
+      queryKey: ["ticketAnomalies"],
+      queryFn: () => detectAnomalies("tickets"),
+      staleTime: 1000 * 60 * 30,
+    });
+
+  // Query para tareas de mantenimiento (Gantt)
+  const { data: maintenanceTasks = [] } = useQuery({
+    queryKey: ["maintenanceTasks", formattedDateRange],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("maintenance_records")
+        .select(
+          "id, title, description, assets!inner(description, serial_number), scheduled_date, completion_date, status, priority, maintenance_type",
+        )
+        .gte("scheduled_date", formattedDateRange.startDate)
+        .lte("scheduled_date", formattedDateRange.endDate)
+        .order("scheduled_date", { ascending: true })
+        .limit(20);
+      return (data || []).map((r: any) => ({
+        id: r.id,
+        title: r.title || r.description?.substring(0, 50) || "Sin título",
+        assetDescription: r.assets?.description,
+        startDate: r.scheduled_date,
+        endDate: r.completion_date || r.scheduled_date,
+        status: r.status || "pending",
+        priority: r.priority || "media",
+        type: r.maintenance_type === "preventivo" ? "preventivo" : "correctivo",
+      }));
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Query para detalles de encuestas de satisfacción
+  const { data: surveyDetails = [] } = useQuery({
+    queryKey: ["surveyDetails", formattedDateRange],
+    queryFn: () =>
+      satisfactionSurveyService.getSurveyDetails(
+        formattedDateRange.startDate,
+        formattedDateRange.endDate,
+      ),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  // Actualización automática en tiempo real para tóner
+  useEffect(() => {
+    const channel = supabase
+      .channel("toner-tracking-changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "toner_tracking",
+        },
+        () => {
+          // Refetch cuando hay cambios en toner_tracking
+          refetchTonerAnalytics();
+          refetchRecentToners();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refetchTonerAnalytics, refetchRecentToners]);
+
+  // Estadísticas generales
+  const generalStats = [
+    {
+      id: 1,
+      title: "Total de Equipos",
+      value: assetStats.total,
+      icon: Database,
+      change: assetStats.totalChange,
+      color: "text-primary",
+      section: "equipment" as const,
+    },
+    {
+      id: 2,
+      title: "Equipos Activos",
+      value: assetStats.active,
+      icon: CheckCircle,
+      change: assetStats.activeChange,
+      color: "text-accent",
+      section: "equipment" as const,
+    },
+    {
+      id: 3,
+      title: "Equipos Inactivos",
+      value: assetStats.inactive,
+      icon: Clock,
+      change: assetStats.inactiveChange,
+      color: "text-muted-foreground",
+      section: "equipment" as const,
+    },
+  ];
+
+  // Estadísticas de compras
+  const purchaseStats = [
+    {
+      id: 4,
+      title: "Inversión en el Periodo",
+      value: `$${monthlyStats.totalInvestment.toLocaleString()}`,
+      icon: DollarSign,
+      change: monthlyStats.totalInvestmentChange,
+      color: "text-green-500",
+      section: "financial" as const,
+    },
+    {
+      id: 5,
+      title: "Compras del Periodo",
+      value: monthlyStats.purchaseCount,
+      icon: ShoppingCart,
+      change: monthlyStats.purchaseCountChange,
+      color: "text-blue-500",
+      section: "financial" as const,
+    },
+    {
+      id: 6,
+      title: "Costo Promedio Por Compra",
+      value: `$${monthlyStats.averagePurchaseCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
+      icon: CreditCard,
+      change: monthlyStats.averagePurchaseCostChange,
+      color: "text-purple-500",
+      section: "financial" as const,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="flex items-center gap-3 mb-2">
+          <BarChart3 className="h-8 w-8 text-primary" />
+          <h2 className="text-3xl font-bold tracking-tight">Estadísticas</h2>
+        </div>
+        <p className="text-muted-foreground mb-4">
+          Análisis detallado de KPIs organizados por categorías
+        </p>
+
+        <DateRangeSelector onChange={setDateRange} />
+      </div>
+
+      <Tabs defaultValue="compras" className="space-y-4 md:space-y-6">
+        <TabsList className="flex flex-wrap h-auto gap-1 w-full sm:w-auto sm:inline-flex">
+          <TabsTrigger
+            value="compras"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <ShoppingCart className="h-4 w-4" />
+            <span className="hidden sm:inline">Compras</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="inventario"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <Package className="h-4 w-4" />
+            <span className="hidden sm:inline">Inventario</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="toners"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <Printer className="h-4 w-4" />
+            <span className="hidden sm:inline">Tóners</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="helpdesk"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <Headphones className="h-4 w-4" />
+            <span className="hidden sm:inline">Help Desk</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="mantenimiento"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <Wrench className="h-4 w-4" />
+            <span className="hidden sm:inline">Mantenimiento</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="transferencias"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Transferencias</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="endpoints"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5"
+          >
+            <Monitor className="h-4 w-4" />
+            <span className="hidden sm:inline">Endpoints</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Pestaña Compras */}
+        <TabsContent value="compras" className="space-y-8">
+          {/* KPIs principales */}
+          <StatCards stats={purchaseStats} />
+
+          {/* Sección: Distribución de Inversión */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 rounded-full bg-primary" />
+              <h3 className="text-lg font-semibold">Distribución de Inversión</h3>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <MonthlyPurchasesByBUCard
+                monthlyPurchasesByBU={monthlyPurchasesByBU}
+                className="col-span-1"
+              />
+              <PurchasesBySupplierCard purchasesBySupplier={purchasesBySupplier} />
+            </div>
+          </div>
+
+          {/* Sección: Análisis por Categoría */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 rounded-full bg-accent" />
+              <h3 className="text-lg font-semibold">Análisis por Categoría</h3>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <MonthlySpendingByAssetTypeCard
+                monthlySpendingByAssetType={monthlySpendingByAssetType}
+              />
+              <PurchaseFrequencyByBUCard purchaseFrequencyByBU={purchaseFrequencyByBU} />
+            </div>
+          </div>
+
+          {/* Sección: Tendencias */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 rounded-full bg-chart-2" />
+              <h3 className="text-lg font-semibold">Tendencias Mensuales</h3>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <MonthlyPurchaseTrendCard monthlyPurchaseTrend={monthlyPurchaseTrend} />
+              <MonthlyInvestmentTrendCard monthlyInvestmentTrend={monthlyInvestmentTrend} />
+            </div>
+          </div>
+
+          {/* Sección: Análisis Comparativo */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 rounded-full bg-chart-4" />
+              <h3 className="text-lg font-semibold">Análisis Comparativo</h3>
+            </div>
+            <AvgCostPerPurchaseByBUCard avgCostData={avgCostPerPurchaseByBU} />
+          </div>
+
+          {/* Sección: Proyección */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-1 rounded-full bg-chart-1" />
+              <h3 className="text-lg font-semibold">Proyección y Predicción</h3>
+            </div>
+            <PurchaseForecastCard data={purchaseForecast} />
+          </div>
+
+          {helpdeskAnalytics?.investmentTreemap &&
+            helpdeskAnalytics.investmentTreemap.length > 0 && (
+              <InvestmentTreemapCard data={helpdeskAnalytics.investmentTreemap} />
+            )}
+        </TabsContent>
+
+        {/* Pestaña Inventario */}
+        <TabsContent value="inventario" className="space-y-6">
+          <StatCards stats={generalStats} />
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <EquipmentByTypeCard equipmentByType={equipmentByType} totalAssets={assetStats.total} />
+            <EquipmentByBusinessCard equipmentByBusiness={equipmentByBusiness} />
+            <EquipmentHierarchyCard
+              data={equipmentByBusiness.map((item) => ({ name: item.name, count: item.value }))}
+            />
+          </div>
+
+          <AssetTypesByBUCard assetTypesData={assetTypesByBU} />
+
+          <RecentAssetsTable recentAssets={recentAssets} />
+        </TabsContent>
+
+        {/* Pestaña Tóners */}
+        <TabsContent value="toners" className="space-y-8">
+          {/* Info banner */}
+          <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 border border-primary/10">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <BarChart3 className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="font-medium">Análisis Histórico de Tóners</p>
+              <p className="text-sm text-muted-foreground">
+                Esta sección muestra todos los datos históricos desde el inicio, sin aplicar el
+                filtro de fechas.
+              </p>
+            </div>
+          </div>
+
+          {isTonerAnalyticsLoading ? (
+            <div className="flex flex-col items-center justify-center py-16 gap-3">
+              <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="text-muted-foreground">Cargando análisis de tóner...</p>
+            </div>
+          ) : tonerAnalytics ? (
+            <div className="space-y-8">
+              {/* IGE - Índice Global de Eficiencia */}
+              <TonerEfficiencyIndex index={tonerAnalytics.globalEfficiencyIndex} />
+
+              {/* Sección 1: Resumen General */}
+              <TonerGeneralSummary
+                avgCostPerPrint={tonerAnalytics.avgCostPerPrint}
+                monthlyCostTrend={tonerAnalytics.monthlyCostTrend}
+                totalTonersUsed={tonerAnalytics.totalTonersUsed}
+                avgPrintsPerToner={tonerAnalytics.avgPrintsPerToner}
+                costPerPrintByUnit={tonerAnalytics.costPerPrintByUnit}
+              />
+
+              {/* Sección 2: Unidades de Negocio */}
+              <TonerBusinessUnits
+                tonersConsumedByUnit={tonerAnalytics.tonersConsumedByUnit}
+                efficiencyRanking={tonerAnalytics.efficiencyRanking}
+              />
+
+              {/* Sección 3: Mantenimiento y Operación */}
+              <TonerMaintenance
+                avgDaysPerToner={tonerAnalytics.avgDaysPerToner}
+                avgDaysPerTonerByUnit={tonerAnalytics.avgDaysPerTonerByUnit}
+                avgPrintsByUnit={tonerAnalytics.efficiencyRanking.map((r) => ({
+                  unit: r.unit,
+                  avgPrints: r.avgPrints,
+                }))}
+                tonersChangesByUnit={tonerAnalytics.tonersChangesByUnit}
+                avgReplacementTime={tonerAnalytics.avgReplacementTime}
+                failureRate={tonerAnalytics.failureRate}
+                theoreticalVsActualYield={tonerAnalytics.theoreticalVsActualYield}
+              />
+
+              {/* Sección 4: Eficiencia Financiera */}
+              <TonerFinancialEfficiency
+                costPerPrintByUnit={tonerAnalytics.costPerPrintByUnit}
+                yieldVariation={tonerAnalytics.yieldVariation}
+                estimatedSavings={tonerAnalytics.estimatedSavings}
+                tonerBudgetPercentage={tonerAnalytics.tonerBudgetPercentage}
+              />
+
+              {/* Tabla de Últimos Tóners */}
+              <RecentTonersTable recentToners={recentToners.slice(0, 5)} />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Printer className="h-12 w-12 text-muted-foreground/50 mb-4" />
+              <p className="font-medium">No hay datos disponibles</p>
+              <p className="text-sm text-muted-foreground">
+                Aún no se han registrado datos de tóner
+              </p>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Pestaña Help Desk */}
+        <TabsContent value="helpdesk" className="space-y-6">
+          {helpdeskAnalytics ? (
+            <div
+              className={`space-y-6 ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
+            >
+              <HelpdeskOperationalKPIs
+                totalTickets={helpdeskAnalytics?.totalTickets}
+                ticketsToday={helpdeskAnalytics?.ticketsToday}
+                ticketsThisWeek={helpdeskAnalytics?.ticketsThisWeek}
+                ticketsThisMonth={helpdeskAnalytics?.ticketsThisMonth}
+                ticketsResolved={helpdeskAnalytics?.ticketsResolved}
+                ticketsResolvedThisMonth={helpdeskAnalytics?.ticketsResolvedThisMonth}
+                backlog={helpdeskAnalytics?.backlog}
+                mttrMinutes={helpdeskAnalytics?.mttrMinutes}
+                mttaSeconds={helpdeskAnalytics?.mttaSeconds}
+                trends={helpdeskAnalytics?.trends}
+              />
+
+              <HelpdeskQualityKPIs
+                slaResponseRate={helpdeskAnalytics?.slaResponseRate}
+                slaResolutionRate={helpdeskAnalytics?.slaResolutionRate}
+                reopenedTickets={helpdeskAnalytics?.reopenedTickets}
+                reopenRate={helpdeskAnalytics?.reopenRate}
+                reopenedDetails={helpdeskAnalytics?.reopenedTicketDetails}
+                csatScore={csatStats?.csatScore}
+                csatTotalSurveys={csatStats?.totalSurveys}
+                csatAverageRating={csatStats?.averageRating}
+                surveyDetails={surveyDetails}
+                dateRange={formattedDateRange}
+                trends={{
+                  slaResponseRate: helpdeskAnalytics?.trends.slaResponseRate,
+                  slaResolutionRate: helpdeskAnalytics?.trends.slaResolutionRate,
+                  reopenedTickets: helpdeskAnalytics?.trends.reopenedTickets,
+                }}
+              />
+
+              <HelpdeskCategoryCharts
+                ticketsByCategory={helpdeskAnalytics?.ticketsByCategory}
+                ticketsByPriority={helpdeskAnalytics?.ticketsByPriority}
+                ticketsByStatus={helpdeskAnalytics?.ticketsByStatus}
+              />
+
+              <HelpdeskAgentPerformance ticketsByAgent={helpdeskAnalytics?.ticketsByAgent} />
+
+              <HelpdeskTrendCharts
+                ticketTrend={helpdeskAnalytics?.ticketTrend}
+                ticketsByHour={helpdeskAnalytics?.ticketsByHour}
+                ticketsByDay={helpdeskAnalytics?.ticketsByDay}
+              />
+
+              {/* BI Analytics - Nuevas gráficas */}
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <TicketHeatmapCard data={helpdeskAnalytics?.ticketsByDayHour || []} />
+                <HelpdeskFunnelCard data={helpdeskAnalytics?.funnelData || []} />
+                <SLAGaugeCard
+                  slaCompliance={helpdeskAnalytics?.slaCompliance || { response: 0, resolution: 0 }}
+                />
+                <CostVolumeUptimeBubbleCard data={helpdeskAnalytics?.bubbleData || []} />
+                <SatisfactionLikertCard data={helpdeskAnalytics?.likertData || []} />
+                <AnomalyDetectionCard purchases={purchaseAnomalies} tickets={ticketAnomalies} />
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <KPICorrelationMatrixCard
+                  kpis={helpdeskAnalytics?.kpiValues || []}
+                  correlations={helpdeskAnalytics?.kpiCorrelations || []}
+                />
+                <TicketFlowSankeyCard
+                  nodes={helpdeskAnalytics?.sankeyNodes || []}
+                  links={helpdeskAnalytics?.sankeyLinks || []}
+                />
+              </div>
+
+              <TicketStatusEvolutionCard data={helpdeskAnalytics?.statusEvolution || []} />
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <RankingsCard
+                  agentRankings={helpdeskAnalytics?.agentRankings || []}
+                  supplierRankings={helpdeskAnalytics?.supplierRankings || []}
+                  categoryRankings={helpdeskAnalytics?.categoryRankings || []}
+                />
+                <UBComparisonRadarCard data={helpdeskAnalytics?.ubMetrics || []} />
+              </div>
+            </div>
+          ) : isHelpdeskLoading ? (
+            <div className="flex flex-col items-center justify-center py-16 gap-4">
+              <WavePhysicsLoader />
+              <p className="text-muted-foreground text-sm">Cargando estadísticas de Help Desk...</p>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-muted-foreground">No hay datos disponibles</div>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Pestaña Mantenimiento */}
+        <TabsContent value="mantenimiento" className="space-y-6">
+          {isMaintenanceLoading ? (
+            <div className="flex flex-col items-center justify-center py-16 gap-3">
+              <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="text-muted-foreground">Cargando estadísticas de mantenimiento...</p>
+            </div>
+          ) : maintenanceAnalytics ? (
+            <div className={isMaintenanceFetching ? "opacity-70 transition-opacity" : ""}>
+              <MaintenanceOperationalKPIs
+                totalRecords={maintenanceAnalytics.operationalKPIs.totalRecords}
+                thisMonthRecords={maintenanceAnalytics.operationalKPIs.thisMonthRecords}
+                avgDuration={maintenanceAnalytics.operationalKPIs.avgDuration}
+                totalRecordsChange={maintenanceAnalytics.operationalKPIs.totalRecordsChange}
+                avgDurationChange={maintenanceAnalytics.operationalKPIs.avgDurationChange}
+                complianceRate={maintenanceAnalytics.operationalKPIs.complianceRate}
+                totalScheduled={maintenanceAnalytics.operationalKPIs.totalScheduled}
+                overdueCount={maintenanceAnalytics.operationalKPIs.overdueCount}
+                cancellationRate={maintenanceAnalytics.operationalKPIs.cancellationRate}
+              />
+
+              <MaintenanceQualityIndicators
+                healthIndex={maintenanceAnalytics.qualityIndicators.healthIndex}
+                totalItems={maintenanceAnalytics.qualityIndicators.totalItems}
+                completedItems={maintenanceAnalytics.qualityIndicators.completedItems}
+                itemsWithObs={maintenanceAnalytics.qualityIndicators.itemsWithObs}
+                itemsNA={maintenanceAnalytics.qualityIndicators.itemsNA}
+                avgLeadTime={maintenanceAnalytics.qualityIndicators.avgLeadTime}
+                avgLeadTimeChange={maintenanceAnalytics.qualityIndicators.avgLeadTimeChange}
+              />
+
+              <MaintenanceTrendCharts
+                monthlyTrend={maintenanceAnalytics.monthlyTrend}
+                scheduleComplianceTrend={maintenanceAnalytics.scheduleComplianceTrend}
+                qualityTrend={maintenanceAnalytics.qualityTrend}
+              />
+
+              <MaintenanceDistributionCharts
+                recordsByBusinessUnit={maintenanceAnalytics.recordsByBusinessUnit}
+                durationDistribution={maintenanceAnalytics.durationDistribution}
+                recordsByChecklist={maintenanceAnalytics.recordsByChecklist}
+              />
+
+              <MaintenanceQualityAnalysis
+                categorySuccessRate={maintenanceAnalytics.categorySuccessRate}
+                itemsWithMostObservations={maintenanceAnalytics.itemsWithMostObservations}
+                topNoAplicaItems={maintenanceAnalytics.topNoAplicaItems}
+              />
+
+              <MaintenancePerformanceCharts
+                recordsByTechnician={maintenanceAnalytics.recordsByTechnician}
+                topAssets={maintenanceAnalytics.topAssets}
+              />
+
+              <MaintenanceGanttCard tasks={maintenanceTasks} />
+            </div>
+          ) : (
+            <div className="flex items-center justify-center py-16">
+              <div className="text-center">
+                <Wrench className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+                <p className="font-medium">No hay datos disponibles</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Aún no se han registrado mantenimientos
+                </p>
+              </div>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Pestaña Transferencias */}
+        <TabsContent value="transferencias" className="space-y-6">
+          <TransferReportsCard />
+        </TabsContent>
+
+        {/* Pestaña Endpoints — resumen; el detalle técnico vive en Gestión de Endpoints */}
+        <TabsContent value="endpoints" className="space-y-6">
+          <EndpointsSummaryTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default Statistics;
