@@ -110,7 +110,7 @@ También puedes aplicarlas una por una desde *SQL Editor* del dashboard, en orde
 
 Las migraciones crean las tablas, políticas RLS, funciones RPC, vistas, buckets de Storage (`avatars`, `ticket-attachments`, `newsletter-images`, `transfer-evidence`, `activity-report-photos`, `quiz-images`) y trabajos programados con `pg_cron`. Revisa `supabase/config.toml` para los parámetros de las Edge Functions.
 
-Para comprobar el estado de la base de datos puedes usar `supabase db remote commit` desde el dashboard o revisar la pestaña *Table Editor*.
+Para comprobar que las migraciones se aplicaron, revisa la pestaña *Table Editor* del dashboard o ejecuta `supabase db pull` para traer el esquema remoto y compararlo con `supabase/migrations/`. Si una migración falla, el dashboard muestra el error en *Database → Migrations*.
 
 ## 3. Configurar los secrets de Supabase
 
