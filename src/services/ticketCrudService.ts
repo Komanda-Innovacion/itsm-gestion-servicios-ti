@@ -330,8 +330,8 @@ export const ticketCrudService = {
             .from("profiles" as any)
             .select("id, full_name, username")
             .in("id", ids)) as any;
-          const byId = new Map(
-            (profiles ?? []).map((p: any) => [p.id, p.full_name || p.username || null]),
+          const byId = new Map<string, string | null>(
+            (profiles ?? []).map((p: any) => [p.id, p.full_name || p.username || null] as [string, string | null]),
           );
           // Nunca persistir el UUID en el detalle: si el perfil no se resuelve,
           // usar una etiqueta amigable para que el historial muestre nombre, no id.
@@ -356,7 +356,9 @@ export const ticketCrudService = {
             .from("ticket_categories" as any)
             .select("id, name")
             .in("id", ids)) as any;
-          const byId = new Map((cats ?? []).map((c: any) => [c.id, c.name]));
+          const byId = new Map<string, string>(
+            (cats ?? []).map((c: any) => [c.id, c.name] as [string, string]),
+          );
           categoryName = updates.category_id
             ? (byId.get(updates.category_id as string) ?? String(updates.category_id))
             : "Sin categoría";
