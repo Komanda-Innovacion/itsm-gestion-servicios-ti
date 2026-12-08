@@ -17,7 +17,7 @@ async function resolveUserContext() {
     if (cachedProfile) return cachedProfile;
 
     const { data } = await supabase
-      .from("user_profiles")
+      .from("profiles")
       .select("id, full_name, role")
       .eq("id", user.id)
       .maybeSingle();

@@ -8,3 +8,17 @@
 | `computeEarnedPoints` | Puntos de trivia según tiempo de respuesta | `compute_earned_points` |
 | `limitMs` | Tiempo límite de la pregunta en ms | `limit_ms` |
 | `responseMs` | Tiempo de respuesta en ms | `response_ms` |
+| `AppFooter` | Pie de página de la app, variantes `public`/`app` | `AppFooter` / `Variante` (`Publico`, `App`) |
+| `NotFound` | Pantalla 404 de React Router (`path="*"`) | `NotFound` (componente Dioxus) |
+| `<Routes>` / `<Route path>` | Definición de rutas de React Router | `enum Route` + `#[derive(Routable)]` + `#[route("/...")]` |
+| `path="*"` | Comodín de React Router (cualquier ruta) | `#[route("/:..resto")]` (catch-all de Dioxus) |
+| `useLocation().pathname` | Ruta actual en React Router | `use_route::<Route>()` o campo del catch-all |
+| `use_is_mobile` / `useIsMobile` | ¿El viewport es menor a 768px? | `use_is_mobile` / `es_mobile` |
+| `useDebounce` | Retrasa la publicación de un valor | `use_debounce` |
+| `useDebounceSubmit` | Limita envíos consecutivos de formularios | `use_debounce_submit` / `EstadoEnvio` |
+| `usePaginationState` | Estado de paginación con tamaño persistido | lógica en `hooks::pura` (`leer_page_size`) |
+| `useState` | Estado local de React | `use_signal` / `Signal<T>` |
+| `useMemo` | Valor derivado memoizado | `use_memo` |
+| `useEffect` | Efecto secundario tras render | `use_effect` |
+| `rsx!` | — | Marcado de UI de Dioxus (equivalente a JSX) |
+| `asset!()` | — | Referencia a asset estático (tailwind.css, imágenes) |
