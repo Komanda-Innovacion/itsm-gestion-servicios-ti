@@ -21,7 +21,7 @@
 UPDATE public.profiles
 SET role = 'read_only'
 WHERE role IS NULL
-   OR role NOT IN ('admin', 'tecnico', 'read_only', 'auditor');
+   OR role NOT IN ('admin', 'tecnico', 'read_only', 'auditor', 'owner');
 
 -- ----------------------------------------------------------------------------
 -- 2. Ampliar la constraint valid_role para incluir 'owner'
@@ -167,17 +167,17 @@ BEGIN
     END IF;
 
     -- Regla 2: solo admin u owner cambian roles de terceros
-    IF actor_role IS DISTINCT FROM 'admin' AND actor_role IS DISTINCT FROM 'owner' THEN
+    IF actor_id IS NOT NULL AND actor_role IS DISTINCT FROM 'admin' AND actor_role IS DISTINCT FROM 'owner' THEN
       RAISE EXCEPTION 'No autorizado: solo admin u owner pueden cambiar roles de usuario';
     END IF;
 
     -- Regla 3: asignar owner — solo otro owner
-    IF NEW.role = 'owner' AND actor_role IS DISTINCT FROM 'owner' THEN
+    IF actor_id IS NOT NULL AND NEW.role = 'owner' AND actor_role IS DISTINCT FROM 'owner' THEN
       RAISE EXCEPTION 'No autorizado: solo un owner puede asignar el rol owner';
     END IF;
 
     -- Regla 4: revocar owner — solo otro owner
-    IF OLD.role = 'owner' AND NEW.role IS DISTINCT FROM 'owner'
+    IF actor_id IS NOT NULL AND OLD.role = 'owner' AND NEW.role IS DISTINCT FROM 'owner'
        AND actor_role IS DISTINCT FROM 'owner' THEN
       RAISE EXCEPTION 'No autorizado: solo un owner puede revocar el rol owner';
     END IF;
@@ -252,25 +252,37 @@ CREATE TRIGGER profiles_role_guard
 --     log de auditoría y su archivo histórico (solo lectura). Las políticas
 --     de INSERT en audit_log ya son abiertas (WITH CHECK (true)).
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS audit_log_select_admin ON audit_log;
-CREATE POLICY audit_log_select_admin ON audit_log
-    FOR SELECT USING (
+DO $$
+BEGIN
+  IF to_regclass('public.audit_log') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS audit_log_select_admin ON public.audit_log';
+    EXECUTE $policy$
+      CREATE POLICY audit_log_select_admin ON public.audit_log
+      FOR SELECT USING (
         EXISTS (
-            SELECT 1 FROM profiles up
-            WHERE up.id = auth.uid()
-              AND up.role IN ('admin', 'auditor', 'owner')
+          SELECT 1 FROM public.profiles up
+          WHERE up.id = auth.uid()
+            AND up.role IN ('admin', 'auditor', 'owner')
         )
-    );
+      )
+    $policy$;
+  END IF;
 
-DROP POLICY IF EXISTS audit_log_archive_admin ON audit_log_archive;
-CREATE POLICY audit_log_archive_admin ON audit_log_archive
-    FOR SELECT USING (
+  IF to_regclass('public.audit_log_archive') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS audit_log_archive_admin ON public.audit_log_archive';
+    EXECUTE $policy$
+      CREATE POLICY audit_log_archive_admin ON public.audit_log_archive
+      FOR SELECT USING (
         EXISTS (
-            SELECT 1 FROM profiles up
-            WHERE up.id = auth.uid()
-              AND up.role IN ('admin', 'auditor', 'owner')
+          SELECT 1 FROM public.profiles up
+          WHERE up.id = auth.uid()
+            AND up.role IN ('admin', 'auditor', 'owner')
         )
-    );
+      )
+    $policy$;
+  END IF;
+END
+$$;
 
 --NOTA: audit_config permanece admin-only (retención y configuración del log).
 
