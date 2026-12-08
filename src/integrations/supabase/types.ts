@@ -5508,6 +5508,80 @@ export type Database = {
         };
         Relationships: [];
       };
+      ticket_sentiment_analysis: {
+        Row: {
+          analyzed_at: string;
+          confidence: number;
+          created_at: string;
+          dissatisfaction_risk: Database["public"]["Enums"]["dissatisfaction_risk"];
+          emotion: Database["public"]["Enums"]["emotion_category"];
+          error_message: string | null;
+          id: string;
+          intensity: Database["public"]["Enums"]["intensity_category"];
+          model: string;
+          perceived_impact: Database["public"]["Enums"]["impact_category"];
+          prompt_version: string;
+          recommended_action: string;
+          sentiment: Database["public"]["Enums"]["sentiment_category"];
+          source_id: string | null;
+          source_type: "initial_description" | "comment";
+          status: Database["public"]["Enums"]["status_category"];
+          summary: string;
+          ticket_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          analyzed_at?: string;
+          confidence: number;
+          created_at?: string;
+          dissatisfaction_risk: Database["public"]["Enums"]["dissatisfaction_risk"];
+          emotion: Database["public"]["Enums"]["emotion_category"];
+          error_message?: string | null;
+          id?: string;
+          intensity: Database["public"]["Enums"]["intensity_category"];
+          model: string;
+          perceived_impact: Database["public"]["Enums"]["impact_category"];
+          prompt_version: string;
+          recommended_action: string;
+          sentiment: Database["public"]["Enums"]["sentiment_category"];
+          source_id?: string | null;
+          source_type: "initial_description" | "comment";
+          status?: Database["public"]["Enums"]["status_category"];
+          summary: string;
+          ticket_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          analyzed_at?: string;
+          confidence?: number;
+          created_at?: string;
+          dissatisfaction_risk?: Database["public"]["Enums"]["dissatisfaction_risk"];
+          emotion?: Database["public"]["Enums"]["emotion_category"];
+          error_message?: string | null;
+          id?: string;
+          intensity?: Database["public"]["Enums"]["intensity_category"];
+          model?: string;
+          perceived_impact?: Database["public"]["Enums"]["impact_category"];
+          prompt_version?: string;
+          recommended_action?: string;
+          sentiment?: Database["public"]["Enums"]["sentiment_category"];
+          source_id?: string | null;
+          source_type?: "initial_description" | "comment";
+          status?: Database["public"]["Enums"]["status_category"];
+          summary?: string;
+          ticket_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ticket_sentiment_analysis_ticket_id_fkey";
+            columns: ["ticket_id"];
+            isOneToOne: false;
+            referencedRelation: "tickets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       toner_tracking_with_details: {
@@ -5841,9 +5915,24 @@ export type Database = {
       approval_decision: "APROBADA" | "RECHAZADA";
       approval_role: "ORIGEN" | "DESTINO" | "SUPER_ADMIN";
       checklist_item_status: "completado" | "no_aplica" | "pendiente" | "con_observaciones";
+      dissatisfaction_risk: "low" | "medium" | "high";
+      emotion_category:
+        | "frustration"
+        | "anger"
+        | "concern"
+        | "dissatisfaction"
+        | "urgency"
+        | "calm"
+        | "satisfaction"
+        | "confusion"
+        | "indeterminate";
+      impact_category: "low" | "medium" | "high" | "critical" | "indeterminate";
+      intensity_category: "low" | "medium" | "high" | "indeterminate";
       maintenance_status: "pendiente" | "en_progreso" | "completado" | "cancelado";
       newsletter_recipient_status: "pending" | "sent" | "failed" | "bounced";
       newsletter_status: "draft" | "scheduled" | "sending" | "sent";
+      sentiment_category: "positive" | "neutral" | "negative" | "indeterminate";
+      status_category: "pending" | "processing" | "completed" | "failed";
       ticket_priority: "baja" | "media" | "alta" | "critica";
       ticket_status: "sin_asignar" | "nuevo" | "abierto" | "pendiente" | "cerrado";
       transfer_status:

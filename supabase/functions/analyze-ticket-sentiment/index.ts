@@ -83,9 +83,30 @@ async function persistAnalysis(params: {
     status: (errorMessage ? "failed" : "completed") as any,
     error_message: errorMessage,
   };
-  const { error } = await supabase
-    .from("ticket_sentiment_analysis")
-    .upsert(row, { onConflict: "ticket_id,source_type,source_id" });
+  let error;
+  if (sourceType === "initial_description") {
+    const { data: existing, error: lookupError } = await supabase
+      .from("ticket_sentiment_analysis")
+      .select("id")
+      .eq("ticket_id", ticketId)
+      .eq("source_type", sourceType)
+      .is("source_id", null)
+      .maybeSingle();
+    if (lookupError) {
+      error = lookupError;
+    } else if (existing) {
+      ({ error } = await supabase
+        .from("ticket_sentiment_analysis")
+        .update(row)
+        .eq("id", existing.id));
+    } else {
+      ({ error } = await supabase.from("ticket_sentiment_analysis").insert(row));
+    }
+  } else {
+    ({ error } = await supabase
+      .from("ticket_sentiment_analysis")
+      .upsert(row, { onConflict: "ticket_id,source_type,source_id" }));
+  }
   if (error) console.error("Error persistiendo análisis:", error.message);
 }
 

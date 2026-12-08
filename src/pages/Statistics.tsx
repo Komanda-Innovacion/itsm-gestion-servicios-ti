@@ -68,6 +68,7 @@ import { MaintenanceTrendCharts } from "@/components/dashboard/maintenance/Maint
 import { MaintenanceDistributionCharts } from "@/components/dashboard/maintenance/MaintenanceDistributionCharts";
 import { MaintenanceQualityAnalysis } from "@/components/dashboard/maintenance/MaintenanceQualityAnalysis";
 import { MaintenancePerformanceCharts } from "@/components/dashboard/maintenance/MaintenancePerformanceCharts";
+import { SentimentEvolutionCard } from "@/components/dashboard/helpdesk/SentimentEvolutionCard";
 
 import {
   fetchAssetStatsWithTrends,
@@ -110,6 +111,7 @@ import {
 import { satisfactionSurveyService } from "@/services/satisfactionSurveyService";
 import { calculateMaintenanceAnalytics } from "@/services/maintenanceStatsService";
 import { calculatePurchaseForecast, detectAnomalies } from "@/services/predictionService";
+import { fetchSentimentDashboardData } from "@/services/ticketSentimentService";
 
 /** Resumen de endpoints dentro de Estadísticas: KPIs + OS + cobertura + cumplimiento.
  *  Reutiliza los mismos hooks/cards del módulo (sin queries duplicadas de lógica). */
@@ -366,6 +368,13 @@ const Statistics: React.FC = () => {
     refetchOnMount: false, // No refetch automático al montar
     refetchOnWindowFocus: false, // No refetch al cambiar de ventana
     placeholderData: (previousData) => previousData, // Mantener datos anteriores mientras carga
+  });
+
+  const { data: sentimentDashboard } = useQuery({
+    queryKey: ["sentimentDashboard", formattedDateRange],
+    queryFn: () => fetchSentimentDashboardData(formattedDateRange.startDate, formattedDateRange.endDate),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   // Query para estadísticas de mantenimiento
@@ -831,6 +840,8 @@ const Statistics: React.FC = () => {
                 ticketsByHour={helpdeskAnalytics?.ticketsByHour}
                 ticketsByDay={helpdeskAnalytics?.ticketsByDay}
               />
+
+              {sentimentDashboard && <SentimentEvolutionCard data={sentimentDashboard} />}
 
               {/* BI Analytics - Nuevas gráficas */}
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

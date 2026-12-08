@@ -19,6 +19,7 @@ import { ticketService } from "@/services/ticketService";
 import { TicketStatusSelect } from "@/components/helpdesk/TicketStatusSelect";
 import { TicketSidebar } from "@/components/helpdesk/TicketSidebar";
 import { TicketSentimentAnalysis } from "@/components/helpdesk/TicketSentimentAnalysis";
+import { SentimentEvolutionChart } from "@/components/helpdesk/SentimentEvolutionChart";
 import { TicketComments } from "@/components/helpdesk/TicketComments";
 import { TicketActions } from "@/components/helpdesk/TicketActions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -351,6 +352,7 @@ export default function TicketDetail() {
             sourceType="initial_description"
             sourceId={null}
           />
+          <SentimentEvolutionChart ticketId={ticket.id} />
           <TicketActions ticket={ticket} onTicketUpdated={handleTicketUpdated} />
         </div>
       </div>
