@@ -14,7 +14,7 @@ const ProfileInfoSection: React.FC = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = profile?.role === "admin" || profile?.role === "owner";
 
   useEffect(() => {
     if (profile) {
@@ -146,6 +146,8 @@ const ProfileInfoSection: React.FC = () => {
           value={
             profile?.role === "admin"
               ? "Administrador"
+              : profile?.role === "owner"
+                ? "Propietario"
               : profile?.role === "tecnico"
                 ? "Técnico"
                 : "Usuario"
