@@ -97,7 +97,20 @@ src/
 
 ## 2. Crear la base de datos
 
-El esquema completo vive en `supabase/migrations/`. No hay que escribir SQL a mano: basta con aplicar las migraciones en orden.
+El repositorio conserva las migraciones incrementales en `supabase/migrations/`. Para una instalación nueva, primero genera un bootstrap desde el proyecto Supabase canónico. Esto es necesario porque parte del historial inicial fue creado sobre tablas que ya existían y no representa, por sí solo, una instalación desde cero.
+
+Configura el `project_id` real en `supabase/config.toml`, inicia sesión y ejecuta:
+
+```bash
+supabase login
+bash scripts/exportar-esquema-inicial.sh
+```
+
+El script crea `supabase/bootstrap.sql` con el esquema actual de `public`, `storage` y `extensions`. Revisa ese archivo antes de publicarlo: no debe contener datos de negocio ni claves secretas. Para validar el bootstrap, restáuralo en un proyecto Supabase vacío y comprueba las tablas, políticas RLS, funciones, buckets y extensiones requeridas. Los trabajos de `pg_cron` y los secrets de Edge Functions se configuran aparte.
+
+> `supabase/bootstrap.sql` es el punto de partida para proyectos nuevos. No se debe agregar como una migración con fecha dentro de `supabase/migrations/`, porque se ejecutaría después del historial existente. Las migraciones fechadas continúan siendo el mecanismo para actualizar proyectos ya instalados.
+
+Después de restaurar el bootstrap en un proyecto nuevo, no ejecutes `supabase db push` directamente: la CLI todavía detectará las migraciones históricas como pendientes. Primero valida que el bootstrap sea equivalente al proyecto canónico y reconcilia el historial con `supabase migration repair --status applied --linked <VERSIONES>`, o usa una rama de publicación que contenga únicamente el bootstrap y las migraciones creadas a partir de ese punto.
 
 Con el proyecto vinculado:
 
@@ -106,11 +119,11 @@ supabase link --project-ref <TU_PROJECT_ID>
 supabase db push
 ```
 
-También puedes aplicarlas una por una desde *SQL Editor* del dashboard, en orden cronológico por nombre de archivo.
+Para un proyecto nuevo, aplica primero `supabase/bootstrap.sql` desde el SQL Editor o con `psql`. También puedes aplicar las migraciones una por una desde *SQL Editor* del dashboard, en orden cronológico por nombre de archivo, si estás reconstruyendo el historial completo en un entorno controlado.
 
 Las migraciones crean las tablas, políticas RLS, funciones RPC, vistas, buckets de Storage (`avatars`, `ticket-attachments`, `newsletter-images`, `transfer-evidence`, `activity-report-photos`, `quiz-images`) y trabajos programados con `pg_cron`. Revisa `supabase/config.toml` para los parámetros de las Edge Functions.
 
-Para comprobar el estado de la base de datos puedes usar `supabase db remote commit` desde el dashboard o revisar la pestaña *Table Editor*.
+Para comprobar que las migraciones se aplicaron, revisa la pestaña *Table Editor* del dashboard o ejecuta `supabase db pull` para traer el esquema remoto y compararlo con `supabase/migrations/`. Si una migración falla, el dashboard muestra el error en *Database → Migrations*.
 
 ## 3. Configurar los secrets de Supabase
 
