@@ -31,6 +31,7 @@ import {
   RotateCcw,
   Pencil,
   PlusCircle,
+  Phone,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -42,6 +43,7 @@ import { prepareOptimistic, restoreQueries, updateListQueries } from "@/lib/opti
 
 const historyActionConfig: Record<TicketHistoryAction, { label: string; Icon: typeof Tag }> = {
   creado: { label: "Creado", Icon: PlusCircle },
+  atencion_telefonica: { label: "Atención telefónica", Icon: Phone },
   comentario: { label: "Comentario", Icon: MessageSquare },
   asignacion: { label: "Asignación", Icon: User },
   estatus: { label: "Estatus", Icon: History },

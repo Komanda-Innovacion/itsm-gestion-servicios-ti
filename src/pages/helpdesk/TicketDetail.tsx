@@ -11,6 +11,7 @@ import {
   AlertCircle,
   FileText,
   Sparkles,
+  Phone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,8 @@ import { es } from "date-fns/locale";
 import DOMPurify from "dompurify";
 import { ConvertToKnowledgeDialog } from "@/components/ai-assistant/ConvertToKnowledgeDialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { phoneAttentionService, PHONE_ATTENTION_RESULT_LABELS, PHONE_ATTENTION_TYPE_LABELS } from "@/services/phoneAttentionService";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const priorityConfig: Record<string, { label: string; className: string }> = {
   baja: {
@@ -90,6 +93,11 @@ export default function TicketDetail() {
     queryKey: ["ticket", id],
     queryFn: () => ticketService.fetchTicketById(id!),
     enabled: !!id,
+  });
+  const { data: phoneAttention } = useQuery({
+    queryKey: ["ticket-phone-attention", id],
+    queryFn: () => phoneAttentionService.fetchByTicketId(id!),
+    enabled: !!id && ticket?.channel === "phone",
   });
 
   // Manejo de errores (React Query v5 no admite onError en useQuery)
@@ -208,6 +216,7 @@ export default function TicketDetail() {
               <Badge variant="outline" className={priority.className}>
                 {priority.label}
               </Badge>
+              {ticket.channel === "phone" && <Badge variant="secondary" className="gap-1"><Phone className="h-3 w-3" />Teléfono</Badge>}
               {ticket.ticket_categories && (
                 <Badge
                   variant="secondary"
@@ -324,6 +333,23 @@ export default function TicketDetail() {
             </p>
           )}
         </div>
+      )}
+
+      {ticket.channel === "phone" && phoneAttention && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><Phone className="h-4 w-4" />Atención telefónica <Badge variant="outline">{PHONE_ATTENTION_RESULT_LABELS[phoneAttention.result]}</Badge></CardTitle></CardHeader>
+          <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div><p className="text-muted-foreground">Fecha de atención</p><p>{format(new Date(phoneAttention.attended_at), "PPP p", { locale: es })}</p></div>
+            <div><p className="text-muted-foreground">Duración</p><p>{phoneAttention.duration_minutes ?? "No capturada"} {phoneAttention.duration_minutes !== null && phoneAttention.duration_minutes !== undefined ? "minutos" : ""}</p></div>
+            <div><p className="text-muted-foreground">Técnico receptor</p><p>{phoneAttention.receiver?.full_name || phoneAttention.receiver?.username || "No disponible"}</p></div>
+            <div><p className="text-muted-foreground">Técnico responsable</p><p>{phoneAttention.technician?.full_name || phoneAttention.technician?.username || "No disponible"}</p></div>
+            <div><p className="text-muted-foreground">Tipo de atención</p><p>{PHONE_ATTENTION_TYPE_LABELS[phoneAttention.attention_type]}</p></div>
+            {phoneAttention.diagnosis && <div className="sm:col-span-2"><p className="text-muted-foreground">Diagnóstico</p><p className="whitespace-pre-wrap">{phoneAttention.diagnosis}</p></div>}
+            {phoneAttention.activities && <div className="sm:col-span-2"><p className="text-muted-foreground">Actividades realizadas</p><p className="whitespace-pre-wrap">{phoneAttention.activities}</p></div>}
+            {phoneAttention.solution && <div className="sm:col-span-2"><p className="text-muted-foreground">Solución aplicada</p><p className="whitespace-pre-wrap">{phoneAttention.solution}</p></div>}
+            {phoneAttention.pending_work && <div className="sm:col-span-2"><p className="text-muted-foreground">Pendiente / siguiente paso</p><p className="whitespace-pre-wrap">{phoneAttention.pending_work}</p></div>}
+          </CardContent>
+        </Card>
       )}
 
       {/* Main Content Grid */}

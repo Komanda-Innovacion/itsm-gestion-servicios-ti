@@ -934,6 +934,7 @@ serve(async (req) => {
       description: `${previousTicketRef ? `**Referencia a ticket previo:** ${previousTicketRef} (cerrado hace >30 días, no se reabre automáticamente)\n\n` : ""}**Recibido por correo de:** ${normalizedFromEmail}\n\n${textBody}${emailId ? `\n\n<!-- email_id:${emailId} -->` : ""}`,
       description_html: htmlBody || null,
       status: "nuevo",
+      channel: "email",
       priority: priority as any,
       category_id: categoryId,
       categoria_sugerida_id: categoryId,

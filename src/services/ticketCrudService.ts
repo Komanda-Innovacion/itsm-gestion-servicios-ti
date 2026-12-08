@@ -69,7 +69,7 @@ export const ticketCrudService = {
     // ~5 ms (antes la consulta completa tardaba ~1.600 ms por el RLS).
     let query = supabase.from("tickets" as any).select(
       `
-        id, ticket_number, title, status, priority,
+        id, ticket_number, title, status, priority, channel,
         category_id, client_id, assigned_to, created_by, created_at, updated_at,
         sender_email, sender_name,
         ticket_categories(id, name, color),
@@ -133,7 +133,7 @@ export const ticketCrudService = {
     const { data, error } = await supabase
       .from("tickets" as any)
       .select(`
-        id, ticket_number, title, description, description_html, status, priority,
+        id, ticket_number, title, description, description_html, status, priority, channel,
         category_id, client_id, asset_id, assigned_to, created_by, created_at, updated_at,
         closed_at, merged_into, merged_at, sender_email, sender_name,
         ticket_categories(id, name, color, description, requires_asset),

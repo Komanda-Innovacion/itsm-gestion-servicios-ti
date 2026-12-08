@@ -2,6 +2,18 @@ export type TicketStatus = "sin_asignar" | "nuevo" | "abierto" | "pendiente" | "
 
 export type TicketPriority = "baja" | "media" | "alta" | "critica";
 
+export type TicketChannel = "email" | "manual" | "phone";
+
+export type PhoneAttentionType =
+  | "support"
+  | "consultation"
+  | "configuration"
+  | "incident"
+  | "request"
+  | "follow_up";
+
+export type PhoneAttentionResult = "resolved" | "partially_resolved" | "follow_up";
+
 export interface TicketCategory {
   id: string;
   name: string;
@@ -46,6 +58,7 @@ export interface Ticket {
   description_html?: string | null; // HTML version for emails with embedded images/signatures
   status: TicketStatus;
   priority: TicketPriority;
+  channel?: TicketChannel;
   category_id?: string;
   categoria_sugerida_id?: string | null;
   client_id: string;
@@ -72,6 +85,33 @@ export interface Ticket {
     full_name?: string;
     username?: string;
   };
+  phone_attention?: TicketPhoneAttention | null;
+}
+
+export interface TicketPhoneAttention {
+  id: string;
+  ticket_id: string;
+  attended_at: string;
+  started_at?: string | null;
+  ended_at?: string | null;
+  duration_minutes?: number | null;
+  receiver_id?: string | null;
+  technician_id?: string | null;
+  contact_phone?: string | null;
+  attention_type: PhoneAttentionType;
+  user_report: string;
+  technical_observations?: string | null;
+  diagnosis?: string | null;
+  activities?: string | null;
+  solution?: string | null;
+  additional_observations?: string | null;
+  result: PhoneAttentionResult;
+  pending_work?: string | null;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  receiver?: { full_name?: string | null; username?: string | null } | null;
+  technician?: { full_name?: string | null; username?: string | null } | null;
 }
 
 export interface TicketComment {
@@ -90,6 +130,7 @@ export interface TicketComment {
 
 export type TicketHistoryAction =
   | "creado"
+  | "atencion_telefonica"
   | "comentario"
   | "asignacion"
   | "estatus"
