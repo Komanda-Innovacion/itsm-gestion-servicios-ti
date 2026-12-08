@@ -1,0 +1,27 @@
+{
+  "unit": "src/types/quiz.ts",
+  "files": 1,
+  "fingerprint": "f220f98c185e3943",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1227,
+  "cases_hash": "4b9076b050076d14",
+  "coverage": {
+    "lines": 179,
+    "reached": 179,
+    "files": [
+      {
+        "file": "src/types/quiz.ts",
+        "lines": 179,
+        "reached": 179,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 1227,
+  "dropped": 0,
+  "inapplicable": 0
+}

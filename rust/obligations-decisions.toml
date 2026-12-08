@@ -1,0 +1,6 @@
+[[size]]
+adr = "ADR-004"
+date = "2026-12-08"
+reason = "reproduce Intl.NumberFormat es-MX (ICU), el parseo de fechas de V8 y la zona America/Mazatlan, sin crate que iguale ese comportamiento"
+unit = "src/utils/formatters.ts"
+max = 7

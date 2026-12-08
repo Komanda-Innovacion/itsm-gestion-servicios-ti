@@ -1,0 +1,48 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/types/quiz.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "compute-earned-points-rs",
+  "exports": [
+    {
+      "name": "computeEarnedPoints",
+      "file": "src/types/quiz.ts",
+      "line": 196,
+      "params": [
+        {
+          "name": "questionPoints",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "responseMs",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limitMs",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "batches": [
+    {
+      "function": "computeEarnedPoints",
+      "param": "responseMs"
+    }
+  ]
+}
