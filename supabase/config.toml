@@ -1,5 +1,8 @@
 project_id = "tu-proyecto"
 
+[functions.auth-request-code]
+verify_jwt = false
+
 [functions.send-ticket-email]
 # Relay de correo con el dominio de la empresa: exige token válido y valida el
 # usuario contra Auth (ver `_shared/edge-auth.ts`).

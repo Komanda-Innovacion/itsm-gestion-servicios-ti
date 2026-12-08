@@ -114,14 +114,12 @@ export const useAuthOperations = () => {
         throw new Error("Formato de email inválido");
       }
 
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: false,
-        },
+      const { data, error } = await supabase.functions.invoke("auth-request-code", {
+        body: { email },
       });
 
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
       return true;
     } catch (error: any) {
