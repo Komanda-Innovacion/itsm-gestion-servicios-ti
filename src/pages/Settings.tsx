@@ -30,6 +30,7 @@ import {
   Search,
   LifeBuoy,
   BarChart3,
+  LayoutGrid,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,6 +97,7 @@ import AuditSettingsView from "@/components/settings/AuditSettingsView";
 import { SupplierSettings } from "@/components/settings/SupplierSettings";
 import { WeeklySummarySettings } from "@/components/settings/WeeklySummarySettings";
 import { PlatformIdentitySettings } from "@/components/settings/PlatformIdentitySettings";
+import { ModulesSettings } from "@/components/settings/ModulesSettings";
 import {
   prepareOptimistic,
   prependListItem,
@@ -195,6 +197,13 @@ const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean)
     icon: Building2,
     show: isAdmin,
     hint: "Nombre, logotipos y tema predeterminado",
+  },
+  {
+    value: "modules",
+    label: "Módulos",
+    icon: LayoutGrid,
+    show: isAdmin,
+    hint: "Habilitar o deshabilitar módulos del sistema",
   },
   {
     value: "equipment",
@@ -930,6 +939,13 @@ const Settings: React.FC = () => {
         {isAdmin && (
           <TabsContent value="platform-identity" className="mt-6">
             <PlatformIdentitySettings />
+          </TabsContent>
+        )}
+
+        {/* Módulos del sistema - solo admin/owner (RLS: public.is_admin()) */}
+        {isAdmin && (
+          <TabsContent value="modules" className="mt-6">
+            <ModulesSettings />
           </TabsContent>
         )}
 

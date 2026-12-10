@@ -65,6 +65,7 @@ import { useMyQuizzes } from "@/hooks/useQuizQueries";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { LifeBuoy, MessageSquare, HelpCircle } from "lucide-react";
 import { usePlatformIdentity } from "@/hooks/usePlatformIdentity";
+import { useModules } from "@/hooks/useModules";
 
 const AppSidebar: React.FC = () => {
   const { isAdmin, isTechnician, isAuditor, isOwner, canEdit, canViewAudit, user, profile } =
@@ -73,6 +74,7 @@ const AppSidebar: React.FC = () => {
   const { isMobile, setOpenMobile } = useSidebar();
   const { data: portalIdentity } = usePortalIdentity();
   const { data: platformIdentity } = usePlatformIdentity();
+  const { estaHabilitado } = useModules();
 
   const getInitials = (name: string) => {
     return name
@@ -148,7 +150,7 @@ const AppSidebar: React.FC = () => {
       title: "Trivias",
       path: "/trivias",
       icon: Gamepad2,
-      visible: true,
+      visible: estaHabilitado("trivias"),
     },
   ];
 
@@ -418,6 +420,12 @@ const AppSidebar: React.FC = () => {
   const isGestionActive =
     location.pathname.startsWith("/gestion") || location.pathname.startsWith("/reportes");
   const isServiciosActive = location.pathname.startsWith("/servicios");
+  // El grupo Gestión agrupa módulos independientes: se muestra si alguno está habilitado
+  const mostrarGestion =
+    estaHabilitado("minutas") ||
+    estaHabilitado("acuerdos") ||
+    estaHabilitado("reportes") ||
+    estaHabilitado("trivias");
 
   return (
     <Sidebar collapsible="icon">
@@ -464,6 +472,7 @@ const AppSidebar: React.FC = () => {
                 ))}
 
               {/* Inventario with submenu */}
+              {estaHabilitado("inventario") && (
               <Collapsible open={inventarioOpen} onOpenChange={setInventarioOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -555,8 +564,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Compras with submenu */}
+              {estaHabilitado("compras") && (
               <Collapsible open={comprasOpen} onOpenChange={setComprasOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -597,8 +608,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Tóner with submenu */}
+              {estaHabilitado("toner") && (
               <Collapsible open={tonerOpen} onOpenChange={setTonerOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -639,9 +652,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Facturas - solo admin */}
-              {isAdmin && (
+              {isAdmin && estaHabilitado("facturas") && (
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
@@ -659,6 +673,7 @@ const AppSidebar: React.FC = () => {
               )}
 
               {/* Mantenimiento with submenu */}
+              {estaHabilitado("mantenimiento") && (
               <Collapsible open={maintenanceOpen} onOpenChange={setMaintenanceOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -701,8 +716,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Gestión de Endpoints with submenu */}
+              {estaHabilitado("endpoints") && (
               <Collapsible open={endpointsOpen} onOpenChange={setEndpointsOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -743,8 +760,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Portal de Soporte (todos los usuarios autenticados) */}
+              {estaHabilitado("portal") && (
               <Collapsible open={portalOpen} onOpenChange={setPortalOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -783,8 +802,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Help Desk with submenu */}
+              {estaHabilitado("helpdesk") && (
               <Collapsible open={helpdeskOpen} onOpenChange={setHelpdeskOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -825,8 +846,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* AI Assistant */}
+              {estaHabilitado("asistente-ia") && (
               <Collapsible open={aiOpen} onOpenChange={setAiOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -867,8 +890,10 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Gestión with nested groups */}
+              {mostrarGestion && (
               <Collapsible open={gestionOpen} onOpenChange={setGestionOpen}>
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
@@ -887,7 +912,7 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     {/* Trivias y Encuestas - solo admin */}
-                    {isAdmin && (
+                    {isAdmin && estaHabilitado("trivias") && (
                       <SidebarMenuSub>
                         <SidebarMenuSubItem>
                           <SidebarMenuSubButton asChild>
@@ -907,6 +932,7 @@ const AppSidebar: React.FC = () => {
                     )}
 
                     {/* Minutas group */}
+                    {estaHabilitado("minutas") && (
                     <Collapsible open={minutasOpen} onOpenChange={setMinutasOpen}>
                       <SidebarMenuSub>
                         <SidebarMenuSubItem>
@@ -952,8 +978,10 @@ const AppSidebar: React.FC = () => {
                         </SidebarMenuSub>
                       </CollapsibleContent>
                     </Collapsible>
+                    )}
 
                     {/* Acuerdos y Seguimiento group */}
+                    {estaHabilitado("acuerdos") && (
                     <Collapsible open={acuerdosOpen} onOpenChange={setAcuerdosOpen}>
                       <SidebarMenuSub>
                         <SidebarMenuSubItem>
@@ -1014,9 +1042,10 @@ const AppSidebar: React.FC = () => {
                         </div>
                       </CollapsibleContent>
                     </Collapsible>
+                    )}
 
                     {/* Reportes de Actividad group */}
-                    {(isAdmin || isTechnician) && (
+                    {(isAdmin || isTechnician) && estaHabilitado("reportes") && (
                       <Collapsible open={reportesOpen} onOpenChange={setReportesOpen}>
                         <SidebarMenuSub>
                           <SidebarMenuSubItem>
@@ -1072,9 +1101,11 @@ const AppSidebar: React.FC = () => {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
+              )}
 
               {/* Gestión de servicios (suscripciones, dominios, licencias).
                   Las secciones del módulo viven en su propia barra interna. */}
+              {estaHabilitado("servicios") && (
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
@@ -1089,9 +1120,10 @@ const AppSidebar: React.FC = () => {
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              )}
 
               {/* Bóveda - solo admin */}
-              {isAdmin && (
+              {isAdmin && estaHabilitado("boveda") && (
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
@@ -1130,7 +1162,7 @@ const AppSidebar: React.FC = () => {
 
               {/* AI Playground - exclusivo del rol owner (propietario funcional).
                   Placeholder: la funcionalidad real llega en una fase posterior. */}
-              {isOwner && (
+              {isOwner && estaHabilitado("herramientas-owner") && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip="AI Playground">
                     <NavLink
@@ -1148,7 +1180,7 @@ const AppSidebar: React.FC = () => {
               )}
 
               {/* Monitoreo de latencia (OpenTelemetry) - exclusivo del rol owner. */}
-              {isOwner && (
+              {isOwner && estaHabilitado("herramientas-owner") && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip="Monitoreo de latencia">
                     <NavLink
