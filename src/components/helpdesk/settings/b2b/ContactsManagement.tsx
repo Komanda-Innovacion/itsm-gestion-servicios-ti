@@ -149,13 +149,13 @@ export function ContactsManagement() {
     },
   });
 
-  const handleOpenDialog = (contact?: Contact) => {
+  const handleOpenDialog = async (contact?: Contact) => {
     if (contact) {
       setEditingContact(contact);
       // Fetch branches for this contact's account
       const branches = allBranches?.filter((b) => b.account_id === contact.account_id) || [];
       setAvailableBranches(branches);
-      
+
       // Get assigned branch IDs
       const assignedBranches = await contactService.fetchWithBranches(contact.id);
       const branchIds = assignedBranches?.contact_branches?.map((cb) => cb.branch_id) || [];

@@ -82,6 +82,12 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { TicketCategoriesSettings } from "@/components/helpdesk/settings/TicketCategoriesSettings";
 import { HelpdeskClientsSettings } from "@/components/helpdesk/settings/HelpdeskClientsSettings";
+import {
+  AccountsManagement,
+  BranchesManagement,
+  PoliciesManagement,
+  ContactsManagement,
+} from "@/components/helpdesk/settings/b2b";
 import { MaintenanceChecklistSettings } from "@/components/settings/MaintenanceChecklistSettings";
 import { ActivityReportChecklistSettings } from "@/components/settings/ActivityReportChecklistSettings";
 import { CategoryAccuracyDashboard } from "@/components/settings/CategoryAccuracyDashboard";
@@ -1704,18 +1710,34 @@ const Settings: React.FC = () => {
                   Configuración de Help Desk
                 </CardTitle>
                 <CardDescription>
-                  Gestiona categorías y clientes del sistema de tickets
+                  Gestiona categorías, cuentas, sucursales, pólizas, contactos y clientes del sistema de tickets
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="categories" className="space-y-4">
-                <TabsList className="grid w-full max-w-md grid-cols-2">
-                  <TabsTrigger value="categories">Categorías</TabsTrigger>
-                  <TabsTrigger value="clients">Clientes</TabsTrigger>
+                <TabsList className="flex w-full gap-2 overflow-x-auto pb-2 flex-nowrap">
+                  <TabsTrigger value="categories" className="whitespace-nowrap shrink-0">Categorías</TabsTrigger>
+                  <TabsTrigger value="accounts" className="whitespace-nowrap shrink-0">Cuentas</TabsTrigger>
+                  <TabsTrigger value="branches" className="whitespace-nowrap shrink-0">Sucursales</TabsTrigger>
+                  <TabsTrigger value="policies" className="whitespace-nowrap shrink-0">Pólizas</TabsTrigger>
+                  <TabsTrigger value="contacts" className="whitespace-nowrap shrink-0">Contactos</TabsTrigger>
+                  <TabsTrigger value="clients" className="whitespace-nowrap shrink-0">Clientes (Legacy)</TabsTrigger>
                 </TabsList>
                 <TabsContent value="categories">
                   <TicketCategoriesSettings />
+                </TabsContent>
+                <TabsContent value="accounts">
+                  <AccountsManagement />
+                </TabsContent>
+                <TabsContent value="branches">
+                  <BranchesManagement />
+                </TabsContent>
+                <TabsContent value="policies">
+                  <PoliciesManagement />
+                </TabsContent>
+                <TabsContent value="contacts">
+                  <ContactsManagement />
                 </TabsContent>
                 <TabsContent value="clients">
                   <HelpdeskClientsSettings />
