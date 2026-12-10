@@ -83,6 +83,7 @@ import { es } from "date-fns/locale";
 import { TicketCategoriesSettings } from "@/components/helpdesk/settings/TicketCategoriesSettings";
 import { HelpdeskClientsSettings } from "@/components/helpdesk/settings/HelpdeskClientsSettings";
 import {
+  PolicyPlansManagement,
   AccountsManagement,
   BranchesManagement,
   PoliciesManagement,
@@ -1721,6 +1722,7 @@ const Settings: React.FC = () => {
                   <TabsTrigger value="accounts" className="whitespace-nowrap shrink-0">Cuentas</TabsTrigger>
                   <TabsTrigger value="branches" className="whitespace-nowrap shrink-0">Sucursales</TabsTrigger>
                   <TabsTrigger value="policies" className="whitespace-nowrap shrink-0">Pólizas</TabsTrigger>
+                  <TabsTrigger value="policy-plans" className="whitespace-nowrap shrink-0">Planes de Póliza</TabsTrigger>
                   <TabsTrigger value="contacts" className="whitespace-nowrap shrink-0">Contactos</TabsTrigger>
                   <TabsTrigger value="clients" className="whitespace-nowrap shrink-0">Clientes (Legacy)</TabsTrigger>
                 </TabsList>
@@ -1735,6 +1737,9 @@ const Settings: React.FC = () => {
                 </TabsContent>
                 <TabsContent value="policies">
                   <PoliciesManagement />
+                </TabsContent>
+                <TabsContent value="policy-plans">
+                  <PolicyPlansManagement />
                 </TabsContent>
                 <TabsContent value="contacts">
                   <ContactsManagement />
