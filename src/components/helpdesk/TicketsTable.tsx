@@ -13,7 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Ticket, TicketStatus, TicketPriority } from "@/types/helpdesk";
+import { Ticket, TicketStatus, TicketPriority, CalculatedPriority } from "@/types/helpdesk";
+import { getCalculatedPriorityConfig, formatSLADueAt } from "@/types/helpdesk";
+import { cn } from "@/lib/utils";
 import { ticketService } from "@/services/ticketService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +23,7 @@ import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ChevronRight, User, UserPlus } from "lucide-react";
+import { ChevronRight, User, UserPlus, Shield, Info } from "lucide-react";
 
 interface TicketsTableProps {
   tickets: Ticket[];
@@ -252,46 +254,98 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                 </Popover>
               </TableCell>
 
-              {/* Priority */}
+              {/* Priority - Legacy + Calculated (B2B) */}
               <TableCell className="hidden sm:table-cell">
-                <Popover
-                  open={editingPriority === ticket.id}
-                  onOpenChange={(open) => setEditingPriority(open ? ticket.id : null)}
-                >
-                  <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-                    <button type="button" className="focus:outline-none">
-                      <div className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer">
-                        <span className={`h-2 w-2 rounded-full ${priority.dot}`} />
-                        <span className={`text-sm font-medium ${priority.color}`}>
-                          {priority.label}
-                        </span>
-                      </div>
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-36 max-w-[calc(100vw-2rem)] p-1.5 z-[100] bg-popover border shadow-lg"
-                    align="start"
-                    onClick={(e) => e.stopPropagation()}
+                <div className="space-y-1">
+                  {/* Legacy Priority (editable) */}
+                  <Popover
+                    open={editingPriority === ticket.id}
+                    onOpenChange={(open) => setEditingPriority(open ? ticket.id : null)}
                   >
-                    <div className="flex flex-col">
-                      {priorityOptions.map((p) => {
-                        const cfg = priorityConfig[p];
-                        return (
-                          <Button
-                            key={p}
-                            variant={ticket.priority === p ? "secondary" : "ghost"}
-                            size="sm"
-                            className="justify-start h-8"
-                            onClick={() => handlePriorityChange(ticket.id, p)}
-                          >
-                            <span className={`h-2 w-2 rounded-full ${cfg.dot} mr-2`} />
-                            {cfg.label}
-                          </Button>
-                        );
-                      })}
+                    <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
+                      <button type="button" className="focus:outline-none">
+                        <div className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer">
+                          <span className={`h-2 w-2 rounded-full ${priority.dot}`} />
+                          <span className={`text-sm font-medium ${priority.color}`}>
+                            {priority.label}
+                          </span>
+                        </div>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="w-36 max-w-[calc(100vw-2rem)] p-1.5 z-[100] bg-popover border shadow-lg"
+                      align="start"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex flex-col">
+                        {priorityOptions.map((p) => {
+                          const cfg = priorityConfig[p];
+                          return (
+                            <Button
+                              key={p}
+                              variant={ticket.priority === p ? "secondary" : "ghost"}
+                              size="sm"
+                              className="justify-start h-8"
+                              onClick={() => handlePriorityChange(ticket.id, p)}
+                            >
+                              <span className={`h-2 w-2 rounded-full ${cfg.dot} mr-2`} />
+                              {cfg.label}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+
+                  {/* Calculated Priority (B2B) - Read-only badge */}
+                  {ticket.calculated_priority && (
+                    <div className="mt-1">
+                      <span className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border",
+                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).bgColor,
+                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).color,
+                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).borderColor
+                      )}>
+                        {ticket.calculated_priority.replace("_", " ")}
+                        {ticket.requires_admin_clearance && (
+                          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700">
+                            <Shield className="h-2.5 w-2.5" />
+                            ADMIN
+                          </span>
+                        )}
+                      </span>
                     </div>
-                  </PopoverContent>
-                </Popover>
+                  )}
+
+                  {/* Policy Badge */}
+                  {ticket.policy_tier_snapshot && ticket.policy_plans && (
+                    <div className="mt-1">
+                      <span className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border",
+                        `bg-[${ticket.policy_plans.color_hex}15]`,
+                        `text-[${ticket.policy_plans.color_hex}]`,
+                        `border-[${ticket.policy_plans.color_hex}]`
+                      )}>
+                        {ticket.policy_plans.name}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* SLA Due */}
+                  {ticket.sla_due_at && (
+                    <div className="mt-1">
+                      <span className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs",
+                        formatSLADueAt(ticket.sla_due_at).isOverdue ? "text-red-600 bg-red-50" :
+                        formatSLADueAt(ticket.sla_due_at).isWarning ? "text-amber-600 bg-amber-50" :
+                        "text-muted-foreground bg-muted"
+                      )}>
+                        <Info className="h-3 w-3" />
+                        SLA: {formatSLADueAt(ticket.sla_due_at).text}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </TableCell>
 
               {/* Category */}

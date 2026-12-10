@@ -1,0 +1,423 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Plus, Pencil, Trash2, Building, Globe, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { branchService, accountService } from "@/services/b2b";
+import { toast } from "sonner";
+import { Branch, Account } from "@/types/helpdesk";
+
+const OPERATIONAL_STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ReactNode }> = {
+  production: { label: "Producción", color: "text-green-700", bgColor: "bg-green-100", icon: <CheckCircle className="h-3 w-3" /> },
+  implementation: { label: "Implementación", color: "text-blue-700", bgColor: "bg-blue-100", icon: <AlertTriangle className="h-3 w-3" /> },
+  inactive: { label: "Inactiva", color: "text-gray-700", bgColor: "bg-gray-100", icon: <XCircle className="h-3 w-3" /> },
+};
+
+const TIMEZONES = [
+  "America/Mexico_City",
+  "America/Cancun",
+  "America/Monterrey",
+  "America/Hermosillo",
+  "America/Tijuana",
+  "America/Bogota",
+  "America/Lima",
+  "America/Santiago",
+  "America/Buenos_Aires",
+  "America/Caracas",
+  "UTC",
+];
+
+export function BranchesManagement() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
+  const [deletingBranch, setDeletingBranch] = useState<Branch | null>(null);
+  const [filterAccountId, setFilterAccountId] = useState<string>("all");
+  const [formData, setFormData] = useState({
+    account_id: "",
+    name: "",
+    timezone: "America/Mexico_City",
+    operational_status: "implementation" as "implementation" | "production" | "inactive",
+    address: "",
+    phone: "",
+    email: "",
+    notes: "",
+  });
+
+  const { data: branches, refetch } = useQuery({
+    queryKey: ["branches", filterAccountId],
+    queryFn: () => branchService.fetchAll(),
+  });
+
+  const { data: accounts } = useQuery({
+    queryKey: ["accounts"],
+    queryFn: () => accountService.fetchAll(),
+    staleTime: 3600000,
+  });
+
+  const filteredBranches = filterAccountId === "all"
+    ? branches
+    : branches?.filter((b) => b.account_id === filterAccountId);
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      editingBranch
+        ? branchService.update(editingBranch.id, formData)
+        : branchService.create(formData),
+    onSuccess: () => {
+      toast.success(editingBranch ? "Sucursal actualizada" : "Sucursal creada");
+      refetch();
+      handleCloseDialog();
+    },
+    onError: () => {
+      toast.error("Error al guardar la sucursal");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => branchService.delete(id),
+    onSuccess: () => {
+      toast.success("Sucursal eliminada");
+      refetch();
+      setIsDeleteDialogOpen(false);
+      setDeletingBranch(null);
+    },
+    onError: () => {
+      toast.error("Error al eliminar la sucursal");
+    },
+  });
+
+  const handleOpenDialog = (branch?: Branch) => {
+    if (branch) {
+      setEditingBranch(branch);
+      setFormData({
+        account_id: branch.account_id,
+        name: branch.name,
+        timezone: branch.timezone,
+        operational_status: branch.operational_status,
+        address: branch.address || "",
+        phone: branch.phone || "",
+        email: branch.email || "",
+        notes: branch.notes || "",
+      });
+    } else {
+      setEditingBranch(null);
+      setFormData({
+        account_id: filterAccountId !== "all" ? filterAccountId : "",
+        name: "",
+        timezone: "America/Mexico_City",
+        operational_status: "implementation",
+        address: "",
+        phone: "",
+        email: "",
+        notes: "",
+      });
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingBranch(null);
+    setFormData({
+      account_id: "",
+      name: "",
+      timezone: "America/Mexico_City",
+      operational_status: "implementation",
+      address: "",
+      phone: "",
+      email: "",
+      notes: "",
+    });
+  };
+
+  const handleDelete = (branch: Branch) => {
+    setDeletingBranch(branch);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const getAccountName = (accountId: string) => {
+    return accounts?.find((a) => a.id === accountId)?.commercial_name || "—";
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+        <div className="flex items-center gap-2">
+          <Building className="h-5 w-5 text-primary" />
+          <h3 className="text-lg font-semibold">Sucursales / Unidades de Negocio</h3>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <Select value={filterAccountId} onValueChange={setFilterAccountId}>
+            <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectValue placeholder="Filtrar por cuenta..." />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las cuentas</SelectItem>
+              {accounts?.map((acc) => (
+                <SelectItem key={acc.id} value={acc.id}>
+                  {acc.commercial_name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+            <Plus className="h-4 w-4 mr-2" />
+            Nueva Sucursal
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-md border overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="min-w-[150px]">Sucursal</TableHead>
+              <TableHead className="hidden md:table-cell min-w-[150px]">Cuenta</TableHead>
+              <TableHead className="hidden lg:table-cell min-w-[130px]">Zona Horaria</TableHead>
+              <TableHead className="min-w-[140px]">Estado Operativo</TableHead>
+              <TableHead className="hidden xl:table-cell">Dirección</TableHead>
+              <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredBranches?.map((branch) => {
+              const statusConfig = OPERATIONAL_STATUS_CONFIG[branch.operational_status] || OPERATIONAL_STATUS_CONFIG.implementation;
+              return (
+                <TableRow key={branch.id}>
+                  <TableCell className="font-medium">{branch.name}</TableCell>
+                  <TableCell className="hidden md:table-cell text-muted-foreground">
+                    {getAccountName(branch.account_id)}
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell font-mono text-sm">
+                    {branch.timezone}
+                  </TableCell>
+                  <TableCell>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bgColor} ${statusConfig.color}`}>
+                      {statusConfig.icon}
+                      {statusConfig.label}
+                    </span>
+                  </TableCell>
+                  <TableCell className="hidden xl:table-cell text-muted-foreground text-sm">
+                    {branch.address || "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(branch)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleDelete(branch)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      {filteredBranches?.length === 0 && (
+        <div className="p-12 text-center">
+          <Building className="mx-auto h-12 w-12 text-muted-foreground" />
+          <h4 className="mt-3 font-medium">No hay sucursales registradas</h4>
+          <p className="text-sm text-muted-foreground mt-1">
+            {filterAccountId === "all"
+              ? "Crea la primera sucursal para empezar a gestionar pólizas"
+              : "Esta cuenta no tiene sucursales aún"}
+          </p>
+        </div>
+      )}
+
+      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>{editingBranch ? "Editar Sucursal" : "Nueva Sucursal"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 overflow-y-auto pr-4 flex-1">
+            <div>
+              <Label htmlFor="branch-account">Cuenta *</Label>
+              <Select
+                value={formData.account_id}
+                onValueChange={(value) => setFormData({ ...formData, account_id: value })}
+                disabled={!!editingBranch}
+              >
+                <SelectTrigger id="branch-account">
+                  <SelectValue placeholder="Seleccionar cuenta" />
+                </SelectTrigger>
+                <SelectContent>
+                  {accounts?.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.commercial_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="branch-name">Nombre de la Sucursal *</Label>
+              <Input
+                id="branch-name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Ej: Sucursal Centro, Planta Norte, Oficina CDMX"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="branch-timezone">Zona Horaria</Label>
+              <Select
+                value={formData.timezone}
+                onValueChange={(value) => setFormData({ ...formData, timezone: value })}
+              >
+                <SelectTrigger id="branch-timezone">
+                  <SelectValue placeholder="Seleccionar" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIMEZONES.map((tz) => (
+                    <SelectItem key={tz} value={tz}>
+                      {tz}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="branch-status">Estado Operativo</Label>
+              <Select
+                value={formData.operational_status}
+                onValueChange={(value) => setFormData({ ...formData, operational_status: value as any })}
+              >
+                <SelectTrigger id="branch-status">
+                  <SelectValue placeholder="Seleccionar" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="implementation">
+                    <span className="flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-blue-500" />
+                      Implementación
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="production">
+                    <span className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      Producción
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="inactive">
+                    <span className="flex items-center gap-2">
+                      <XCircle className="h-4 w-4 text-gray-500" />
+                      Inactiva
+                    </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="branch-address">Dirección</Label>
+              <Textarea
+                id="branch-address"
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                placeholder="Dirección completa de la sucursal"
+                rows={2}
+              />
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label htmlFor="branch-phone">Teléfono</Label>
+                <Input
+                  id="branch-phone"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  placeholder="Ej: +52 55 1234 5678"
+                />
+              </div>
+              <div>
+                <Label htmlFor="branch-email">Email</Label>
+                <Input
+                  id="branch-email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="contacto@sucursal.com"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="branch-notes">Notas</Label>
+              <Textarea
+                id="branch-notes"
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                placeholder="Notas internas..."
+                rows={2}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseDialog}>
+              Cancelar
+            </Button>
+            <Button onClick={() => createMutation.mutate()} disabled={!formData.name || !formData.account_id}>
+              {editingBranch ? "Actualizar" : "Crear"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar sucursal?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Se eliminará permanentemente la sucursal "
+              {deletingBranch?.name}" y su póliza asociada.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deletingBranch && deleteMutation.mutate(deletingBranch.id)}
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
