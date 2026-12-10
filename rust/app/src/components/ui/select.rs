@@ -51,7 +51,10 @@ pub const CLASES_SEPARATOR: &str = "-mx-1 my-1 h-px bg-muted";
 pub const CLASES_SCROLL_UP: &str = "flex cursor-default items-center justify-center py-1";
 
 /// Clases base del SelectScrollDownButton.
-#[expect(dead_code, reason = "usado en componente SelectScrollDownButton y tests")]
+#[expect(
+    dead_code,
+    reason = "usado en componente SelectScrollDownButton y tests"
+)]
 pub const CLASES_SCROLL_DOWN: &str = "flex cursor-default items-center justify-center py-1";
 
 /// SVG del ChevronDown (equivalente a lucide-react ChevronDown).
@@ -83,10 +86,7 @@ pub fn SelectValue(children: Element) -> Element {
 
 /// SelectTrigger - trigger del select con icono ChevronDown.
 #[component]
-pub fn SelectTrigger(
-    #[props(default)] clase: String,
-    children: Element,
-) -> Element {
+pub fn SelectTrigger(#[props(default)] clase: String, children: Element) -> Element {
     let clases = crate::util::utils::cn(&[
         "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         &clase,
@@ -106,9 +106,7 @@ pub fn SelectTrigger(
 
 /// SelectScrollUpButton - botón de scroll arriba.
 #[component]
-pub fn SelectScrollUpButton(
-    #[props(default)] clase: String,
-) -> Element {
+pub fn SelectScrollUpButton(#[props(default)] clase: String) -> Element {
     // SVG del ChevronUp (equivalente a lucide-react ChevronUp).
     const CHEVRON_UP_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>"#;
 
@@ -122,9 +120,7 @@ pub fn SelectScrollUpButton(
 
 /// SelectScrollDownButton - botón de scroll abajo.
 #[component]
-pub fn SelectScrollDownButton(
-    #[props(default)] clase: String,
-) -> Element {
+pub fn SelectScrollDownButton(#[props(default)] clase: String) -> Element {
     // SVG del ChevronDown (equivalente a lucide-react ChevronDown).
     const CHEVRON_DOWN_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>"#;
 
@@ -161,7 +157,7 @@ pub fn SelectContent(
 
     rsx! {
         div {
-            class: "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 {clase}",
+            class: clases,
             div { class: "p-1",
                 {children}
             }
