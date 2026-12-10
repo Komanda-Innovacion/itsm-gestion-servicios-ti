@@ -1,0 +1,5 @@
+[application]
+name = "itsm-ui-rs"
+
+[web.app]
+title = "Gestión TI V3.19"

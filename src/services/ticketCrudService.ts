@@ -4,15 +4,20 @@ import { Ticket } from "@/types/helpdesk";
 import { notificationService } from "./notificationService";
 import { auditLog } from "@/utils/auditHelper";
 import { ticketHistoryService } from "./ticketHistoryService";
+import { ticketPriorityService } from "./ticketPriorityService";
 
 export interface TicketFilters {
   status?: string;
   priority?: string;
+  calculated_priority?: string;
   category?: string;
   search?: string;
   assignedTo?: string;
   assigneeId?: string;
   clientId?: string;
+  branchId?: string;
+  policyTier?: string;
+  slaStatus?: string;
 }
 
 export interface PaginatedTickets {
@@ -72,8 +77,17 @@ export const ticketCrudService = {
         id, ticket_number, title, status, priority,
         category_id, client_id, assigned_to, created_by, created_at, updated_at,
         sender_email, sender_name,
+        calculated_priority,
+        policy_tier_snapshot,
+        sla_due_at,
+        requires_admin_clearance,
+        branch_id,
+        contact_id,
         ticket_categories(id, name, color),
         helpdesk_clients(id, full_name, email, business_units(name)),
+        contacts(id, full_name, email, accounts(commercial_name)),
+        branches(id, name, accounts(commercial_name)),
+        policy_plans!policy_tier_snapshot(id, name, color_hex),
         profiles:created_by(full_name, username),
         assigned_profile:assigned_to(full_name, username)
       `,
@@ -97,6 +111,10 @@ export const ticketCrudService = {
         query = query.eq("priority", filters.priority);
       }
 
+      if (filters.calculated_priority) {
+        query = query.eq("calculated_priority", filters.calculated_priority);
+      }
+
       if (filters.category) {
         query = query.eq("category_id", filters.category);
       }
@@ -109,13 +127,40 @@ export const ticketCrudService = {
       if (filters.clientId) {
         query = query.eq("client_id", filters.clientId);
       }
+
+      if (filters.branchId) {
+        query = query.eq("branch_id", filters.branchId);
+      }
+
+      if (filters.policyTier) {
+        query = query.eq("policy_tier_snapshot", filters.policyTier);
+      }
+
+      if (filters.slaStatus) {
+        const now = new Date().toISOString();
+        if (filters.slaStatus === "overdue") {
+          query = query.lt("sla_due_at", now).not("sla_due_at", "is", null);
+        } else if (filters.slaStatus === "warning") {
+          const twoHoursLater = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+          query = query.gte("sla_due_at", now).lte("sla_due_at", twoHoursLater);
+        } else if (filters.slaStatus === "ok") {
+          const twoHoursLater = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+          query = query.gt("sla_due_at", twoHoursLater);
+        } else if (filters.slaStatus === "none") {
+          query = query.is("sla_due_at", null);
+        }
+      }
     } else {
       query = query.in("status", ["abierto", "nuevo"]);
     }
 
-    const { data, count, error } = await query
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    // Order by calculated priority first, then SLA due, then created_at
+    query = query
+      .order("calculated_priority", { ascending: true, nullsLast: true })
+      .order("sla_due_at", { ascending: true, nullsLast: true })
+      .order("created_at", { ascending: false });
+
+    const { data, count, error } = await query.range(from, to);
 
     if (error) throw error;
 
@@ -136,8 +181,18 @@ export const ticketCrudService = {
         id, ticket_number, title, description, description_html, status, priority,
         category_id, client_id, asset_id, assigned_to, created_by, created_at, updated_at,
         closed_at, merged_into, merged_at, sender_email, sender_name,
+        calculated_priority,
+        policy_tier_snapshot,
+        sla_due_at,
+        requires_admin_clearance,
+        incident_severity,
+        contact_id,
+        branch_id,
         ticket_categories(id, name, color, description, requires_asset),
         helpdesk_clients(id, full_name, email, phone, business_unit_id, has_global_asset_access, business_units(name)),
+        contacts(id, full_name, email, role, accounts(commercial_name)),
+        branches(id, name, timezone, accounts(commercial_name)),
+        policy_plans!policy_tier_snapshot(id, name, color_hex, icon_name, priority_weight, sla_response_minutes),
         assets:asset_id(id, serial_number, brand, model, description, equipment_types(name), business_units(name)),
         profiles:created_by(full_name, username),
         assigned_profile:assigned_to(full_name, username, avatar_url)
@@ -165,11 +220,40 @@ export const ticketCrudService = {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const { data: clientData, error: clientError } = (await supabase
-      .from("helpdesk_clients" as any)
-      .select("email, full_name")
-      .eq("id", ticketData.client_id)
-      .single()) as any;
+    // Auto-calcular prioridad y SLA si se proporciona branch_id e incident_severity
+    let calculatedFields: Partial<Ticket> = {};
+    if (ticketData.branch_id && ticketData.incident_severity) {
+      try {
+        calculatedFields = await ticketPriorityService.calculateForTicketCreation(
+          ticketData.branch_id,
+          ticketData.incident_severity
+        );
+      } catch (err) {
+        console.warn("No se pudo calcular prioridad automática:", err);
+      }
+    }
+
+    // Obtener datos del contacto (nuevo) o cliente (legacy) para notificaciones
+    let contactEmail: string | null = null;
+    let contactName: string | null = null;
+    
+    if (ticketData.contact_id) {
+      const { data: contactData } = await supabase
+        .from("contacts")
+        .select("email, full_name")
+        .eq("id", ticketData.contact_id)
+        .single();
+      contactEmail = contactData?.email || null;
+      contactName = contactData?.full_name || null;
+    } else if (ticketData.client_id) {
+      const { data: clientData } = (await supabase
+        .from("helpdesk_clients" as any)
+        .select("email, full_name")
+        .eq("id", ticketData.client_id)
+        .single()) as any;
+      contactEmail = clientData?.email || null;
+      contactName = clientData?.full_name || null;
+    }
 
     const status = "nuevo";
 
@@ -177,6 +261,7 @@ export const ticketCrudService = {
       .from("tickets" as any)
       .insert({
         ...ticketData,
+        ...calculatedFields,
         created_by: user?.id,
         status,
       })
@@ -208,13 +293,13 @@ export const ticketCrudService = {
       },
     });
 
-    if (user?.id && clientData && !clientError) {
+    if (user?.id && contactEmail && contactName) {
       await notificationService.notifyTicketCreated(
         ticket.id,
         ticket.ticket_number,
         user.id,
-        (clientData as any).email,
-        (clientData as any).full_name,
+        contactEmail,
+        contactName,
         ticket.title,
       );
     }

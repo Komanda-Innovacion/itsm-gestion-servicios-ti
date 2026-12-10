@@ -2,6 +2,12 @@ export type TicketStatus = "sin_asignar" | "nuevo" | "abierto" | "pendiente" | "
 
 export type TicketPriority = "baja" | "media" | "alta" | "critica";
 
+/** Prioridad calculada automáticamente por SLA/política */
+export type CalculatedPriority = "P1_CRITICAL" | "P2_HIGH" | "P3_MEDIUM" | "P4_LOW";
+
+/** Severidad del incidente para cálculo de prioridad */
+export type IncidentSeverity = "critical" | "high" | "medium" | "low";
+
 export interface TicketCategory {
   id: string;
   name: string;
@@ -13,6 +19,7 @@ export interface TicketCategory {
   updated_at?: string;
 }
 
+/** @deprecated Usar Contact en su lugar. Mantenido para compatibilidad. */
 export interface HelpdeskClient {
   id: string;
   full_name: string;
@@ -28,6 +35,97 @@ export interface HelpdeskClient {
   };
 }
 
+/** Plan de póliza (catálogo) */
+export interface PolicyPlan {
+  id: string;
+  code: string;                    // 'vip_24_7' | 'pro' | 'standard' | 'warranty' | 'none'
+  name: string;                    // 'VIP 24/7', 'Profesional', 'Estándar', 'Garantía', 'Sin póliza'
+  description?: string;
+  priority_weight: number;         // 100, 75, 50, 25, 10
+  sla_response_minutes: number;    // minutos para primera respuesta
+  sla_resolution_hours: number;    // horas para resolución
+  color_hex: string;               // color para badge UI
+  icon_name?: string;              // nombre icono lucide
+  is_active: boolean;
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** Cuenta / Corporativo / Razón Social */
+export interface Account {
+  id: string;
+  commercial_name: string;         // Nombre comercial
+  legal_name?: string;             // Razón social
+  rfc?: string;                    // RFC / NIF
+  financial_status: "active" | "delinquent" | "suspended";
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** Sucursal / Unidad de Negocio */
+export interface Branch {
+  id: string;
+  account_id: string;
+  name: string;
+  timezone: string;                // ej: 'America/Mexico_City'
+  operational_status: "implementation" | "production" | "inactive";
+  address?: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+  accounts?: Account;              // Join expandido
+  service_policies?: ServicePolicy[]; // Pólizas asociadas
+}
+
+/** Póliza de Servicio / Contrato SLA por sucursal */
+export interface ServicePolicy {
+  id: string;
+  branch_id: string;
+  policy_plan_id: string;
+  start_date: string;              // DATE
+  end_date?: string;               // DATE | null
+  status: "active" | "expired" | "pending_renewal";
+  auto_renew: boolean;
+  contract_reference?: string;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+  policy_plans?: PolicyPlan;       // Join expandido
+  branches?: Branch;               // Join expandido
+  // Campos calculados (vienen de vista v_active_branch_policy)
+  is_expired?: boolean;
+  account_is_delinquent?: boolean;
+}
+
+/** Contacto / Usuario Solicitante (refactor de HelpdeskClient) */
+export interface Contact {
+  id: string;
+  account_id: string;
+  full_name: string;
+  email?: string;
+  phone?: string;
+  role: "operator" | "manager" | "corporate" | "billing_approver";
+  all_branches_access: boolean;
+  is_active: boolean;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+  accounts?: Account;              // Join expandido
+  contact_branches?: ContactBranch[]; // Sucursales asignadas
+}
+
+/** Tabla pivote Contacto ↔ Sucursal */
+export interface ContactBranch {
+  contact_id: string;
+  branch_id: string;
+  created_at?: string;
+  branches?: Branch;               // Join expandido
+}
+
 export interface TicketAsset {
   id: string;
   serial_number: string;
@@ -38,17 +136,50 @@ export interface TicketAsset {
   business_units?: { name: string };
 }
 
+/** Resultado de calculate_ticket_priority RPC */
+export interface TicketPriorityCalculation {
+  calculated_priority: CalculatedPriority;
+  priority_weight: number;
+  sla_due_at: string;
+  requires_admin_clearance: boolean;
+  policy_tier: string;
+  policy_name: string;
+  policy_color_hex: string;
+  policy_icon_name?: string;
+  account_is_delinquent: boolean;
+  policy_is_expired: boolean;
+  branch_name?: string;
+  account_name?: string;
+}
+
+/** Rama accesible por un contacto (resultado de get_contact_accessible_branches) */
+export interface AccessibleBranch {
+  branch_id: string;
+  branch_name: string;
+  account_id: string;
+  account_name: string;
+  policy_tier: string;
+  policy_name: string;
+  policy_color_hex: string;
+  policy_icon_name?: string;
+  policy_priority_weight: number;
+  policy_sla_response_minutes: number;
+  policy_status: string;
+  is_expired: boolean;
+  account_is_delinquent: boolean;
+}
+
 export interface Ticket {
   id: string;
   ticket_number: string;
   title: string;
   description: string;
-  description_html?: string | null; // HTML version for emails with embedded images/signatures
+  description_html?: string | null;
   status: TicketStatus;
-  priority: TicketPriority;
+  priority: TicketPriority;              // Prioridad manual (legacy)
   category_id?: string;
   categoria_sugerida_id?: string | null;
-  client_id: string;
+  client_id: string;                     // FK legacy helpdesk_clients
   asset_id?: string | null;
   assigned_to?: string | null;
   created_by?: string;
@@ -57,12 +188,21 @@ export interface Ticket {
   closed_at?: string;
   merged_into?: string | null;
   merged_at?: string | null;
-  // External (unregistered) sender info for tickets created from inbound emails
-  // without a matching helpdesk_clients row. Used as fallback when client_id is null.
-  sender_email?: string | null;
-  sender_name?: string | null;
+  // Campos nuevos B2B
+  contact_id?: string | null;            // FK contacts (quién reporta)
+  branch_id?: string | null;             // FK branches (dónde ocurre)
+  policy_tier_snapshot?: string | null;  // Code del plan al crear ticket
+  calculated_priority?: CalculatedPriority | null; // Prioridad auto-calculada
+  sla_due_at?: string | null;            // Timestamp límite primera respuesta
+  requires_admin_clearance?: boolean;    // Flag bloqueo admin
+  incident_severity?: IncidentSeverity | null; // Severidad para cálculo
+  // Joins expandidos
   ticket_categories?: TicketCategory;
-  helpdesk_clients?: HelpdeskClient;
+  helpdesk_clients?: HelpdeskClient;     // Legacy
+  contacts?: Contact;                    // Nuevo
+  branches?: Branch;                     // Nuevo
+  accounts?: Account;                    // Nuevo (via branch)
+  policy_plans?: PolicyPlan;             // Nuevo (via policy_tier_snapshot)
   assets?: TicketAsset;
   profiles?: {
     full_name?: string;
@@ -71,6 +211,54 @@ export interface Ticket {
   assigned_profile?: {
     full_name?: string;
     username?: string;
+  };
+}
+
+/** Helper para obtener badge de prioridad calculada */
+export function getCalculatedPriorityConfig(priority: CalculatedPriority | null | undefined) {
+  const configs: Record<CalculatedPriority, { label: string; color: string; bgColor: string; borderColor: string }> = {
+    P1_CRITICAL: { label: "P1 Crítica", color: "text-red-700", bgColor: "bg-red-100", borderColor: "border-red-300" },
+    P2_HIGH:     { label: "P2 Alta",    color: "text-orange-700", bgColor: "bg-orange-100", borderColor: "border-orange-300" },
+    P3_MEDIUM:   { label: "P3 Media",   color: "text-blue-700", bgColor: "bg-blue-100", borderColor: "border-blue-300" },
+    P4_LOW:      { label: "P4 Baja",    color: "text-gray-700", bgColor: "bg-gray-100", borderColor: "border-gray-300" },
+  };
+  return priority ? configs[priority] : { label: "—", color: "text-muted-foreground", bgColor: "bg-transparent", borderColor: "border-transparent" };
+}
+
+/** Helper para obtener badge de plan de póliza */
+export function getPolicyPlanConfig(plan: PolicyPlan | null | undefined) {
+  if (!plan) return { label: "Sin póliza", color: "text-gray-600", bgColor: "bg-gray-100", borderColor: "border-gray-300" };
+  return {
+    label: plan.name,
+    color: plan.color_hex,
+    bgColor: `${plan.color_hex}20`,
+    borderColor: plan.color_hex,
+    icon: plan.icon_name,
+  };
+}
+
+/** Helper para formatear SLA due_at */
+export function formatSLADueAt(slaDueAt: string | null | undefined): { text: string; isOverdue: boolean; isWarning: boolean } {
+  if (!slaDueAt) return { text: "Sin SLA", isOverdue: false, isWarning: false };
+  const due = new Date(slaDueAt);
+  const now = new Date();
+  const diffMs = due.getTime() - now.getTime();
+  const diffHours = diffMs / (1000 * 60 * 60);
+  const isOverdue = diffMs < 0;
+  const isWarning = diffHours > 0 && diffHours <= 2; // Alerta 2h antes
+  
+  if (isOverdue) {
+    const overdueHours = Math.abs(diffHours);
+    return { 
+      text: `VENCIDO hace ${overdueHours < 1 ? Math.round(-diffMs / 60000) + " min" : overdueHours.toFixed(1) + " h"}`, 
+      isOverdue: true, 
+      isWarning: false 
+    };
+  }
+  return { 
+    text: `${diffHours < 1 ? Math.round(diffMs / 60000) + " min" : diffHours < 24 ? diffHours.toFixed(1) + " h" : (diffHours / 24).toFixed(1) + " d"}`, 
+    isOverdue: false, 
+    isWarning 
   };
 }
 

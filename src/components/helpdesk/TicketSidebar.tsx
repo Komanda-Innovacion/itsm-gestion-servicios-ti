@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Ticket, TicketPriority, TicketCategory, HelpdeskClient } from "@/types/helpdesk";
+import { Ticket, TicketPriority, TicketCategory, HelpdeskClient, CalculatedPriority, formatSLADueAt } from "@/types/helpdesk";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,10 @@ import {
   Check,
   Loader2,
   Monitor,
+  Shield,
+  Clock,
+  AlertTriangle,
+  Sparkles,
 } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -38,6 +42,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
+import { getCalculatedPriorityConfig } from "@/types/helpdesk";
 
 interface TicketSidebarProps {
   ticket: Ticket;
@@ -546,6 +552,98 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
               </PopoverContent>
             </Popover>
           </div>
+
+          {/* B2B: Policy & Calculated Priority */}
+          {(ticket.policy_tier_snapshot || ticket.calculated_priority) && (
+            <div className="border-t pt-3 space-y-3">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Póliza / SLA</h4>
+              
+              {/* Policy Badge */}
+              {ticket.policy_plans && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border"
+                    style={{
+                      backgroundColor: `${ticket.policy_plans.color_hex}15`,
+                      color: ticket.policy_plans.color_hex,
+                      borderColor: ticket.policy_plans.color_hex,
+                    }}
+                  >
+                    {ticket.policy_plans.name}
+                    {ticket.policy_tier_snapshot === "vip_24_7" && <Sparkles className="h-3 w-3" />}
+                  </Badge>
+                  {ticket.policy_tier_snapshot === "vip_24_7" && (
+                    <Badge variant="secondary" className="text-xs gap-1">
+                      <Shield className="h-3 w-3" /> 24/7
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {/* Calculated Priority */}
+              {ticket.calculated_priority && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "gap-1 border",
+                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).bgColor,
+                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).color,
+                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).borderColor
+                    )}
+                  >
+                    {ticket.calculated_priority.replace("_", " ")}
+                    {ticket.requires_admin_clearance && (
+                      <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700">
+                        <Shield className="h-2.5 w-2.5" />
+                        ADMIN
+                      </span>
+                    )}
+                  </Badge>
+                  {ticket.policy_tier_snapshot && (
+                    <Badge variant="outline" className="text-xs">
+                      Plan: {ticket.policy_plans?.name || ticket.policy_tier_snapshot}
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {/* SLA Due */}
+              {ticket.sla_due_at && (
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "gap-1",
+                      formatSLADueAt(ticket.sla_due_at).isOverdue ? "bg-red-50 text-red-700 border-red-200" :
+                      formatSLADueAt(ticket.sla_due_at).isWarning ? "bg-amber-50 text-amber-700 border-amber-200" :
+                      "bg-muted text-muted-foreground border-transparent"
+                    )}
+                  >
+                    <Clock className="h-3 w-3" />
+                    SLA: {formatSLADueAt(ticket.sla_due_at).text}
+                    {formatSLADueAt(ticket.sla_due_at).isOverdue && <AlertCircle className="h-3 w-3" />}
+                    {formatSLADueAt(ticket.sla_due_at).isWarning && !formatSLADueAt(ticket.sla_due_at).isOverdue && <AlertTriangle className="h-3 w-3" />}
+                  </Badge>
+                </div>
+              )}
+
+              {/* Branch / Account Info */}
+              {ticket.branches && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Building className="h-3.5 w-3.5" />
+                  <span>{ticket.branches.name}</span>
+                  {ticket.accounts && (
+                    <>
+                      <span className="text-gray-300">/</span>
+                      <span className="font-medium">{ticket.accounts.commercial_name}</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Created Date */}
           <div className="flex items-center justify-between gap-2">

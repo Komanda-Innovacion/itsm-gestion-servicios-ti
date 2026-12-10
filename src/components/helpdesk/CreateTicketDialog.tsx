@@ -23,20 +23,29 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ticketService } from "@/services/ticketService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
-import { helpdeskClientService } from "@/services/helpdeskClientService";
+import { contactService } from "@/services/b2b";
 import { fetchActiveAssetsForTicket } from "@/services/assetService";
 import { useTicketClassification } from "@/hooks/useTicketClassification";
 import { useDebounceSubmit } from "@/hooks/useDebounceSubmit";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Monitor, Sparkles, Loader2, X, AlertTriangle } from "lucide-react";
-import { TicketCategory, HelpdeskClient } from "@/types/helpdesk";
+import { Monitor, Sparkles, Loader2, X, AlertTriangle, Shield, AlertCircle, Info } from "lucide-react";
+import { TicketCategory, Contact, AccessibleBranch, IncidentSeverity } from "@/types/helpdesk";
+import { getCalculatedPriorityConfig, getPolicyPlanConfig, formatSLADueAt } from "@/types/helpdesk";
+import { cn } from "@/lib/utils";
 
 interface CreateTicketDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onTicketCreated: () => void;
 }
+
+const INCIDENT_SEVERITIES: { value: IncidentSeverity; label: string; description: string; icon: React.ReactNode }[] = [
+  { value: "critical", label: "Crítica - Operación detenida / Caja caída", description: "Impacto total en la operación, requiere respuesta inmediata", icon: <AlertCircle className="h-4 w-4 text-red-500" /> },
+  { value: "high", label: "Alta - Degradación severa", description: "Funcionalidad principal afectada, workaround parcial", icon: <AlertTriangle className="h-4 w-4 text-orange-500" /> },
+  { value: "medium", label: "Media - Incidente estándar", description: "Problema funcional con workaround disponible", icon: <Info className="h-4 w-4 text-blue-500" /> },
+  { value: "low", label: "Baja - Consulta / Mejora", description: "Solicitud de información, mejora o incidente menor", icon: <Shield className="h-4 w-4 text-gray-500" /> },
+];
 
 export function CreateTicketDialog({
   open,
@@ -46,12 +55,22 @@ export function CreateTicketDialog({
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    priority: "media",
     category_id: "",
-    client_id: "",
+    contact_id: "",
+    branch_id: "",
     assigned_to: "",
     asset_id: "",
+    incident_severity: "medium" as IncidentSeverity,
   });
+
+  // Auto-calculated fields (read-only in UI)
+  const [calculatedPriority, setCalculatedPriority] = useState<{
+    calculated_priority: string;
+    sla_due_at: string;
+    requires_admin_clearance: boolean;
+    policy_tier_snapshot: string;
+  } | null>(null);
+  const [isCalculating, setIsCalculating] = useState(false);
 
   // Hook de clasificación con IA
   const {
@@ -70,7 +89,7 @@ export function CreateTicketDialog({
       if (formData.title.length >= 2 || formData.description.length >= 5) {
         classify(formData.title, formData.description);
       }
-    }, 500); // Debounce de 0.5 segundos
+    }, 500);
 
     return () => clearTimeout(timer);
   }, [formData.title, formData.description, classify]);
@@ -93,10 +112,18 @@ export function CreateTicketDialog({
     enabled: open,
   });
 
-  const { data: clients } = useQuery({
-    queryKey: ["helpdesk-clients"],
-    queryFn: () => helpdeskClientService.fetchClients(),
+  // Fetch contacts (new B2B model)
+  const { data: contacts } = useQuery({
+    queryKey: ["contacts"],
+    queryFn: () => contactService.fetchAll(),
     enabled: open,
+  });
+
+  // Fetch accessible branches for selected contact
+  const { data: accessibleBranches = [], isLoading: branchesLoading } = useQuery({
+    queryKey: ["accessible-branches", formData.contact_id],
+    queryFn: () => contactService.getAccessibleBranches(formData.contact_id!),
+    enabled: !!formData.contact_id && open,
   });
 
   // Fetch admin/technician users for assignment
@@ -114,10 +141,15 @@ export function CreateTicketDialog({
     },
   });
 
-  // Get selected client details
-  const selectedClient = useMemo(() => {
-    return clients?.find((c: HelpdeskClient) => c.id === formData.client_id);
-  }, [clients, formData.client_id]);
+  // Get selected contact details
+  const selectedContact = useMemo(() => {
+    return contacts?.find((c: Contact) => c.id === formData.contact_id);
+  }, [contacts, formData.contact_id]);
+
+  // Get selected branch details
+  const selectedBranch = useMemo(() => {
+    return accessibleBranches?.find((b: AccessibleBranch) => b.branch_id === formData.branch_id);
+  }, [accessibleBranches, formData.branch_id]);
 
   // Get selected category details
   const selectedCategory = useMemo(() => {
@@ -127,32 +159,74 @@ export function CreateTicketDialog({
   // Check if category requires asset
   const categoryRequiresAsset = selectedCategory?.requires_asset !== false;
 
-  // Fetch assets based on client selection
+  // Fetch assets based on branch selection
   const { data: assets = [], isLoading: assetsLoading } = useQuery({
-    queryKey: [
-      "assets-for-ticket",
-      selectedClient?.business_unit_id,
-      selectedClient?.has_global_asset_access,
-    ],
+    queryKey: ["assets-for-ticket", selectedBranch?.branch_id],
     queryFn: () =>
-      fetchActiveAssetsForTicket(
-        selectedClient?.business_unit_id || null,
-        selectedClient?.has_global_asset_access || false,
-      ),
-    enabled: !!selectedClient && categoryRequiresAsset,
+      fetchActiveAssetsForTicket(selectedBranch?.branch_id || null, false),
+    enabled: !!selectedBranch && categoryRequiresAsset,
   });
+
+  // Auto-calculate priority when contact, branch, or severity changes
+  useEffect(() => {
+    if (!formData.contact_id || !formData.branch_id || !formData.incident_severity) {
+      setCalculatedPriority(null);
+      return;
+    }
+
+    const calculate = async () => {
+      setIsCalculating(true);
+      try {
+        // We'll use the service which calls the RPC
+        const { ticketPriorityService } = await import("@/services/ticketPriorityService");
+        const result = await ticketPriorityService.calculateForTicketCreation(
+          formData.branch_id,
+          formData.incident_severity
+        );
+        setCalculatedPriority(result);
+      } catch (err) {
+        console.warn("No se pudo calcular prioridad:", err);
+        setCalculatedPriority(null);
+      } finally {
+        setIsCalculating(false);
+      }
+    };
+
+    calculate();
+  }, [formData.contact_id, formData.branch_id, formData.incident_severity]);
+
+  // Reset branch_id when contact changes
+  const handleContactChange = (contactId: string) => {
+    setFormData((prev) => ({ ...prev, contact_id: contactId, branch_id: "" }));
+    setCalculatedPriority(null);
+  };
+
+  // Reset branch_id when category changes to one that doesn't require asset
+  const handleCategoryChange = (categoryId: string) => {
+    const category = categories?.find((c: TicketCategory) => c.id === categoryId);
+    if (category?.requires_asset === false) {
+      setFormData((prev) => ({ ...prev, category_id: categoryId, asset_id: "" }));
+    } else {
+      setFormData((prev) => ({ ...prev, category_id: categoryId }));
+    }
+  };
 
   const createMutation = useMutation({
     mutationFn: () =>
       ticketService.createTicket({
         ...formData,
-        priority: formData.priority as any,
+        priority: "media" as any, // legacy field, not used for new model
         assigned_to: formData.assigned_to || null,
         asset_id:
           categoryRequiresAsset && formData.asset_id && formData.asset_id !== "none"
             ? formData.asset_id
             : null,
         categoria_sugerida_id: suggestion?.category_id || null,
+        // New B2B fields
+        contact_id: formData.contact_id || null,
+        branch_id: formData.branch_id || null,
+        incident_severity: formData.incident_severity,
+        // Calculated fields will be set by the service via RPC
       }),
     onSuccess: () => {
       toast.success("Ticket creado exitosamente");
@@ -161,12 +235,14 @@ export function CreateTicketDialog({
       setFormData({
         title: "",
         description: "",
-        priority: "media",
         category_id: "",
-        client_id: "",
+        contact_id: "",
+        branch_id: "",
         assigned_to: "",
         asset_id: "",
+        incident_severity: "medium",
       });
+      setCalculatedPriority(null);
       clearSuggestion();
     },
     onError: () => {
@@ -174,198 +250,309 @@ export function CreateTicketDialog({
     },
   });
 
-  // Reset asset_id when client changes
-  const handleClientChange = (clientId: string) => {
-    setFormData({ ...formData, client_id: clientId, asset_id: "" });
-  };
-
-  // Reset asset_id when category changes to one that doesn't require asset
-  const handleCategoryChange = (categoryId: string) => {
-    const category = categories?.find((c: TicketCategory) => c.id === categoryId);
-    if (category?.requires_asset === false) {
-      setFormData({ ...formData, category_id: categoryId, asset_id: "" });
-    } else {
-      setFormData({ ...formData, category_id: categoryId });
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Crear Nuevo Ticket</DialogTitle>
           <DialogDescription>
-            Completa los detalles del ticket para registrarlo en el sistema.
+            Selecciona el contacto y sucursal para calcular automáticamente la prioridad y SLA según la póliza.
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-1 pr-4">
           <div className="space-y-4 pb-4">
             <div className="space-y-2">
-              <Label htmlFor="title">Título</Label>
+              <Label htmlFor="title">Título *</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Título del ticket"
+                required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Descripción</Label>
+              <Label htmlFor="description">Descripción *</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Describe el problema o solicitud..."
                 rows={4}
+                required
               />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="client">Cliente</Label>
-                <Combobox
-                  value={formData.client_id}
-                  onChange={handleClientChange}
-                  options={
-                    clients?.map((client: HelpdeskClient) => ({
-                      value: client.id,
-                      label: `${client.full_name} - ${client.email}`,
-                    })) || []
-                  }
-                  placeholder="Seleccionar cliente"
-                  searchPlaceholder="Buscar cliente..."
-                  emptyText="No se encontró el cliente."
-                  className="w-full"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="priority">Prioridad</Label>
-                <Select
-                  value={formData.priority}
-                  onValueChange={(value) => setFormData({ ...formData, priority: value })}
-                >
-                  <SelectTrigger id="priority">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="baja">Baja</SelectItem>
-                    <SelectItem value="media">Media</SelectItem>
-                    <SelectItem value="alta">Alta</SelectItem>
-                    <SelectItem value="critica">Crítica</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            {/* Contact Selection */}
+            <div className="space-y-2">
+              <Label htmlFor="contact">Contacto / Usuario Solicitante *</Label>
+              <Combobox
+                value={formData.contact_id}
+                onChange={handleContactChange}
+                options={
+                  contacts?.map((contact: Contact) => ({
+                    value: contact.id,
+                    label: `${contact.full_name} - ${contact.email || "sin email"}`,
+                  })) || []
+                }
+                placeholder="Seleccionar contacto"
+                searchPlaceholder="Buscar contacto..."
+                emptyText="No se encontró el contacto."
+                className="w-full"
+              />
+              {selectedContact && (
+                <div className="text-sm text-muted-foreground flex items-center gap-2">
+                  <span>Cuenta: <span className="font-medium">{selectedContact.accounts?.commercial_name}</span></span>
+                  <span className="text-gray-300">|</span>
+                  <span>Rol: <span className="font-medium capitalize">{selectedContact.role.replace("_", " ")}</span></span>
+                </div>
+              )}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            {/* Branch Selection - only show after contact selected */}
+            {formData.contact_id && (
               <div className="space-y-2">
-                <Label htmlFor="category">Categoría</Label>
-                <Select value={formData.category_id} onValueChange={handleCategoryChange}>
-                  <SelectTrigger id="category">
-                    <SelectValue placeholder="Seleccionar categoría" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories?.map((category: TicketCategory) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {/* Indicador de clasificación con IA */}
-                {isClassifying && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    <span>Analizando con IA...</span>
-                  </div>
-                )}
-
-                {suggestion && (
-                  <div className="space-y-1">
-                    <div
-                      className="flex items-center gap-2 text-sm px-3 py-2 rounded-md border"
-                      style={{
-                        backgroundColor: `${suggestion.category_color}15`,
-                        borderColor: suggestion.category_color,
-                      }}
-                    >
-                      <Sparkles
-                        className="h-4 w-4 shrink-0"
-                        style={{ color: suggestion.category_color }}
-                      />
-                      <span style={{ color: suggestion.category_color }}>
-                        IA sugiere: {suggestion.category_name}
-                      </span>
-                      <span
-                        className={`text-xs ml-auto font-medium ${
-                          suggestion.confidence < CONFIDENCE_LOW_WARNING
-                            ? "text-red-500"
-                            : suggestion.confidence < CONFIDENCE_AUTO_APPLY
-                              ? "text-amber-500"
-                              : "text-muted-foreground"
-                        }`}
-                      >
-                        {Math.round(suggestion.confidence * 100)}% confianza
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearSuggestion();
-                          setFormData((prev) => ({ ...prev, category_id: "" }));
-                        }}
-                        className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    {suggestion.confidence < CONFIDENCE_AUTO_APPLY && !formData.category_id && (
-                      <div className="flex items-center gap-2 text-xs text-amber-600 px-1">
-                        <AlertTriangle className="h-3 w-3" />
-                        <span>Confianza baja. Selecciona una categoría manualmente o </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFormData((prev) => ({
-                              ...prev,
-                              category_id: suggestion.category_id,
-                            }))
-                          }
-                          className="underline hover:no-underline font-medium"
-                        >
-                          aplicar de todas formas
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="assigned_to">Asignar a (opcional)</Label>
+                <Label htmlFor="branch" className="flex items-center gap-1">
+                  Sucursal / Unidad de Negocio *
+                  {branchesLoading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                </Label>
                 <Combobox
-                  value={formData.assigned_to}
-                  onChange={(value) => setFormData({ ...formData, assigned_to: value })}
+                  value={formData.branch_id}
+                  onChange={(value) => {
+                    setFormData((prev) => ({ ...prev, branch_id: value }));
+                    setCalculatedPriority(null);
+                  }}
                   options={[
-                    { value: "", label: "Sin asignar" },
-                    ...(adminUsers?.map((user) => ({
-                      value: user.id,
-                      label: user.full_name || user.username || "Usuario",
+                    { value: "", label: "Seleccionar sucursal..." },
+                    ...(accessibleBranches?.map((branch: AccessibleBranch) => ({
+                      value: branch.branch_id,
+                      label: `${branch.branch_name} (${branch.account_name})`,
                     })) || []),
                   ]}
-                  placeholder="Sin asignar"
-                  searchPlaceholder="Buscar usuario..."
-                  emptyText="No se encontró el usuario."
+                  placeholder="Seleccionar sucursal"
+                  searchPlaceholder="Buscar sucursal..."
+                  emptyText={branchesLoading ? "Cargando..." : "No hay sucursales accesibles para este contacto"}
                   className="w-full"
                 />
               </div>
+            )}
+
+            {/* Policy Badge & Calculated Priority - show when branch selected */}
+            {formData.branch_id && selectedBranch && (
+              <div className="space-y-3 p-4 rounded-lg border bg-muted/30">
+                <div className="flex items-center gap-3 flex-wrap">
+                  {/* Policy Badge */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">Póliza:</span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border",
+                        selectedBranch.policy_color_hex
+                      )}
+                      style={{
+                        backgroundColor: `${selectedBranch.policy_color_hex}15`,
+                        borderColor: selectedBranch.policy_color_hex,
+                        color: selectedBranch.policy_color_hex,
+                      }}
+                    >
+                      {selectedBranch.policy_name}
+                      {selectedBranch.is_expired && (
+                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
+                          <AlertCircle className="h-3 w-3" />
+                          VENCIDA
+                        </span>
+                      )}
+                      {selectedBranch.account_is_delinquent && (
+                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700">
+                          <AlertTriangle className="h-3 w-3" />
+                          CUENTA MOROSA
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* SLA Info */}
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <span>SLA respuesta: {selectedBranch.policy_sla_response_minutes} min</span>
+                    <span className="text-gray-300">|</span>
+                    <span>Peso prioridad: {selectedBranch.policy_priority_weight}</span>
+                  </div>
+                </div>
+
+                {/* Incident Severity Selector */}
+                <div className="space-y-2">
+                  <Label htmlFor="severity" className="flex items-center gap-1">
+                    Severidad del Incidente *
+                    <Info className="h-3 w-3 text-muted-foreground" title="La severidad combinada con la póliza determina la prioridad final" />
+                  </Label>
+                  <Select
+                    value={formData.incident_severity}
+                    onValueChange={(value) => setFormData({ ...prev, incident_severity: value as IncidentSeverity })}
+                    disabled={isCalculating}
+                  >
+                    <SelectTrigger id="severity">
+                      <SelectValue placeholder="Seleccionar severidad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INCIDENT_SEVERITIES.map((sev) => (
+                        <SelectItem key={sev.value} value={sev.value}>
+                          <div className="flex flex-col gap-1 min-w-[280px]">
+                            <span className="flex items-center gap-2 font-medium">
+                              {sev.icon}
+                              {sev.label}
+                            </span>
+                            <span className="text-xs text-muted-foreground pl-6">{sev.description}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Calculated Priority Display */}
+                {isCalculating && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Calculando prioridad y SLA...</span>
+                  </div>
+                )}
+
+                {calculatedPriority && !isCalculating && (
+                  <div className="space-y-2 pt-2 border-t">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className="text-xs font-medium text-muted-foreground">Prioridad calculada:</span>
+                      <span className={cn(
+                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border",
+                        calculatedPriority.requires_admin_clearance
+                          ? "bg-red-100 text-red-700 border-red-300"
+                          : "bg-primary/10 text-primary border-primary"
+                      )}>
+                        {calculatedPriority.calculated_priority.replace("_", " ")}
+                        {calculatedPriority.requires_admin_clearance && (
+                          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
+                            <Shield className="h-3 w-3" />
+                            REQUIERE AUTORIZACIÓN ADMIN
+                          </span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
+                      <span className="flex items-center gap-1">
+                        <Info className="h-3 w-3" />
+                        SLA límite: {formatSLADueAt(calculatedPriority.sla_due_at).text}
+                        {formatSLADueAt(calculatedPriority.sla_due_at).isWarning && (
+                          <span className="text-amber-600 font-medium">(⚠ Próximo a vencer)</span>
+                        )}
+                        {formatSLADueAt(calculatedPriority.sla_due_at).isOverdue && (
+                          <span className="text-red-600 font-medium">(🔴 VENCIDO)</span>
+                        )}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Shield className="h-3 w-3" />
+                        Plan: {calculatedPriority.policy_name}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Category Selection */}
+            <div className="space-y-2">
+              <Label htmlFor="category">Categoría *</Label>
+              <Select value={formData.category_id} onValueChange={handleCategoryChange}>
+                <SelectTrigger id="category">
+                  <SelectValue placeholder="Seleccionar categoría" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories?.map((category: TicketCategory) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: category.color || "#888" }}
+                        />
+                        {category.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Indicador de clasificación con IA */}
+              {isClassifying && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Analizando con IA...</span>
+                </div>
+              )}
+
+              {suggestion && (
+                <div className="space-y-1">
+                  <div
+                    className="flex items-center gap-2 text-sm px-3 py-2 rounded-md border"
+                    style={{
+                      backgroundColor: `${suggestion.category_color}15`,
+                      borderColor: suggestion.category_color,
+                    }}
+                  >
+                    <Sparkles
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: suggestion.category_color }}
+                    />
+                    <span style={{ color: suggestion.category_color }}>
+                      IA sugiere: {suggestion.category_name}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-xs ml-auto font-medium",
+                        suggestion.confidence < CONFIDENCE_LOW_WARNING
+                          ? "text-red-500"
+                          : suggestion.confidence < CONFIDENCE_AUTO_APPLY
+                            ? "text-amber-500"
+                            : "text-muted-foreground"
+                      )}
+                    >
+                      {Math.round(suggestion.confidence * 100)}% confianza
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSuggestion();
+                        setFormData((prev) => ({ ...prev, category_id: "" }));
+                      }}
+                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {suggestion.confidence < CONFIDENCE_AUTO_APPLY && !formData.category_id && (
+                    <div className="flex items-center gap-2 text-xs text-amber-600 px-1">
+                      <AlertTriangle className="h-3 w-3" />
+                      <span>Confianza baja. Selecciona una categoría manualmente o </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            category_id: suggestion.category_id,
+                          }))
+                        }
+                        className="underline hover:no-underline font-medium"
+                      >
+                        aplicar de todas formas
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Asset Selection - Only show if client is selected and category requires asset */}
-            {formData.client_id && formData.category_id && categoryRequiresAsset && (
+            {/* Asset Selection */}
+            {formData.category_id && categoryRequiresAsset && (
               <div className="space-y-2">
                 <Label htmlFor="asset" className="flex items-center gap-2">
                   <Monitor className="h-4 w-4" />
@@ -388,6 +575,26 @@ export function CreateTicketDialog({
                 />
               </div>
             )}
+
+            {/* Assignment */}
+            <div className="space-y-2">
+              <Label htmlFor="assigned_to">Asignar a (opcional)</Label>
+              <Combobox
+                value={formData.assigned_to}
+                onChange={(value) => setFormData({ ...formData, assigned_to: value })}
+                options={[
+                  { value: "", label: "Sin asignar" },
+                  ...(adminUsers?.map((user) => ({
+                    value: user.id,
+                    label: user.full_name || user.username || "Usuario",
+                  })) || []),
+                ]}
+                placeholder="Sin asignar"
+                searchPlaceholder="Buscar usuario..."
+                emptyText="No se encontró el usuario."
+                className="w-full"
+              />
+            </div>
           </div>
         </ScrollArea>
 
@@ -402,13 +609,24 @@ export function CreateTicketDialog({
               });
             }}
             disabled={
-              !formData.title || !formData.description || !formData.client_id || isSubmitting
+              !formData.title ||
+              !formData.description ||
+              !formData.contact_id ||
+              !formData.branch_id ||
+              !formData.category_id ||
+              isSubmitting ||
+              isCalculating
             }
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Creando...
+              </>
+            ) : isCalculating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Calculando prioridad...
               </>
             ) : (
               "Crear Ticket"

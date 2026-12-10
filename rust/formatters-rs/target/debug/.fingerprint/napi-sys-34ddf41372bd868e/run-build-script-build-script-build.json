@@ -1,0 +1,1 @@
+{"rustc":11835527281324007204,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[348702693148847445,"build_script_build",false,16721091821285697273]],"local":[{"RerunIfChanged":{"output":"debug/build/napi-sys-34ddf41372bd868e/output","paths":["build.rs"]}}],"rustflags":[],"config":0,"compile_kind":0}
