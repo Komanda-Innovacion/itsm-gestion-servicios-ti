@@ -51,18 +51,8 @@ pub const CLASES_SEPARATOR: &str = "-mx-1 my-1 h-px bg-muted";
 pub const CLASES_SCROLL_UP: &str = "flex cursor-default items-center justify-center py-1";
 
 /// Clases base del SelectScrollDownButton.
-#[expect(
-    dead_code,
-    reason = "usado en componente SelectScrollDownButton y tests"
-)]
+#[expect(dead_code, reason = "usado en componente SelectScrollDownButton y tests")]
 pub const CLASES_SCROLL_DOWN: &str = "flex cursor-default items-center justify-center py-1";
-
-/// Clases base del SelectLabel.
-#[expect(dead_code, reason = "usado en componente SelectLabel y tests")]
-pub const CLASES_LABEL: &str = "py-1.5 pl-8 pr-2 text-sm font-semibold";
-
-/// Clases base del SelectItemText (no expuesto, usado internamente).
-const CLASES_ITEM_TEXT: &str = "flex items-center justify-center";
 
 /// SVG del ChevronDown (equivalente a lucide-react ChevronDown).
 const CHEVRON_DOWN_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>"#;
@@ -93,7 +83,10 @@ pub fn SelectValue(children: Element) -> Element {
 
 /// SelectTrigger - trigger del select con icono ChevronDown.
 #[component]
-pub fn SelectTrigger(#[props(default)] clase: String, children: Element) -> Element {
+pub fn SelectTrigger(
+    #[props(default)] clase: String,
+    children: Element,
+) -> Element {
     let clases = crate::util::utils::cn(&[
         "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         &clase,
@@ -113,12 +106,9 @@ pub fn SelectTrigger(#[props(default)] clase: String, children: Element) -> Elem
 
 /// SelectScrollUpButton - botón de scroll arriba.
 #[component]
-pub fn SelectScrollUpButton(#[props(default)] clase: String) -> Element {
-    let clases = crate::util::utils::cn(&[
-        "flex cursor-default items-center justify-center py-1",
-        &clase,
-    ]);
-
+pub fn SelectScrollUpButton(
+    #[props(default)] clase: String,
+) -> Element {
     // SVG del ChevronUp (equivalente a lucide-react ChevronUp).
     const CHEVRON_UP_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>"#;
 
@@ -132,12 +122,9 @@ pub fn SelectScrollUpButton(#[props(default)] clase: String) -> Element {
 
 /// SelectScrollDownButton - botón de scroll abajo.
 #[component]
-pub fn SelectScrollDownButton(#[props(default)] clase: String) -> Element {
-    let clases = crate::util::utils::cn(&[
-        "flex cursor-default items-center justify-center py-1",
-        &clase,
-    ]);
-
+pub fn SelectScrollDownButton(
+    #[props(default)] clase: String,
+) -> Element {
     // SVG del ChevronDown (equivalente a lucide-react ChevronDown).
     const CHEVRON_DOWN_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>"#;
 
@@ -164,7 +151,11 @@ pub fn SelectContent(
 
     let clases = crate::util::utils::cn(&[
         "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        pos_class,
+        if position == "popper" {
+            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1"
+        } else {
+            ""
+        },
         &clase,
     ]);
 
@@ -175,111 +166,5 @@ pub fn SelectContent(
                 {children}
             }
         }
-    }
-}
-
-/// SelectLabel - etiqueta dentro del select.
-#[component]
-pub fn SelectLabel(#[props(default)] clase: String, children: Element) -> Element {
-    let clases = crate::util::utils::cn(&["py-1.5 pl-8 pr-2 text-sm font-semibold", &clase]);
-
-    rsx! {
-        div { class: clases, {children} }
-    }
-}
-
-/// SelectItem - item individual del select.
-#[component]
-pub fn SelectItem(#[props(default)] clase: String, children: Element) -> Element {
-    let clases = crate::util::utils::cn(&[
-        "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        &clase,
-    ]);
-
-    // SVG del Check (equivalente a lucide-react Check).
-    const CHECK_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>"#;
-
-    rsx! {
-        div {
-            class: "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 {clase}",
-            span { class: "absolute left-2 flex h-3.5 w-3.5 items-center justify-center",
-                div { class: "flex items-center justify-center", dangerous_inner_html: CHECK_SVG }
-            }
-            span { class: "flex items-center justify-center", {children} }
-        }
-    }
-}
-
-/// SelectSeparator - separador dentro del select.
-#[component]
-pub fn SelectSeparator(#[props(default)] clase: String) -> Element {
-    let clases = crate::util::utils::cn(&["-mx-1 my-1 h-px bg-muted", &clase]);
-
-    rsx! {
-        hr { class: clases }
-    }
-}
-
-/// SelectScrollUpButton - botón de scroll arriba.
-#[component]
-pub fn SelectScrollUpButton(#[props(default)] clase: String) -> Element {
-    // SVG del ChevronUp (equivalente a lucide-react ChevronUp).
-    const CHEVRON_UP_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>"#;
-
-    rsx! {
-        button {
-            class: "flex cursor-default items-center justify-center py-1 {clase}",
-            dangerous_inner_html: CHEVRON_UP_SVG,
-        }
-    }
-}
-
-/// SelectScrollDownButton - botón de scroll abajo.
-#[component]
-pub fn SelectScrollDownButton(#[props(default)] clase: String) -> Element {
-    // SVG del ChevronDown (equivalente a lucide-react ChevronDown).
-    const CHEVRON_DOWN_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>"#;
-
-    rsx! {
-        button {
-            class: "flex cursor-default items-center justify-center py-1 {clase}",
-            dangerous_inner_html: CHEVRON_DOWN_SVG,
-        }
-    }
-}
-
-/// SelectLabel - etiqueta dentro del select.
-#[component]
-pub fn SelectLabel(#[props(default)] clase: String, children: Element) -> Element {
-    let clases = crate::util::utils::cn(&["py-1.5 pl-8 pr-2 text-sm font-semibold", &clase]);
-
-    rsx! {
-        div { class: clases, {children} }
-    }
-}
-
-/// SelectItemText - texto del item (alias para claridad).
-pub struct SelectItemText;
-
-/// SelectItemIndicator - indicador del item (alias para claridad).
-pub struct SelectItemIndicator;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn select_trigger_incluye_clases_base() {
-        assert!(crate::util::utils::cn(&["flex h-10 w-full items-center", ""]).starts_with("flex"));
-    }
-
-    #[test]
-    fn select_content_incluye_clases_base() {
-        assert!(crate::util::utils::cn(&["relative z-50 max-h-96", ""]).starts_with("relative"));
-    }
-
-    #[test]
-    fn select_item_incluye_clases_base() {
-        assert!(crate::util::utils::cn(&["relative flex w-full", ""]).starts_with("relative"));
     }
 }

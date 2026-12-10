@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { helpdeskClientService } from "@/services/helpdeskClientService";
+import { contactService } from "@/services/b2b";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -27,10 +28,14 @@ interface TicketsFiltersProps {
   filters: {
     status: string;
     priority: string;
+    calculated_priority: string;
     category: string;
     search: string;
     assigneeId: string;
     clientId: string;
+    branchId: string;
+    policyTier: string;
+    slaStatus: string;
   };
   onFiltersChange: (filters: any) => void;
 }
@@ -48,6 +53,11 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
     queryFn: () => helpdeskClientService.fetchClients(),
   });
 
+  const { data: contacts } = useQuery({
+    queryKey: ["contacts"],
+    queryFn: () => contactService.fetchAll(),
+  });
+
   const { data: assignees } = useQuery({
     queryKey: ["admin-users"],
     enabled: isAdmin,
@@ -63,31 +73,56 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
     },
   });
 
+  const { data: branches } = useQuery({
+    queryKey: ["branches"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("branches")
+        .select("id, name, accounts(commercial_name)")
+        .eq("operational_status", "production")
+        .order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const hasActiveFilters =
     filters.status ||
     filters.priority ||
+    filters.calculated_priority ||
     filters.category ||
     filters.search ||
     filters.assigneeId ||
-    filters.clientId;
+    filters.clientId ||
+    filters.branchId ||
+    filters.policyTier ||
+    filters.slaStatus;
 
   const clearFilters = () => {
     onFiltersChange({
       status: "",
       priority: "",
+      calculated_priority: "",
       category: "",
       search: "",
       assigneeId: "",
       clientId: "",
+      branchId: "",
+      policyTier: "",
+      slaStatus: "",
     });
   };
 
   const activeFiltersCount = [
     filters.status,
     filters.priority,
+    filters.calculated_priority,
     filters.category,
     filters.clientId,
     filters.assigneeId,
+    filters.branchId,
+    filters.policyTier,
+    filters.slaStatus,
   ].filter(Boolean).length;
 
   return (
@@ -247,6 +282,146 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
           emptyText="No se encontró el cliente."
           className="w-[200px]"
         />
+
+        {/* Calculated Priority Filter (B2B) */}
+        <Select
+          value={filters.calculated_priority || "all"}
+          onValueChange={(value) =>
+            onFiltersChange({ ...filters, calculated_priority: value === "all" ? "" : value })
+          }
+        >
+          <SelectTrigger className="flex-1 basis-[130px] sm:flex-none sm:w-[130px] bg-background">
+            <SelectValue placeholder="Prioridad Calc." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas</SelectItem>
+            <SelectItem value="P1_CRITICAL">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-red-500" />
+                P1 Crítica
+              </span>
+            </SelectItem>
+            <SelectItem value="P2_HIGH">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-orange-500" />
+                P2 Alta
+              </span>
+            </SelectItem>
+            <SelectItem value="P3_MEDIUM">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-blue-500" />
+                P3 Media
+              </span>
+            </SelectItem>
+            <SelectItem value="P4_LOW">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-gray-400" />
+                P4 Baja
+              </span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        {/* Branch Filter (B2B) */}
+        <Combobox
+          value={filters.branchId || ""}
+          onChange={(value) => onFiltersChange({ ...filters, branchId: value })}
+          options={[
+            { value: "", label: "Todas las sucursales" },
+            ...(branches?.map((branch: any) => ({
+              value: branch.id,
+              label: `${branch.name} (${branch.accounts?.commercial_name})`,
+            })) || []),
+          ]}
+          placeholder="Sucursal..."
+          searchPlaceholder="Buscar sucursal..."
+          emptyText="No se encontró la sucursal."
+          className="w-[200px]"
+        />
+
+        {/* Policy Tier Filter (B2B) */}
+        <Select
+          value={filters.policyTier || "all"}
+          onValueChange={(value) =>
+            onFiltersChange({ ...filters, policyTier: value === "all" ? "" : value })
+          }
+        >
+          <SelectTrigger className="flex-1 basis-[140px] sm:flex-none sm:w-[140px] bg-background">
+            <SelectValue placeholder="Póliza" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas las pólizas</SelectItem>
+            <SelectItem value="vip_24_7">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-red-500" />
+                VIP 24/7
+              </span>
+            </SelectItem>
+            <SelectItem value="pro">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-blue-500" />
+                Profesional
+              </span>
+            </SelectItem>
+            <SelectItem value="standard">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                Estándar
+              </span>
+            </SelectItem>
+            <SelectItem value="warranty">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                Garantía
+              </span>
+            </SelectItem>
+            <SelectItem value="none">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-gray-400" />
+                Sin póliza
+              </span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        {/* SLA Status Filter (B2B) */}
+        <Select
+          value={filters.slaStatus || "all"}
+          onValueChange={(value) =>
+            onFiltersChange({ ...filters, slaStatus: value === "all" ? "" : value })
+          }
+        >
+          <SelectTrigger className="flex-1 basis-[130px] sm:flex-none sm:w-[130px] bg-background">
+            <SelectValue placeholder="SLA" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="overdue">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-red-500" />
+                Vencido
+              </span>
+            </SelectItem>
+            <SelectItem value="warning">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                Próximo a vencer (&lt;2h)
+              </span>
+            </SelectItem>
+            <SelectItem value="ok">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-green-500" />
+                En tiempo
+              </span>
+            </SelectItem>
+            <SelectItem value="none">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-gray-400" />
+                Sin SLA
+              </span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
 
         {/* Clear Filters */}
         {hasActiveFilters && (

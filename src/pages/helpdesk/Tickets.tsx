@@ -43,10 +43,14 @@ export default function Tickets() {
   const filters = {
     status: searchParams.get("status") || "",
     priority: searchParams.get("priority") || "",
+    calculated_priority: searchParams.get("calculated_priority") || "",
     category: searchParams.get("category") || "",
     search: searchParams.get("search") || "",
     assigneeId: searchParams.get("assigneeId") || "",
     clientId: searchParams.get("clientId") || "",
+    branchId: searchParams.get("branchId") || "",
+    policyTier: searchParams.get("policyTier") || "",
+    slaStatus: searchParams.get("slaStatus") || "",
   };
 
   const setFilters = useCallback(
@@ -66,21 +70,29 @@ export default function Tickets() {
     () => ({
       status: filters.status || undefined,
       priority: filters.priority || undefined,
+      calculated_priority: filters.calculated_priority || undefined,
       category: filters.category || undefined,
       search: filters.search || undefined,
       assignedTo: filters.status === "mis_tickets" ? user?.id : undefined,
       assigneeId: isAdmin && filters.assigneeId ? filters.assigneeId : undefined,
       clientId: filters.clientId || undefined,
+      branchId: filters.branchId || undefined,
+      policyTier: filters.policyTier || undefined,
+      slaStatus: filters.slaStatus || undefined,
     }),
     [
       filters.status,
       filters.priority,
+      filters.calculated_priority,
       filters.category,
       filters.search,
       user?.id,
       isAdmin,
       filters.assigneeId,
       filters.clientId,
+      filters.branchId,
+      filters.policyTier,
+      filters.slaStatus,
     ],
   );
 

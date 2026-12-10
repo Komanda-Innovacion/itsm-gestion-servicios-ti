@@ -11,6 +11,10 @@ import {
   AlertCircle,
   FileText,
   Sparkles,
+  Shield,
+  AlertTriangle,
+  Info,
+  Clock as ClockIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +30,8 @@ import { es } from "date-fns/locale";
 import DOMPurify from "dompurify";
 import { ConvertToKnowledgeDialog } from "@/components/ai-assistant/ConvertToKnowledgeDialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { cn } from "@/lib/utils";
+import { CalculatedPriority, getCalculatedPriorityConfig, formatSLADueAt } from "@/types/helpdesk";
 
 const priorityConfig: Record<string, { label: string; className: string }> = {
   baja: {
@@ -227,7 +233,17 @@ export default function TicketDetail() {
 
             {/* Client & Meta Info */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
-              {ticket.helpdesk_clients ? (
+              {ticket.contacts ? (
+                <div className="flex items-center gap-1.5">
+                  <User className="h-3.5 w-3.5" />
+                  <span>{ticket.contacts.full_name}</span>
+                  {ticket.contacts.role && (
+                    <Badge variant="outline" className="ml-1 text-[10px] py-0 px-1.5">
+                      {ticket.contacts.role.replace("_", " ")}
+                    </Badge>
+                  )}
+                </div>
+              ) : ticket.helpdesk_clients ? (
                 <div className="flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5" />
                   <span>{ticket.helpdesk_clients.full_name}</span>
@@ -246,18 +262,88 @@ export default function TicketDetail() {
                   </div>
                 )
               )}
-              {(ticket.helpdesk_clients?.email || ticket.sender_email) && (
+              {(ticket.contacts?.email || ticket.helpdesk_clients?.email || ticket.sender_email) && (
                 <div className="flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">
-                    {ticket.helpdesk_clients?.email || ticket.sender_email}
+                    {ticket.contacts?.email || ticket.helpdesk_clients?.email || ticket.sender_email}
                   </span>
                 </div>
               )}
-              {ticket.helpdesk_clients?.business_units && (
+              {ticket.branches ? (
+                <div className="flex items-center gap-1.5">
+                  <Building className="h-3.5 w-3.5" />
+                  <span>{ticket.branches.name}</span>
+                  {ticket.accounts && (
+                    <Badge variant="outline" className="ml-1 text-[10px] py-0 px-1.5">
+                      {ticket.accounts.commercial_name}
+                    </Badge>
+                  )}
+                </div>
+              ) : ticket.helpdesk_clients?.business_units ? (
                 <div className="flex items-center gap-1.5">
                   <Building className="h-3.5 w-3.5" />
                   <span>{ticket.helpdesk_clients.business_units.name}</span>
+                </div>
+              ) : null}
+              
+              {/* B2B: Policy Badge & Calculated Priority */}
+              {(ticket.policy_tier_snapshot || ticket.calculated_priority) && (
+                <div className="flex items-center gap-1.5 flex-wrap" style={{ borderLeft: "2px solid currentColor", paddingLeft: "0.5rem" }}>
+                  {/* Policy Badge */}
+                  {ticket.policy_plans && (
+                    <Badge
+                      variant="outline"
+                      className="gap-1 border"
+                      style={{
+                        backgroundColor: `${ticket.policy_plans.color_hex}15`,
+                        color: ticket.policy_plans.color_hex,
+                        borderColor: ticket.policy_plans.color_hex,
+                      }}
+                    >
+                      {ticket.policy_plans.name}
+                      {ticket.policy_tier_snapshot === "vip_24_7" && <Sparkles className="h-3 w-3" />}
+                    </Badge>
+                  )}
+                  
+                  {/* Calculated Priority */}
+                  {ticket.calculated_priority && (
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "gap-1 border",
+                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).bgColor,
+                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).color,
+                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).borderColor
+                      )}
+                    >
+                      {ticket.calculated_priority.replace("_", " ")}
+                      {ticket.requires_admin_clearance && (
+                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700">
+                          <Shield className="h-2.5 w-2.5" />
+                          ADMIN
+                        </span>
+                      )}
+                    </Badge>
+                  )}
+                  
+                  {/* SLA Due */}
+                  {ticket.sla_due_at && (
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "gap-1",
+                        formatSLADueAt(ticket.sla_due_at).isOverdue ? "bg-red-50 text-red-700 border-red-200" :
+                        formatSLADueAt(ticket.sla_due_at).isWarning ? "bg-amber-50 text-amber-700 border-amber-200" :
+                        "bg-muted text-muted-foreground border-transparent"
+                      )}
+                    >
+                      <ClockIcon className="h-3 w-3" />
+                      SLA: {formatSLADueAt(ticket.sla_due_at).text}
+                      {formatSLADueAt(ticket.sla_due_at).isOverdue && <AlertCircle className="h-3 w-3" />}
+                      {formatSLADueAt(ticket.sla_due_at).isWarning && !formatSLADueAt(ticket.sla_due_at).isOverdue && <AlertTriangle className="h-3 w-3" />}
+                    </Badge>
+                  )}
                 </div>
               )}
               <div className="flex items-center gap-1.5">
