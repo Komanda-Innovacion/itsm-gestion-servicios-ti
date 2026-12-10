@@ -1,0 +1,12 @@
+/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/deps/serde-b246daa3cfe2c444.d: /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/build/serde-ee7d10dc3748579e/out/private.rs
+
+/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/deps/libserde-b246daa3cfe2c444.rmeta: /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/build/serde-ee7d10dc3748579e/out/private.rs
+
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs:
+/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/build/serde-ee7d10dc3748579e/out/private.rs:
+
+# env-dep:OUT_DIR=/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/build/serde-ee7d10dc3748579e/out

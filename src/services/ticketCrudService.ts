@@ -4,6 +4,7 @@ import { Ticket } from "@/types/helpdesk";
 import { notificationService } from "./notificationService";
 import { auditLog } from "@/utils/auditHelper";
 import { ticketHistoryService } from "./ticketHistoryService";
+import { ticketPriorityService } from "./ticketPriorityService";
 
 export interface TicketFilters {
   status?: string;
@@ -165,11 +166,40 @@ export const ticketCrudService = {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const { data: clientData, error: clientError } = (await supabase
-      .from("helpdesk_clients" as any)
-      .select("email, full_name")
-      .eq("id", ticketData.client_id)
-      .single()) as any;
+    // Auto-calcular prioridad y SLA si se proporciona branch_id e incident_severity
+    let calculatedFields: Partial<Ticket> = {};
+    if (ticketData.branch_id && ticketData.incident_severity) {
+      try {
+        calculatedFields = await ticketPriorityService.calculateForTicketCreation(
+          ticketData.branch_id,
+          ticketData.incident_severity
+        );
+      } catch (err) {
+        console.warn("No se pudo calcular prioridad automática:", err);
+      }
+    }
+
+    // Obtener datos del contacto (nuevo) o cliente (legacy) para notificaciones
+    let contactEmail: string | null = null;
+    let contactName: string | null = null;
+    
+    if (ticketData.contact_id) {
+      const { data: contactData } = await supabase
+        .from("contacts")
+        .select("email, full_name")
+        .eq("id", ticketData.contact_id)
+        .single();
+      contactEmail = contactData?.email || null;
+      contactName = contactData?.full_name || null;
+    } else if (ticketData.client_id) {
+      const { data: clientData } = (await supabase
+        .from("helpdesk_clients" as any)
+        .select("email, full_name")
+        .eq("id", ticketData.client_id)
+        .single()) as any;
+      contactEmail = clientData?.email || null;
+      contactName = clientData?.full_name || null;
+    }
 
     const status = "nuevo";
 
@@ -177,6 +207,7 @@ export const ticketCrudService = {
       .from("tickets" as any)
       .insert({
         ...ticketData,
+        ...calculatedFields,
         created_by: user?.id,
         status,
       })
@@ -208,13 +239,13 @@ export const ticketCrudService = {
       },
     });
 
-    if (user?.id && clientData && !clientError) {
+    if (user?.id && contactEmail && contactName) {
       await notificationService.notifyTicketCreated(
         ticket.id,
         ticket.ticket_number,
         user.id,
-        (clientData as any).email,
-        (clientData as any).full_name,
+        contactEmail,
+        contactName,
         ticket.title,
       );
     }

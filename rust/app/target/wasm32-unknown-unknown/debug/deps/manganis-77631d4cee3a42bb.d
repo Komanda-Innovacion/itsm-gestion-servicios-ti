@@ -1,0 +1,10 @@
+/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/deps/manganis-77631d4cee3a42bb.d: /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/lib.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/macro_helpers.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/android/mod.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/../README.md
+
+/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/deps/libmanganis-77631d4cee3a42bb.rlib: /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/lib.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/macro_helpers.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/android/mod.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/../README.md
+
+/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/target/wasm32-unknown-unknown/debug/deps/libmanganis-77631d4cee3a42bb.rmeta: /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/lib.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/macro_helpers.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/android/mod.rs /home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/../README.md
+
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/lib.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/macro_helpers.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/android/mod.rs:
+/home/elitetechmx/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/manganis-0.7.10/src/../README.md:
