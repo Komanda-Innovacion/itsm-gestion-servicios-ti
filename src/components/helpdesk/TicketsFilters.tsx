@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { X, Mail, Phone, User } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import { SearchInput } from "@/components/ui/search-input";
 import {
@@ -36,6 +36,7 @@ interface TicketsFiltersProps {
     branchId: string;
     policyTier: string;
     slaStatus: string;
+    channel?: string;
   };
   onFiltersChange: (filters: any) => void;
 }
@@ -96,7 +97,8 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
     filters.clientId ||
     filters.branchId ||
     filters.policyTier ||
-    filters.slaStatus;
+    filters.slaStatus ||
+    filters.channel;
 
   const clearFilters = () => {
     onFiltersChange({
@@ -110,6 +112,7 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
       branchId: "",
       policyTier: "",
       slaStatus: "",
+      channel: "",
     });
   };
 
@@ -123,6 +126,7 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
     filters.branchId,
     filters.policyTier,
     filters.slaStatus,
+    filters.channel,
   ].filter(Boolean).length;
 
   return (
@@ -418,6 +422,39 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
               <span className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-gray-400" />
                 Sin SLA
+              </span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        {/* Channel Filter */}
+        <Select
+          value={filters.channel || "all"}
+          onValueChange={(value) =>
+            onFiltersChange({ ...filters, channel: value === "all" ? "" : value })
+          }
+        >
+          <SelectTrigger className="flex-1 basis-[140px] sm:flex-none sm:w-[140px] bg-background">
+            <SelectValue placeholder="Canal" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los canales</SelectItem>
+            <SelectItem value="email">
+              <span className="flex items-center gap-2">
+                <Mail className="h-3 w-3" />
+                Correo
+              </span>
+            </SelectItem>
+            <SelectItem value="manual">
+              <span className="flex items-center gap-2">
+                <User className="h-3 w-3" />
+                Manual
+              </span>
+            </SelectItem>
+            <SelectItem value="phone">
+              <span className="flex items-center gap-2">
+                <Phone className="h-3 w-3" />
+                Telefónico
               </span>
             </SelectItem>
           </SelectContent>

@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Ticket, Clock, AlertCircle, CheckCircle2, Users } from "lucide-react";
+import { Plus, Ticket, Clock, AlertCircle, CheckCircle2, Users, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ticketService, TicketFilters, TicketStats } from "@/services/ticketService";
 import { TicketsTable } from "@/components/helpdesk/TicketsTable";
 import { CreateTicketDialog } from "@/components/helpdesk/CreateTicketDialog";
 import { CreateMassTicketsDialog } from "@/components/helpdesk/CreateMassTicketsDialog";
+import { PhoneAttentionDialog } from "@/components/helpdesk/PhoneAttentionDialog";
 import { TicketsFilters } from "@/components/helpdesk/TicketsFilters";
 import { TicketsPagination } from "@/components/helpdesk/TicketsPagination";
 import { useAuth } from "@/contexts/AuthContext";
@@ -36,6 +37,7 @@ export default function Tickets() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isMassCreateDialogOpen, setIsMassCreateDialogOpen] = useState(false);
+  const [isPhoneAttentionDialogOpen, setIsPhoneAttentionDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(getStoredPageSize);
   const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -213,14 +215,25 @@ export default function Tickets() {
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit && (
-            <Button
-              onClick={() => setIsCreateDialogOpen(true)}
-              size="lg"
-              className="gap-2 shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              Nuevo Ticket
-            </Button>
+            <>
+              <Button
+                onClick={() => setIsCreateDialogOpen(true)}
+                size="lg"
+                className="gap-2 shrink-0"
+              >
+                <Plus className="h-4 w-4" />
+                Nuevo Ticket
+              </Button>
+              <Button
+                onClick={() => setIsPhoneAttentionDialogOpen(true)}
+                size="lg"
+                className="gap-2 shrink-0"
+                variant="outline"
+              >
+                <Phone className="h-4 w-4" />
+                Atención telefónica
+              </Button>
+            </>
           )}
           <Button
             onClick={() => setIsMassCreateDialogOpen(true)}
@@ -289,6 +302,11 @@ export default function Tickets() {
         open={isMassCreateDialogOpen}
         onOpenChange={setIsMassCreateDialogOpen}
         onTicketsCreated={scheduleRefetch}
+      />
+      <PhoneAttentionDialog
+        open={isPhoneAttentionDialogOpen}
+        onOpenChange={setIsPhoneAttentionDialogOpen}
+        onTicketCreated={scheduleRefetch}
       />
     </div>
   );

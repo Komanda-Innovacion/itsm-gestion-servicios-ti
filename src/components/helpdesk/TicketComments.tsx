@@ -31,6 +31,7 @@ import {
   RotateCcw,
   Pencil,
   PlusCircle,
+  Phone,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -53,6 +54,7 @@ const historyActionConfig: Record<TicketHistoryAction, { label: string; Icon: ty
   fusion: { label: "Fusión", Icon: GitMerge },
   reapertura: { label: "Reapertura", Icon: RotateCcw },
   edicion: { label: "Edición", Icon: Pencil },
+  atencion_telefonica: { label: "Atención telefónica", Icon: Phone },
 };
 
 function formatEventDate(iso?: string): string {

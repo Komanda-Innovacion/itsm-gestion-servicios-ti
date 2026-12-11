@@ -1,0 +1,222 @@
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Ticket,
+  Contact,
+  Branch,
+  Profile,
+  PhoneAttentionResult,
+  PhoneAttentionType,
+  TicketPhoneAttention,
+} from "@/types/helpdesk";
+
+export interface CreatePhoneTicketData {
+  contact_id: string;
+  branch_id: string;
+  title: string;
+  description: string;
+  category_id: string;
+  incident_severity?: "critical" | "high" | "medium" | "low";
+  assigned_to?: string;
+  asset_id?: string;
+  // Call details
+  call_date?: string;
+  call_start_time?: string;
+  call_end_time?: string;
+  call_duration_minutes?: number;
+  receiver_technician_id?: string;
+  // Attention details
+  attention_type?: PhoneAttentionType;
+  result?: PhoneAttentionResult;
+  diagnosis?: string;
+  activities_performed?: string;
+  solution_applied?: string;
+  notes?: string;
+}
+
+export interface PhoneTicketResult {
+  ticket_id: string;
+  ticket_number: string;
+  attention_id: string;
+  status: string;
+  channel: string;
+  calculated_priority: string;
+}
+
+export const phoneAttentionService = {
+  /**
+   * Crear un ticket con atención telefónica de forma transaccional
+   */
+  async createTicketWithPhoneAttention(
+    data: CreatePhoneTicketData
+  ): Promise<PhoneTicketResult> {
+    const { data: result, error } = await supabase.rpc(
+      "create_phone_ticket",
+      {
+        p_contact_id: data.contact_id,
+        p_branch_id: data.branch_id,
+        p_title: data.title,
+        p_description: data.description,
+        p_category_id: data.category_id,
+        p_incident_severity: data.incident_severity || "medium",
+        p_assigned_to: data.assigned_to || null,
+        p_asset_id: data.asset_id || null,
+        p_call_date: data.call_date || new Date().toISOString(),
+        p_call_start_time: data.call_start_time || null,
+        p_call_end_time: data.call_end_time || null,
+        p_call_duration_minutes: data.call_duration_minutes || null,
+        p_receiver_technician_id: data.receiver_technician_id || null,
+        p_attention_type: data.attention_type || "support",
+        p_result: data.result || "requires_follow_up",
+        p_diagnosis: data.diagnosis || null,
+        p_activities_performed: data.activities_performed || null,
+        p_solution_applied: data.solution_applied || null,
+        p_notes: data.notes || null,
+      }
+    );
+
+    if (error) throw error;
+
+    const row = Array.isArray(result) ? result[0] : result;
+    return {
+      ticket_id: row.ticket_id,
+      ticket_number: row.ticket_number,
+      attention_id: row.attention_id,
+      status: row.status,
+      channel: row.channel,
+      calculated_priority: row.calculated_priority,
+    };
+  },
+
+  /**
+   * Calcular duración de llamada automáticamente
+   */
+  async calculateCallDuration(
+    startTime: string,
+    endTime: string
+  ): Promise<number | null> {
+    const { data, error } = await supabase.rpc(
+      "calculate_call_duration",
+      {
+        p_start_time: startTime,
+        p_end_time: endTime,
+      }
+    );
+
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Obtener atención telefónica por ID
+   */
+  async fetchById(id: string): Promise<TicketPhoneAttention | null> {
+    const { data, error } = await supabase
+      .from("ticket_phone_attentions")
+      .select(`
+        *,
+        receiver_profile:receiver_technician_id(full_name, username),
+        responsible_profile:responsible_technician_id(full_name, username)
+      `)
+      .eq("id", id)
+      .single();
+
+    if (error) {
+      if (error.code === "PGRST116") return null;
+      throw error;
+    }
+    return data as any as TicketPhoneAttention;
+  },
+
+  /**
+   * Obtener atención telefónica por ticket_id
+   */
+  async fetchByTicketId(
+    ticketId: string
+  ): Promise<TicketPhoneAttention | null> {
+    const { data, error } = await supabase
+      .from("ticket_phone_attentions")
+      .select(`
+        *,
+        receiver_profile:receiver_technician_id(full_name, username),
+        responsible_profile:responsible_technician_id(full_name, username)
+      `)
+      .eq("ticket_id", ticketId)
+      .single();
+
+    if (error) {
+      if (error.code === "PGRST116") return null;
+      throw error;
+    }
+    return data as any as TicketPhoneAttention;
+  },
+
+  /**
+   * Actualizar atención telefónica
+   */
+  async update(
+    id: string,
+    updates: Partial<TicketPhoneAttention>
+  ): Promise<TicketPhoneAttention> {
+    const { data, error } = await supabase
+      .from("ticket_phone_attentions")
+      .update(updates as any)
+      .eq("id", id)
+      .select(`
+        *,
+        receiver_profile:receiver_technician_id(full_name, username),
+        responsible_profile:responsible_technician_id(full_name, username)
+      `)
+      .single();
+
+    if (error) throw error;
+    return data as any as TicketPhoneAttention;
+  },
+
+  /**
+   * Buscar contactos para el formulario
+   */
+  async searchContacts(query: string): Promise<Contact[]> {
+    const { data, error } = await supabase
+      .from("contacts")
+      .select(`
+        *,
+        accounts(commercial_name)
+      `)
+      .eq("is_active", true)
+      .or(`full_name.ilike.%${query}%,email.ilike.%${query}%,phone.ilike.%${query}%`)
+      .order("full_name")
+      .limit(50);
+
+    if (error) throw error;
+    return data as any as Contact[];
+  },
+
+  /**
+   * Obtener sucursales accesibles para un contacto
+   */
+  async getAccessibleBranches(contactId: string): Promise<Branch[]> {
+    const { data, error } = await supabase.rpc(
+      "get_contact_accessible_branches",
+      {
+        p_contact_id: contactId,
+      }
+    );
+
+    if (error) throw error;
+    return data as any as Branch[];
+  },
+
+  /**
+   * Obtener usuarios técnicos para asignación
+   */
+  async fetchTechnicians(): Promise<Profile[]> {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, username, role")
+      .in("role", ["admin", "tecnico", "owner"])
+      .eq("is_active", true);
+
+    if (error) throw error;
+    return data as any as Profile[];
+  },
+};

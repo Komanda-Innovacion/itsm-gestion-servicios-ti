@@ -8,6 +8,15 @@ export type CalculatedPriority = "P1_CRITICAL" | "P2_HIGH" | "P3_MEDIUM" | "P4_L
 /** Severidad del incidente para cálculo de prioridad */
 export type IncidentSeverity = "critical" | "high" | "medium" | "low";
 
+/** Canal de origen del ticket */
+export type TicketChannel = "email" | "manual" | "phone";
+
+/** Resultado de atención telefónica */
+export type PhoneAttentionResult = "resolved" | "partially_resolved" | "requires_follow_up";
+
+/** Tipo de atención telefónica */
+export type PhoneAttentionType = "support" | "consultation" | "configuration" | "incident" | "request" | "follow_up";
+
 export interface TicketCategory {
   id: string;
   name: string;
@@ -169,6 +178,71 @@ export interface AccessibleBranch {
   account_is_delinquent: boolean;
 }
 
+/** Atención telefónica asociada a un ticket */
+export interface TicketPhoneAttention {
+  id: string;
+  ticket_id: string;
+  call_date: string;
+  call_start_time?: string;
+  call_end_time?: string;
+  call_duration_minutes?: number;
+  receiver_technician_id?: string;
+  responsible_technician_id?: string;
+  attention_type: string;
+  result: PhoneAttentionResult;
+  diagnosis?: string;
+  activities_performed?: string;
+  solution_applied?: string;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+  // Joins expandidos
+  receiver_profile?: { full_name?: string; username?: string };
+  responsible_profile?: { full_name?: string; username?: string };
+}
+
+/** Helpers para atención telefónica */
+export function formatCallDuration(minutes: number | null | undefined): string {
+  if (minutes == null) return "—";
+  if (minutes === 0) return "< 1 min";
+  const hours = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  if (hours > 0) {
+    return `${hours}h ${mins}m`;
+  }
+  return `${mins} min`;
+}
+
+export function getPhoneAttentionResultConfig(result: PhoneAttentionResult) {
+  const configs: Record<PhoneAttentionResult, { label: string; color: string; icon: React.ReactNode }> = {
+    resolved: { 
+      label: "Resuelto", 
+      color: "text-green-700", 
+      icon: "Check" 
+    },
+    partially_resolved: { 
+      label: "Parcialmente resuelto", 
+      color: "text-amber-700", 
+      icon: "AlertTriangle"
+    },
+    requires_follow_up: { 
+      label: "Requiere seguimiento", 
+      color: "text-blue-700", 
+      icon: "Clock"
+    }
+  };
+  return configs[result];
+}
+
+export function getChannelConfig(channel: TicketChannel | null | undefined) {
+  const configs: Record<TicketChannel, { label: string; color: string; icon: React.ReactNode }> = {
+    email: { label: "Correo", color: "text-blue-600", icon: "Mail" },
+    manual: { label: "Manual", color: "text-gray-600", icon: "User" },
+    phone: { label: "Telefónico", color: "text-green-600", icon: "Phone" }
+  };
+  return channel ? configs[channel] : { label: "Desconocido", color: "text-gray-500", icon: "Question" };
+}
+
 export interface Ticket {
   id: string;
   ticket_number: string;
@@ -188,6 +262,10 @@ export interface Ticket {
   closed_at?: string;
   merged_into?: string | null;
   merged_at?: string | null;
+  sender_email?: string | null;          // Email del remitente (email tickets)
+  sender_name?: string | null;           // Nombre del remitente (email tickets)
+  // Canal de origen del ticket
+  channel?: TicketChannel | null;       // email, manual, phone
   // Campos nuevos B2B
   contact_id?: string | null;            // FK contacts (quién reporta)
   branch_id?: string | null;             // FK branches (dónde ocurre)
@@ -204,6 +282,7 @@ export interface Ticket {
   accounts?: Account;                    // Nuevo (via branch)
   policy_plans?: PolicyPlan;             // Nuevo (via policy_tier_snapshot)
   assets?: TicketAsset;
+  ticket_phone_attentions?: TicketPhoneAttention[]; // Nuevo: datos de llamada
   profiles?: {
     full_name?: string;
     username?: string;
@@ -288,7 +367,8 @@ export type TicketHistoryAction =
   | "adjunto"
   | "fusion"
   | "reapertura"
-  | "edicion";
+  | "edicion"
+  | "atencion_telefonica";
 
 export type TicketHistoryActorType = "usuario" | "sistema" | "email";
 

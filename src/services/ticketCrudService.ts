@@ -18,6 +18,7 @@ export interface TicketFilters {
   branchId?: string;
   policyTier?: string;
   slaStatus?: string;
+  channel?: string;  // email, manual, phone
 }
 
 export interface PaginatedTickets {
@@ -81,6 +82,8 @@ export const ticketCrudService = {
         policy_tier_snapshot,
         sla_due_at,
         requires_admin_clearance,
+        incident_severity,
+        channel,
         branch_id,
         contact_id,
         ticket_categories(id, name, color),
@@ -150,6 +153,10 @@ export const ticketCrudService = {
           query = query.is("sla_due_at", null);
         }
       }
+
+      if (filters.channel) {
+        query = query.eq("channel", filters.channel);
+      }
     } else {
       query = query.in("status", ["abierto", "nuevo"]);
     }
@@ -186,8 +193,9 @@ export const ticketCrudService = {
         sla_due_at,
         requires_admin_clearance,
         incident_severity,
-        contact_id,
+        channel,
         branch_id,
+        contact_id,
         ticket_categories(id, name, color, description, requires_asset),
         helpdesk_clients(id, full_name, email, phone, business_unit_id, has_global_asset_access, business_units(name)),
         contacts(id, full_name, email, role, accounts(commercial_name)),
@@ -195,7 +203,8 @@ export const ticketCrudService = {
         policy_plans!policy_tier_snapshot(id, name, color_hex, icon_name, priority_weight, sla_response_minutes),
         assets:asset_id(id, serial_number, brand, model, description, equipment_types(name), business_units(name)),
         profiles:created_by(full_name, username),
-        assigned_profile:assigned_to(full_name, username, avatar_url)
+        assigned_profile:assigned_to(full_name, username, avatar_url),
+        ticket_phone_attentions(*)
       `)
       .eq("id", ticketId)
       .single();
