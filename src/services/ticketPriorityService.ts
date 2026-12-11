@@ -37,6 +37,7 @@ export const ticketPriorityService = {
     sla_due_at: string;
     requires_admin_clearance: boolean;
     policy_tier_snapshot: string;
+    policy_name: string;
   }> {
     const result = await this.calculate(branchId, incidentSeverity);
     return {
@@ -44,6 +45,7 @@ export const ticketPriorityService = {
       sla_due_at: result.sla_due_at,
       requires_admin_clearance: result.requires_admin_clearance,
       policy_tier_snapshot: result.policy_tier,
+      policy_name: result.policy_name,
     };
   },
 

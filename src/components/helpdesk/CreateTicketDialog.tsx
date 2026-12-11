@@ -70,6 +70,7 @@ export function CreateTicketDialog({
     sla_due_at: string;
     requires_admin_clearance: boolean;
     policy_tier_snapshot: string;
+    policy_name: string;
   } | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
 
@@ -382,11 +383,11 @@ export function CreateTicketDialog({
                 <div className="space-y-2">
                   <Label htmlFor="severity" className="flex items-center gap-1">
                     Severidad del Incidente *
-                    <Info className="h-3 w-3 text-muted-foreground" title="La severidad combinada con la póliza determina la prioridad final" />
+                    <Info className="h-3 w-3 text-muted-foreground" aria-label="La severidad combinada con la póliza determina la prioridad final" />
                   </Label>
                   <Select
                     value={formData.incident_severity}
-                    onValueChange={(value) => setFormData({ ...prev, incident_severity: value as IncidentSeverity })}
+                    onValueChange={(value) => setFormData((prev) => ({ ...prev, incident_severity: value as IncidentSeverity }))}
                     disabled={isCalculating}
                   >
                     <SelectTrigger id="severity">
