@@ -109,3 +109,20 @@ verify_jwt = false
 # Cron diario (08:00 CDMX) + eventos y reintentos: autoriza service_role o el
 # secreto del Vault (x-cron-secret); usuarios solo con rol admin/owner/tecnico.
 verify_jwt = false
+
+# ── Acceso por código OTP (NO cambiar a magic link) ─────────────────────────
+# `signInWithOtp` envía magic link por defecto: el tipo de correo lo decide el
+# CONTENIDO de la plantilla «Magic Link», que vive en el proyecto remoto y no
+# en el código. Si esa plantilla vuelve a la de fábrica ({{ .ConfirmationURL }}),
+# el login deja de recibir el código y la pantalla de verificación queda
+# inutilizable. Por eso la plantilla se versiona aquí y se aplica con
+# `supabase config push` (solo empuja lo declarado; ver `supabase config diff`).
+# La plantilla muestra ÚNICAMENTE {{ .Token }}: sin enlaces de acceso.
+# otp_exp = 600 (10 minutos) es el plazo que indica el correo.
+[auth.email]
+otp_length = 6
+otp_exp = 600
+
+[auth.email.template.magic_link]
+subject = "Tu codigo de acceso - Grupo Horizonte"
+content_path = "./supabase/templates/magic_link.html"
