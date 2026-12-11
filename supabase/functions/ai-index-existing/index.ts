@@ -1,10 +1,13 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import {
+  generarEmbeddingIA,
+  resolverEmbedding,
+  type ConfigEmbeddingResuelta,
+} from "../_shared/ai-proveedores.ts";
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const EMBEDDING_URL = "https://openrouter.ai/api/v1/embeddings";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,39 +39,22 @@ function splitIntoChunks(text: string, chunkSize = 800, overlap = 150) {
   return chunks;
 }
 
-const FALLBACK_EMBED_MODELS = [
-  "openai/text-embedding-3-small",
-  "text-embedding-3-small",
-  "openai/text-embedding-ada-002",
-];
-
-async function generateEmbedding(text: string): Promise<number[] | null> {
-  for (const model of FALLBACK_EMBED_MODELS) {
+async function generateEmbedding(
+  text: string,
+  cfg: ConfigEmbeddingResuelta,
+): Promise<number[] | null> {
+  const modelos =
+    cfg.proveedor === "openrouter"
+      ? [cfg.modelo, "openai/text-embedding-3-small"]
+      : [cfg.modelo, "text-embedding-3-small"];
+  for (const model of modelos) {
     try {
-      const response = await fetch(EMBEDDING_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-          "HTTP-Referer": "https://ejemplo.com",
-          "X-Title": "ITSM - Gestión de Servicios de TI",
-        },
-        body: JSON.stringify({ model, input: text }),
-      });
-
-      if (!response.ok) {
-        const errText = await response.text();
-        console.error(`Embedding API error (${model}):`, response.status, errText.slice(0, 200));
-        continue;
-      }
-
-      const data = await response.json();
-      const embedding = data.data?.[0]?.embedding;
-      if (embedding) return embedding;
-
-      console.error(`No embedding in response for model ${model}`);
+      return await generarEmbeddingIA({ ...cfg, modelo: model }, text);
     } catch (e) {
-      console.error(`Embedding error (${model}):`, e);
+      console.error(
+        `Embedding error (${cfg.proveedor}/${model}):`,
+        e instanceof Error ? e.message : String(e),
+      );
     }
   }
   return null;
@@ -78,6 +64,7 @@ async function indexDocument(
   supabase: ReturnType<typeof createClient>,
   docId: string,
   content: string,
+  cfg: ConfigEmbeddingResuelta,
 ): Promise<number> {
   await supabase.from("knowledge_chunks").delete().eq("document_id", docId);
 
@@ -85,7 +72,7 @@ async function indexDocument(
   let indexed = 0;
 
   for (const chunk of chunks) {
-    const embedding = await generateEmbedding(chunk.text);
+    const embedding = await generateEmbedding(chunk.text, cfg);
     if (!embedding) continue;
 
     const { error } = await supabase.from("knowledge_chunks").insert({
@@ -108,6 +95,14 @@ serve(async (req) => {
 
   const startTime = Date.now();
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+  // Proveedor de embeddings desde Configuración → Proveedores IA.
+  const { data: configRows } = await supabase.from("knowledge_config").select("clave, valor");
+  const mapaConfig: Record<string, string> = {};
+  for (const fila of (configRows ?? []) as Array<{ clave: string; valor: string }>) {
+    mapaConfig[fila.clave] = fila.valor;
+  }
+  const cfgEmbedding = resolverEmbedding(mapaConfig);
   const result = {
     articles_imported: 0,
     articles_skipped: 0,
@@ -209,7 +204,7 @@ serve(async (req) => {
             docId = doc.id;
           }
 
-          const count = await indexDocument(supabase, docId, article.content);
+          const count = await indexDocument(supabase, docId, article.content, cfgEmbedding);
           result.chunks_created += count;
           result.articles_imported++;
         } catch (e: any) {
@@ -249,7 +244,7 @@ serve(async (req) => {
             continue;
           }
 
-          const count = await indexDocument(supabase, doc.id, item.content);
+          const count = await indexDocument(supabase, doc.id, item.content, cfgEmbedding);
           result.chunks_created += count;
           result.news_imported++;
         } catch (e: any) {
@@ -289,7 +284,7 @@ serve(async (req) => {
             continue;
           }
 
-          const count = await indexDocument(supabase, doc.id, nl.content);
+          const count = await indexDocument(supabase, doc.id, nl.content, cfgEmbedding);
           result.chunks_created += count;
           result.newsletters_imported++;
         } catch (e: any) {

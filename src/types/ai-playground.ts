@@ -14,6 +14,8 @@ export interface PlaygroundChatToolResult {
 
 export interface PlaygroundChatResponse {
   respuesta: string;
+  /** Proveedor efectivo (openai | anthropic | openrouter), si el servidor lo reporta. */
+  proveedor?: string;
   modelo_usado: string | null;
   herramientas: PlaygroundChatToolResult[];
   tokens: {

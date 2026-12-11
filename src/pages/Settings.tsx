@@ -30,6 +30,7 @@ import {
   Search,
   LifeBuoy,
   BarChart3,
+  Bot,
   LayoutGrid,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -97,6 +98,7 @@ import AuditSettingsView from "@/components/settings/AuditSettingsView";
 import { SupplierSettings } from "@/components/settings/SupplierSettings";
 import { WeeklySummarySettings } from "@/components/settings/WeeklySummarySettings";
 import { PlatformIdentitySettings } from "@/components/settings/PlatformIdentitySettings";
+import { AiProvidersSettings } from "@/components/settings/AiProvidersSettings";
 import { ModulesSettings } from "@/components/settings/ModulesSettings";
 import {
   prepareOptimistic,
@@ -255,6 +257,13 @@ const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean)
     icon: ClipboardList,
     show: isAdmin,
     hint: "Semanal (lunes) y mensual (día 1), 07:00",
+  },
+  {
+    value: "ai-providers",
+    label: "Proveedores IA",
+    icon: Bot,
+    show: isAdmin,
+    hint: "OpenAI, Anthropic y OpenRouter: claves y modelos",
   },
   {
     value: "ai-classification",
@@ -1955,6 +1964,13 @@ const Settings: React.FC = () => {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {/* Proveedores IA (OpenAI/Anthropic/OpenRouter) - Admin Only */}
+        {isAdmin && (
+          <TabsContent value="ai-providers" className="mt-6">
+            <AiProvidersSettings />
           </TabsContent>
         )}
 

@@ -1,16 +1,19 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import {
+  generarEmbeddingIA,
+  resolverEmbedding,
+  type ConfigEmbeddingResuelta,
+} from "../_shared/ai-proveedores.ts";
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const EMBEDDING_URL = "https://openrouter.ai/api/v1/embeddings";
 
-const FALLBACK_MODELS = [
-  "openai/text-embedding-3-small",
-  "text-embedding-3-small",
-  "openai/text-embedding-ada-002",
-];
+function modelosFallbackEmbedding(cfg: ConfigEmbeddingResuelta): string[] {
+  return cfg.proveedor === "openrouter"
+    ? [cfg.modelo, "openai/text-embedding-3-small"]
+    : [cfg.modelo, "text-embedding-3-small"];
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,62 +46,36 @@ function splitIntoChunks(text: string, chunkSize = 800, overlap = 150) {
 }
 
 
-// Helper for fetch with timeout
-async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout = 20000): Promise<Response> {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeout);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    return response;
-  } finally {
-    clearTimeout(id);
-  }
-}
-
 async function tryEmbedding(
   text: string,
   model: string,
+  cfg: ConfigEmbeddingResuelta,
 ): Promise<{ embedding: number[]; model: string }> {
-  const response = await fetchWithTimeout(EMBEDDING_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "HTTP-Referer": "https://ejemplo.com",
-      "X-Title": "ITSM - Gestión de Servicios de TI",
-    },
-    body: JSON.stringify({ model, input: text }),
-  }, 20000);
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`OpenRouter embedding error (${model}):`, response.status, errorText);
-    throw new Error(
-      `Embedding API error (${model}): ${response.status} - ${errorText.slice(0, 200)}`,
-    );
+  try {
+    const embedding = await generarEmbeddingIA({ ...cfg, modelo: model }, text);
+    return { embedding, model };
+  } catch (error) {
+    const detalle = error instanceof Error ? error.message : String(error);
+    console.error(`Embedding error (${cfg.proveedor}/${model}):`, detalle);
+    throw new Error(`Embedding API error (${model}): ${detalle.slice(0, 200)}`);
   }
-
-  const data = await response.json();
-  const embedding = data.data?.[0]?.embedding;
-  if (!embedding) {
-    throw new Error(`No embedding in response for model ${model}`);
-  }
-  return { embedding, model };
 }
 
 async function generateEmbeddingWithFallback(
   text: string,
+  cfg: ConfigEmbeddingResuelta,
   preferredModel?: string,
 ): Promise<number[] | null> {
+  const envModel = Deno.env.get("EMBEDDING_MODEL");
   const modelsToTry = preferredModel
     ? [preferredModel]
-    : Deno.env.get("EMBEDDING_MODEL")
-      ? [Deno.env.get("EMBEDDING_MODEL")!]
-      : FALLBACK_MODELS;
+    : envModel
+      ? [envModel]
+      : modelosFallbackEmbedding(cfg);
 
   for (const m of modelsToTry) {
     try {
-      const result = await tryEmbedding(text, m);
+      const result = await tryEmbedding(text, m, cfg);
       return result.embedding;
     } catch (e) {
       console.error(`Fallback model ${m} failed:`, e instanceof Error ? e.message : String(e));
@@ -111,6 +88,7 @@ async function handleChunkAndIndex(
   supabase: ReturnType<typeof createClient>,
   documentId: string,
   text: string,
+  cfg: ConfigEmbeddingResuelta,
   model?: string,
 ): Promise<{ chunks_created: number; errors: string[] }> {
   const errors: string[] = [];
@@ -132,7 +110,7 @@ async function handleChunkAndIndex(
   const chunksToInsert: any[] = [];
 
   for (const chunk of chunks) {
-    const embedding = await generateEmbeddingWithFallback(chunk.text, model);
+    const embedding = await generateEmbeddingWithFallback(chunk.text, cfg, model);
     if (!embedding) {
       errors.push(`Failed to generate embedding for chunk ${chunk.index}`);
       continue;
@@ -170,6 +148,22 @@ serve(async (req) => {
     const { text, model, action, document_id, documentId } = body;
     const resolvedDocId = document_id || documentId;
 
+    // Proveedor de embeddings desde Configuración → Proveedores IA
+    // (knowledge_config leída con service_role); el `model` del cuerpo,
+    // si viene, tiene prioridad y se normaliza según el proveedor.
+    const supabaseConfig = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const { data: configRows } = await supabaseConfig
+      .from("knowledge_config")
+      .select("clave, valor");
+    const mapaConfig: Record<string, string> = {};
+    for (const fila of (configRows ?? []) as Array<{ clave: string; valor: string }>) {
+      mapaConfig[fila.clave] = fila.valor;
+    }
+    const cfgEmbedding =
+      typeof model === "string" && model.trim().length > 0
+        ? resolverEmbedding({ ...mapaConfig, modelo_embeddings: model })
+        : resolverEmbedding(mapaConfig);
+
     if (action === "chunk_and_index") {
       if (!resolvedDocId) {
         return new Response(
@@ -189,7 +183,7 @@ serve(async (req) => {
       }
 
       const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-      const result = await handleChunkAndIndex(supabase, resolvedDocId, text, model);
+      const result = await handleChunkAndIndex(supabase, resolvedDocId, text, cfgEmbedding, model);
 
       return new Response(
         JSON.stringify({
@@ -219,7 +213,7 @@ serve(async (req) => {
       });
     }
 
-    const embedding = await generateEmbeddingWithFallback(text, model);
+    const embedding = await generateEmbeddingWithFallback(text, cfgEmbedding, model);
 
     if (!embedding) {
       return new Response(JSON.stringify({ error: "All embedding models failed" }), {
@@ -231,7 +225,8 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         embedding,
-        model: model || FALLBACK_MODELS[0],
+        model: cfgEmbedding.modelo,
+        proveedor: cfgEmbedding.proveedor,
         dimensions: embedding.length,
       }),
       {

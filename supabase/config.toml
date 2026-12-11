@@ -73,6 +73,11 @@ verify_jwt = true
 [functions.ai-index-existing]
 verify_jwt = false
 
+[functions.ai-provider-test]
+# Prueba de conexión de proveedores IA desde Configuración: exige JWT
+# válido y rol admin/owner verificado contra profiles en la función.
+verify_jwt = true
+
 [functions.migrate-ticket-html-to-cloudinary]
 verify_jwt = false
 
