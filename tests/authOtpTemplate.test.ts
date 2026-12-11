@@ -1,19 +1,20 @@
 /**
- * Guardia de regresión del acceso por código OTP.
+ * Guardia de regresión del acceso por código OTP (login sin magic link).
  *
- * `supabase.auth.signInWithOtp` envía un magic link por defecto: el tipo de
- * correo lo decide el contenido de la plantilla «Magic Link» del proyecto
- * remoto. Si esa plantilla vuelve a la de fábrica (`{{ .ConfirmationURL }}`),
- * el correo deja de traer el código de 6 dígitos y la pantalla de
- * verificación del login queda inutilizable (ya ocurrió dos veces).
+ * Vía principal: el frontend pide el código a la función edge
+ * `auth-request-code`, que genera el OTP de Auth con `generateLink`
+ * (sin enviar el correo de Supabase) y lo manda SOLO por Resend, sin
+ * enlaces. La verificación se mantiene con `verifyOtp({ type: "email" })`.
  *
- * La corrección permanente vive en el repo:
- *  - `supabase/templates/magic_link.html` (solo `{{ .Token }}`, sin enlaces).
- *  - `[auth.email.template.magic_link]` en `supabase/config.toml`, que se
- *    aplica al proyecto con `supabase config push`.
+ * Segunda capa: `supabase/templates/magic_link.html` (solo `{{ .Token }}`),
+ * declarada en `[auth.email.template.magic_link]` de `supabase/config.toml`,
+ * para que ningún `signInWithOtp` vuelva a mandar el enlace de fábrica.
  *
- * Este test falla si alguien regresa la plantilla al enlace o desincroniza
- * la configuración versionada.
+ * Historia: `signInWithOtp` envió magic link dos veces porque la plantilla
+ * remota se revirtió, y la función de Resend existió solo en ramas sin
+ * fusionar. Este test falla si se regresa a `signInWithOtp` para pedir el
+ * código, si la función deja de usar Resend, o si la plantilla/configuración
+ * versionadas se desincronizan.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -22,9 +23,13 @@ import { describe, it, expect } from "vite-plus/test";
 const RAIZ = process.cwd();
 const PLANTILLA = resolve(RAIZ, "supabase/templates/magic_link.html");
 const CONFIG = resolve(RAIZ, "supabase/config.toml");
+const FUNCION = resolve(RAIZ, "supabase/functions/auth-request-code/index.ts");
+const OPERACIONES = resolve(RAIZ, "src/hooks/useAuthOperations.ts");
 
 const html = readFileSync(PLANTILLA, "utf-8");
 const toml = readFileSync(CONFIG, "utf-8");
+const funcion = readFileSync(FUNCION, "utf-8");
+const operaciones = readFileSync(OPERACIONES, "utf-8");
 
 describe("plantilla de acceso OTP (magic_link)", () => {
   it("muestra el código con {{ .Token }}", () => {
@@ -54,5 +59,27 @@ describe("configuración versionada del OTP", () => {
     expect(coincidencia).not.toBeNull();
     const ruta = coincidencia![1].replace(/^\.\//, "");
     expect(existsSync(resolve(RAIZ, ruta))).toBe(true);
+  });
+});
+
+describe("solicitud del código vía Resend (vía principal)", () => {
+  it("el frontend pide el código a la función edge, no a signInWithOtp", () => {
+    expect(operaciones).toContain('functions.invoke');
+    expect(operaciones).toContain('"auth-request-code"');
+    expect(operaciones).not.toMatch(/\.auth\.signInWithOtp\s*\(/);
+    // La verificación se mantiene con verifyOtp por correo.
+    expect(operaciones).toContain("verifyOtp");
+  });
+
+  it("la función genera el OTP con generateLink y lo envía por Resend sin enlaces", () => {
+    expect(funcion).toContain("generateLink");
+    expect(funcion).toContain("email_otp");
+    expect(funcion).toContain("resend.emails.send");
+    expect(funcion).not.toContain("ConfirmationURL");
+  });
+
+  it("declara la función edge pública en config.toml", () => {
+    expect(toml).toContain("[functions.auth-request-code]");
+    expect(toml).toMatch(/\[functions\.auth-request-code\][\s\S]*?verify_jwt\s*=\s*false/);
   });
 });

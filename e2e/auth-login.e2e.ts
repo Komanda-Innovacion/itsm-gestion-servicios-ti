@@ -53,7 +53,7 @@ test.describe("Login ITSM — renderizado y temas", () => {
     await expect(page.getByRole("heading", { level: 2, name: /Bienvenido a ITSM/i })).toBeVisible();
     await expect(page.getByLabel("Correo electrónico")).toBeVisible();
     await expect(page.getByRole("button", { name: /Enviar código de acceso/i })).toBeDisabled();
-    await expect(page.locator("footer")).toContainText("ITSM - Gestión de Servicios de TI");
+    await expect(page.locator("footer")).toContainText("ITSM — Gestión de Servicios de TI");
     await expect(page.getByText("Soporte", { exact: true })).toBeVisible();
   });
 
@@ -75,7 +75,7 @@ test.describe("Login ITSM — renderizado y temas", () => {
     expect(fondo).toBe(FONDO_CLARO);
 
     const colorAyuda = await page
-      .getByText("Accede a tu plataforma de gestión tecnológica.")
+      .getByText("Accede a su plataforma de gestión tecnológica.")
       .evaluate((elemento) => getComputedStyle(elemento).color);
     expect(colorAyuda).toBe(MUTED_FOREGROUND_CLARO);
   });
@@ -153,8 +153,8 @@ test.describe("Login ITSM — flujo OTP", () => {
     expect(peticiones.otp).toBe(1);
     expect(peticiones.ultimoPayloadOtp).toMatchObject({
       email: CORREO_VALIDO,
-      create_user: false,
     });
+    expect(peticiones.ultimoPayloadOtp).not.toHaveProperty("create_user");
   });
 
   test("8. transiciona al formulario de código con el destinatario visible", async ({ page }) => {

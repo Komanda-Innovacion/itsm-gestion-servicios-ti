@@ -348,9 +348,9 @@ Notas:
 
 ## 16. Autenticación por correo y OTP
 
-El flujo no se modificó. Validación funcional en navegador con intercepción de red (sin tocar Supabase Auth ni Resend):
+Validación funcional en navegador con intercepción de red (sin tocar Supabase Auth ni Resend reales):
 
-1. **Paso correo:** se envía `signInWithOtp` con `email` y `shouldCreateUser: false` (en el payload HTTP: `create_user: false`). La UI pasa al paso de código y arranca la cuenta atrás de 60 s.
+1. **Paso correo:** se invoca la función edge `auth-request-code` con `{ email }`; esta genera el OTP con `generateLink` y lo envía solo por Resend (sin enlace). La UI pasa al paso de código y arranca la cuenta atrás de 60 s. (Antes se usaba `signInWithOtp`, cuyo correo salía como magic link según la plantilla remota.)
 2. **Paso código:** se muestran el campo de 6 dígitos, el destinatario y las acciones “Cambiar correo” / “Reenviar código”.
 3. **Validación local:** con menos de 6 dígitos el botón permanece deshabilitado.
 4. **Verificación:** se envía `verifyOtp` con `{ email, token, type: "email" }`.

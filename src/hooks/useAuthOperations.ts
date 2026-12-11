@@ -114,14 +114,29 @@ export const useAuthOperations = () => {
         throw new Error("Formato de email inválido");
       }
 
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: false,
-        },
-      });
+      // El código lo genera la función edge `auth-request-code` y lo envía por
+      // Resend (solo código, sin enlace). No se usa `signInWithOtp` porque este
+      // envía magic link según la plantilla remota de Supabase, que ya se
+      // revirtió dos veces. La verificación sigue siendo `verifyOtp` (abajo).
+      const { data, error } = await supabase.functions.invoke<{ ok?: boolean; error?: string }>(
+        "auth-request-code",
+        { body: { email } },
+      );
 
-      if (error) throw error;
+      if (error) {
+        let mensaje = error.message;
+        const contexto = (error as { context?: unknown }).context;
+        if (contexto instanceof Response) {
+          try {
+            const cuerpo = (await contexto.clone().json()) as { error?: string };
+            if (cuerpo?.error) mensaje = cuerpo.error;
+          } catch {
+            // Se conserva el mensaje genérico de la función.
+          }
+        }
+        throw new Error(mensaje);
+      }
+      if (data?.error) throw new Error(data.error);
 
       return true;
     } catch (error: any) {

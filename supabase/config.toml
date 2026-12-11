@@ -1,5 +1,12 @@
 project_id = "tu-proyecto"
 
+[functions.auth-request-code]
+# Solicitud del código de acceso (login OTP): endpoint público porque quien
+# pide el código aún no tiene sesión (mismo patrón que recovery-request).
+# La función genera el OTP con generateLink y lo envía por Resend, sin
+# depender de la plantilla de correo de Supabase (ver functions/auth-request-code).
+verify_jwt = false
+
 [functions.send-ticket-email]
 # Relay de correo con el dominio de la empresa: exige token válido y valida el
 # usuario contra Auth (ver `_shared/edge-auth.ts`).
@@ -111,14 +118,16 @@ verify_jwt = false
 verify_jwt = false
 
 # ── Acceso por código OTP (NO cambiar a magic link) ─────────────────────────
-# `signInWithOtp` envía magic link por defecto: el tipo de correo lo decide el
-# CONTENIDO de la plantilla «Magic Link», que vive en el proyecto remoto y no
-# en el código. Si esa plantilla vuelve a la de fábrica ({{ .ConfirmationURL }}),
-# el login deja de recibir el código y la pantalla de verificación queda
-# inutilizable. Por eso la plantilla se versiona aquí y se aplica con
+# Vía principal: la función edge `auth-request-code` genera el código con
+# `generateLink` y lo envía por Resend, sin pasar por el correo de Supabase.
+# Esta plantilla es la segunda capa (defensa en profundidad): `signInWithOtp`
+# envía magic link por defecto y el tipo de correo lo decide el CONTENIDO de
+# la plantilla «Magic Link» del proyecto remoto. Si vuelve a la de fábrica
+# ({{ .ConfirmationURL }}), cualquier llamada a `signInWithOtp` mandaría un
+# enlace en vez del código. Por eso se versiona aquí y se aplica con
 # `supabase config push` (solo empuja lo declarado; ver `supabase config diff`).
 # La plantilla muestra ÚNICAMENTE {{ .Token }}: sin enlaces de acceso.
-# otp_exp = 600 (10 minutos) es el plazo que indica el correo.
+# otp_exp = 600 (10 minutos) es el plazo que indican ambos correos.
 [auth.email]
 otp_length = 6
 otp_exp = 600

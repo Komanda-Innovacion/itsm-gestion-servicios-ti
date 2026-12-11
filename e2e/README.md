@@ -53,7 +53,7 @@ El sufijo `.e2e.ts` es la convención del proyecto (igual que `tests-e2e/`) y ev
 
 | Endpoint interceptado            | Respuesta                                                       |
 | -------------------------------- | --------------------------------------------------------------- |
-| `POST /auth/v1/otp`              | `200` o error configurable; registra el payload (`create_user`) |
+| `POST /functions/v1/auth-request-code` | `200 { ok: true }` o error configurable; registra el payload (`{ email }`) |
 | `POST /auth/v1/verify`           | Sesión simulada o error `otp_expired` configurable              |
 | `GET /rest/v1/platform_identity` | Registro de identidad de prueba (organización configurable)     |
 | `GET /rest/v1/profiles`          | Perfil `read_only` de prueba                                    |
@@ -63,7 +63,7 @@ El sufijo `.e2e.ts` es la convención del proyecto (igual que `tests-e2e/`) y ev
 Garantías:
 
 - No se usan credenciales reales (correo `persona@ejemplo.com`, tokens ficticios).
-- No se envían correos: `signInWithOtp` nunca llega a Supabase Auth.
+- No se envían correos: la función `auth-request-code` queda interceptada y nunca llega a Supabase Auth ni a Resend reales.
 - No se modifican datos de producción.
 - No se exponen secretos: la `anon key` no se usa porque no hay red.
 - No se desactivan controles de seguridad de la aplicación (validación, rate limit, botón deshabilitado y `role="alert"` se prueban tal cual).
