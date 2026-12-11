@@ -2,12 +2,30 @@ import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { AlertCircle, CheckCircle, Clock } from "lucide-react";
+import type { CumplimientoSla, DesgloseSla } from "@/services/helpdeskSla";
 
 interface SLAGaugeCardProps {
   slaCompliance: {
     response: number;
     resolution: number;
   };
+  /** Cumplimiento por plan de póliza (cada ticket contra la SLA de su póliza). */
+  slaByPolicy?: DesgloseSla[];
+  /** Cumplimiento por cliente y su póliza asignada. */
+  slaByClient?: DesgloseSla[];
+  /** Tickets sin póliza resoluble, excluidos de las tasas. */
+  slaSinPoliza?: number;
+}
+
+function textoTasa(cumplimiento: CumplimientoSla): string {
+  return cumplimiento.rate === null ? "—" : `${cumplimiento.rate}%`;
+}
+
+function textoUmbral(grupo: DesgloseSla): string {
+  const partes: string[] = [];
+  if (grupo.slaRespuestaMinutos !== null) partes.push(`${grupo.slaRespuestaMinutos} min`);
+  if (grupo.slaResolucionHoras !== null) partes.push(`${grupo.slaResolucionHoras} h`);
+  return partes.join(" / ");
 }
 
 function getGaugeColor(percentage: number) {
@@ -35,7 +53,12 @@ function getStatusText(percentage: number) {
   return "Crítico";
 }
 
-const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({ slaCompliance }) => {
+const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
+  slaCompliance,
+  slaByPolicy = [],
+  slaByClient = [],
+  slaSinPoliza = 0,
+}) => {
   const { response = 0, resolution = 0 } = slaCompliance || {};
 
   return (
@@ -124,6 +147,60 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({ slaCompliance }) => {
             </div>
           </div>
         </div>
+
+        {/* Cumplimiento contra la SLA de la póliza asignada a cada cliente */}
+        {!!slaByPolicy.length && (
+          <div className="pt-3 border-t space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Por póliza
+            </p>
+            {slaByPolicy.map((grupo) => (
+              <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: grupo.colorHex ?? "#9ca3af" }}
+                  />
+                  <span className="truncate font-medium">{grupo.etiqueta}</span>
+                  <span className="text-muted-foreground shrink-0">({textoUmbral(grupo)})</span>
+                </span>
+                <span className="tabular-nums shrink-0">
+                  Resp <strong>{textoTasa(grupo.respuesta)}</strong> · Resol{" "}
+                  <strong>{textoTasa(grupo.resolucion)}</strong>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!!slaByClient.length && (
+          <div className="pt-3 border-t space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Por cliente
+            </p>
+            {slaByClient.slice(0, 6).map((grupo) => (
+              <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate">
+                  <span className="font-medium">{grupo.etiqueta}</span>
+                  {grupo.nombrePoliza && (
+                    <span className="text-muted-foreground"> · {grupo.nombrePoliza}</span>
+                  )}
+                </span>
+                <span className="tabular-nums shrink-0">
+                  Resp <strong>{textoTasa(grupo.respuesta)}</strong> · Resol{" "}
+                  <strong>{textoTasa(grupo.resolucion)}</strong>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {slaSinPoliza > 0 && (
+          <p className="text-[11px] text-muted-foreground">
+            {slaSinPoliza} ticket{slaSinPoliza === 1 ? "" : "s"} sin póliza asignada no se midieron
+            contra ningún SLA.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

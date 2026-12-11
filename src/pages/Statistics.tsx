@@ -898,6 +898,7 @@ const Statistics: React.FC = () => {
                   <HelpdeskQualityKPIs
                     slaResponseRate={helpdeskAnalytics?.slaResponseRate}
                     slaResolutionRate={helpdeskAnalytics?.slaResolutionRate}
+                    slaMedibles={helpdeskAnalytics?.slaMedibles}
                     reopenedTickets={helpdeskAnalytics?.reopenedTickets}
                     reopenRate={helpdeskAnalytics?.reopenRate}
                     reopenedDetails={helpdeskAnalytics?.reopenedTicketDetails}
@@ -935,6 +936,9 @@ const Statistics: React.FC = () => {
                       slaCompliance={
                         helpdeskAnalytics?.slaCompliance || { response: 0, resolution: 0 }
                       }
+                      slaByPolicy={helpdeskAnalytics?.slaByPolicy || []}
+                      slaByClient={helpdeskAnalytics?.slaByClient || []}
+                      slaSinPoliza={helpdeskAnalytics?.slaSinPoliza ?? 0}
                     />
                     {/* La burbuja mezcla Compras + Help Desk + Inventario: solo con los tres activos. */}
                     {mostrarCompras && mostrarInventario && (

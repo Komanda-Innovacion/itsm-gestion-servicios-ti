@@ -21,6 +21,8 @@ import { ReopenedTicketsDialog } from "./ReopenedTicketsDialog";
 interface QualityKPIsProps {
   slaResponseRate: number;
   slaResolutionRate: number;
+  /** Tickets medidos contra la SLA de su póliza (denominador real de cada tasa). */
+  slaMedibles?: { respuesta: number; resolucion: number };
   reopenedTickets: number;
   reopenRate: number;
   reopenedDetails?: ReopenedTicketDetail[];
@@ -95,6 +97,7 @@ function TrendIndicator({
 export function HelpdeskQualityKPIs({
   slaResponseRate,
   slaResolutionRate,
+  slaMedibles,
   reopenedTickets,
   reopenRate,
   reopenedDetails = [],
@@ -122,14 +125,19 @@ export function HelpdeskQualityKPIs({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold text-green-500">{slaResponseRate}%</span>
+                <span className="text-2xl font-bold text-green-500">
+                  {slaMedibles && slaMedibles.respuesta === 0 ? "—" : `${slaResponseRate}%`}
+                </span>
                 <TrendIndicator
                   change={trends?.slaResponseRate.change ?? null}
                   previousValue={trends?.slaResponseRate.previousValue ?? 0}
                 />
               </div>
               <Progress value={slaResponseRate} className="h-2" />
-              <p className="text-xs text-muted-foreground">Tickets respondidos dentro del SLA</p>
+              <p className="text-xs text-muted-foreground">
+                Tickets respondidos dentro del SLA de su póliza
+                {slaMedibles ? ` · ${slaMedibles.respuesta} medibles` : ""}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -144,14 +152,19 @@ export function HelpdeskQualityKPIs({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold text-blue-500">{slaResolutionRate}%</span>
+                <span className="text-2xl font-bold text-blue-500">
+                  {slaMedibles && slaMedibles.resolucion === 0 ? "—" : `${slaResolutionRate}%`}
+                </span>
                 <TrendIndicator
                   change={trends?.slaResolutionRate.change ?? null}
                   previousValue={trends?.slaResolutionRate.previousValue ?? 0}
                 />
               </div>
               <Progress value={slaResolutionRate} className="h-2" />
-              <p className="text-xs text-muted-foreground">Tickets resueltos dentro del SLA</p>
+              <p className="text-xs text-muted-foreground">
+                Tickets resueltos dentro del SLA de su póliza
+                {slaMedibles ? ` · ${slaMedibles.resolucion} medibles` : ""}
+              </p>
             </div>
           </CardContent>
         </Card>
