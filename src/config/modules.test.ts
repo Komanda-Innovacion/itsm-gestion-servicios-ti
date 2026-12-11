@@ -4,6 +4,7 @@ import {
   esRutaHabilitada,
   estaHabilitado,
   obtenerModuloPorRuta,
+  pestanasEstadisticasHabilitadas,
 } from "./modules";
 
 describe("catálogo de módulos", () => {
@@ -47,6 +48,23 @@ describe("catálogo de módulos", () => {
     expect(estaHabilitado("boveda", construirMapaHabilitados([]))).toBe(true);
     expect(esRutaHabilitada("/boveda", null)).toBe(true);
     expect(esRutaHabilitada("/perfil", construirMapaHabilitados([]))).toBe(true);
+  });
+
+  it("las pestañas de estadísticas siguen a los módulos habilitados", () => {
+    const sinCompras = pestanasEstadisticasHabilitadas(
+      construirMapaHabilitados([{ module_key: "compras", habilitado: false }]),
+    );
+    expect(sinCompras.map((pestana) => pestana.valor)).not.toContain("compras");
+    expect(sinCompras.map((pestana) => pestana.valor)).toContain("inventario");
+
+    const sinInventario = pestanasEstadisticasHabilitadas(
+      construirMapaHabilitados([{ module_key: "inventario", habilitado: false }]),
+    );
+    expect(sinInventario.map((pestana) => pestana.valor)).not.toContain("inventario");
+    expect(sinInventario.map((pestana) => pestana.valor)).not.toContain("transferencias");
+
+    expect(pestanasEstadisticasHabilitadas(null)).toHaveLength(7);
+    expect(pestanasEstadisticasHabilitadas(construirMapaHabilitados([]))).toHaveLength(7);
   });
 
   it("ignora claves desconocidas en las filas", () => {

@@ -29,6 +29,8 @@ import { fetchMonthlyStatsWithTrends } from "@/services/purchaseStatsService";
 import { fetchMonthlyPurchaseTrend } from "@/services/purchaseService";
 
 import { transferStatsService } from "@/services/transferStatsService";
+import { useModules } from "@/hooks/useModules";
+import { pestanasEstadisticasHabilitadas } from "@/config/modules";
 
 const Dashboard: React.FC = () => {
   const queryClient = useQueryClient();
@@ -40,6 +42,17 @@ const Dashboard: React.FC = () => {
     from: startOfMonth(today),
     to: endOfMonth(today),
   });
+
+  // El panel solo muestra (y consulta) datos de los módulos habilitados en
+  // Configuración → Módulos. Mientras esa configuración carga no se muestra
+  // ni se consulta nada (nada de destellos de módulos apagados); si la
+  // lectura falla, `estaHabilitado` es fail-open y todo se considera activo.
+  const { mapa, cargando: cargandoModulos, estaHabilitado } = useModules();
+  const modulosListos = !cargandoModulos;
+  const mostrarInventario = modulosListos && estaHabilitado("inventario");
+  const mostrarCompras = modulosListos && estaHabilitado("compras");
+  const mostrarEndpoints = modulosListos && estaHabilitado("endpoints");
+  const categoriasEstadisticas = pestanasEstadisticasHabilitadas(mapa);
 
   const formattedDateRange = useMemo(() => {
     if (!dateRange?.from || !dateRange?.to) {
@@ -73,6 +86,7 @@ const Dashboard: React.FC = () => {
   } = useQuery({
     queryKey: ["assetStatsWithTrends", formattedDateRange],
     queryFn: () => fetchAssetStatsWithTrends(formattedDateRange),
+    enabled: mostrarInventario,
     staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: true,
     retry: 3,
@@ -81,6 +95,7 @@ const Dashboard: React.FC = () => {
   const { data: recentAssets = [], isLoading: isRecentAssetsLoading } = useQuery({
     queryKey: ["recentAssets", formattedDateRange],
     queryFn: () => fetchRecentAssets(formattedDateRange),
+    enabled: mostrarInventario,
     staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: true,
     retry: 3,
@@ -89,6 +104,7 @@ const Dashboard: React.FC = () => {
   const { data: equipmentByType = [], isLoading: isEquipmentByTypeLoading } = useQuery({
     queryKey: ["equipmentByType"],
     queryFn: fetchEquipmentByType,
+    enabled: mostrarInventario,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
     retry: 3,
@@ -97,6 +113,7 @@ const Dashboard: React.FC = () => {
   const { data: equipmentByBusiness = [], isLoading: isEquipmentByBusinessLoading } = useQuery({
     queryKey: ["equipmentByBusiness"],
     queryFn: fetchEquipmentByBusiness,
+    enabled: mostrarInventario,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
     retry: 3,
@@ -115,6 +132,7 @@ const Dashboard: React.FC = () => {
   } = useQuery({
     queryKey: ["monthlyStatsWithTrends", formattedDateRange],
     queryFn: () => fetchMonthlyStatsWithTrends(formattedDateRange),
+    enabled: mostrarCompras,
     staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: true,
     retry: 3,
@@ -123,6 +141,7 @@ const Dashboard: React.FC = () => {
   const { data: monthlyPurchaseTrend = [], isLoading: isMonthlyPurchaseTrendLoading } = useQuery({
     queryKey: ["monthlyPurchaseTrend", formattedDateRange],
     queryFn: () => fetchMonthlyPurchaseTrend(formattedDateRange),
+    enabled: mostrarCompras,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 10,
     retry: 3,
@@ -138,77 +157,90 @@ const Dashboard: React.FC = () => {
   } = useQuery({
     queryKey: ["transferMonthlyStats", formattedDateRange],
     queryFn: () => transferStatsService.fetchMonthlyStats(formattedDateRange),
+    // Las transferencias son parte de Inventario (ver `prefijos` en modules.ts).
+    enabled: mostrarInventario,
     staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: true,
     retry: 3,
   });
 
-  const isInitialLoading = isAssetStatsLoading && isMonthlyStatsLoading && isTransferStatsLoading;
+  const isInitialLoading =
+    cargandoModulos || (isAssetStatsLoading && isMonthlyStatsLoading && isTransferStatsLoading);
+
+  const hayDatosDelPanel = mostrarInventario || mostrarCompras || mostrarEndpoints;
 
   const stats = [
-    {
-      id: 1,
-      title: "Total de Equipos",
-      value: assetStats.total,
-      icon: Layers,
-      change: assetStats.totalChange,
-      color: "text-signal",
-      section: "equipment" as const,
-    },
-    {
-      id: 2,
-      title: "Equipos Activos",
-      value: assetStats.active,
-      icon: Activity,
-      change: assetStats.activeChange,
-      color: "text-emerald-500",
-      section: "equipment" as const,
-    },
-    {
-      id: 3,
-      title: "Equipos Inactivos",
-      value: assetStats.inactive,
-      icon: BarChart3,
-      change: assetStats.inactiveChange,
-      color: "text-muted-foreground",
-      section: "equipment" as const,
-    },
-    {
-      id: 4,
-      title: "Inversión en el Periodo",
-      value: `$${monthlyStats.totalInvestment.toLocaleString()}`,
-      icon: TrendingUp,
-      change: monthlyStats.totalInvestmentChange,
-      color: "text-emerald-500",
-      section: "financial" as const,
-    },
-    {
-      id: 5,
-      title: "Compras del Periodo",
-      value: monthlyStats.purchaseCount,
-      icon: Layers,
-      change: monthlyStats.purchaseCountChange,
-      color: "text-signal",
-      section: "financial" as const,
-    },
-    {
-      id: 6,
-      title: "Costo Promedio Por Compra",
-      value: `$${monthlyStats.averagePurchaseCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
-      icon: TrendingUp,
-      change: monthlyStats.averagePurchaseCostChange,
-      color: "text-violet-500",
-      section: "financial" as const,
-    },
-    {
-      id: 7,
-      title: "Transferencias del Periodo",
-      value: transferMonthlyStats.total,
-      icon: ArrowRightLeft,
-      change: transferMonthlyStats.change,
-      color: "text-sky-500",
-      section: "transfer" as const,
-    },
+    ...(mostrarInventario
+      ? [
+          {
+            id: 1,
+            title: "Total de Equipos",
+            value: assetStats.total,
+            icon: Layers,
+            change: assetStats.totalChange,
+            color: "text-signal",
+            section: "equipment" as const,
+          },
+          {
+            id: 2,
+            title: "Equipos Activos",
+            value: assetStats.active,
+            icon: Activity,
+            change: assetStats.activeChange,
+            color: "text-emerald-500",
+            section: "equipment" as const,
+          },
+          {
+            id: 3,
+            title: "Equipos Inactivos",
+            value: assetStats.inactive,
+            icon: BarChart3,
+            change: assetStats.inactiveChange,
+            color: "text-muted-foreground",
+            section: "equipment" as const,
+          },
+          {
+            id: 7,
+            title: "Transferencias del Periodo",
+            value: transferMonthlyStats.total,
+            icon: ArrowRightLeft,
+            change: transferMonthlyStats.change,
+            color: "text-sky-500",
+            section: "transfer" as const,
+          },
+        ]
+      : []),
+    ...(mostrarCompras
+      ? [
+          {
+            id: 4,
+            title: "Inversión en el Periodo",
+            value: `$${monthlyStats.totalInvestment.toLocaleString()}`,
+            icon: TrendingUp,
+            change: monthlyStats.totalInvestmentChange,
+            color: "text-emerald-500",
+            section: "financial" as const,
+          },
+          {
+            id: 5,
+            title: "Compras del Periodo",
+            value: monthlyStats.purchaseCount,
+            icon: Layers,
+            change: monthlyStats.purchaseCountChange,
+            color: "text-signal",
+            section: "financial" as const,
+          },
+          {
+            id: 6,
+            title: "Costo Promedio Por Compra",
+            value: `$${monthlyStats.averagePurchaseCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
+            icon: TrendingUp,
+            change: monthlyStats.averagePurchaseCostChange,
+            color: "text-violet-500",
+            section: "financial" as const,
+          },
+        ]
+      : []),
   ];
 
   if (isInitialLoading) {
@@ -225,101 +257,131 @@ const Dashboard: React.FC = () => {
 
       <StatCards stats={stats} />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {!hayDatosDelPanel && (
+        <div className="instrument-panel p-8 text-center">
+          <p className="font-medium">No hay datos para mostrar</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Los módulos de este panel (Inventario, Compras y Endpoints) están deshabilitados. Activa
+            alguno en Configuración → Módulos para ver sus indicadores aquí.
+          </p>
+        </div>
+      )}
+
+      {mostrarInventario && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div
+            className="animate-fade-slide-up"
+            style={{ animationDelay: "200ms", animationFillMode: "both" }}
+          >
+            {isEquipmentByTypeLoading ? (
+              <div className="instrument-panel h-[260px] sm:h-[320px] animate-pulse" />
+            ) : (
+              <EquipmentByTypeCard
+                equipmentByType={equipmentByType}
+                totalAssets={assetStats.total}
+              />
+            )}
+          </div>
+
+          <div
+            className="animate-fade-slide-up"
+            style={{ animationDelay: "250ms", animationFillMode: "both" }}
+          >
+            {isEquipmentByBusinessLoading ? (
+              <div className="instrument-panel h-[260px] sm:h-[320px] animate-pulse" />
+            ) : (
+              <EquipmentByBusinessCard equipmentByBusiness={equipmentByBusiness} />
+            )}
+          </div>
+        </div>
+      )}
+
+      {mostrarCompras && (
+        <div
+          className="animate-fade-slide-up"
+          style={{ animationDelay: "300ms", animationFillMode: "both" }}
+        >
+          {isMonthlyPurchaseTrendLoading ? (
+            <div className="instrument-panel h-[300px] sm:h-[400px] animate-pulse" />
+          ) : (
+            <MonthlyPurchaseTrendCard monthlyPurchaseTrend={monthlyPurchaseTrend} />
+          )}
+        </div>
+      )}
+
+      {mostrarInventario && (
         <div
           className="animate-fade-slide-up"
           style={{ animationDelay: "200ms", animationFillMode: "both" }}
         >
-          {isEquipmentByTypeLoading ? (
-            <div className="instrument-panel h-[260px] sm:h-[320px] animate-pulse" />
-          ) : (
-            <EquipmentByTypeCard equipmentByType={equipmentByType} totalAssets={assetStats.total} />
-          )}
+          <TransferAlertsWidget />
         </div>
+      )}
 
+      {mostrarEndpoints && (
+        <div
+          className="animate-fade-slide-up"
+          style={{ animationDelay: "225ms", animationFillMode: "both" }}
+        >
+          <EndpointsExecutiveWidget />
+        </div>
+      )}
+
+      {mostrarInventario && (
         <div
           className="animate-fade-slide-up"
           style={{ animationDelay: "250ms", animationFillMode: "both" }}
         >
-          {isEquipmentByBusinessLoading ? (
-            <div className="instrument-panel h-[260px] sm:h-[320px] animate-pulse" />
+          {isRecentAssetsLoading ? (
+            <div className="instrument-panel h-[240px] sm:h-[300px] animate-pulse" />
           ) : (
-            <EquipmentByBusinessCard equipmentByBusiness={equipmentByBusiness} />
+            <RecentAssetsTable recentAssets={recentAssets} />
           )}
         </div>
-      </div>
+      )}
 
-      <div
-        className="animate-fade-slide-up"
-        style={{ animationDelay: "300ms", animationFillMode: "both" }}
-      >
-        {isMonthlyPurchaseTrendLoading ? (
-          <div className="instrument-panel h-[300px] sm:h-[400px] animate-pulse" />
-        ) : (
-          <MonthlyPurchaseTrendCard monthlyPurchaseTrend={monthlyPurchaseTrend} />
-        )}
-      </div>
+      {mostrarInventario && (
+        <div
+          className="animate-fade-slide-up"
+          style={{ animationDelay: "300ms", animationFillMode: "both" }}
+        >
+          <RecentTransfersWidget />
+        </div>
+      )}
 
-      <div
-        className="animate-fade-slide-up"
-        style={{ animationDelay: "200ms", animationFillMode: "both" }}
-      >
-        <TransferAlertsWidget />
-      </div>
-
-      <div
-        className="animate-fade-slide-up"
-        style={{ animationDelay: "225ms", animationFillMode: "both" }}
-      >
-        <EndpointsExecutiveWidget />
-      </div>
-
-      <div
-        className="animate-fade-slide-up"
-        style={{ animationDelay: "250ms", animationFillMode: "both" }}
-      >
-        {isRecentAssetsLoading ? (
-          <div className="instrument-panel h-[240px] sm:h-[300px] animate-pulse" />
-        ) : (
-          <RecentAssetsTable recentAssets={recentAssets} />
-        )}
-      </div>
-
-      <div
-        className="animate-fade-slide-up"
-        style={{ animationDelay: "300ms", animationFillMode: "both" }}
-      >
-        <RecentTransfersWidget />
-      </div>
-
-      <div
-        className="animate-fade-slide-up"
-        style={{ animationDelay: "350ms", animationFillMode: "both" }}
-      >
-        <div className="instrument-panel overflow-hidden">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5">
-            <div className="flex items-start gap-4">
-              <div className="p-2.5 rounded-xl bg-signal/10 shrink-0">
-                <BarChart3 className="h-5 w-5 text-signal" />
+      {categoriasEstadisticas.length > 0 && (
+        <div
+          className="animate-fade-slide-up"
+          style={{ animationDelay: "350ms", animationFillMode: "both" }}
+        >
+          <div className="instrument-panel overflow-hidden">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5">
+              <div className="flex items-start gap-4">
+                <div className="p-2.5 rounded-xl bg-signal/10 shrink-0">
+                  <BarChart3 className="h-5 w-5 text-signal" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold">Análisis detallado</h3>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Explora KPIs por categoría:{" "}
+                    {categoriasEstadisticas
+                      .map((categoria) => categoria.etiqueta.toLowerCase())
+                      .join(", ")}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-semibold">Análisis detallado</h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Explora KPIs por categoría: compras, inventario, tóners, help desk y mantenimiento
-                </p>
-              </div>
+              <Button
+                onClick={() => navigate("/estadisticas")}
+                className="shrink-0 gap-2 bg-signal text-white hover:bg-signal/90"
+                size="sm"
+              >
+                Ver análisis completo
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
             </div>
-            <Button
-              onClick={() => navigate("/estadisticas")}
-              className="shrink-0 gap-2 bg-signal text-white hover:bg-signal/90"
-              size="sm"
-            >
-              Ver análisis completo
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

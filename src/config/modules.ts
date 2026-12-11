@@ -280,6 +280,35 @@ export function obtenerModuloPorRuta(pathname: string): DefinicionModulo | null 
   return ganador;
 }
 
+export interface PestanaEstadistica {
+  valor: string;
+  etiqueta: string;
+  modulo: ClaveModulo;
+}
+
+/**
+ * Pestañas de `/estadisticas` y el módulo dueño de sus datos.
+ * Una pestaña solo se muestra (y solo se consultan sus datos) si su módulo
+ * está habilitado. Transferencias pertenece a Inventario, igual que en
+ * `prefijos` (`/inventory/transfers`).
+ */
+export const PESTANAS_ESTADISTICAS: readonly PestanaEstadistica[] = [
+  { valor: "compras", etiqueta: "Compras", modulo: "compras" },
+  { valor: "inventario", etiqueta: "Inventario", modulo: "inventario" },
+  { valor: "toners", etiqueta: "Tóners", modulo: "toner" },
+  { valor: "helpdesk", etiqueta: "Help Desk", modulo: "helpdesk" },
+  { valor: "mantenimiento", etiqueta: "Mantenimiento", modulo: "mantenimiento" },
+  { valor: "transferencias", etiqueta: "Transferencias", modulo: "inventario" },
+  { valor: "endpoints", etiqueta: "Endpoints", modulo: "endpoints" },
+];
+
+/** Pestañas de estadísticas cuyos módulos están habilitados. */
+export function pestanasEstadisticasHabilitadas(
+  mapa: Partial<Record<ClaveModulo, boolean>> | null | undefined,
+): PestanaEstadistica[] {
+  return PESTANAS_ESTADISTICAS.filter((pestana) => estaHabilitado(pestana.modulo, mapa));
+}
+
 /**
  * ¿La ruta puede mostrarse según el mapa de módulos? Las rutas sin módulo
  * asignado (p. ej. /perfil) y los módulos núcleo siempre pasan.
