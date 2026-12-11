@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/ui/combobox";
+import { ContactLookupCombobox } from "./ContactLookupCombobox";
 import {
   Select,
   SelectContent,
@@ -112,12 +113,8 @@ export function CreateTicketDialog({
     enabled: open,
   });
 
-  // Fetch contacts (new B2B model)
-  const { data: contacts } = useQuery({
-    queryKey: ["contacts"],
-    queryFn: () => contactService.fetchAll(),
-    enabled: open,
-  });
+  // Contacto solicitado elegido vía autocomplete con lookup (búsqueda remota)
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
 
   // Fetch accessible branches for selected contact
   const { data: accessibleBranches = [], isLoading: branchesLoading } = useQuery({
@@ -140,11 +137,6 @@ export function CreateTicketDialog({
       return data;
     },
   });
-
-  // Get selected contact details
-  const selectedContact = useMemo(() => {
-    return contacts?.find((c: Contact) => c.id === formData.contact_id);
-  }, [contacts, formData.contact_id]);
 
   // Get selected branch details
   const selectedBranch = useMemo(() => {
@@ -195,11 +187,30 @@ export function CreateTicketDialog({
     calculate();
   }, [formData.contact_id, formData.branch_id, formData.incident_severity]);
 
-  // Reset branch_id when contact changes
-  const handleContactChange = (contactId: string) => {
-    setFormData((prev) => ({ ...prev, contact_id: contactId, branch_id: "" }));
+  // Al elegir (o crear al vuelo) un contacto se completa el solicitante y
+  // se reinicia la sucursal, salvo la precargada por el alta al vuelo
+  const handleLookupContactSelected = (contact: Contact, branchId?: string | null) => {
+    setSelectedContact(contact);
+    setFormData((prev) => ({ ...prev, contact_id: contact.id, branch_id: branchId || "" }));
     setCalculatedPriority(null);
   };
+
+  const handleLookupContactCleared = () => {
+    setSelectedContact(null);
+    setFormData((prev) => ({ ...prev, contact_id: "", branch_id: "" }));
+    setCalculatedPriority(null);
+  };
+
+  // Autocompletado de sucursal: si el contacto solo tiene una accesible, se elige sola
+  useEffect(() => {
+    if (
+      formData.contact_id &&
+      !formData.branch_id &&
+      accessibleBranches.length === 1
+    ) {
+      setFormData((prev) => ({ ...prev, branch_id: accessibleBranches[0].branch_id }));
+    }
+  }, [formData.contact_id, formData.branch_id, accessibleBranches]);
 
   // Reset branch_id when category changes to one that doesn't require asset
   const handleCategoryChange = (categoryId: string) => {
@@ -242,6 +253,7 @@ export function CreateTicketDialog({
         asset_id: "",
         incident_severity: "medium",
       });
+      setSelectedContact(null);
       setCalculatedPriority(null);
       clearSuggestion();
     },
@@ -285,30 +297,15 @@ export function CreateTicketDialog({
               />
             </div>
 
-            {/* Contact Selection */}
+            {/* Contact Selection: autocomplete con búsqueda remota + alta al vuelo */}
             <div className="space-y-2">
               <Label htmlFor="contact">Contacto / Usuario Solicitante *</Label>
-              <Combobox
+              <ContactLookupCombobox
+                inputId="contact"
                 value={formData.contact_id}
-                onChange={handleContactChange}
-                options={
-                  contacts?.map((contact: Contact) => ({
-                    value: contact.id,
-                    label: `${contact.full_name} - ${contact.email || "sin email"}`,
-                  })) || []
-                }
-                placeholder="Seleccionar contacto"
-                searchPlaceholder="Buscar contacto..."
-                emptyText="No se encontró el contacto."
-                className="w-full"
+                onContactSelected={handleLookupContactSelected}
+                onClear={handleLookupContactCleared}
               />
-              {selectedContact && (
-                <div className="text-sm text-muted-foreground flex items-center gap-2">
-                  <span>Cuenta: <span className="font-medium">{selectedContact.accounts?.commercial_name}</span></span>
-                  <span className="text-gray-300">|</span>
-                  <span>Rol: <span className="font-medium capitalize">{selectedContact.role.replace("_", " ")}</span></span>
-                </div>
-              )}
             </div>
 
             {/* Branch Selection - only show after contact selected */}

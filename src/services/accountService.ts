@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { Account } from "@/types/helpdesk";
+import { buildIlikeOrFilter, sanitizeSearchTerm } from "@/lib/postgrestSearch";
 
 export const accountService = {
   async fetchAll(): Promise<Account[]> {
@@ -54,12 +55,15 @@ export const accountService = {
     if (error) throw error;
   },
 
-  async search(query: string): Promise<Account[]> {
+  async search(query: string, limit = 10): Promise<Account[]> {
+    const term = sanitizeSearchTerm(query);
+    if (!term) return [];
     const { data, error } = await supabase
       .from("accounts")
       .select("*")
-      .or(`commercial_name.ilike.%${query}%,legal_name.ilike.%${query}%,rfc.ilike.%${query}%`)
-      .order("commercial_name");
+      .or(buildIlikeOrFilter(term, ["commercial_name", "legal_name", "rfc"]))
+      .order("commercial_name")
+      .limit(limit);
 
     if (error) throw error;
     return data as Account[];

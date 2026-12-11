@@ -1119,6 +1119,25 @@ export type Database = {
         };
         Returns: Database["public"]["Enums"]["policy_status"];
       };
+      create_contact_on_the_fly: {
+        Args: {
+          p_account_id?: string | null;
+          p_all_branches_access?: boolean;
+          p_branch_id?: string | null;
+          p_email?: string | null;
+          p_full_name: string;
+          p_new_account_name?: string | null;
+          p_new_branch_name?: string | null;
+          p_notes?: string | null;
+          p_phone?: string | null;
+          p_role?: string;
+        };
+        Returns: {
+          account_id: string;
+          branch_id: string | null;
+          contact_id: string;
+        }[];
+      };
       expire_overdue_policies: { Args: Record<PropertyKey, never>; Returns: number };
       get_contact_accessible_branches: {
         Args: { p_contact_id: string };

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   Dialog,
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/ui/combobox";
+import { ContactLookupCombobox } from "./ContactLookupCombobox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Phone, Mail, Clock, User, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -30,9 +31,10 @@ import {
   PhoneAttentionResult,
   PhoneAttentionType,
   Contact,
-  Branch,
+  AccessibleBranch,
 } from "@/types/helpdesk";
 import { phoneAttentionService } from "@/services/phoneAttentionService";
+import { contactService } from "@/services/contactService";
 
 interface PhoneAttentionDialogProps {
   open: boolean;
@@ -97,7 +99,7 @@ export function PhoneAttentionDialog({
   open,
   onOpenChange,
   onTicketCreated,
-}: PhoneAttendanceDialogProps) {
+}: PhoneAttentionDialogProps) {
   const [formData, setFormData] = useState<PhoneAttentionFormData>({
     contact_id: "",
     branch_id: "",
@@ -121,18 +123,13 @@ export function PhoneAttentionDialog({
     notes: "",
   });
 
-  // Fetch contacts
-  const { data: contacts } = useQuery({
-    queryKey: ["contacts"],
-    queryFn: () => phoneAttentionService.searchContacts(""),
-  });
+  // Contacto solicitado elegido vía autocomplete con lookup (búsqueda remota)
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
 
   // Fetch branches for selected contact
   const { data: accessibleBranches = [] } = useQuery({
     queryKey: ["accessible-branches", formData.contact_id],
-    queryFn: () => formData.contact_id 
-      ? phoneAttentionService.getAccessibleBranches(formData.contact_id)
-      : Promise.resolve([]),
+    queryFn: () => contactService.getAccessibleBranches(formData.contact_id),
     enabled: !!formData.contact_id,
   });
 
@@ -152,6 +149,29 @@ export function PhoneAttentionDialog({
     }
     return null;
   }, [formData.call_start_time, formData.call_end_time]);
+
+  // Al elegir (o crear al vuelo) un contacto se completa el solicitante y
+  // se reinicia la sucursal, salvo la precargada por el alta al vuelo
+  const handleLookupContactSelected = (contact: Contact, branchId?: string | null) => {
+    setSelectedContact(contact);
+    setFormData((prev) => ({ ...prev, contact_id: contact.id, branch_id: branchId || "" }));
+  };
+
+  const handleLookupContactCleared = () => {
+    setSelectedContact(null);
+    setFormData((prev) => ({ ...prev, contact_id: "", branch_id: "" }));
+  };
+
+  // Autocompletado de sucursal: si el contacto solo tiene una accesible, se elige sola
+  useEffect(() => {
+    if (
+      formData.contact_id &&
+      !formData.branch_id &&
+      accessibleBranches.length === 1
+    ) {
+      setFormData((prev) => ({ ...prev, branch_id: accessibleBranches[0].branch_id }));
+    }
+  }, [formData.contact_id, formData.branch_id, accessibleBranches]);
 
   const createMutation = useMutation({
     mutationFn: (data: PhoneAttentionFormData) =>
@@ -199,6 +219,7 @@ export function PhoneAttentionDialog({
         solution_applied: "",
         notes: "",
       });
+      setSelectedContact(null);
     },
     onError: (error: any) => {
       toast.error(error?.message || "Error al registrar la atención telefónica");
@@ -217,9 +238,6 @@ export function PhoneAttentionDialog({
     createMutation.mutate(formData);
   };
 
-  // Get selected contact
-  const selectedContact = contacts?.find((c: Contact) => c.id === formData.contact_id);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
@@ -236,26 +254,16 @@ export function PhoneAttentionDialog({
             <div className="space-y-4">
               <h3 className="text-sm font-semibold">Información del solicitante</h3>
               
+              {/* Autocomplete con búsqueda remota + alta al vuelo */}
               <div className="space-y-2">
                 <Label htmlFor="contact">Contacto / Usuario Solicitante *</Label>
-                <Combobox
+                <ContactLookupCombobox
+                  inputId="contact"
                   value={formData.contact_id}
-                  onChange={(value) => setFormData({ ...formData, contact_id: value })}
-                  options={contacts?.map((c: Contact) => ({
-                    value: c.id,
-                    label: `${c.full_name} - ${c.email || "sin email"}`,
-                  })) || []}
-                  placeholder="Seleccionar contacto"
-                  searchPlaceholder="Buscar contacto..."
-                  emptyText="No se encontró el contacto."
+                  onContactSelected={handleLookupContactSelected}
+                  onClear={handleLookupContactCleared}
                 />
               </div>
-
-              {selectedContact && (
-                <div className="text-sm text-muted-foreground">
-                  <span>Cuenta: <span className="font-medium">{selectedContact.accounts?.commercial_name}</span></span>
-                </div>
-              )}
 
               <div className="space-y-2">
                 <Label htmlFor="branch">Sucursal *</Label>
@@ -264,13 +272,14 @@ export function PhoneAttentionDialog({
                   onChange={(value) => setFormData({ ...formData, branch_id: value })}
                   options={[
                     { value: "", label: "Seleccionar sucursal..." },
-                    ...(accessibleBranches?.map((b: Branch) => ({
-                      value: b.id,
-                      label: b.name,
+                    ...(accessibleBranches?.map((b: AccessibleBranch) => ({
+                      value: b.branch_id,
+                      label: `${b.branch_name} (${b.account_name})`,
                     })) || []),
                   ]}
                   placeholder="Seleccionar sucursal"
                   searchPlaceholder="Buscar sucursal..."
+                  emptyText="No hay sucursales accesibles para este contacto"
                 />
               </div>
             </div>

@@ -2,12 +2,20 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Ticket,
   Contact,
-  Branch,
-  Profile,
+  AccessibleBranch,
   PhoneAttentionResult,
   PhoneAttentionType,
   TicketPhoneAttention,
 } from "@/types/helpdesk";
+import { buildIlikeOrFilter, sanitizeSearchTerm } from "@/lib/postgrestSearch";
+
+/** Técnico asignable (admin/owner/tecnico activo). */
+export interface TecnicoAsignable {
+  id: string;
+  full_name: string | null;
+  username: string | null;
+  role: string;
+}
 
 export interface CreatePhoneTicketData {
   contact_id: string;
@@ -175,26 +183,37 @@ export const phoneAttentionService = {
   /**
    * Buscar contactos para el formulario
    */
-  async searchContacts(query: string): Promise<Contact[]> {
+  async searchContacts(query: string, limit = 10): Promise<Contact[]> {
+    const term = sanitizeSearchTerm(query);
+    if (!term) return [];
+
     const { data, error } = await supabase
       .from("contacts")
       .select(`
         *,
-        accounts(commercial_name)
+        accounts!inner(commercial_name)
       `)
       .eq("is_active", true)
-      .or(`full_name.ilike.%${query}%,email.ilike.%${query}%,phone.ilike.%${query}%`)
+      .or(
+        buildIlikeOrFilter(term, [
+          "full_name",
+          "email",
+          "phone",
+          "accounts.commercial_name",
+        ])
+      )
       .order("full_name")
-      .limit(50);
+      .limit(limit);
 
     if (error) throw error;
     return data as any as Contact[];
   },
 
   /**
-   * Obtener sucursales accesibles para un contacto
+   * Obtener sucursales accesibles para un contacto.
+   * La RPC devuelve AccessibleBranch (branch_id/branch_name), no Branch.
    */
-  async getAccessibleBranches(contactId: string): Promise<Branch[]> {
+  async getAccessibleBranches(contactId: string): Promise<AccessibleBranch[]> {
     const { data, error } = await supabase.rpc(
       "get_contact_accessible_branches",
       {
@@ -203,13 +222,13 @@ export const phoneAttentionService = {
     );
 
     if (error) throw error;
-    return data as any as Branch[];
+    return data as any as AccessibleBranch[];
   },
 
   /**
    * Obtener usuarios técnicos para asignación
    */
-  async fetchTechnicians(): Promise<Profile[]> {
+  async fetchTechnicians(): Promise<TecnicoAsignable[]> {
     const { data, error } = await supabase
       .from("profiles")
       .select("id, full_name, username, role")
@@ -217,6 +236,6 @@ export const phoneAttentionService = {
       .eq("is_active", true);
 
     if (error) throw error;
-    return data as any as Profile[];
+    return data as any as TecnicoAsignable[];
   },
 };
