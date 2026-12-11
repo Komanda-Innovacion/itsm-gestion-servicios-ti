@@ -25,11 +25,13 @@ const PLANTILLA = resolve(RAIZ, "supabase/templates/magic_link.html");
 const CONFIG = resolve(RAIZ, "supabase/config.toml");
 const FUNCION = resolve(RAIZ, "supabase/functions/auth-request-code/index.ts");
 const OPERACIONES = resolve(RAIZ, "src/hooks/useAuthOperations.ts");
+const PAGINA_AUTH = resolve(RAIZ, "src/pages/Auth.tsx");
 
 const html = readFileSync(PLANTILLA, "utf-8");
 const toml = readFileSync(CONFIG, "utf-8");
 const funcion = readFileSync(FUNCION, "utf-8");
 const operaciones = readFileSync(OPERACIONES, "utf-8");
+const paginaAuth = readFileSync(PAGINA_AUTH, "utf-8");
 
 describe("plantilla de acceso OTP (magic_link)", () => {
   it("muestra el código con {{ .Token }}", () => {
@@ -49,9 +51,9 @@ describe("plantilla de acceso OTP (magic_link)", () => {
 });
 
 describe("configuración versionada del OTP", () => {
-  it("declara la plantilla magic_link con el código de 6 dígitos", () => {
+  it("declara la plantilla magic_link con el código de 8 dígitos", () => {
     expect(toml).toContain("[auth.email.template.magic_link]");
-    expect(toml).toMatch(/otp_length\s*=\s*6/);
+    expect(toml).toMatch(/otp_length\s*=\s*8/);
   });
 
   it("apunta content_path a la plantilla versionada", () => {
@@ -76,6 +78,13 @@ describe("solicitud del código vía Resend (vía principal)", () => {
     expect(funcion).toContain("email_otp");
     expect(funcion).toContain("resend.emails.send");
     expect(funcion).not.toContain("ConfirmationURL");
+  });
+
+  it("la pantalla de acceso acepta los 8 dígitos que emite generateLink", () => {
+    // generateLink devuelve códigos de 8 dígitos; si el campo espera 6, el
+    // botón nunca se habilita con el código real (bug ocurrido en producción).
+    expect(paginaAuth).toContain("maxLength={8}");
+    expect(paginaAuth).toContain("code.length !== 8");
   });
 
   it("declara la función edge pública en config.toml", () => {

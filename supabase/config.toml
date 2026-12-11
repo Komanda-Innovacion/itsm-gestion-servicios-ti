@@ -128,8 +128,11 @@ verify_jwt = false
 # `supabase config push` (solo empuja lo declarado; ver `supabase config diff`).
 # La plantilla muestra ÚNICAMENTE {{ .Token }}: sin enlaces de acceso.
 # otp_exp = 600 (10 minutos) es el plazo que indican ambos correos.
+# otp_length = 8: la vía principal (generateLink) devuelve códigos de 8
+# dígitos y la pantalla de acceso acepta 8; se declara igual para que la
+# segunda capa (signInWithOtp + plantilla) también emita 8.
 [auth.email]
-otp_length = 6
+otp_length = 8
 otp_exp = 600
 
 [auth.email.template.magic_link]

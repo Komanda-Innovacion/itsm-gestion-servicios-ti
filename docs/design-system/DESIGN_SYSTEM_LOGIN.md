@@ -213,7 +213,7 @@ Las sombras son suaves y descendentes; el cyan solo aparece como halo en el nodo
 | Fondo                | `--background` con borde `--input` y `shadow-sm`                                |
 | Foco                 | Anillo de 2 px `--ring` + offset de 2 px (tratamiento base del componente `Input`) |
 | Placeholder          | `correo@ejemplo.com` / `000000`, color `--muted-foreground`                     |
-| Validación           | Solo dígitos en el OTP; el botón permanece deshabilitado hasta tener 6 dígitos  |
+| Validación           | Solo dígitos en el OTP; el botón permanece deshabilitado hasta tener 8 dígitos  |
 | Ayuda                | “Enviamos un código a **correo**”, `role="status"` + `aria-live="polite"`       |
 
 ---
@@ -351,8 +351,8 @@ Notas:
 Validación funcional en navegador con intercepción de red (sin tocar Supabase Auth ni Resend reales):
 
 1. **Paso correo:** se invoca la función edge `auth-request-code` con `{ email }`; esta genera el OTP con `generateLink` y lo envía solo por Resend (sin enlace). La UI pasa al paso de código y arranca la cuenta atrás de 60 s. (Antes se usaba `signInWithOtp`, cuyo correo salía como magic link según la plantilla remota.)
-2. **Paso código:** se muestran el campo de 6 dígitos, el destinatario y las acciones “Cambiar correo” / “Reenviar código”.
-3. **Validación local:** con menos de 6 dígitos el botón permanece deshabilitado.
+2. **Paso código:** se muestran el campo de 8 dígitos, el destinatario y las acciones “Cambiar correo” / “Reenviar código”.
+3. **Validación local:** con menos de 8 dígitos el botón permanece deshabilitado.
 4. **Verificación:** se envía `verifyOtp` con `{ email, token, type: "email" }`.
 5. **Error:** la alerta muestra el mensaje del proveedor y los intentos restantes; el usuario permanece en el paso de código.
 6. **Cambiar correo:** regresa al paso 1 y limpia código y error.

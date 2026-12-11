@@ -183,7 +183,7 @@ test.describe("Login ITSM — flujo OTP", () => {
     await expect(codigo).toHaveValue("123");
     await expect(verificar).toBeDisabled();
 
-    await codigo.fill("123456");
+    await codigo.fill("12345678");
     await expect(verificar).toBeEnabled();
   });
 
@@ -192,14 +192,14 @@ test.describe("Login ITSM — flujo OTP", () => {
     await abrirLogin(page);
     await solicitarCodigo(page, peticiones);
 
-    await page.getByLabel("Código de verificación").fill("123456");
+    await page.getByLabel("Código de verificación").fill("12345678");
     await page.getByRole("button", { name: /Verificar y acceder/i }).click();
 
     await expect(page.getByText(/¡Inicio de sesión exitoso!/i)).toBeVisible();
     expect(peticiones.verificacion).toBe(1);
     expect(peticiones.ultimoPayloadVerificacion).toMatchObject({
       email: CORREO_VALIDO,
-      token: "123456",
+      token: "12345678",
       type: "email",
     });
     await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
@@ -212,7 +212,7 @@ test.describe("Login ITSM — flujo OTP", () => {
     await abrirLogin(page);
     await solicitarCodigo(page, peticiones);
 
-    await page.getByLabel("Código de verificación").fill("000000");
+    await page.getByLabel("Código de verificación").fill("00000000");
     await page.getByRole("button", { name: /Verificar y acceder/i }).click();
 
     const alerta = page.getByRole("alert");
@@ -244,7 +244,7 @@ test.describe("Login ITSM — flujo OTP", () => {
     await abrirLogin(page);
     await solicitarCodigo(page, peticiones);
 
-    await page.getByLabel("Código de verificación").fill("000000");
+    await page.getByLabel("Código de verificación").fill("00000000");
     await page.getByRole("button", { name: /Verificar y acceder/i }).click();
     await expect(page.getByRole("alert")).toBeVisible();
 
@@ -297,7 +297,7 @@ test.describe("Login ITSM — accesibilidad", () => {
     const alcanzoCodigo = await tabularHasta(page, codigo);
     expect(alcanzoCodigo, "El campo de código es alcanzable con Tab").toBe(true);
 
-    await page.keyboard.type("123456");
+    await page.keyboard.type("12345678");
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: /Verificar y acceder/i })).toBeFocused();
     await page.keyboard.press("Enter");

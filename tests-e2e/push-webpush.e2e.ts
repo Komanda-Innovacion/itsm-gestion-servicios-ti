@@ -269,7 +269,7 @@ async function ensureLoggedIn(
   console.log("\n================ ACCIÓN REQUERIDA ================");
   console.log("Inicia sesión en la ventana de Chromium (correo + código OTP).");
   if (otpFile) {
-    console.log(`Alternativa desde la terminal: echo 123456 > ${otpFile}`);
+    console.log(`Alternativa desde la terminal: echo 12345678 > ${otpFile}`);
     console.log("El harness leerá ese código y lo enviará solo.");
   }
   console.log("Máximo 18 minutos de espera.");
@@ -318,11 +318,11 @@ async function trySubmitOtpFromFile(
 
   let code = "";
   try {
-    code = fs.readFileSync(otpFile, "utf8").replace(/\D/g, "").slice(0, 6);
+    code = fs.readFileSync(otpFile, "utf8").replace(/\D/g, "").slice(0, 8);
   } catch {
     return false;
   }
-  if (code.length !== 6 || code === alreadySubmitted.code) return false;
+  if (code.length !== 8 || code === alreadySubmitted.code) return false;
 
   const page = await findOtpPage(context);
   if (!page) return false;
