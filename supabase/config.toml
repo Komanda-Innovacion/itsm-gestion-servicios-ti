@@ -38,6 +38,32 @@ verify_jwt = false
 [functions.admin-change-password]
 verify_jwt = false
 
+[functions.admin-create-user]
+# Alta de usuarios desde Configuración: valida dentro de la función el JWT
+# del solicitante y que su perfil tenga rol admin u owner
+# (`esRolGestorUsuarios` en `_shared/app-role.ts`), igual que
+# `admin-change-password`. Sin esta entrada el CLI despliega con el default
+# `verify_jwt = true` y, si la función ni siquiera llega al proyecto
+# remoto, el preflight OPTIONS del navegador recibe un 404 que se muestra
+# como error de CORS (pasó en el proyecto rpcivo…: la función no existía).
+verify_jwt = false
+
+[functions.admin-update-user-email]
+# Mismo patrón que `admin-create-user` y `admin-change-password`: la
+# función valida el JWT del solicitante y su rol admin/owner en cada
+# solicitud.
+verify_jwt = false
+
+[functions.ai-portal-chat]
+# Asistente del Portal de Soporte: valida el JWT del usuario dentro de la
+# función (`auth.getUser()`), con rate limit por usuario.
+verify_jwt = false
+
+[functions.create-portal-ticket]
+# Alta de ticket desde el Portal: la identidad del solicitante se resuelve
+# del JWT dentro de la función, nunca del cuerpo.
+verify_jwt = false
+
 [functions.notify-ticket-slack]
 verify_jwt = false
 
