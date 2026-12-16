@@ -264,26 +264,33 @@ $$;
 
 -- Función para calcular duración automáticamente
 CREATE OR REPLACE FUNCTION public.calculate_call_duration(
-    start_time TIME,
-    end_time TIME
+    p_start_time TIME,
+    p_end_time TIME
 )
 RETURNS NUMERIC(5,2)
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_minutes NUMERIC;
 BEGIN
-    IF start_time IS NULL OR end_time IS NULL THEN
+    IF p_start_time IS NULL OR p_end_time IS NULL THEN
         RETURN NULL;
     END IF;
-    
-    -- Manejar llamadas que cruzan medianoche (terminan en el día siguiente)
-    RETURN EXTRACT(EPOCH FROM (
-        END TIME + INTERVAL '1 day' - START TIME
-    )) / 60;
+
+    -- Duración en minutos (EXTRACT EPOCH viene en segundos). Si el fin es
+    -- menor que el inicio, la llamada cruzó medianoche y terminó al día
+    -- siguiente: se suman 24 h (1440 min). Ojo: `time + interval '1 day'`
+    -- se envuelve a 24 h y pierde el día, por eso no se usa esa vía.
+    v_minutes := EXTRACT(EPOCH FROM (p_end_time - p_start_time)) / 60;
+    IF v_minutes < 0 THEN
+        v_minutes := v_minutes + 1440;
+    END IF;
+    RETURN v_minutes;
 END;
 $$;
 
 -- 5. Otorgar permisos
-GRANT EXECUTE ON FUNCTION public.create_phone_ticket(UUID, UUID, TEXT, TEXT, UUID, TEXT, UUID, UUID, TIMESTAMPTZ, TIME, TIME, NUMERIC, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.create_phone_ticket(UUID, UUID, TEXT, TEXT, UUID, TEXT, UUID, UUID, TIMESTAMPTZ, TIME, TIME, NUMERIC, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated, anon;
 GRANT EXECUTE ON FUNCTION public.calculate_call_duration(TIME, TIME) TO authenticated, anon;
 
 -- 6. RLS para ticket_phone_attentions
@@ -312,14 +319,14 @@ CREATE POLICY "Technicians can view their phone attentions"
     );
 
 -- 7. Backfill: establecer canal 'email' en tickets existentes que vengan de correo
--- (Los tickets creados manualmente ya tienen 'manual' por defecto)
-UPDATE public.tickets 
-SET channel = 'email' 
-WHERE channel = 'manual' 
-AND EXISTS (
-    SELECT 1 FROM email_tickets et 
-    WHERE et.ticket_id = tickets.id
-);
+-- (Los tickets creados manualmente ya tienen 'manual' por defecto).
+-- No existe ninguna tabla `email_tickets` en el esquema: la señal de origen
+-- por correo es `tickets.sender_email`, que se rellena al recibir un ticket
+-- por correo (ver 20260722000000_add_sender_email_to_tickets.sql).
+UPDATE public.tickets
+SET channel = 'email'
+WHERE channel = 'manual'
+  AND sender_email IS NOT NULL;
 
 -- Invalidar caché de esquema
 NOTIFY pgrst, 'reload schema';
