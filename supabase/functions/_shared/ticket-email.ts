@@ -26,7 +26,7 @@ function readEnv(name: string): string | undefined {
   }
 }
 
-const DEFAULT_SITE_URL = "https://ejemplo.com";
+const DEFAULT_SITE_URL = "https://itsm.komanda.mx";
 
 /** Base pública del sitio (sin barra final). */
 export function publicSiteUrl(): string {
@@ -44,7 +44,7 @@ export function portalTicketUrl(ticketId: string): string {
 }
 
 export function supportEmail(): string {
-  return readEnv("FROM_EMAIL")?.trim() || "soporte@ejemplo.com";
+  return readEnv("FROM_EMAIL")?.trim() || "soporte@komanda.mx";
 }
 
 // ---------------------------------------------------------------------------

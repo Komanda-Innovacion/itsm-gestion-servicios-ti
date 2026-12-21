@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { autorizarLlamada, respuestaNoAutorizado } from "../_shared/edge-auth.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import {
+  publicSiteUrl,
   renderCommentAddedEmail,
   renderStatusChangedEmail,
   renderTicketAssignedEmail,
@@ -108,9 +109,9 @@ const handler = async (req: Request): Promise<Response> => {
         break;
 
       case "ticket_closed": {
-        // Se conserva el dominio personalizado de la encuesta (no depende de
-        // PUBLIC_SITE_URL: el enlace ya se comparte con los clientes).
-        const surveyUrl = `https://ejemplo.com/encuesta?ticket=${emailData.ticketId}&number=${encodeURIComponent(emailData.ticketNumber)}`;
+        // La encuesta vive en el sitio oficial (PUBLIC_SITE_URL, con fallback
+        // a https://itsm.komanda.mx); antes estaba fijada a un dominio placeholder.
+        const surveyUrl = `${publicSiteUrl()}/encuesta?ticket=${emailData.ticketId}&number=${encodeURIComponent(emailData.ticketNumber)}`;
         subject = `Ticket ${emailData.ticketNumber} cerrado | ${emailData.ticketTitle}`;
         html = renderTicketClosedEmail({
           clientName: emailData.clientName,
@@ -145,10 +146,15 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const emailResponse = await resend.emails.send({
-      from: `Soporte la organización <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`,
+      from: `Soporte Komanda <${Deno.env.get("FROM_EMAIL") || "soporte@komanda.mx"}>`,
       to: [emailData.to],
       subject: subject,
       html: html,
+      // Reply-To apunta a la dirección de Resend Inbound: cuando el cliente
+      // responda, la respuesta vuelve al pipeline de receive-ticket-email y se
+      // hila al ticket (threading por TCK- en el asunto). El From visible
+      // sigue siendo soporte@komanda.mx.
+      reply_to: Deno.env.get("REPLY_TO_EMAIL") || "soporte@inbound.komanda.mx",
       ...(resendAttachments.length > 0 ? { attachments: resendAttachments } : {}),
     });
 
