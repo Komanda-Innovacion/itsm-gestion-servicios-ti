@@ -164,26 +164,50 @@ export const contactService = {
     const term = sanitizeSearchTerm(query);
     if (!term) return [];
 
-    const filter = buildIlikeOrFilter(term, [
-      "full_name",
-      "email",
-      "phone",
-      "accounts.commercial_name",
-    ]);
+    const orFilter = buildIlikeOrFilter(term, ["full_name", "email", "phone"]);
+    if (!orFilter) return [];
 
-    const { data, error } = await supabase
-      .from("contacts")
-      .select(`
+    const baseSelect = `
         *,
         accounts!inner(commercial_name)
-      `)
+      `;
+
+    const direct = await supabase
+      .from("contacts")
+      .select(baseSelect)
       .eq("is_active", true)
-      .or(filter)
+      .or(orFilter)
       .order("full_name")
       .limit(limit);
 
-    if (error) throw error;
-    return data as any as Contact[];
+    if (direct.error) throw direct.error;
+
+    // Coincidencias por nombre de cuenta (la columna embebida no puede ir en .or()).
+    let byAccount: any[] = [];
+    const { data: accounts } = await supabase
+      .from("accounts")
+      .select("id")
+      .ilike("commercial_name", `%${term}%`)
+      .limit(20);
+    const accountIds = (accounts ?? []).map((a: any) => a.id).filter(Boolean);
+    if (accountIds.length > 0) {
+      const accRes = await supabase
+        .from("contacts")
+        .select(baseSelect)
+        .eq("is_active", true)
+        .in("account_id", accountIds)
+        .order("full_name")
+        .limit(limit);
+      if (!accRes.error) byAccount = (accRes.data as any[]) ?? [];
+    }
+
+    const merged = [...((direct.data as any[]) ?? []), ...byAccount];
+    const seen = new Set<string>();
+    return merged.filter((c: any) => {
+      if (!c?.id || seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    }).slice(0, limit) as any as Contact[];
   },
 
   /** Buscar contactos por nombre, teléfono, correo o cuenta */
@@ -191,24 +215,63 @@ export const contactService = {
     const term = sanitizeSearchTerm(query);
     if (!term) return [];
 
-    const columns = accountId
-      ? ["full_name", "email", "phone"]
-      : ["full_name", "email", "phone", "accounts.commercial_name"];
+    const orFilter = buildIlikeOrFilter(term, ["full_name", "email", "phone"]);
+    if (!orFilter) return [];
 
-    let q = supabase
-      .from("contacts")
-      .select(`
+    const baseSelect = `
         *,
         accounts!inner(commercial_name)
-      `)
-      .eq("is_active", true)
-      .or(buildIlikeOrFilter(term, columns));
+      `;
 
-    if (accountId) q = q.eq("account_id", accountId);
+    const runQuery = (accountIds?: string[]) => {
+      let q = supabase
+        .from("contacts")
+        .select(baseSelect)
+        .eq("is_active", true)
+        .or(orFilter);
+      if (accountId) q = q.eq("account_id", accountId);
+      if (accountIds && accountIds.length > 0) q = q.in("account_id", accountIds);
+      return q.order("full_name").limit(50);
+    };
 
-    const { data, error } = await q.order("full_name").limit(50);
-    if (error) throw error;
-    return data as any as Contact[];
+    // Búsqueda por campos propios del contacto
+    const directPromise = runQuery();
+
+    // Búsqueda por nombre de cuenta (solo cuando no se filtra por una cuenta fija)
+    const byAccountPromise = accountId
+      ? Promise.resolve({ data: [] as unknown[], error: null })
+      : (async () => {
+          const { data: accounts, error: accountsError } = await supabase
+            .from("accounts")
+            .select("id")
+            .ilike("commercial_name", `%${term}%`)
+            .limit(20);
+          if (accountsError) return { data: [] as unknown[], error: null };
+          const ids = (accounts ?? []).map((a: any) => a.id).filter(Boolean);
+          if (ids.length === 0) return { data: [] as unknown[], error: null };
+          const { data, error } = await supabase
+            .from("contacts")
+            .select(baseSelect)
+            .eq("is_active", true)
+            .in("account_id", ids)
+            .order("full_name")
+            .limit(50);
+          if (error) return { data: [] as unknown[], error: null };
+          return { data: data ?? [], error: null };
+        })();
+
+    const [direct, byAccount] = await Promise.all([directPromise, byAccountPromise]);
+    if (direct.error) throw direct.error;
+
+    const merged = [...((direct.data as any[]) ?? []), ...(((byAccount as any).data as any[]) ?? [])];
+    const seen = new Set<string>();
+    const unique = merged.filter((c: any) => {
+      if (!c?.id || seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    });
+
+    return unique.slice(0, 50) as any as Contact[];
   },
 
   /**
