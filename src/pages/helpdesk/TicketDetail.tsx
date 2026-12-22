@@ -173,6 +173,23 @@ export default function TicketDetail() {
     );
   }
 
+  if (ticketError) {
+    const message = ticketError instanceof Error ? ticketError.message : String(ticketError);
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+        <h2 className="text-xl font-semibold">No se pudo cargar el ticket</h2>
+        <p className="text-muted-foreground mt-1 max-w-md">{message}</p>
+        <div className="flex gap-2 mt-4">
+          <Button onClick={() => refetch()}>Reintentar</Button>
+          <Button variant="outline" onClick={() => navigate("/helpdesk/tickets")}>
+            Volver a Tickets
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!ticket) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
