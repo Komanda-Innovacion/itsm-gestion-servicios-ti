@@ -233,10 +233,12 @@ export const ticketCrudService = {
     let calculatedFields: Partial<Ticket> = {};
     if (ticketData.branch_id && ticketData.incident_severity) {
       try {
-        calculatedFields = await ticketPriorityService.calculateForTicketCreation(
-          ticketData.branch_id,
-          ticketData.incident_severity
-        );
+        const { policy_name: _policyName, ...fields } =
+          await ticketPriorityService.calculateForTicketCreation(
+            ticketData.branch_id,
+            ticketData.incident_severity
+          );
+        calculatedFields = fields as Partial<Ticket>;
       } catch (err) {
         console.warn("No se pudo calcular prioridad automática:", err);
       }
