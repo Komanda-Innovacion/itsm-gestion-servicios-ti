@@ -22,7 +22,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Combobox } from "@/components/ui/combobox";
 import { ContactLookupCombobox } from "./ContactLookupCombobox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Phone, Mail, Clock, User, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -240,7 +239,7 @@ export function PhoneAttentionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Registrar Atención Telefónica</DialogTitle>
           <DialogDescription>
@@ -248,7 +247,7 @@ export function PhoneAttentionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 pr-4">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-4">
           <div className="space-y-6">
             {/* Información del solicitante */}
             <div className="space-y-4">
@@ -463,7 +462,7 @@ export function PhoneAttentionDialog({
               </div>
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
