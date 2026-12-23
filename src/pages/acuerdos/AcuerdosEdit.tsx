@@ -42,7 +42,7 @@ export default function AcuerdosEditPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Editar Acuerdo</h1>
+        <h1 className="type-page-title">Editar Acuerdo</h1>
         <p className="text-muted-foreground">
           {acuerdo.folio} — {acuerdo.titulo}
         </p>

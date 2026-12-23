@@ -64,7 +64,7 @@ export const ServiciosDistribucion = ({
       className="flex h-full flex-col overflow-hidden rounded-xl border bg-card"
     >
       <header className="border-b px-4 py-3">
-        <h2 className="text-base font-semibold">Gasto mensual por categoría</h2>
+        <h2 className="type-section-title">Gasto mensual por categoría</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Sólo servicios en vigor (excluye cancelados y suspendidos).
         </p>
@@ -131,7 +131,7 @@ export const ServiciosCharts = ({
         className="flex flex-col overflow-hidden rounded-xl border bg-card"
       >
         <header className="border-b px-4 py-3">
-          <h2 className="text-base font-semibold">Top proveedores</h2>
+          <h2 className="type-section-title">Top proveedores</h2>
           <p className="mt-1 text-sm text-muted-foreground">Mayor compromiso mensual equivalente.</p>
         </header>
         <div className="flex-1 p-4">
@@ -184,7 +184,7 @@ export const ServiciosCharts = ({
         className="flex flex-col overflow-hidden rounded-xl border bg-card"
       >
         <header className="border-b px-4 py-3">
-          <h2 className="text-base font-semibold">Evolución del gasto pagado</h2>
+          <h2 className="type-section-title">Evolución del gasto pagado</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Suma de pagos realizados por mes (últimos 12 meses).
           </p>

@@ -30,7 +30,7 @@ export default function AcuerdosNewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Nuevo Acuerdo</h1>
+        <h1 className="type-page-title">Nuevo Acuerdo</h1>
         <p className="text-muted-foreground">
           {state?.origen === "minuta"
             ? "Generar acuerdo desde minuta — el origen se registrará automáticamente"

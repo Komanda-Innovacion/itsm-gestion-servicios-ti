@@ -29,7 +29,7 @@ export default function EndpointsExecutiveWidget() {
             <Monitor className="h-5 w-5 text-sky-500" aria-hidden />
           </div>
           <div>
-            <h3 className="text-sm font-semibold">Endpoints</h3>
+            <h3 className="type-section-title">Endpoints</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {k.total} agentes activos
               {k.coveragePct != null ? ` · ${k.coveragePct}% del inventario` : ""}

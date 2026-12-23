@@ -184,7 +184,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
                   </Badge>
                 )}
               </div>
-              <h1 className="text-2xl font-bold">{acuerdo.titulo}</h1>
+              <h1 className="type-page-title">{acuerdo.titulo}</h1>
             </div>
             <div className="flex gap-2">
               <Badge variant={prioConfig.variant as any}>{prioConfig.label}</Badge>

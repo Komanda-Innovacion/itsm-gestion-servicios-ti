@@ -204,7 +204,7 @@ export function PoliciesManagement() {
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
           <Shield className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">Pólizas de Servicio / SLAs</h3>
+          <h3 className="type-section-title">Pólizas de servicio / SLAs</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <Select value={filterBranchId} onValueChange={setFilterBranchId}>

@@ -162,7 +162,7 @@ const ProximosVencimientos: React.FC = () => {
                   seccion.critico && "bg-destructive/5",
                 )}
               >
-                <h2 className="text-sm font-semibold">{seccion.titulo}</h2>
+                <h2 className="type-section-title">{seccion.titulo}</h2>
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {seccion.items.length}
                 </span>

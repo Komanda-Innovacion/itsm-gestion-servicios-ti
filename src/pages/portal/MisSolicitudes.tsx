@@ -105,11 +105,11 @@ export default function MisSolicitudes() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <ClipboardList className="h-6 w-6 text-primary" />
           Mis solicitudes
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta mt-1">
           Consulta el estado y la conversación de tus solicitudes de TI
         </p>
       </div>

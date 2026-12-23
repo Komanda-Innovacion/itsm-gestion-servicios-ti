@@ -20,7 +20,7 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-medium">Datos básicos</h3>
+      <h3 className="type-section-title">Datos básicos</h3>
 
       <FormField
         control={form.control}

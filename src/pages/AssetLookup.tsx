@@ -238,12 +238,12 @@ const AssetLookup: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="text-2xl font-bold tracking-tight">Consulta de Equipos</h2>
+              <h2 className="type-page-title">Consulta de equipos</h2>
               <Badge variant="secondary" className="font-mono">
                 {totalCount}
               </Badge>
             </div>
-            <p className="text-muted-foreground">Consulta y gestiona los equipos registrados</p>
+            <p className="type-meta mt-1">Consulta y gestiona los equipos registrados</p>
           </div>
         </div>
         <Button

@@ -97,7 +97,7 @@ const RecoveryCode = () => {
           <div className="mx-auto w-14 h-14 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mb-4 shadow-lg">
             <Shield className="w-7 h-7 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold">Recuperar contraseña</CardTitle>
+          <CardTitle className="type-page-title">Recuperar contraseña</CardTitle>
           <CardDescription>Te enviaremos un código de 6 dígitos a tu correo</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">

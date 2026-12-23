@@ -116,7 +116,7 @@ export default function MeetingMinutes() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Minutas / Actas de Reuniones</h1>
+          <h1 className="type-page-title">Minutas / Actas de Reuniones</h1>
           <p className="text-muted-foreground">Registro y seguimiento de reuniones</p>
         </div>
         {canCreate && (

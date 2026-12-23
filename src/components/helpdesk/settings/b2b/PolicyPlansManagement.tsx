@@ -180,7 +180,7 @@ export function PolicyPlansManagement() {
         <div className="flex items-center gap-2">
           <Shield className="h-5 w-5 text-primary" />
           <div>
-            <h3 className="text-lg font-semibold">Planes de Póliza</h3>
+            <h3 className="type-section-title">Planes de póliza</h3>
             <p className="text-sm text-muted-foreground">
               Catálogo de niveles comerciales: peso de prioridad, SLAs y color del badge
             </p>

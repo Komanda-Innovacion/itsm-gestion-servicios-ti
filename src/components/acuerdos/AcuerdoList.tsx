@@ -164,7 +164,7 @@ export function AcuerdoList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Listado de Acuerdos</h2>
+        <h2 className="type-section-title">Listado de acuerdos</h2>
         <Button onClick={() => navigate("/gestion/acuerdos/nuevo")}>
           <Plus className="h-4 w-4 mr-1" /> Nuevo Acuerdo
         </Button>

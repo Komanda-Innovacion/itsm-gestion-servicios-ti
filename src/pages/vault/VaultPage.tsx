@@ -500,7 +500,7 @@ function VaultBoard() {
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-bold tracking-tight">Bóveda de contraseñas</h2>
+              <h2 className="type-page-title">Bóveda de contraseñas</h2>
               <Badge
                 variant="secondary"
                 className="gap-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -508,7 +508,7 @@ function VaultBoard() {
                 <ShieldCheck className="h-3 w-3" /> Desbloqueada
               </Badge>
             </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 type-meta">
               <span>Cifrado de extremo a extremo · solo administradores</span>
               <span aria-hidden className="text-border">
                 •
@@ -722,7 +722,7 @@ function VaultBoard() {
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
             <KeyRound className="h-8 w-8 text-primary" />
           </div>
-          <h3 className="text-lg font-semibold">
+          <h3 className="type-section-title">
             {hasActiveFilters ? "Sin resultados" : "Bóveda vacía"}
           </h3>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">

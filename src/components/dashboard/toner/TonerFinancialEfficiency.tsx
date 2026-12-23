@@ -56,7 +56,7 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <DollarSign className="h-5 w-5 text-primary" />
-        <h3 className="text-xl font-semibold">Eficiencia Financiera</h3>
+        <h3 className="type-section-title">Eficiencia financiera</h3>
       </div>
 
       {/* KPI Cards */}
@@ -201,7 +201,7 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
               <PiggyBank className="h-8 w-8 text-green-500" />
             </div>
             <div className="flex-1">
-              <h4 className="font-semibold text-lg">Oportunidad de Ahorro</h4>
+              <h4 className="type-section-title">Oportunidad de ahorro</h4>
               <p className="text-sm text-muted-foreground mt-1">
                 Utilizando tóneres de alto rendimiento (20% más eficientes) se podría generar un
                 ahorro estimado de:

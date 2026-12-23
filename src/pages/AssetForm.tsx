@@ -256,8 +256,8 @@ const AssetForm: React.FC = () => {
           <Package className="h-6 w-6 text-primary" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Alta de Activo</h2>
-          <p className="text-muted-foreground">Registra un nuevo equipo en el inventario</p>
+          <h2 className="type-page-title">Alta de activo</h2>
+          <p className="type-meta mt-1">Registra un nuevo equipo en el inventario</p>
         </div>
       </div>
 

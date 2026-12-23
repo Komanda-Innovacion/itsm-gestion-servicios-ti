@@ -60,7 +60,7 @@ export default function AcuerdosExecutivePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Seguimiento Ejecutivo</h1>
+        <h1 className="type-page-title">Seguimiento Ejecutivo</h1>
         <p className="text-muted-foreground">
           Vista global para dirección - indicadores de cumplimiento
         </p>

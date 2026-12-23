@@ -194,7 +194,7 @@ export function HelpdeskOperationalKPIs({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-base md:text-lg font-semibold">Desempeño Operativo</h3>
+      <h3 className="type-section-title">Desempeño operativo</h3>
 
       {/* Row 1: 4 cards */}
       <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">

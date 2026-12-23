@@ -51,7 +51,7 @@ export function TicketHeader({ ticket, onTicketUpdated }: TicketHeaderProps) {
                 {statusLabels[ticket.status] || ticket.status.toUpperCase()}
               </Badge>
             </div>
-            <h2 className="text-2xl font-bold">{ticket.title}</h2>
+            <h2 className="type-page-title">{ticket.title}</h2>
           </div>
 
           <Select

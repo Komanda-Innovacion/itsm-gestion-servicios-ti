@@ -324,7 +324,7 @@ const MaintenanceSchedule: React.FC = () => {
               <Wrench className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Programar Mantenimiento</h1>
+              <h1 className="type-page-title">Programar Mantenimiento</h1>
               <p className="text-muted-foreground text-sm">
                 Gestiona los mantenimientos preventivos programados
               </p>
@@ -681,7 +681,7 @@ const MaintenanceSchedule: React.FC = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Calendar className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">No hay mantenimientos programados</h3>
+            <h3 className="text-sm font-medium mb-1">No hay mantenimientos programados</h3>
             <p className="text-muted-foreground text-sm text-center max-w-md">
               {searchTerm || filterBusinessUnit !== "all" || filterStatus !== "all"
                 ? "No se encontraron resultados con los filtros aplicados"

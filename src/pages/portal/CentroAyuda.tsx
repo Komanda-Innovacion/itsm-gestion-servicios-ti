@@ -101,11 +101,11 @@ export default function CentroAyuda() {
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate("/portal")}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Portal de Soporte
         </Button>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <BookOpen className="h-6 w-6 text-primary" />
-          Centro de Ayuda
+          Centro de ayuda
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta mt-1">
           Guías y artículos publicados por el equipo de TI
         </p>
       </div>

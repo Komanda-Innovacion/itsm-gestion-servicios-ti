@@ -139,7 +139,7 @@ export function MaintenanceOperationalKPIs({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="h-8 w-1 rounded-full bg-primary" />
-        <h3 className="text-base md:text-lg font-semibold">KPIs Operativos</h3>
+        <h3 className="type-section-title">KPIs operativos</h3>
       </div>
       <div className="grid gap-3 md:gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         {kpiCards.map((stat, index) => (

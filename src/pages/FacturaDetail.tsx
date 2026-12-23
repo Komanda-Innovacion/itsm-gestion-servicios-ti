@@ -444,11 +444,11 @@ const FacturaDetail: React.FC = () => {
 
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <FileText className="h-6 w-6" />
             {factura.folio}
           </h1>
-          <p className="text-muted-foreground">{factura.proveedor}</p>
+          <p className="type-meta mt-1">{factura.proveedor}</p>
         </div>
         <Badge className={getEstadoColor(factura.factura_estados?.nombre)}>
           {getEstadoLabel(factura.factura_estados?.nombre)}

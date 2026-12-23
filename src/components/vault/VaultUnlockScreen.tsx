@@ -83,8 +83,8 @@ function UnlockShell({
           {icon}
         </div>
         <div>
-          <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          <h2 className="type-page-title">{title}</h2>
+          <p className="type-meta mt-1">{description}</p>
         </div>
         <ul className="space-y-2.5 text-sm">
           {[

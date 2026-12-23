@@ -163,7 +163,7 @@ function SupplierDetail({ supplier }: { supplier: SupplierWithContacts }) {
       <Separator />
 
       <div>
-        <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+        <h4 className="type-section-title mb-2 flex items-center gap-1.5">
           <Users className="h-4 w-4" />
           Contactos ({supplier.contacts.length})
         </h4>
@@ -281,11 +281,11 @@ const SuppliersDirectory: React.FC = () => {
     <div className="space-y-6 p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="type-page-title flex items-center gap-2">
             <Truck className="h-6 w-6" />
             Directorio de proveedores
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Busca datos fiscales, domicilios y personas de contacto.
           </p>
         </div>

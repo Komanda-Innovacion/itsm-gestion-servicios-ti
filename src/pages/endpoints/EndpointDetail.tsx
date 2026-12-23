@@ -101,8 +101,8 @@ export default function EndpointDetail() {
           <MonitorCog className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight">{e.hostname}</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-title truncate">{e.hostname}</h1>
+          <p className="type-meta mt-1">
             {[e.manufacturer, e.model].filter(Boolean).join(" ") || "Modelo desconocido"}
             {e.business_units?.name ? ` · ${e.business_units.name}` : ""}
           </p>

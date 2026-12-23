@@ -236,8 +236,8 @@ const MaintenanceHistory: React.FC = () => {
               <History className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Historial de Mantenimientos</h1>
-              <p className="text-muted-foreground text-sm">
+              <h1 className="type-page-title">Historial de mantenimientos</h1>
+              <p className="type-meta mt-1">
                 Consulta el historial de mantenimientos realizados
               </p>
             </div>
@@ -397,7 +397,7 @@ const MaintenanceHistory: React.FC = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <ClipboardCheck className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">No hay registros de mantenimiento</h3>
+            <h3 className="text-sm font-medium mb-1">No hay registros de mantenimiento</h3>
             <p className="text-muted-foreground text-sm text-center max-w-md">
               {activeFiltersCount > 0
                 ? "No se encontraron resultados con los filtros aplicados"
@@ -629,9 +629,9 @@ const MaintenanceHistory: React.FC = () => {
                 {/* General Notes */}
                 {selectedRecord.general_notes && (
                   <div>
-                    <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <h4 className="type-section-title mb-2 flex items-center gap-2">
                       <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                      Notas Generales
+                      Notas generales
                     </h4>
                     <Card className="p-4 bg-muted/30">
                       <p className="text-sm">{selectedRecord.general_notes}</p>
@@ -643,7 +643,7 @@ const MaintenanceHistory: React.FC = () => {
 
                 {/* Checklist Items by Category */}
                 <div>
-                  <h4 className="text-sm font-semibold mb-4">Items del Checklist</h4>
+                  <h4 className="type-section-title mb-4">Ítems del checklist</h4>
                   <div className="space-y-4">
                     {groupedItems &&
                       Object.entries(groupedItems).map(([category, items]) => (
@@ -652,7 +652,7 @@ const MaintenanceHistory: React.FC = () => {
                             <div className="h-6 w-6 rounded bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
                               {items?.length}
                             </div>
-                            <h5 className="font-medium text-sm">{category}</h5>
+                            <h5 className="type-section-title">{category}</h5>
                           </div>
                           <div className="space-y-2 pl-8">
                             {items?.map((item) => {

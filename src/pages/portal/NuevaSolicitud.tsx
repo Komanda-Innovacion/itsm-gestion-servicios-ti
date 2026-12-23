@@ -241,11 +241,11 @@ export default function NuevaSolicitud() {
       </Button>
 
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <PlusCircle className="h-6 w-6 text-primary" />
           Nueva solicitud de soporte
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta mt-1">
           Tus datos se completan automáticamente desde tu perfil validado
         </p>
       </div>

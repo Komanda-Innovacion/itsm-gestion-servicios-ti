@@ -81,7 +81,7 @@ const TonerKPICards: React.FC<TonerKPICardsProps> = ({ data, isLoading }) => {
     <div className="space-y-6">
       {/* Header and General KPIs + Ranking in one row */}
       <div>
-        <h3 className="text-lg font-medium mb-3">KPI's de Tóner</h3>
+        <h3 className="type-section-title mb-3">KPI's de tóner</h3>
         <div className="grid gap-4 md:grid-cols-3">
           {/* General KPI - Enhanced Card */}
           <Card className="card-hover border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5">

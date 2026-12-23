@@ -90,7 +90,7 @@ const TonerBusinessUnits: React.FC<TonerBusinessUnitsProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Building2 className="h-5 w-5 text-primary" />
-        <h3 className="text-xl font-semibold">Unidades de Negocio</h3>
+        <h3 className="type-section-title">Unidades de negocio</h3>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

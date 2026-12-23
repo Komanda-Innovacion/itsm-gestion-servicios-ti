@@ -166,11 +166,11 @@ export default function KnowledgeManagement() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <BookOpen className="h-6 w-6 text-primary" />
-            Administrar Conocimiento
+            Administrar conocimiento
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Gestiona documentos, reindexa y administra la base de conocimiento
           </p>
         </div>

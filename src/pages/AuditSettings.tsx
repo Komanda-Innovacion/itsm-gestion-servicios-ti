@@ -76,8 +76,8 @@ export default function AuditSettings() {
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Configuración de Auditoría</h1>
-        <p className="text-muted-foreground">Ajustes de retención, alertas y campos sensibles</p>
+        <h1 className="type-page-title">Configuración de auditoría</h1>
+        <p className="type-meta mt-1">Ajustes de retención, alertas y campos sensibles</p>
       </div>
 
       <Card>

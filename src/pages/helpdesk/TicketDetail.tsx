@@ -178,7 +178,7 @@ export default function TicketDetail() {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-        <h2 className="text-xl font-semibold">No se pudo cargar el ticket</h2>
+        <h2 className="type-section-title">No se pudo cargar el ticket</h2>
         <p className="text-muted-foreground mt-1 max-w-md">{message}</p>
         <div className="flex gap-2 mt-4">
           <Button onClick={() => refetch()}>Reintentar</Button>
@@ -194,7 +194,7 @@ export default function TicketDetail() {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
-        <h2 className="text-xl font-semibold">Ticket no encontrado</h2>
+        <h2 className="type-section-title">Ticket no encontrado</h2>
         <p className="text-muted-foreground mt-1">
           El ticket que buscas no existe o fue eliminado.
         </p>
@@ -244,7 +244,7 @@ export default function TicketDetail() {
               )}
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight break-words">
+            <h1 className="type-page-title break-words">
               {ticket.title}
             </h1>
 

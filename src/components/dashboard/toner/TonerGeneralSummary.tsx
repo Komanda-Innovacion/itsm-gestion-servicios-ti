@@ -81,7 +81,7 @@ const TonerGeneralSummary: React.FC<TonerGeneralSummaryProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <BarChart3 className="h-5 w-5 text-primary" />
-        <h3 className="text-xl font-semibold">Resumen General</h3>
+        <h3 className="type-section-title">Resumen general</h3>
       </div>
 
       {/* KPI Cards */}

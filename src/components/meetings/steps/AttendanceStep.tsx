@@ -121,7 +121,7 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-medium">Lista de asistencia</h3>
+      <h3 className="type-section-title">Lista de asistencia</h3>
 
       <div className="flex gap-2 items-center">
         <div className="flex rounded-lg border p-0.5 bg-muted/50">

@@ -209,7 +209,7 @@ export default function News() {
             </div>
             {hasActiveFilters ? (
               <>
-                <h3 className="text-lg font-semibold mb-1">No se encontraron resultados</h3>
+                <h3 className="text-sm font-medium mb-1">No se encontraron resultados</h3>
                 <p className="text-muted-foreground text-sm max-w-sm">
                   No hay noticias que coincidan con los filtros aplicados.
                 </p>
@@ -219,7 +219,7 @@ export default function News() {
               </>
             ) : (
               <>
-                <h3 className="text-lg font-semibold mb-1">No hay noticias todavía</h3>
+                <h3 className="text-sm font-medium mb-1">No hay noticias todavía</h3>
                 <p className="text-muted-foreground text-sm max-w-sm">
                   Crea la primera noticia para mantener al equipo informado sobre novedades
                   importantes.

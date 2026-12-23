@@ -604,9 +604,9 @@ const Statistics: React.FC = () => {
       <div>
         <div className="flex items-center gap-3 mb-2">
           <BarChart3 className="h-8 w-8 text-primary" />
-          <h2 className="text-3xl font-bold tracking-tight">Estadísticas</h2>
+          <h2 className="type-page-title">Estadísticas</h2>
         </div>
-        <p className="text-muted-foreground mb-4">
+        <p className="type-meta mt-1 mb-4">
           Análisis detallado de KPIs organizados por categorías
         </p>
 
@@ -709,7 +709,7 @@ const Statistics: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <div className="h-8 w-1 rounded-full bg-primary" />
-                  <h3 className="text-lg font-semibold">Distribución de Inversión</h3>
+                  <h3 className="type-section-title">Distribución de Inversión</h3>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <MonthlyPurchasesByBUCard
@@ -724,7 +724,7 @@ const Statistics: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <div className="h-8 w-1 rounded-full bg-accent" />
-                  <h3 className="text-lg font-semibold">Análisis por Categoría</h3>
+                  <h3 className="type-section-title">Análisis por Categoría</h3>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <MonthlySpendingByAssetTypeCard
@@ -738,7 +738,7 @@ const Statistics: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <div className="h-8 w-1 rounded-full bg-chart-2" />
-                  <h3 className="text-lg font-semibold">Tendencias Mensuales</h3>
+                  <h3 className="type-section-title">Tendencias Mensuales</h3>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <MonthlyPurchaseTrendCard monthlyPurchaseTrend={monthlyPurchaseTrend} />
@@ -750,7 +750,7 @@ const Statistics: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <div className="h-8 w-1 rounded-full bg-chart-4" />
-                  <h3 className="text-lg font-semibold">Análisis Comparativo</h3>
+                  <h3 className="type-section-title">Análisis Comparativo</h3>
                 </div>
                 <AvgCostPerPurchaseByBUCard avgCostData={avgCostPerPurchaseByBU} />
               </div>
@@ -759,7 +759,7 @@ const Statistics: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <div className="h-8 w-1 rounded-full bg-chart-1" />
-                  <h3 className="text-lg font-semibold">Proyección y Predicción</h3>
+                  <h3 className="type-section-title">Proyección y Predicción</h3>
                 </div>
                 <PurchaseForecastCard data={purchaseForecast} />
               </div>
@@ -880,7 +880,7 @@ const Statistics: React.FC = () => {
             <TabsContent value="helpdesk" className="space-y-6">
               {helpdeskAnalytics ? (
                 <div
-                  className={`space-y-6 ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
+                  className={`space-y-6 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
                 >
                   <HelpdeskOperationalKPIs
                     totalTickets={helpdeskAnalytics?.totalTickets}
@@ -978,14 +978,14 @@ const Statistics: React.FC = () => {
                   </div>
                 </div>
               ) : isHelpdeskLoading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-4">
+                <div className="flex flex-col items-center justify-center py-16 gap-4 stagger-in">
                   <WavePhysicsLoader />
                   <p className="text-muted-foreground text-sm">
                     Cargando estadísticas de Help Desk...
                   </p>
                 </div>
               ) : (
-                <div className="flex items-center justify-center py-12">
+                <div className="flex items-center justify-center py-12 stagger-in">
                   <div className="text-muted-foreground">No hay datos disponibles</div>
                 </div>
               )}

@@ -19,7 +19,7 @@ export function RecentTransfersWidget() {
     <div className="instrument-panel overflow-hidden">
       <div className="flex items-center justify-between p-5 pb-3">
         <div>
-          <h3 className="text-sm font-semibold">Transferencias recientes</h3>
+          <h3 className="type-section-title">Transferencias recientes</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Movimientos entre unidades</p>
         </div>
         <Button asChild variant="ghost" size="sm" className="shrink-0">

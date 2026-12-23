@@ -123,8 +123,8 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
           <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
             <BarChart3 className="h-10 w-10 text-primary/60" />
           </div>
-          <h3 className="text-xl font-semibold mb-2">Sin datos de analytics</h3>
-          <p className="text-muted-foreground text-center max-w-sm">
+          <h3 className="text-sm font-medium mb-2">Sin datos de analytics</h3>
+          <p className="type-meta text-center max-w-sm">
             Envía tu primer newsletter para comenzar a ver estadísticas y métricas de rendimiento
           </p>
         </CardContent>

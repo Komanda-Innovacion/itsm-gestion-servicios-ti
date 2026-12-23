@@ -349,7 +349,49 @@
   }
 }
 
+/* Entrada escalonada: cada hijo directo aparece con un pequeño desfase.
+   Se aplica con `stagger-in` sobre el contenedor (p. ej. la pestaña Help Desk
+   de Estadísticas). `animation-fill-mode: both` evita el parpadeo previo al
+   inicio de cada hijo. El guard de `prefers-reduced-motion` de abajo lo
+   desactiva para quienes lo soliciten. */
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer utilities {
+  .stagger-in > * {
+    animation: stagger-in 0.45s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .stagger-in > *:nth-child(1) {
+    animation-delay: 40ms;
+  }
+  .stagger-in > *:nth-child(2) {
+    animation-delay: 100ms;
+  }
+  .stagger-in > *:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .stagger-in > *:nth-child(4) {
+    animation-delay: 220ms;
+  }
+  .stagger-in > *:nth-child(5) {
+    animation-delay: 280ms;
+  }
+  .stagger-in > *:nth-child(6) {
+    animation-delay: 340ms;
+  }
+  .stagger-in > *:nth-child(n + 7) {
+    animation-delay: 400ms;
+  }
+
   .transition-transform {
     transition-property: transform, opacity;
     transform: translateZ(0);

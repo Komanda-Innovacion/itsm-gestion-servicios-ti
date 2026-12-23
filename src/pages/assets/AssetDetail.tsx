@@ -94,7 +94,7 @@ export default function AssetDetail() {
             <Laptop className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">
+            <h1 className="type-page-title">
               {asset.description || `${asset.brand} ${asset.model}`}
             </h1>
             <p className="text-sm text-muted-foreground">

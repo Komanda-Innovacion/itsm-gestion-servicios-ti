@@ -117,8 +117,8 @@ export default function AuditDashboard() {
     <div className="container mx-auto p-4 md:p-6 space-y-6 min-w-0">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold">Log de Auditoría</h1>
-          <p className="text-muted-foreground">
+          <h1 className="type-page-title">Log de auditoría</h1>
+          <p className="type-meta mt-1">
             Registro transversal de todas las acciones críticas del sistema
           </p>
         </div>

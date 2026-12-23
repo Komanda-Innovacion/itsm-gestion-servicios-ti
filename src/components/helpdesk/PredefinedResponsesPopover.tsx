@@ -123,7 +123,7 @@ export function PredefinedResponsesPopover({ onSelectResponse }: PredefinedRespo
           avoidCollisions
         >
           <div className="p-3 border-b">
-            <h4 className="font-medium text-sm">Respuestas Predefinidas</h4>
+            <h4 className="type-section-title">Respuestas predefinidas</h4>
           </div>
 
           <ScrollArea className="h-48">

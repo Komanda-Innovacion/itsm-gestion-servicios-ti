@@ -35,7 +35,7 @@ export function ActionPlanStep({ profiles }: ActionPlanStepProps) {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-medium">Plan de acción</h3>
+        <h3 className="type-section-title">Plan de acción</h3>
         <p className="text-sm text-muted-foreground">
           Registra las tareas derivadas de la reunión con responsable y fecha límite.
         </p>

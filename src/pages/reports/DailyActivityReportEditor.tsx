@@ -368,8 +368,8 @@ const DailyActivityReportEditor: React.FC = () => {
               <ClipboardList className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Reporte de Actividades</h1>
-              <p className="text-muted-foreground">
+              <h1 className="type-page-title">Reporte de actividades</h1>
+              <p className="type-meta mt-1">
                 {format(new Date(`${reportDate}T12:00:00`), "EEEE, d 'de' MMMM yyyy", {
                   locale: es,
                 })}

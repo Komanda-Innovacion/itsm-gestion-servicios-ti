@@ -251,7 +251,7 @@ export function PhoneAttentionDialog({
           <div className="space-y-6">
             {/* Información del solicitante */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">Información del solicitante</h3>
+              <h3 className="type-section-title">Información del solicitante</h3>
               
               {/* Autocomplete con búsqueda remota + alta al vuelo */}
               <div className="space-y-2">
@@ -285,7 +285,7 @@ export function PhoneAttentionDialog({
 
             {/* Información del ticket */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">Información del ticket</h3>
+              <h3 className="type-section-title">Información del ticket</h3>
               
               <div className="space-y-2">
                 <Label htmlFor="title">Título *</Label>
@@ -311,7 +311,7 @@ export function PhoneAttentionDialog({
 
             {/* Información de la llamada */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
+              <h3 className="type-section-title flex items-center gap-2">
                 <Phone className="h-4 w-4" />
                 Información de la llamada
               </h3>
@@ -363,7 +363,7 @@ export function PhoneAttentionDialog({
 
             {/* Resultado de la atención */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">Resultado de la atención</h3>
+              <h3 className="type-section-title">Resultado de la atención</h3>
               
               <div className="space-y-2">
                 <Label>Tipo de atención *</Label>
@@ -415,7 +415,7 @@ export function PhoneAttentionDialog({
 
             {/* Diagnóstico y observaciones */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold">Detalles de la atención</h3>
+              <h3 className="type-section-title">Detalles de la atención</h3>
               
               <div className="space-y-2">
                 <Label htmlFor="diagnosis">Diagnóstico inicial</Label>

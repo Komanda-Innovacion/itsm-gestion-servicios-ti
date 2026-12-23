@@ -141,7 +141,7 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
         <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
           <User className="h-6 w-6 text-muted-foreground" />
         </div>
-        <h3 className="font-medium text-lg">No hay tickets</h3>
+        <h3 className="text-sm font-medium">No hay tickets</h3>
         <p className="text-muted-foreground text-sm mt-1">
           Los tickets que coincidan con tus filtros aparecerán aquí
         </p>

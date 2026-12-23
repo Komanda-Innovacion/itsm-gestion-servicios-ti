@@ -95,7 +95,7 @@ const TonerMaintenance: React.FC<TonerMaintenanceProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Wrench className="h-5 w-5 text-primary" />
-        <h3 className="text-xl font-semibold">Mantenimiento y Operación</h3>
+        <h3 className="type-section-title">Mantenimiento y operación</h3>
       </div>
 
       {/* KPI Cards */}

@@ -203,7 +203,7 @@ const PurchaseTable: React.FC<PurchaseTableProps> = ({
         <div className="h-16 w-16 rounded-2xl bg-destructive/10 flex items-center justify-center mb-6">
           <RefreshCw className="h-8 w-8 text-destructive" />
         </div>
-        <h3 className="font-semibold text-xl mb-2">Error al cargar los datos</h3>
+        <h3 className="text-sm font-medium mb-2">Error al cargar los datos</h3>
         <p className="text-muted-foreground text-sm text-center mb-6 max-w-md">
           No se pudieron cargar las compras. Por favor, verifica tu conexión e intenta nuevamente.
         </p>
@@ -223,7 +223,7 @@ const PurchaseTable: React.FC<PurchaseTableProps> = ({
         <div className="h-16 w-16 rounded-2xl bg-muted flex items-center justify-center mb-6">
           <ShoppingBag className="h-8 w-8 text-muted-foreground" />
         </div>
-        <h3 className="font-semibold text-xl mb-2">No se encontraron compras</h3>
+        <h3 className="text-sm font-medium mb-2">No se encontraron compras</h3>
         <p className="text-muted-foreground text-sm text-center max-w-md">
           No hay registros que coincidan con los filtros seleccionados. Intenta ajustar los
           criterios de búsqueda.

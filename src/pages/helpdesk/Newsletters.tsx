@@ -112,13 +112,13 @@ export default function Newsletters() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Newsletters</h1>
+                <h1 className="type-page-title">Newsletters</h1>
                 <Badge variant="secondary" className="hidden sm:flex gap-1">
                   <Sparkles className="h-3 w-3" />
                   {stats.total} total
                 </Badge>
               </div>
-              <p className="text-muted-foreground mt-1">
+              <p className="type-meta mt-1">
                 Comunicaciones masivas para clientes del helpdesk
               </p>
             </div>
@@ -323,7 +323,7 @@ export default function Newsletters() {
                 <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
                   <Mail className="h-10 w-10 text-primary/60" />
                 </div>
-                <h3 className="text-xl font-semibold mb-2">No hay newsletters</h3>
+                <h3 className="text-sm font-medium mb-2">No hay newsletters</h3>
                 <p className="text-muted-foreground text-center mb-6 max-w-sm">
                   Crea tu primer newsletter para comenzar a comunicarte con tus clientes de forma
                   masiva

@@ -38,7 +38,7 @@ export function HelpdeskTrendCharts({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-base md:text-lg font-semibold">Tendencias y Distribución</h3>
+      <h3 className="type-section-title">Tendencias y distribución</h3>
 
       <div className="grid gap-3 md:gap-4 grid-cols-1">
         {/* Trend over time */}

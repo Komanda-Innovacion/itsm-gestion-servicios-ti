@@ -113,7 +113,7 @@ export function HelpdeskQualityKPIs({
   const hasReopenedDetails = reopenedDetails.length > 0;
   return (
     <div className="space-y-4">
-      <h3 className="text-base md:text-lg font-semibold">Eficiencia y Calidad del Servicio</h3>
+      <h3 className="type-section-title">Eficiencia y calidad del servicio</h3>
       <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">

@@ -33,9 +33,9 @@ export function PageHeader({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {above}
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className="type-page-title">{title}</h1>
         {description && (
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>
+          <p className="type-meta mt-1 max-w-2xl">{description}</p>
         )}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -417,8 +417,8 @@ export function EditNewsletterDialog({
                       <Calendar className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div>
-                      <h3 className="font-semibold">Programar envío</h3>
-                      <p className="text-sm text-muted-foreground">
+                      <h3 className="type-section-title">Programar envío</h3>
+                      <p className="type-meta mt-1">
                         Envía el newsletter automáticamente en una fecha y hora específica
                       </p>
                     </div>
@@ -501,7 +501,7 @@ export function EditNewsletterDialog({
             <Card className="overflow-hidden">
               <CardContent className="p-0">
                 <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground p-6">
-                  <h2 className="text-xl font-bold">{formData.title || "Título del Newsletter"}</h2>
+                  <h2 className="type-section-title">{formData.title || "Título del newsletter"}</h2>
                 </div>
                 <div className="p-6">
                   {formData.content ? (

@@ -163,9 +163,9 @@ export function MeetingDetailView({
       {/* Title and status */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{meeting.title}</h1>
+          <h1 className="type-page-title">{meeting.title}</h1>
           {meeting.series && (
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="type-meta mt-1">
               Serie: {meeting.series.name}
               {meeting.series.frequency && ` (${meeting.series.frequency})`}
             </p>
@@ -388,7 +388,7 @@ export function MeetingDetailView({
       {/* Next meeting and footer */}
       <div className="grid gap-4 md:grid-cols-2 text-sm">
         <div>
-          <h4 className="font-medium mb-1">Próxima reunión</h4>
+          <h4 className="type-section-title mb-1">Próxima reunión</h4>
           {meeting.next_meeting_date ? (
             <p>
               {formatInTimezone(meeting.next_meeting_date, {
@@ -404,7 +404,7 @@ export function MeetingDetailView({
           )}
         </div>
         <div>
-          <h4 className="font-medium mb-1">Firma / Validación</h4>
+          <h4 className="type-section-title mb-1">Firma / validación</h4>
           {meeting.signer ? (
             <p>{meeting.signer.full_name}</p>
           ) : meeting.signed_by ? (

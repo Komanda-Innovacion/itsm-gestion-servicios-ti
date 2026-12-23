@@ -44,8 +44,8 @@ const AssetTable: React.FC<AssetTableProps> = ({
         <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
           <Search className="h-8 w-8 text-muted-foreground/50" />
         </div>
-        <h3 className="text-lg font-semibold text-foreground">No se encontraron equipos</h3>
-        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+        <h3 className="text-sm font-medium text-foreground mb-1">No se encontraron equipos</h3>
+        <p className="type-meta mt-1 max-w-sm">
           No hay equipos que coincidan con tu búsqueda. Intenta ajustar los filtros o términos de
           búsqueda.
         </p>

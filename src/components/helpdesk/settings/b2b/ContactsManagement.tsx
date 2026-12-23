@@ -246,7 +246,7 @@ export function ContactsManagement() {
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
           <User className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">Contactos / Usuarios Solicitantes</h3>
+          <h3 className="type-section-title">Contactos / usuarios solicitantes</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <Select value={filterAccountId} onValueChange={setFilterAccountId}>

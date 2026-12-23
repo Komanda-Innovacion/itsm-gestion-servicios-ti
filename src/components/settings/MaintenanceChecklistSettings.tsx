@@ -353,7 +353,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
             <Settings className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold">Plantillas de Mantenimiento</h3>
+            <h3 className="type-section-title">Plantillas de mantenimiento</h3>
             <p className="text-sm text-muted-foreground">Gestiona los checklists y sus elementos</p>
           </div>
         </div>
@@ -522,8 +522,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
             <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
               <ClipboardList className="h-7 w-7 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">Sin plantillas</h3>
-            <p className="text-muted-foreground text-sm text-center max-w-md mb-4">
+            <h3 className="text-sm font-medium mb-1">Sin plantillas</h3>
+            <p className="type-meta text-center max-w-md mb-4">
               Crea tu primera plantilla de mantenimiento para comenzar
             </p>
             <Button
@@ -846,7 +846,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                       <div className="h-6 w-6 rounded bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
                         {categoryItems.length}
                       </div>
-                      <h4 className="text-sm font-semibold">{category}</h4>
+                      <h4 className="type-section-title">{category}</h4>
                     </div>
                     <div className="space-y-1.5 pl-8">
                       {categoryItems.map((item) => (

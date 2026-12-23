@@ -52,7 +52,7 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
 
   return (
     <div className="space-y-4">
-      <h3 className="text-base md:text-lg font-semibold flex items-center gap-2">
+      <h3 className="type-section-title flex items-center gap-2">
         <Users className="h-5 w-5" />
         Rendimiento del Equipo
       </h3>

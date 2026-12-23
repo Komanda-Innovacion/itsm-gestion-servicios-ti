@@ -125,7 +125,7 @@ export function AccountsManagement() {
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
           <Building2 className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">Cuentas / Corporativos</h3>
+          <h3 className="type-section-title">Cuentas / corporativos</h3>
         </div>
         <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />

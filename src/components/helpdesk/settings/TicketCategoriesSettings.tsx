@@ -116,7 +116,7 @@ export function TicketCategoriesSettings() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
-        <h3 className="text-lg font-semibold">Categorías de Tickets</h3>
+        <h3 className="type-section-title">Categorías de tickets</h3>
         <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           Nueva Categoría

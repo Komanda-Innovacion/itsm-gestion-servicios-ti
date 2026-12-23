@@ -410,7 +410,7 @@ const MaintenanceExecution: React.FC = () => {
             <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
               <AlertCircle className="h-8 w-8 text-destructive" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">Mantenimiento no encontrado</h3>
+            <h3 className="text-sm font-medium mb-1">Mantenimiento no encontrado</h3>
             <p className="text-muted-foreground text-sm text-center max-w-md mb-4">
               El mantenimiento que buscas no existe o fue eliminado
             </p>
@@ -442,8 +442,8 @@ const MaintenanceExecution: React.FC = () => {
               <ClipboardCheck className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Ejecutar Mantenimiento</h1>
-              <p className="text-muted-foreground">{schedule.checklist?.name}</p>
+              <h1 className="type-page-title">Ejecutar mantenimiento</h1>
+              <p className="type-meta mt-1">{schedule.checklist?.name}</p>
             </div>
           </div>
         </div>
@@ -639,7 +639,7 @@ const MaintenanceExecution: React.FC = () => {
                                 {index + 1}
                               </span>
                               <div>
-                                <h4 className="font-medium flex items-center gap-2 flex-wrap">
+                                <h4 className="type-section-title flex items-center gap-2 flex-wrap">
                                   {item.title}
                                   {item.is_required && (
                                     <Badge variant="destructive" className="text-xs">

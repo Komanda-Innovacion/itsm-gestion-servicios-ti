@@ -155,8 +155,8 @@ export function QuickCreateContactForm({
     <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
       <div className="flex items-center gap-2">
         <UserPlus className="h-4 w-4 text-primary" />
-        <h4 className="text-sm font-semibold">Crear nuevo contacto</h4>
-        <span className="text-xs text-muted-foreground">
+        <h4 className="type-section-title">Crear nuevo contacto</h4>
+        <span className="type-meta">
           Se guarda y queda seleccionado en este formulario.
         </span>
         <Button

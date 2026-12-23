@@ -891,12 +891,12 @@ const Settings: React.FC = () => {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Configuración</h1>
+                <h1 className="type-page-title">Configuración</h1>
                 <Badge variant="secondary" className="tabular-nums">
                   {visibleTabs.length} secciones
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta mt-1">
                 Administra los catálogos y configuraciones del sistema
               </p>
             </div>

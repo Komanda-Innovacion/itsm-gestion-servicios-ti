@@ -38,7 +38,7 @@ export function TransferAlertsWidget() {
             )}
           </div>
           <div>
-            <h3 className="text-sm font-semibold">Aprobaciones de transferencias</h3>
+            <h3 className="type-section-title">Aprobaciones de transferencias</h3>
             <p className="text-xs text-muted-foreground mt-1">
               {hasAlerts ? (
                 <>

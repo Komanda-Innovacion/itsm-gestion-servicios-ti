@@ -151,7 +151,7 @@ export default function NewsletterDetail() {
             <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mb-6">
               <Mail className="h-10 w-10 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Newsletter no encontrado</h3>
+            <h3 className="text-sm font-medium mb-2">Newsletter no encontrado</h3>
             <p className="text-muted-foreground mb-6">
               El newsletter que buscas no existe o fue eliminado
             </p>
@@ -223,12 +223,12 @@ export default function NewsletterDetail() {
             </Button>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-bold truncate">{newsletter.title}</h1>
+                <h1 className="type-page-title truncate">{newsletter.title}</h1>
                 <Badge variant="outline" className={statusConfig.className}>
                   {statusConfig.label}
                 </Badge>
               </div>
-              <p className="text-muted-foreground mt-1 truncate">{newsletter.subject}</p>
+              <p className="type-meta mt-1 truncate">{newsletter.subject}</p>
               {newsletter.ticket_categories && (
                 <Badge variant="secondary" className="mt-2 gap-1.5">
                   <div
@@ -444,7 +444,7 @@ export default function NewsletterDetail() {
             <CardContent>
               <div className="border rounded-xl overflow-hidden shadow-sm">
                 <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground p-6">
-                  <h2 className="text-xl font-bold">{newsletter.title}</h2>
+                  <h2 className="type-section-title">{newsletter.title}</h2>
                 </div>
                 <div className="p-6 bg-background">
                   <div

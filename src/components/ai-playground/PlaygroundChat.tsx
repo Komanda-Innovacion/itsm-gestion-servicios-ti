@@ -518,8 +518,8 @@ export function PlaygroundChat({ className }: PlaygroundChatProps) {
             <Bot className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold">AI Playground</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="type-section-title">AI Playground</h2>
+            <p className="type-meta mt-1">
               Consulta datos del ITSM con lenguaje natural
             </p>
           </div>
@@ -553,8 +553,8 @@ export function PlaygroundChat({ className }: PlaygroundChatProps) {
                 <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 mb-6">
                   <Bot className="h-10 w-10 text-primary/60" />
                 </div>
-                <h3 className="text-2xl font-bold mb-2">AI Playground</h3>
-                <p className="text-muted-foreground max-w-md mb-8 text-center">
+                <h3 className="type-section-title mb-2">AI Playground</h3>
+                <p className="type-meta max-w-md mb-8 text-center">
                   Haz preguntas en lenguaje natural sobre los datos del ITSM. La IA consultará los
                   datos reales y te responderá con métricas, tablas y referencias a tickets.
                 </p>

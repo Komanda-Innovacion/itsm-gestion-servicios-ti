@@ -349,11 +349,11 @@ export function AiProvidersSettings() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold">
+          <h2 className="type-page-title flex items-center gap-2">
             <Brain className="h-6 w-6 text-primary" />
             Proveedores de IA
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             OpenAI, Anthropic y OpenRouter para el asistente IA y el AI Playground
           </p>
         </div>

@@ -112,7 +112,7 @@ export default function PortalChat() {
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate("/portal")}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Portal
         </Button>
-        <h1 className="text-lg font-semibold flex items-center gap-2">
+        <h1 className="type-section-title flex items-center gap-2">
           <Bot className="h-5 w-5 text-primary" />
           Asistente de soporte
         </h1>

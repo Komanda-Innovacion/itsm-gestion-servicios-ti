@@ -199,12 +199,12 @@ const WeeklyActivityReports: React.FC = () => {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Informe Semanal</h1>
+                <h1 className="type-page-title">Informe semanal</h1>
                 <Badge variant="secondary" className="bg-primary/10 text-primary">
                   {activeDays}/7 días
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta mt-1">
                 Resumen consolidado de reportes diarios de actividad
               </p>
             </div>
@@ -464,7 +464,7 @@ const WeeklyActivityReports: React.FC = () => {
                   {weeklySummary.summaries.length > 0 && (
                     <div>
                       <div className="mb-3 flex items-center justify-between">
-                        <h3 className="flex items-center gap-2 text-base font-semibold">
+                        <h3 className="type-section-title flex items-center gap-2">
                           <FileText className="h-4 w-4 text-muted-foreground" />
                           Últimos resúmenes
                         </h3>

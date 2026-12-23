@@ -56,9 +56,9 @@ export default function PortalHome() {
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Encabezado */}
       <div className="space-y-1">
-        <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <LifeBuoy className="h-7 w-7 text-primary" />
-          Portal de Soporte TI
+          Portal de soporte TI
         </h1>
         {identityLoading ? (
           <Skeleton className="h-4 w-64" />
@@ -154,7 +154,7 @@ export default function PortalHome() {
 
       {/* Categorías de soporte */}
       <section>
-        <h2 className="text-sm font-semibold text-muted-foreground mb-2">Categorías de soporte</h2>
+        <h2 className="type-meta mb-2">Categorías de soporte</h2>
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <Button
@@ -179,7 +179,7 @@ export default function PortalHome() {
       {/* FAQ / artículos destacados */}
       <section>
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Preguntas frecuentes</h2>
+          <h2 className="type-meta">Preguntas frecuentes</h2>
           <Button variant="ghost" size="sm" onClick={() => navigate("/portal/centro-ayuda")}>
             Ver todas <ArrowRight className="h-3.5 w-3.5 ml-1" />
           </Button>
@@ -218,7 +218,7 @@ export default function PortalHome() {
       {identity && (
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-muted-foreground">
+            <h2 className="type-meta">
               Mis solicitudes recientes
             </h2>
             <Button variant="ghost" size="sm" onClick={() => navigate("/portal/mis-solicitudes")}>

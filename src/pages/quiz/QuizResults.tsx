@@ -153,11 +153,11 @@ export default function QuizResults() {
         </Button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-bold tracking-tight">{results.game.title}</h1>
+            <h1 className="type-page-title truncate">{results.game.title}</h1>
             <Badge variant="outline">{QUIZ_TYPE_LABELS[results.game.game_type]}</Badge>
             <Badge>{QUIZ_STATUS_LABELS[results.game.status]}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             {completedAttempts.length} participante{completedAttempts.length === 1 ? "" : "s"}
             {invitedCount > 0 &&
               ` · ${respondedInvitations}/${invitedCount} clientes invitados respondieron`}
@@ -345,7 +345,7 @@ function PodiumSection({ entries }: { entries: QuizAttemptRow[] }) {
       <div className="relative flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Trophy className="h-6 w-6 text-yellow-300" />
-          <h2 className="text-lg font-bold">Top 3 del podio</h2>
+          <h2 className="type-section-title">Top 3 del podio</h2>
         </div>
         <Sparkles className="h-5 w-5 text-yellow-200" />
       </div>

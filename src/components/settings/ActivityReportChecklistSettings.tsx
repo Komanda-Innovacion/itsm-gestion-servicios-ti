@@ -294,11 +294,11 @@ export const ActivityReportChecklistSettings: React.FC = () => {
 
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold flex items-center gap-2">
+          <h3 className="type-section-title flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-primary" />
-            Plantillas de Checklist
+            Plantillas de checklist
           </h3>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Crea plantillas para que los técnicos documenten sus actividades diarias
           </p>
         </div>

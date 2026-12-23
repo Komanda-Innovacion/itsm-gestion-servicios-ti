@@ -68,7 +68,7 @@ export default function MeetingSeries() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Series de Reuniones</h1>
+          <h1 className="type-page-title">Series de Reuniones</h1>
           <p className="text-muted-foreground">Agrupa reuniones recurrentes bajo una misma serie</p>
         </div>
         <Button

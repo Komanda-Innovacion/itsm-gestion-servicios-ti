@@ -225,8 +225,8 @@ const DailyActivityReports: React.FC = () => {
               <ClipboardList className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Reportes de Actividad</h1>
-              <p className="text-muted-foreground text-sm">
+              <h1 className="type-page-title">Reportes de actividad</h1>
+              <p className="type-meta mt-1">
                 Reporte diario de actividades de los usuarios
               </p>
             </div>
@@ -394,7 +394,7 @@ const DailyActivityReports: React.FC = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <ClipboardList className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">No hay reportes de actividad</h3>
+            <h3 className="text-sm font-medium mb-1">No hay reportes de actividad</h3>
             <p className="text-muted-foreground text-sm text-center max-w-md">
               {activeFiltersCount > 0
                 ? "No se encontraron resultados con los filtros aplicados"
@@ -611,9 +611,9 @@ const DailyActivityReports: React.FC = () => {
 
                 {/* Summary */}
                 <div>
-                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                  <h4 className="type-section-title mb-2 flex items-center gap-2">
                     <FileText className="h-4 w-4 text-muted-foreground" />
-                    Resumen de Actividades
+                    Resumen de actividades
                   </h4>
                   <Card className="p-4 bg-muted/30">
                     <p className="text-sm whitespace-pre-wrap">
@@ -629,7 +629,7 @@ const DailyActivityReports: React.FC = () => {
                 {/* Checklist */}
                 {displayItems && displayItems.length > 0 && (
                   <div>
-                    <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <h4 className="type-section-title mb-3 flex items-center gap-2">
                       <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
                       Checklist
                       {selectedReport.template?.name ? ` · ${selectedReport.template.name}` : ""}
@@ -668,9 +668,9 @@ const DailyActivityReports: React.FC = () => {
                 {/* Photos */}
                 {displayPhotos && displayPhotos.length > 0 && (
                   <div>
-                    <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <h4 className="type-section-title mb-3 flex items-center gap-2">
                       <Camera className="h-4 w-4 text-muted-foreground" />
-                      Fotos de Evidencia ({displayPhotos.length})
+                      Fotos de evidencia ({displayPhotos.length})
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       {displayPhotos.map((photo) => (

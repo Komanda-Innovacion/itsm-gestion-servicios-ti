@@ -59,7 +59,7 @@ export default function MeetingTemplates() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Plantillas de Reuniones</h1>
+          <h1 className="type-page-title">Plantillas de Reuniones</h1>
           <p className="text-muted-foreground">
             Define formatos predefinidos para reuniones recurrentes
           </p>

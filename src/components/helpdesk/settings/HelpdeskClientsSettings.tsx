@@ -119,7 +119,7 @@ export function HelpdeskClientsSettings() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
-        <h3 className="text-lg font-semibold">Clientes del Help Desk</h3>
+        <h3 className="type-section-title">Clientes del help desk</h3>
         <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           Nuevo Cliente

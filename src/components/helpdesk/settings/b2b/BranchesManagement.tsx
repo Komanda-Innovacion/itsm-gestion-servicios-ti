@@ -180,7 +180,7 @@ export function BranchesManagement() {
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
           <Building className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">Sucursales / Unidades de Negocio</h3>
+          <h3 className="type-section-title">Sucursales / unidades de negocio</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <Select value={filterAccountId} onValueChange={setFilterAccountId}>
