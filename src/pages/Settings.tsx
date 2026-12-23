@@ -100,6 +100,7 @@ import { WeeklySummarySettings } from "@/components/settings/WeeklySummarySettin
 import { PlatformIdentitySettings } from "@/components/settings/PlatformIdentitySettings";
 import { AiProvidersSettings } from "@/components/settings/AiProvidersSettings";
 import { ModulesSettings } from "@/components/settings/ModulesSettings";
+import { TicketEmailSettings } from "@/components/settings/TicketEmailSettings";
 import {
   prepareOptimistic,
   prependListItem,
@@ -206,6 +207,13 @@ const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean)
     icon: LayoutGrid,
     show: isAdmin,
     hint: "Habilitar o deshabilitar módulos del sistema",
+  },
+  {
+    value: "ticket-emails",
+    label: "Correos de tickets",
+    icon: Mail,
+    show: isAdmin,
+    hint: "Recepción, respuesta y cierre",
   },
   {
     value: "equipment",
@@ -955,6 +963,13 @@ const Settings: React.FC = () => {
         {isAdmin && (
           <TabsContent value="modules" className="mt-6">
             <ModulesSettings />
+          </TabsContent>
+        )}
+
+        {/* Correos de tickets - solo admin/owner (RLS: public.is_admin()) */}
+        {isAdmin && (
+          <TabsContent value="ticket-emails" className="mt-6">
+            <TicketEmailSettings />
           </TabsContent>
         )}
 

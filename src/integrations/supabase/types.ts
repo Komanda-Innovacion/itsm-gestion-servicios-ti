@@ -6129,6 +6129,42 @@ export type Database = {
           },
         ]
       }
+      ticket_email_settings: {
+        Row: {
+          actualizado_en: string
+          actualizado_por: string | null
+          envio_cierre: boolean
+          envio_recepcion: boolean
+          envio_respuesta: boolean
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          actualizado_por?: string | null
+          envio_cierre?: boolean
+          envio_recepcion?: boolean
+          envio_respuesta?: boolean
+          id?: number
+        }
+        Update: {
+          actualizado_en?: string
+          actualizado_por?: string | null
+          envio_cierre?: boolean
+          envio_recepcion?: boolean
+          envio_respuesta?: boolean
+          id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_email_settings_actualizado_por_fkey"
+            columns: ["actualizado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_history: {
         Row: {
           accion: string

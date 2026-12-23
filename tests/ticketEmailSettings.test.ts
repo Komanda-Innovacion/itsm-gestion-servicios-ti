@@ -1,0 +1,106 @@
+/**
+ * Tests de la política de envío de correos de tickets.
+ *
+ * Dos piezas con la misma lógica que deben coincidir:
+ *  - `supabase/functions/_shared/ticket-email-settings.ts` (Deno, servidor).
+ *  - `src/services/ticketEmailSettingsService.ts` (navegador).
+ *
+ * La Edge Function `send-ticket-email` es el control autoritativo: si una
+ * categoría está desactivada, el correo no sale aunque el cliente intente
+ * enviarlo.
+ */
+import { describe, it, expect } from "vite-plus/test";
+import {
+  CONFIGURACION_CORREOS_TICKET_POR_DEFECTO,
+  categoriaDeTipoCorreo,
+  estaHabilitadoEnvioCorreo,
+  permiteEnvioCorreo,
+} from "../supabase/functions/_shared/ticket-email-settings.ts";
+import {
+  categoriaDeTipoCorreo as categoriaFrontend,
+  estaHabilitadoEnvioCorreo as habilitoFrontend,
+} from "../src/services/ticketEmailSettingsService";
+
+describe("política de envío de correos de tickets", () => {
+  it("mapea cada tipo de correo a su categoría", () => {
+    expect(categoriaDeTipoCorreo("ticket_created")).toBe("recepcion");
+    expect(categoriaDeTipoCorreo("comment_added")).toBe("respuesta");
+    expect(categoriaDeTipoCorreo("status_changed")).toBe("respuesta");
+    expect(categoriaDeTipoCorreo("ticket_assigned")).toBe("respuesta");
+    expect(categoriaDeTipoCorreo("ticket_closed")).toBe("cierre");
+  });
+
+  it("no filtra los tipos que no son correos de ticket", () => {
+    expect(categoriaDeTipoCorreo("transfer_notification")).toBeNull();
+    expect(categoriaDeTipoCorreo(undefined)).toBeNull();
+    expect(categoriaDeTipoCorreo(null)).toBeNull();
+    expect(permiteEnvioCorreo({ envio_recepcion: false, envio_respuesta: false, envio_cierre: false }, "transfer_notification")).toBe(true);
+  });
+
+  it("permite todo con la configuración por defecto", () => {
+    const config = CONFIGURACION_CORREOS_TICKET_POR_DEFECTO;
+    expect(config).toEqual({
+      envio_recepcion: true,
+      envio_respuesta: true,
+      envio_cierre: true,
+    });
+    expect(permiteEnvioCorreo(config, "ticket_created")).toBe(true);
+    expect(permiteEnvioCorreo(config, "comment_added")).toBe(true);
+    expect(permiteEnvioCorreo(config, "ticket_closed")).toBe(true);
+  });
+
+  it("desactiva cada categoría de forma independiente", () => {
+    const soloRecepcion = {
+      envio_recepcion: true,
+      envio_respuesta: false,
+      envio_cierre: false,
+    };
+    expect(permiteEnvioCorreo(soloRecepcion, "ticket_created")).toBe(true);
+    expect(permiteEnvioCorreo(soloRecepcion, "comment_added")).toBe(false);
+    expect(permiteEnvioCorreo(soloRecepcion, "status_changed")).toBe(false);
+    expect(permiteEnvioCorreo(soloRecepcion, "ticket_assigned")).toBe(false);
+    expect(permiteEnvioCorreo(soloRecepcion, "ticket_closed")).toBe(false);
+  });
+
+  it("desactiva solo el cierre sin afectar los demás", () => {
+    const sinCierre = {
+      envio_recepcion: true,
+      envio_respuesta: true,
+      envio_cierre: false,
+    };
+    expect(permiteEnvioCorreo(sinCierre, "ticket_created")).toBe(true);
+    expect(permiteEnvioCorreo(sinCierre, "comment_added")).toBe(true);
+    expect(permiteEnvioCorreo(sinCierre, "ticket_closed")).toBe(false);
+  });
+
+  it("fail-open: sin configuración legible se permite el envío", () => {
+    expect(permiteEnvioCorreo(null, "ticket_created")).toBe(true);
+    expect(permiteEnvioCorreo(undefined, "ticket_closed")).toBe(true);
+    expect(estaHabilitadoEnvioCorreo(null, "recepcion")).toBe(true);
+  });
+
+  it("el servidor y el navegador aplican la misma política", () => {
+    const casos: { envio_recepcion: boolean; envio_respuesta: boolean; envio_cierre: boolean }[] = [
+      { envio_recepcion: true, envio_respuesta: true, envio_cierre: true },
+      { envio_recepcion: false, envio_respuesta: true, envio_cierre: true },
+      { envio_recepcion: true, envio_respuesta: false, envio_cierre: true },
+      { envio_recepcion: true, envio_respuesta: true, envio_cierre: false },
+      { envio_recepcion: false, envio_respuesta: false, envio_cierre: false },
+    ];
+    const tipos = [
+      "ticket_created",
+      "comment_added",
+      "status_changed",
+      "ticket_assigned",
+      "ticket_closed",
+    ];
+
+    for (const config of casos) {
+      for (const tipo of tipos) {
+        expect(habilitoFrontend(config, categoriaFrontend(tipo)!)).toBe(
+          estaHabilitadoEnvioCorreo(config, categoriaDeTipoCorreo(tipo)!),
+        );
+      }
+    }
+  });
+});

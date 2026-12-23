@@ -82,7 +82,7 @@ code=$(curl -s -o /dev/null -w "%{http_code}" -X OPTIONS \
   -H "Access-Control-Request-Headers: authorization, content-type, apikey")
 echo "  OPTIONS admin-create-user -> $code (esperado 200; un POST sin sesion debe dar 401 de la funcion)"
 if [ -n "$PUBLISHABLE_KEY" ]; then
-  for tabla in quiz_games platform_identity factura_email_destinatarios ticket_phone_attentions; do
+  for tabla in quiz_games platform_identity factura_email_destinatarios ticket_phone_attentions ticket_email_settings; do
     tcode=$(curl -s -o /dev/null -w "%{http_code}" \
       "https://$PROJECT_REF.supabase.co/rest/v1/$tabla?select=*&limit=1" \
       -H "apikey: $PUBLISHABLE_KEY" -H "Authorization: Bearer $PUBLISHABLE_KEY")
