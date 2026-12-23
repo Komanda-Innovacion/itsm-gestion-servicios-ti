@@ -166,7 +166,22 @@ serve(async (req) => {
           return "media";
       }
     }
+    function mapIncidentSeverity(impact: string | null): "critical" | "high" | "medium" | "low" {
+      switch ((impact ?? "").toLowerCase()) {
+        case "critico":
+          return "critical";
+        case "agenda":
+        case "alta":
+          return "high";
+        case "baja":
+          return "low";
+        case "media":
+        default:
+          return "medium";
+      }
+    }
     const priority = mapPriority(impact);
+    const incidentSeverity = mapIncidentSeverity(impact);
 
     // 7. Descrito compuesto con campos por categoría
     const composedDescription = [
@@ -177,7 +192,114 @@ serve(async (req) => {
       actionsDone ? `\nAcciones ya realizadas: ${actionsDone}` : "",
     ].join("\n");
 
-    // 8. Insert del ticket (genera folio TCK-… vía trigger y verifica RLS por service role)
+    // 8. Resolver contexto B2B (contacto/sucursal/póliza) para que el ticket
+    // herede la prioridad calculada y el SLA de la póliza activa (p. ej. VIP).
+    // Sin esto el ticket queda en prioridad "media" y "sin póliza".
+    const clientRowTyped = clientRow as {
+      id: string;
+      full_name: string;
+      email: string;
+      business_unit_id?: string | null;
+    } | null;
+
+    let contactId: string | null = null;
+    let branchId: string | null = null;
+    let calculatedFields: Record<string, unknown> = {};
+
+    try {
+      const { data: contactMatch } = await admin
+        .from("contacts")
+        .select("id, account_id")
+        .eq("id", client.id)
+        .maybeSingle();
+
+      const resolvedContact =
+        contactMatch ??
+        (
+          await admin
+            .from("contacts")
+            .select("id, account_id")
+            .ilike("email", (clientRowTyped?.email ?? user.email).trim())
+            .eq("is_active", true)
+            .limit(1)
+            .maybeSingle()
+        ).data;
+
+      if (resolvedContact?.id) {
+        contactId = resolvedContact.id as string;
+
+        const { data: contactBranches } = await admin
+          .from("contact_branches")
+          .select("branch_id")
+          .eq("contact_id", contactId);
+
+        const candidateBranchIds = ((contactBranches || []) as any[])
+          .map((row) => row.branch_id as string)
+          .filter(Boolean);
+
+        const preferredBranchId = clientRowTyped?.business_unit_id ?? null;
+        let chosenBranchId: string | null = null;
+
+        if (preferredBranchId && candidateBranchIds.includes(preferredBranchId)) {
+          chosenBranchId = preferredBranchId;
+        } else if (candidateBranchIds.length === 1) {
+          chosenBranchId = candidateBranchIds[0];
+        } else if (candidateBranchIds.length > 1) {
+          const { data: policies } = await admin
+            .from("service_policies")
+            .select("branch_id, start_date, policy_plans!inner(code, priority_weight, is_active)")
+            .in("branch_id", candidateBranchIds)
+            .eq("status", "active")
+            .order("start_date", { ascending: false });
+
+          const activePolicies = ((policies || []) as any[]).filter(
+            (p) => p.policy_plans?.is_active !== false,
+          );
+          if (activePolicies.length > 0) {
+            activePolicies.sort(
+              (a, b) =>
+                (b.policy_plans?.priority_weight ?? 0) - (a.policy_plans?.priority_weight ?? 0),
+            );
+            chosenBranchId = activePolicies[0].branch_id as string;
+          } else {
+            chosenBranchId = candidateBranchIds[0];
+          }
+        } else if (preferredBranchId) {
+          // Compatibilidad legacy: el cliente tiene business_unit_id pero no relación B2B explícita.
+          chosenBranchId = preferredBranchId;
+        }
+
+        if (chosenBranchId) {
+          branchId = chosenBranchId;
+          const { data: priorityCalc, error: priorityError } = await admin.rpc(
+            "calculate_ticket_priority",
+            {
+              p_branch_id: branchId,
+              p_incident_severity: incidentSeverity,
+            },
+          );
+
+          if (priorityError) {
+            console.warn("No se pudo calcular prioridad B2B para ticket de portal:", priorityError);
+          } else {
+            const calc = Array.isArray(priorityCalc) ? priorityCalc[0] : priorityCalc;
+            if (calc) {
+              calculatedFields = {
+                calculated_priority: calc.calculated_priority,
+                sla_due_at: calc.sla_due_at,
+                requires_admin_clearance: calc.requires_admin_clearance,
+                policy_tier_snapshot: calc.policy_tier,
+                incident_severity: incidentSeverity,
+              };
+            }
+          }
+        }
+      }
+    } catch (b2bError) {
+      console.warn("Error resolviendo contexto B2B para ticket de portal:", b2bError);
+    }
+
+    // 9. Insert del ticket (genera folio TCK-… vía trigger y verifica RLS por service role)
     const { data: ticket, error: ticketError } = await admin
       .from("tickets")
       .insert({
@@ -189,6 +311,9 @@ serve(async (req) => {
         priority,
         status: "nuevo",
         created_by: user.id, // actor del portal
+        ...(contactId ? { contact_id: contactId } : {}),
+        ...(branchId ? { branch_id: branchId } : {}),
+        ...calculatedFields,
       })
       .select()
       .single();

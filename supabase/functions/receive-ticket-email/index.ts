@@ -922,6 +922,109 @@ serve(async (req) => {
       `Detected category: ${categoryName} (id: ${categoryId ?? "null"}), priority: ${priority}, method: ${method}, confidence: ${confidence}`,
     );
 
+    // Resolver contexto B2B (contacto/sucursal/póliza) para que el ticket
+    // herede la prioridad y el SLA de la póliza activa (p. ej. VIP 24/7).
+    // Sin esto el ticket queda en prioridad "media" y "sin póliza".
+    const severityByPriority: Record<string, string> = {
+      critica: "critical",
+      alta: "high",
+      media: "medium",
+      baja: "low",
+    };
+    const incidentSeverity = severityByPriority[String(priority)] || "medium";
+
+    let contactId: string | null = null;
+    let branchId: string | null = null;
+    let calculatedFields: Record<string, unknown> = {};
+
+    try {
+      const { data: contactMatch } = await supabase
+        .from("contacts")
+        .select("id, account_id")
+        .ilike("email", normalizedFromEmail)
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+
+      if (contactMatch?.id) {
+        contactId = contactMatch.id as string;
+
+        // Sucursales accesibles del contacto (activas/en producción).
+        const { data: contactBranches } = await supabase
+          .from("contact_branches")
+          .select("branch_id, branches!inner(id, name, operational_status)")
+          .eq("contact_id", contactId);
+
+        const candidateBranchIds = ((contactBranches || []) as any[])
+          .map((row) => row.branch_id as string)
+          .filter(Boolean);
+
+        let chosenBranchId: string | null = null;
+
+        if (candidateBranchIds.length === 1) {
+          chosenBranchId = candidateBranchIds[0];
+        } else if (candidateBranchIds.length > 1) {
+          // Varias sucursales: elegir la que tenga póliza activa con mayor peso.
+          const { data: policies } = await supabase
+            .from("service_policies")
+            .select("branch_id, start_date, policy_plans!inner(code, priority_weight, is_active)")
+            .in("branch_id", candidateBranchIds)
+            .eq("status", "active")
+            .order("start_date", { ascending: false });
+
+          const activePolicies = ((policies || []) as any[]).filter(
+            (p) => p.policy_plans?.is_active !== false,
+          );
+
+          if (activePolicies.length > 0) {
+            activePolicies.sort(
+              (a, b) =>
+                (b.policy_plans?.priority_weight ?? 0) - (a.policy_plans?.priority_weight ?? 0),
+            );
+            chosenBranchId = activePolicies[0].branch_id as string;
+          } else {
+            // Sin póliza activa distinguible: usar la primera sucursal accesible.
+            chosenBranchId = candidateBranchIds[0];
+          }
+        }
+
+        if (chosenBranchId) {
+          branchId = chosenBranchId;
+          const { data: priorityCalc, error: priorityError } = await supabase.rpc(
+            "calculate_ticket_priority",
+            {
+              p_branch_id: branchId,
+              p_incident_severity: incidentSeverity,
+            },
+          );
+
+          if (priorityError) {
+            console.warn("No se pudo calcular prioridad B2B para ticket por correo:", priorityError);
+          } else {
+            const calc = Array.isArray(priorityCalc) ? priorityCalc[0] : priorityCalc;
+            if (calc) {
+              calculatedFields = {
+                calculated_priority: calc.calculated_priority,
+                sla_due_at: calc.sla_due_at,
+                requires_admin_clearance: calc.requires_admin_clearance,
+                policy_tier_snapshot: calc.policy_tier,
+                incident_severity: incidentSeverity,
+              };
+              console.log(
+                `Prioridad B2B calculada por correo: ${calc.calculated_priority} (póliza ${calc.policy_tier}, sucursal ${branchId})`,
+              );
+            }
+          }
+        } else {
+          console.log(`Contacto ${contactId} encontrado por correo, pero sin sucursal accesible para calcular póliza`);
+        }
+      } else {
+        console.log(`Sin contacto B2B para ${normalizedFromEmail}; el ticket se creará sin póliza/prioridad calculada`);
+      }
+    } catch (b2bError) {
+      console.warn("Error resolviendo contexto B2B para ticket por correo:", b2bError);
+    }
+
     // Create the ticket with email_id for duplicate detection
     // Store both plain text (description) and HTML (description_html) for proper signature/image rendering
     // Always store sender_email/sender_name for traceability of the original external sender, even
@@ -939,11 +1042,20 @@ serve(async (req) => {
       categoria_sugerida_id: categoryId,
       sender_email: normalizedFromEmail,
       sender_name: parsedFromName,
+      ...calculatedFields,
     };
 
     // Only add client_id if we found a client
     if (clientId) {
       ticketData.client_id = clientId;
+    }
+
+    // Vincular contacto/sucursal B2B cuando se resolvieron
+    if (contactId) {
+      ticketData.contact_id = contactId;
+    }
+    if (branchId) {
+      ticketData.branch_id = branchId;
     }
 
     const { data: newTicket, error: ticketError } = await supabase
