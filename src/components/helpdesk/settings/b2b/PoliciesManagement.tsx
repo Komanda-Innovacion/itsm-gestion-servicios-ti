@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Calendar, Shield, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,7 @@ const POLICY_STATUS_CONFIG: Record<string, { label: string; color: string; bgCol
 };
 
 export function PoliciesManagement() {
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState<ServicePolicy | null>(null);
@@ -67,7 +68,7 @@ export function PoliciesManagement() {
     notes: "",
   });
 
-  const { data: branches, refetch } = useQuery({
+  const { data: branches } = useQuery({
     queryKey: ["branches"],
     queryFn: () => branchService.fetchAll(),
   });
@@ -97,13 +98,16 @@ export function PoliciesManagement() {
   });
 
   const createMutation = useMutation({
-    mutationFn: () =>
-      editingPolicy
-        ? servicePolicyService.update(editingPolicy.id, formData)
-        : servicePolicyService.create(formData),
+    mutationFn: () => {
+      // "" en end_date significa "indefinida": se envía null a la columna DATE
+      const payload = { ...formData, end_date: formData.end_date || null };
+      return editingPolicy
+        ? servicePolicyService.update(editingPolicy.id, payload)
+        : servicePolicyService.create(payload);
+    },
     onSuccess: () => {
       toast.success(editingPolicy ? "Póliza actualizada" : "Póliza creada");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["service-policies"] });
       handleCloseDialog();
     },
     onError: () => {
@@ -115,7 +119,7 @@ export function PoliciesManagement() {
     mutationFn: (id: string) => servicePolicyService.delete(id),
     onSuccess: () => {
       toast.success("Póliza eliminada");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["service-policies"] });
       setIsDeleteDialogOpen(false);
       setDeletingPolicy(null);
     },

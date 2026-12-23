@@ -96,7 +96,7 @@ export interface ServicePolicy {
   branch_id: string;
   policy_plan_id: string;
   start_date: string;              // DATE
-  end_date?: string;               // DATE | null
+  end_date?: string | null;        // DATE | null (null = indefinida)
   status: "active" | "expired" | "pending_renewal";
   auto_renew: boolean;
   contract_reference?: string;

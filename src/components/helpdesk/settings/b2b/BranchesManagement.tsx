@@ -52,6 +52,7 @@ const TIMEZONES = [
   "America/Cancun",
   "America/Monterrey",
   "America/Hermosillo",
+  "America/Mazatlan",
   "America/Tijuana",
   "America/Bogota",
   "America/Lima",

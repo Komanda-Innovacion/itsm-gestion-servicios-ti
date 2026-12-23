@@ -38,6 +38,52 @@ verify_jwt = false
 [functions.admin-change-password]
 verify_jwt = false
 
+[functions.admin-create-user]
+# Alta de usuarios desde Configuración: el gateway exige JWT válido
+# (`verify_jwt = true`, como está desplegada en el proyecto canónico) y la
+# función además valida que el solicitante tenga rol admin u owner
+# (`esRolGestorUsuarios` en `_shared/app-role.ts`). El frontend invoca con
+# `functions.invoke`, que envía el JWT del admin. Si la función ni siquiera
+# llega al proyecto remoto, el preflight OPTIONS del navegador recibe un
+# 404 que se muestra como error de CORS (pasó en el proyecto rpcivo…: la
+# función no existía ahí).
+verify_jwt = true
+
+[functions.admin-update-user-email]
+# Mismo patrón que `admin-create-user`: JWT válido en el gateway y rol
+# admin/owner verificado dentro de la función en cada solicitud.
+verify_jwt = true
+
+[functions.ai-portal-chat]
+# Asistente del Portal de Soporte: JWT válido en el gateway y usuario
+# verificado dentro de la función (`auth.getUser()`), con rate limit por
+# usuario. Desplegada así en el proyecto canónico.
+verify_jwt = true
+
+[functions.create-portal-ticket]
+# Alta de ticket desde el Portal: JWT válido en el gateway; la identidad
+# del solicitante se resuelve del JWT dentro de la función, nunca del
+# cuerpo. Desplegada así en el proyecto canónico.
+verify_jwt = true
+
+[functions.send-audit-alert]
+# Alerta de auditoría por correo: desplegada en el proyecto canónico con
+# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
+# control actual es el JWT del gateway.
+verify_jwt = true
+
+[functions.send-meeting-email]
+# Correo de actas de reunión: desplegada en el proyecto canónico con
+# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
+# control actual es el JWT del gateway.
+verify_jwt = true
+
+[functions.send-quiz-invitation]
+# Invitaciones de quiz por correo: desplegada en el proyecto canónico con
+# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
+# control actual es el JWT del gateway.
+verify_jwt = true
+
 [functions.notify-ticket-slack]
 verify_jwt = false
 

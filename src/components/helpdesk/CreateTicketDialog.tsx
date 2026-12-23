@@ -257,8 +257,12 @@ export function CreateTicketDialog({
       setCalculatedPriority(null);
       clearSuggestion();
     },
-    onError: () => {
-      toast.error("Error al crear el ticket");
+    onError: (error) => {
+      const mensaje = (error as { message?: string } | null)?.message;
+      toast.error(
+        "Error al crear el ticket",
+        mensaje ? { description: mensaje } : undefined,
+      );
     },
   });
 
@@ -602,7 +606,9 @@ export function CreateTicketDialog({
           <Button
             onClick={() => {
               debouncedSubmit(async () => {
-                await createMutation.mutateAsync();
+                // onError ya muestra el toast; evitar que el rechazo quede
+                // como promesa sin manejar en consola.
+                await createMutation.mutateAsync().catch(() => undefined);
               });
             }}
             disabled={
