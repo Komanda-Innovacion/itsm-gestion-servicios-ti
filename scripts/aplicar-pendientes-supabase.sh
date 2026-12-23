@@ -66,7 +66,7 @@ FUNCIONES=(
 )
 FALLIDAS=()
 for fn in "${FUNCIONES[@]}"; do
-  if supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api >/dev/null 2>&1; then
+  if supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api --yes >/dev/null 2>&1; then
     echo "  OK   $fn"
   else
     echo "  FALLO $fn (revisa: supabase functions deploy $fn --project-ref $PROJECT_REF --use-api)"
