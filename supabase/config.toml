@@ -163,6 +163,10 @@ verify_jwt = false
 # secreto del Vault (x-cron-secret); usuarios solo con rol admin/owner/tecnico.
 verify_jwt = false
 
+[functions.imap-connectivity-test]
+# Diagnostic endpoint: requires a valid JWT; IMAP credentials remain server-side secrets.
+verify_jwt = true
+
 # ── Acceso por código OTP (NO cambiar a magic link) ─────────────────────────
 # Vía principal: la función edge `auth-request-code` genera el código con
 # `generateLink` y lo envía por Resend, sin pasar por el correo de Supabase.
