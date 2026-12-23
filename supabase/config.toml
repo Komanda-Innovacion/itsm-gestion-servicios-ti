@@ -104,3 +104,7 @@ verify_jwt = false
 # Cron diario (08:00 CDMX) + eventos y reintentos: autoriza service_role o el
 # secreto del Vault (x-cron-secret); usuarios solo con rol admin/owner/tecnico.
 verify_jwt = false
+
+[functions.imap-connectivity-test]
+# Diagnostic endpoint: requires a valid JWT; IMAP credentials remain server-side secrets.
+verify_jwt = true
