@@ -19,13 +19,13 @@ export default function HelpdeskSettings() {
       </div>
 
       <Tabs defaultValue="categories" className="space-y-4 md:space-y-6">
-        <TabsList className="w-full grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 sm:w-auto sm:inline-flex">
-          <TabsTrigger value="categories">Categorías</TabsTrigger>
-          <TabsTrigger value="accounts">Cuentas</TabsTrigger>
-          <TabsTrigger value="branches">Sucursales</TabsTrigger>
-          <TabsTrigger value="policies">Pólizas</TabsTrigger>
-          <TabsTrigger value="contacts">Contactos</TabsTrigger>
-          <TabsTrigger value="clients">Clientes (Legacy)</TabsTrigger>
+        <TabsList className="w-full flex gap-2 overflow-x-auto pb-2 flex-nowrap" role="tablist">
+          <TabsTrigger value="categories" className="whitespace-nowrap shrink-0">Categorías</TabsTrigger>
+          <TabsTrigger value="accounts" className="whitespace-nowrap shrink-0">Cuentas</TabsTrigger>
+          <TabsTrigger value="branches" className="whitespace-nowrap shrink-0">Sucursales</TabsTrigger>
+          <TabsTrigger value="policies" className="whitespace-nowrap shrink-0">Pólizas</TabsTrigger>
+          <TabsTrigger value="contacts" className="whitespace-nowrap shrink-0">Contactos</TabsTrigger>
+          <TabsTrigger value="clients" className="whitespace-nowrap shrink-0">Clientes (Legacy)</TabsTrigger>
         </TabsList>
 
         <TabsContent value="categories" className="space-y-4">
