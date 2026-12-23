@@ -244,7 +244,7 @@ export default function TicketDetail() {
               )}
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight break-words">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight break-words">
               {ticket.title}
             </h1>
 

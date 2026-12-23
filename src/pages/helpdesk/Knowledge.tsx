@@ -81,11 +81,11 @@ export default function Knowledge() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+            <h1 className="type-page-title flex items-center gap-2">
               <BookOpen className="h-7 w-7 text-primary" />
-              Base de Conocimiento
+              Base de conocimiento
             </h1>
-            <p className="text-sm md:text-base text-muted-foreground mt-1">
+            <p className="type-meta mt-1">
               Artículos y guías para resolver problemas comunes
             </p>
           </div>

@@ -88,10 +88,10 @@ const PurchaseForm: React.FC = () => {
                 <ShoppingCart className="h-7 w-7 text-primary" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
-                  {isEditing ? "Editar Compra" : "Nueva Compra"}
+                <h1 className="type-page-title">
+                  {isEditing ? "Editar compra" : "Nueva compra"}
                 </h1>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="type-meta mt-1">
                   {isEditing
                     ? "Modifica los datos de la compra existente"
                     : "Registra una nueva compra y su activo asociado"}

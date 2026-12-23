@@ -361,8 +361,8 @@ const Dashboard: React.FC = () => {
                   <BarChart3 className="h-5 w-5 text-signal" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold">Análisis detallado</h3>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <h3 className="type-section-title">Análisis detallado</h3>
+                  <p className="type-meta mt-1">
                     Explora KPIs por categoría:{" "}
                     {categoriasEstadisticas
                       .map((categoria) => categoria.etiqueta.toLowerCase())

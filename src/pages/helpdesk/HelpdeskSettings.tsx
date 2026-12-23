@@ -12,8 +12,8 @@ export default function HelpdeskSettings() {
   return (
     <div className="space-y-4 md:space-y-6">
       <div>
-        <h1 className="text-2xl md:text-3xl font-bold">Configuración del Help Desk</h1>
-        <p className="text-sm md:text-base text-muted-foreground">
+        <h1 className="type-page-title">Configuración del help desk</h1>
+        <p className="type-meta mt-1">
           Administra categorías, cuentas, sucursales, pólizas, contactos y configuraciones generales
         </p>
       </div>

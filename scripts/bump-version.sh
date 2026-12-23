@@ -60,6 +60,11 @@ today = "$TODAY"
 with open(changelog, 'r') as f:
     content = f.read()
 
+# Evita duplicar entrada si el hook se re-ejecuta sobre la misma versión.
+if f"## [v{new_version}]" in content:
+    print('CHANGELOG: version already present, skipped')
+    raise SystemExit(0)
+
 # Find Unreleased section (between ## [Unreleased] and next ## [)
 pattern = r'## \[Unreleased\](.*?)(?=## \[)'
 match = re.search(pattern, content, re.DOTALL)

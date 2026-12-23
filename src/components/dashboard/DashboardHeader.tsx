@@ -39,11 +39,11 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-signal animate-signal-pulse" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2.5">
               {getGreeting()}, {firstName}
               <span className="hidden sm:inline-block h-3.5 w-[1px] bg-border" />
-              <span className="text-sm font-normal text-muted-foreground hidden sm:inline">
-                Panel de Control
+              <span className="type-meta hidden sm:inline">
+                Panel de control
               </span>
             </h1>
             <div className="flex items-center gap-3 mt-0.5">

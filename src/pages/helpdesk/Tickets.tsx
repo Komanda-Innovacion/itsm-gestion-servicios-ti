@@ -208,8 +208,8 @@ export default function Tickets() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tickets de Soporte</h1>
-          <p className="text-muted-foreground">
+          <h1 className="type-page-title">Tickets de soporte</h1>
+          <p className="type-meta mt-1">
             Gestiona y da seguimiento a las solicitudes de soporte
           </p>
         </div>
