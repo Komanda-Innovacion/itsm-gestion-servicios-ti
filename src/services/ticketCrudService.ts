@@ -266,7 +266,7 @@ export const ticketCrudService = {
       contactName = clientData?.full_name || null;
     }
 
-    const status = "nuevo";
+    const status = ticketData.assigned_to ? "abierto" : "nuevo";
 
     const { data, error } = await supabase
       .from("tickets" as any)
@@ -353,6 +353,23 @@ export const ticketCrudService = {
       if (currentTicket?.assigned_to !== user.id) {
         updates.assigned_to = user.id;
       }
+    }
+
+    // Auto-transición: al asignar un ticket "nuevo"/"sin_asignar" a un experto,
+    // pasa automáticamente a "abierto" (si no se indicó un estatus explícito).
+    const assignedChanged =
+      updates.assigned_to !== undefined && updates.assigned_to !== currentTicket?.assigned_to;
+    const assignedToSomeone = Boolean(updates.assigned_to);
+    const currentStatus = (currentTicket?.status ?? "") as string;
+    const statusNotExplicitlyChanged =
+      updates.status === undefined || updates.status === currentTicket?.status;
+    if (
+      assignedChanged &&
+      assignedToSomeone &&
+      statusNotExplicitlyChanged &&
+      (currentStatus === "nuevo" || currentStatus === "sin_asignar")
+    ) {
+      updates.status = "abierto";
     }
 
     // Consistencia closed_at: cerrar siempre sella fecha; reabrir (cerrado → otro,

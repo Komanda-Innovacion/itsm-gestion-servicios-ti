@@ -67,7 +67,8 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name, username")
-        .eq("role", "admin")
+        .in("role", ["admin", "tecnico", "owner"])
+        .eq("is_active", true)
         .order("full_name");
       if (error) throw error;
       return data || [];
