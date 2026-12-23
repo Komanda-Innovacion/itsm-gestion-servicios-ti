@@ -35,7 +35,7 @@ const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ d
           <CardTitle className="text-sm font-medium">Evolución de Estados</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -50,7 +50,7 @@ const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ d
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Evolución de Estados de Tickets</CardTitle>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Tendencia acumulada: Nuevos, Abiertos y Cerrados (30 días)
         </p>
       </CardHeader>

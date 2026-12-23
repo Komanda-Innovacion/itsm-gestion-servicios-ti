@@ -90,7 +90,7 @@ export function AcuerdoTimeline({ historial }: AcuerdoTimelineProps) {
                   )}
                 </div>
                 {entry.descripcion && (
-                  <p className="text-sm text-muted-foreground mt-1">{entry.descripcion}</p>
+                  <p className="type-meta mt-1">{entry.descripcion}</p>
                 )}
                 <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                   {entry.user && (

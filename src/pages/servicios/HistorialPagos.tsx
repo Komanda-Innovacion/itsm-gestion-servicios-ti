@@ -294,7 +294,7 @@ const HistorialPagos: React.FC = () => {
                         >
                           {sub?.nombre ?? "—"}
                         </Link>
-                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                        <p className="type-meta mt-0.5 tabular-nums">
                           {p.fecha_pago
                             ? format(new Date(`${p.fecha_pago}T12:00:00`), "d MMM yyyy", {
                                 locale: es,

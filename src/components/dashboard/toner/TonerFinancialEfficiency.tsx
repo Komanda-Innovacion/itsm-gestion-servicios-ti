@@ -65,9 +65,9 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
           <CardContent className="p-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Variación de Rendimiento</p>
-                <p className="text-2xl font-bold tracking-tight">{yieldVariation.toFixed(1)}%</p>
-                <p className="text-xs text-muted-foreground">entre modelos</p>
+                <p className="type-meta">Variación de Rendimiento</p>
+                <p className="text-2xl font-bold tracking-tight tabular-nums">{yieldVariation.toFixed(1)}%</p>
+                <p className="type-meta">entre modelos</p>
               </div>
               <div className="p-2.5 rounded-xl bg-violet-500/10">
                 <TrendingUp className="h-5 w-5 text-violet-500" />
@@ -80,11 +80,11 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
           <CardContent className="p-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Ahorro Potencial</p>
-                <p className="text-2xl font-bold tracking-tight text-green-500">
+                <p className="type-meta">Ahorro Potencial</p>
+                <p className="text-2xl font-bold tracking-tight text-green-500 tabular-nums">
                   {formatCurrency(estimatedSavings)}
                 </p>
-                <p className="text-xs text-muted-foreground">con alto rendimiento</p>
+                <p className="type-meta">con alto rendimiento</p>
               </div>
               <div className="p-2.5 rounded-xl bg-green-500/10">
                 <PiggyBank className="h-5 w-5 text-green-500" />
@@ -97,9 +97,9 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
           <CardContent className="p-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Presupuesto TI</p>
-                <p className="text-2xl font-bold tracking-tight">{tonerBudgetPercentage}%</p>
-                <p className="text-xs text-muted-foreground">gasto en tóner</p>
+                <p className="type-meta">Presupuesto TI</p>
+                <p className="text-2xl font-bold tracking-tight tabular-nums">{tonerBudgetPercentage}%</p>
+                <p className="type-meta">gasto en tóner</p>
               </div>
               <div className="p-2.5 rounded-xl bg-blue-500/10">
                 <PieChart className="h-5 w-5 text-blue-500" />
@@ -161,7 +161,7 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
                 </div>
                 <p className="font-medium truncate">{mostEfficient.unit}</p>
                 <p className="text-lg font-bold text-green-500">${mostEfficient.cost.toFixed(6)}</p>
-                <p className="text-xs text-muted-foreground">por impresión</p>
+                <p className="type-meta">por impresión</p>
               </div>
             )}
 
@@ -173,13 +173,13 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
                 </div>
                 <p className="font-medium truncate">{leastEfficient.unit}</p>
                 <p className="text-lg font-bold text-red-500">${leastEfficient.cost.toFixed(6)}</p>
-                <p className="text-xs text-muted-foreground">por impresión</p>
+                <p className="type-meta">por impresión</p>
               </div>
             )}
 
             {mostEfficient && leastEfficient && mostEfficient !== leastEfficient && (
               <div className="p-3 rounded-lg bg-muted/50 text-center">
-                <p className="text-xs text-muted-foreground mb-1">Diferencia</p>
+                <p className="type-meta mb-1">Diferencia</p>
                 <p className="font-bold text-amber-500">
                   {(
                     ((leastEfficient.cost - mostEfficient.cost) / mostEfficient.cost) *
@@ -202,16 +202,16 @@ const TonerFinancialEfficiency: React.FC<TonerFinancialEfficiencyProps> = ({
             </div>
             <div className="flex-1">
               <h4 className="type-section-title">Oportunidad de ahorro</h4>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="type-meta mt-1">
                 Utilizando tóneres de alto rendimiento (20% más eficientes) se podría generar un
                 ahorro estimado de:
               </p>
             </div>
             <div className="text-right">
-              <p className="text-3xl font-bold text-green-500">
+              <p className="text-3xl font-bold text-green-500 tabular-nums">
                 {formatCurrency(estimatedSavings)}
               </p>
-              <p className="text-sm text-muted-foreground">ahorro potencial</p>
+              <p className="type-meta">ahorro potencial</p>
             </div>
           </div>
         </CardContent>

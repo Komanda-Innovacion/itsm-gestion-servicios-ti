@@ -92,7 +92,7 @@ export default function MeetingSeries() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <FolderOpen className="h-12 w-12" />
             <p className="text-lg font-medium">No hay series creadas</p>
-            <p className="text-sm">Crea series para agrupar reuniones de un mismo tipo.</p>
+            <p className="type-body">Crea series para agrupar reuniones de un mismo tipo.</p>
           </CardContent>
         </Card>
       ) : (

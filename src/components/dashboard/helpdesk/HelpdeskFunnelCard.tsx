@@ -29,7 +29,7 @@ const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
           <CardTitle className="text-sm font-medium">Embudo de Helpdesk</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -41,7 +41,7 @@ const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Embudo de Helpdesk</CardTitle>
-        <p className="text-xs text-muted-foreground">Conversión por etapa de resolución</p>
+        <p className="type-meta">Conversión por etapa de resolución</p>
       </CardHeader>
       <CardContent>
         <div className="space-y-3">

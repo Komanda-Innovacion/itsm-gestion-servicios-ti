@@ -181,7 +181,7 @@ export function PolicyPlansManagement() {
           <Shield className="h-5 w-5 text-primary" />
           <div>
             <h3 className="type-section-title">Planes de póliza</h3>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Catálogo de niveles comerciales: peso de prioridad, SLAs y color del badge
             </p>
           </div>
@@ -222,7 +222,7 @@ export function PolicyPlansManagement() {
                     </span>
                     <div className="min-w-0">
                       <span className="font-medium">{plan.name}</span>
-                      <span className="block font-mono text-xs text-muted-foreground">{plan.code}</span>
+                      <span className="block text-muted-foreground type-data">{plan.code}</span>
                     </div>
                   </div>
                 </TableCell>
@@ -263,7 +263,7 @@ export function PolicyPlansManagement() {
         <div className="p-12 text-center">
           <Shield className="mx-auto h-12 w-12 text-muted-foreground" />
           <h4 className="mt-3 font-medium">No hay planes registrados</h4>
-          <p className="text-sm text-muted-foreground mt-1">Crea el primer plan para poder asignar pólizas a las sucursales</p>
+          <p className="type-meta mt-1">Crea el primer plan para poder asignar pólizas a las sucursales</p>
         </div>
       )}
 
@@ -286,7 +286,7 @@ export function PolicyPlansManagement() {
               </span>
               <div>
                 <p className="text-sm font-medium">{formData.name || "Nombre del plan"}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   Vista previa del badge · Peso {formData.priority_weight} · SLA respuesta {formData.sla_response_minutes} min
                 </p>
               </div>
@@ -303,7 +303,7 @@ export function PolicyPlansManagement() {
                   disabled={!!editingPlan}
                   required
                 />
-                <p className="mt-1 text-xs text-muted-foreground">Identificador único (minúsculas, sin espacios). No editable tras crear.</p>
+                <p className="type-meta mt-1">Identificador único (minúsculas, sin espacios). No editable tras crear.</p>
               </div>
               <div>
                 <Label htmlFor="plan-name">Nombre visible *</Label>
@@ -337,7 +337,7 @@ export function PolicyPlansManagement() {
                   value={formData.priority_weight}
                   onChange={(e) => setFormData({ ...formData, priority_weight: Number(e.target.value) })}
                 />
-                <p className="mt-1 text-xs text-muted-foreground">0–100 (VIP=100)</p>
+                <p className="type-meta mt-1">0–100 (VIP=100)</p>
               </div>
               <div>
                 <Label htmlFor="plan-sla-resp">SLA respuesta (min) *</Label>

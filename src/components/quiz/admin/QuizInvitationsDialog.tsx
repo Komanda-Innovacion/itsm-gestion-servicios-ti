@@ -120,7 +120,7 @@ export const QuizInvitationsDialog: React.FC<QuizInvitationsDialogProps> = ({
           </div>
 
           {selectedIds.length > 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               {selectedIds.length} cliente{selectedIds.length === 1 ? "" : "s"} seleccionado
               {selectedIds.length === 1 ? "" : "s"}
             </p>
@@ -128,9 +128,9 @@ export const QuizInvitationsDialog: React.FC<QuizInvitationsDialogProps> = ({
 
           <ScrollArea className="h-72 rounded-md border p-2">
             {isLoading ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">Cargando…</p>
+              <p className="type-meta py-8 text-center">Cargando…</p>
             ) : filteredClients.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">Sin resultados.</p>
+              <p className="type-meta py-8 text-center">Sin resultados.</p>
             ) : (
               <ul className="space-y-1">
                 {filteredClients.map((client) => {

@@ -167,7 +167,7 @@ const EndpointsSummaryTab: React.FC = () => {
         </div>
         <div className="flex-1">
           <p className="font-medium">Resumen de Endpoints</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta">
             Vista ejecutiva. El análisis técnico completo está en Gestión de Endpoints.
           </p>
         </div>
@@ -622,7 +622,7 @@ const Statistics: React.FC = () => {
         <div className="instrument-panel p-8 text-center">
           <BarChart3 className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
           <p className="font-medium">No hay estadísticas para mostrar</p>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="type-meta mt-1">
             Todos los módulos con estadísticas están deshabilitados. Activa alguno en Configuración
             → Módulos para ver sus indicadores aquí.
           </p>
@@ -806,7 +806,7 @@ const Statistics: React.FC = () => {
                 </div>
                 <div>
                   <p className="font-medium">Análisis Histórico de Tóners</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-meta">
                     Esta sección muestra todos los datos históricos desde el inicio, sin aplicar el
                     filtro de fechas.
                   </p>
@@ -867,7 +867,7 @@ const Statistics: React.FC = () => {
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <Printer className="h-12 w-12 text-muted-foreground/50 mb-4" />
                   <p className="font-medium">No hay datos disponibles</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-meta">
                     Aún no se han registrado datos de tóner
                   </p>
                 </div>
@@ -980,7 +980,7 @@ const Statistics: React.FC = () => {
               ) : isHelpdeskLoading ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-4 stagger-in">
                   <WavePhysicsLoader />
-                  <p className="text-muted-foreground text-sm">
+                  <p className="type-meta">
                     Cargando estadísticas de Help Desk...
                   </p>
                 </div>
@@ -1054,7 +1054,7 @@ const Statistics: React.FC = () => {
                   <div className="text-center">
                     <Wrench className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
                     <p className="font-medium">No hay datos disponibles</p>
-                    <p className="text-sm text-muted-foreground mt-1">
+                    <p className="type-meta mt-1">
                       Aún no se han registrado mantenimientos
                     </p>
                   </div>

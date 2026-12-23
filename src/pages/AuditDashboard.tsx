@@ -140,7 +140,7 @@ export default function AuditDashboard() {
               <CardTitle className="text-sm">Eventos hoy</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{metrics.total_today}</div>
+              <div className="text-2xl font-bold tabular-nums">{metrics.total_today}</div>
             </CardContent>
           </Card>
           <Card>
@@ -150,7 +150,7 @@ export default function AuditDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{metrics.critical_today}</div>
+              <div className="text-2xl font-bold text-red-600 tabular-nums">{metrics.critical_today}</div>
             </CardContent>
           </Card>
           <Card>
@@ -169,7 +169,7 @@ export default function AuditDashboard() {
               <CardTitle className="text-sm">Módulos activos</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{metrics.module_distribution.length}</div>
+              <div className="text-2xl font-bold tabular-nums">{metrics.module_distribution.length}</div>
             </CardContent>
           </Card>
         </div>

@@ -225,7 +225,7 @@ export default function EndpointsDashboard() {
                   {c.value(kpis)}
                 </p>
                 <p className="text-sm font-medium">{c.label}</p>
-                <p className="text-xs text-muted-foreground">{c.hint}</p>
+                <p className="type-meta">{c.hint}</p>
                 {c.deltaKey && <Delta v={kpis.deltas[c.deltaKey]} />}
               </Link>
             ))}
@@ -249,7 +249,7 @@ export default function EndpointsDashboard() {
                   aria-label={`Cumplimiento ${compliance ?? 0} por ciento`}
                 />
               </div>
-              <p className="w-full text-xs text-muted-foreground">
+              <p className="type-meta w-full">
                 Equipos en línea sin pendientes sobre agentes activos. «—» significa sin datos
                 suficientes, nunca un estado inventado.
                 {kpis.asOf && <> Corte: {new Date(kpis.asOf).toLocaleString("es-MX")}.</>}
@@ -293,12 +293,12 @@ export default function EndpointsDashboard() {
             </p>
             <Input
               readOnly
-              className="mt-1 font-mono text-xs"
+              className="mt-1 type-data"
               value={`Invoke-WebRequest -Uri "${window.location.origin}/downloads/endpoint-agent-v1.0.0.zip" -OutFile "$env:TEMP\\endpoint-agent.zip"; Expand-Archive -Path "$env:TEMP\\endpoint-agent.zip" -DestinationPath "$env:TEMP\\epagent" -Force; cd "$env:TEMP\\epagent\\endpoint-agent"; .\\Install.ps1 -ItsmUrl "https://TU_PROYECTO.supabase.co" -EnrollToken "<TOKEN-DE-UN-USO>"`}
               onFocus={(e) => e.target.select()}
               aria-label="Comando de instalación manual"
             />
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="type-meta mt-1">
               Genera un token por equipo en Endpoints → Reglas (requiere admin) y sustituye{" "}
               <code>&lt;TOKEN-DE-UN-USO&gt;</code>. Verifica con <code>.\Diagnose.ps1</code>.
             </p>

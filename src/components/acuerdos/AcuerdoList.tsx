@@ -324,7 +324,7 @@ export function AcuerdoList() {
               )}
               {acuerdos?.map((acuerdo) => (
                 <TableRow key={acuerdo.id} className={isVencido(acuerdo) ? "bg-red-500/5" : ""}>
-                  <TableCell className="font-mono text-xs">{acuerdo.folio}</TableCell>
+                  <TableCell className="type-data">{acuerdo.folio}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Tooltip>

@@ -150,7 +150,7 @@ export default function Newsletters() {
                 <p className="text-xs font-medium text-muted-foreground">
                   Total
                 </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1">{stats.total}</p>
+                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">{stats.total}</p>
               </div>
               <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <FileText className="h-5 w-5 text-slate-600 dark:text-slate-400" />
@@ -166,7 +166,7 @@ export default function Newsletters() {
                 <p className="text-xs font-medium text-muted-foreground">
                   Borradores
                 </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1">{stats.draft}</p>
+                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">{stats.draft}</p>
               </div>
               <div className="h-10 w-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
@@ -182,7 +182,7 @@ export default function Newsletters() {
                 <p className="text-xs font-medium text-muted-foreground">
                   Enviados
                 </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1">{stats.sent}</p>
+                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">{stats.sent}</p>
               </div>
               <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Send className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -198,7 +198,7 @@ export default function Newsletters() {
                 <p className="text-xs font-medium text-muted-foreground">
                   Destinatarios
                 </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1">
+                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">
                   {stats.totalRecipients.toLocaleString()}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export default function Newsletters() {
                   Tasa Apertura
                 </p>
                 <div className="flex items-baseline gap-1 mt-1">
-                  <p className="text-2xl md:text-3xl font-bold">{avgOpenRate}</p>
+                  <p className="text-2xl md:text-3xl font-bold tabular-nums">{avgOpenRate}</p>
                   <span className="text-sm text-muted-foreground">%</span>
                 </div>
               </div>

@@ -85,7 +85,7 @@ export default function MeetingTemplates() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <FileText className="h-12 w-12" />
             <p className="text-lg font-medium">No hay plantillas creadas</p>
-            <p className="text-sm">
+            <p className="type-body">
               Crea plantillas para agilizar la captura de reuniones recurrentes.
             </p>
           </CardContent>

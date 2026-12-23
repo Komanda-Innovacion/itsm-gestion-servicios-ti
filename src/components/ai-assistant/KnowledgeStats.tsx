@@ -71,8 +71,8 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
                 <card.icon className={`h-6 w-6 ${card.color}`} />
               </div>
               <div>
-                <p className="text-2xl font-bold">{card.value}</p>
-                <p className="text-sm text-muted-foreground">{card.title}</p>
+                <p className="text-2xl font-bold tabular-nums">{card.value}</p>
+                <p className="type-meta">{card.title}</p>
               </div>
             </CardContent>
           </Card>
@@ -89,7 +89,7 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
           </CardHeader>
           <CardContent>
             {stats.top_categorias.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin datos</p>
+              <p className="type-meta">Sin datos</p>
             ) : (
               <div className="space-y-2">
                 {stats.top_categorias.slice(0, 5).map((cat, i) => (
@@ -112,7 +112,7 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
           </CardHeader>
           <CardContent>
             {stats.top_preguntas.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin datos</p>
+              <p className="type-meta">Sin datos</p>
             ) : (
               <div className="space-y-2">
                 {stats.top_preguntas.slice(0, 5).map((q, i) => (
@@ -135,7 +135,7 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
           </CardHeader>
           <CardContent>
             {stats.top_creadores.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin datos</p>
+              <p className="type-meta">Sin datos</p>
             ) : (
               <div className="space-y-2">
                 {stats.top_creadores.slice(0, 5).map((c, i) => (

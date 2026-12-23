@@ -222,7 +222,7 @@ export default function KnowledgeManagement() {
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                   />
                   {uploadFile && (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="type-meta mt-1">
                       {uploadFile.name} ({(uploadFile.size / 1024).toFixed(1)} KB)
                     </p>
                   )}
@@ -332,7 +332,7 @@ export default function KnowledgeManagement() {
           <CardContent className="flex flex-col items-center py-12">
             <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
             <p className="text-lg font-medium">No hay documentos</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Sube documentos o convierte tickets en conocimiento
             </p>
           </CardContent>
@@ -356,7 +356,7 @@ export default function KnowledgeManagement() {
                     </div>
                     <h3 className="font-medium truncate">{doc.titulo}</h3>
                     {doc.descripcion && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">
+                      <p className="type-meta line-clamp-2">
                         {doc.descripcion}
                       </p>
                     )}

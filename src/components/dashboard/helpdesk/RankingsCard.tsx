@@ -57,7 +57,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
           <CardTitle className="text-sm font-medium">Rankings</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -91,7 +91,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
 
           <TabsContent value="agents" className="space-y-2 mt-3">
             {agentRankings.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">Sin datos de agentes</p>
+              <p className="type-meta text-center py-4">Sin datos de agentes</p>
             ) : (
               agentRankings.map((agent, index) => (
                 <div
@@ -131,7 +131,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
           {mostrarProveedores && (
             <TabsContent value="suppliers" className="space-y-2 mt-3">
               {proveedoresVisibles.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">
+                <p className="type-meta text-center py-4">
                   Sin datos de proveedores
                 </p>
               ) : (
@@ -168,7 +168,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
 
           <TabsContent value="categories" className="space-y-2 mt-3">
             {categoryRankings.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
+              <p className="type-meta text-center py-4">
                 Sin datos de categorías
               </p>
             ) : (

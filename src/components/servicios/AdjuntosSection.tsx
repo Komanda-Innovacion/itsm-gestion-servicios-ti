@@ -134,7 +134,7 @@ export const AdjuntosSection = ({ suscripcionId }: { suscripcionId: string }) =>
             <li key={a.id} className="flex items-center justify-between gap-2 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{a.file_name}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   {ETIQUETAS_TIPO[a.tipo]} · {formatBytes(Number(a.size_bytes) || 0)}
                 </p>
               </div>

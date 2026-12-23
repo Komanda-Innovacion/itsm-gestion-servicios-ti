@@ -578,7 +578,7 @@ const SuscripcionForm: React.FC = () => {
                   gasto mensual equivalente
                 </span>
               </p>
-              <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+              <p className="type-meta mt-1.5 tabular-nums">
                 Total con impuestos por periodo: {formatearMoneda(previa.total, monedaWatch)}
               </p>
             </div>
@@ -587,7 +587,7 @@ const SuscripcionForm: React.FC = () => {
           {/* Barra de acciones fija: guardar sin recorrer el formulario */}
           <div className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Los pagos se registran en el historial cuando ocurren; nunca de forma automática por
                 fecha.
               </p>

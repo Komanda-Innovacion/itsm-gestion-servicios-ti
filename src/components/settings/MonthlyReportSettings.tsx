@@ -155,7 +155,7 @@ export const MonthlyReportSettings: React.FC = () => {
             <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">Envío automático — día 1 de cada mes, 07:00 CDMX</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="type-meta">
                   {enabled
                     ? "Se enviará el próximo día 1 con los datos del mes anterior."
                     : "Pausado — el cron no enviará el reporte hasta reactivarlo."}
@@ -356,7 +356,7 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {g.items.map((i) => (
               <div key={i.label} className="rounded-lg border bg-muted/20 p-3">
-                <p className="text-xs text-muted-foreground">{i.label}</p>
+                <p className="type-meta">{i.label}</p>
                 <p className="text-lg font-bold tabular-nums">{i.value}</p>
               </div>
             ))}

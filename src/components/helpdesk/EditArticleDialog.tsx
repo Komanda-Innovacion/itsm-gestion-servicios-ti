@@ -164,7 +164,7 @@ export function EditArticleDialog({
             </Label>
           </div>
           {!published && (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               Publica el artículo para poder hacerlo visible en el portal.
             </p>
           )}

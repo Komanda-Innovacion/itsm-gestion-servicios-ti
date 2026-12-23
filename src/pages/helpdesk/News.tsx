@@ -210,7 +210,7 @@ export default function News() {
             {hasActiveFilters ? (
               <>
                 <h3 className="text-sm font-medium mb-1">No se encontraron resultados</h3>
-                <p className="text-muted-foreground text-sm max-w-sm">
+                <p className="type-meta max-w-sm">
                   No hay noticias que coincidan con los filtros aplicados.
                 </p>
                 <Button variant="outline" className="mt-4" onClick={clearFilters}>
@@ -220,7 +220,7 @@ export default function News() {
             ) : (
               <>
                 <h3 className="text-sm font-medium mb-1">No hay noticias todavía</h3>
-                <p className="text-muted-foreground text-sm max-w-sm">
+                <p className="type-meta max-w-sm">
                   Crea la primera noticia para mantener al equipo informado sobre novedades
                   importantes.
                 </p>

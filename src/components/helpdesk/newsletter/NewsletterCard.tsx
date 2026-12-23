@@ -122,7 +122,7 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
               <h3 className="font-semibold text-base truncate group-hover:text-primary transition-colors">
                 {newsletter.title}
               </h3>
-              <p className="text-sm text-muted-foreground truncate mt-0.5">{newsletter.subject}</p>
+              <p className="type-meta truncate mt-0.5">{newsletter.subject}</p>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

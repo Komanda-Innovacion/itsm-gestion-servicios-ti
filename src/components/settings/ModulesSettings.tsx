@@ -164,7 +164,7 @@ export function ModulesSettings() {
         </CardHeader>
         <CardContent className="space-y-2">
           {visibles.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p className="type-meta py-6 text-center">
               Sin resultados para “{busqueda}”.
             </p>
           )}
@@ -195,7 +195,7 @@ export function ModulesSettings() {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-muted-foreground">{modulo.descripcion}</p>
+                  <p className="type-meta">{modulo.descripcion}</p>
                 </div>
                 <Switch
                   checked={habilitado}

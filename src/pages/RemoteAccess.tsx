@@ -123,7 +123,7 @@ const RemoteAccess = () => {
           <h3 className="text-sm font-medium text-foreground">
             {searchTerm ? "Sin resultados" : "No hay equipos disponibles"}
           </h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+          <p className="type-meta mt-1 max-w-sm">
             {searchTerm
               ? "Ningún equipo coincide con tu búsqueda. Intenta con otros términos."
               : "No se encontraron equipos de tipo PC o Laptop activos en el inventario."}

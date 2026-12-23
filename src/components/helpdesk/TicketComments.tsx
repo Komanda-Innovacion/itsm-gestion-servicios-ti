@@ -322,7 +322,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
       <CardContent className="space-y-4 min-w-0">
         <div className="space-y-4 min-w-0">
           {feed.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">
+            <p className="type-meta text-center py-4">
               Sin actividad registrada aún.
             </p>
           )}
@@ -368,7 +368,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                         </span>
                       </span>
                     </div>
-                    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                    <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                       {comment.comment}
                     </p>
                   </div>
@@ -435,7 +435,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                     </span>
                   </div>
                   {detalle && (
-                    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-foreground/90">
+                    <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-foreground/90">
                       {detalle}
                     </p>
                   )}

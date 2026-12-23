@@ -338,7 +338,7 @@ export function PoliciesManagement() {
         <div className="p-12 text-center">
           <Shield className="mx-auto h-12 w-12 text-muted-foreground" />
           <h4 className="mt-3 font-medium">No hay pólizas registradas</h4>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="type-meta mt-1">
             {filterBranchId === "all"
               ? "Asigna pólizas a las sucursales para definir SLAs"
               : "Esta sucursal no tiene póliza asignada"}

@@ -142,7 +142,7 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
           <User className="h-6 w-6 text-muted-foreground" />
         </div>
         <h3 className="text-sm font-medium">No hay tickets</h3>
-        <p className="text-muted-foreground text-sm mt-1">
+        <p className="type-meta mt-1">
           Los tickets que coincidan con tus filtros aparecerán aquí
         </p>
       </div>
@@ -180,7 +180,7 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                   <span className="font-medium text-foreground group-hover:text-primary transition-colors">
                     {ticket.title}
                   </span>
-                  <span className="text-xs text-muted-foreground font-mono">
+                  <span className="text-muted-foreground type-data">
                     #{ticket.ticket_number}
                   </span>
                 </div>

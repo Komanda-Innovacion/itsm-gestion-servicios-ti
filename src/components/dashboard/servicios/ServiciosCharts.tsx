@@ -65,13 +65,13 @@ export const ServiciosDistribucion = ({
     >
       <header className="border-b px-4 py-3">
         <h2 className="type-section-title">Gasto mensual por categoría</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="type-meta mt-1">
           Sólo servicios en vigor (excluye cancelados y suspendidos).
         </p>
       </header>
       <div className="flex-1 p-4">
         {stats.porCategoria.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
+          <p className="type-meta py-10 text-center">
             Todavía no hay servicios registrados.
           </p>
         ) : (
@@ -132,11 +132,11 @@ export const ServiciosCharts = ({
       >
         <header className="border-b px-4 py-3">
           <h2 className="type-section-title">Top proveedores</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Mayor compromiso mensual equivalente.</p>
+          <p className="type-meta mt-1">Mayor compromiso mensual equivalente.</p>
         </header>
         <div className="flex-1 p-4">
           {stats.porProveedor.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
+            <p className="type-meta py-10 text-center">
               Todavía no hay proveedores con gasto asignado.
             </p>
           ) : (
@@ -185,13 +185,13 @@ export const ServiciosCharts = ({
       >
         <header className="border-b px-4 py-3">
           <h2 className="type-section-title">Evolución del gasto pagado</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Suma de pagos realizados por mes (últimos 12 meses).
           </p>
         </header>
         <div className="flex-1 p-4">
           {stats.evolucionMensual.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">
+            <p className="type-meta py-12 text-center">
               Aún no hay pagos registrados.
             </p>
           ) : (

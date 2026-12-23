@@ -204,7 +204,7 @@ const PurchaseTable: React.FC<PurchaseTableProps> = ({
           <RefreshCw className="h-8 w-8 text-destructive" />
         </div>
         <h3 className="text-sm font-medium mb-2">Error al cargar los datos</h3>
-        <p className="text-muted-foreground text-sm text-center mb-6 max-w-md">
+        <p className="type-meta text-center mb-6 max-w-md">
           No se pudieron cargar las compras. Por favor, verifica tu conexión e intenta nuevamente.
         </p>
         {onRefresh && (
@@ -224,7 +224,7 @@ const PurchaseTable: React.FC<PurchaseTableProps> = ({
           <ShoppingBag className="h-8 w-8 text-muted-foreground" />
         </div>
         <h3 className="text-sm font-medium mb-2">No se encontraron compras</h3>
-        <p className="text-muted-foreground text-sm text-center max-w-md">
+        <p className="type-meta text-center max-w-md">
           No hay registros que coincidan con los filtros seleccionados. Intenta ajustar los
           criterios de búsqueda.
         </p>
@@ -371,7 +371,7 @@ const PurchaseTable: React.FC<PurchaseTableProps> = ({
                             <TooltipContent side="left">
                               <div className="text-left">
                                 <p className="font-medium">Folio: {purchase.facturas[0].folio}</p>
-                                <p className="text-xs text-muted-foreground">
+                                <p className="type-meta">
                                   ${purchase.facturas[0].monto.toLocaleString("es-MX")}
                                 </p>
                               </div>

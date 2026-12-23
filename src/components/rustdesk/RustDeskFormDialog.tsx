@@ -99,7 +99,7 @@ const RustDeskFormDialog = ({ computer, open, onClose }: RustDeskFormDialogProps
                 <FormItem className="flex items-center justify-between rounded-lg border p-3">
                   <div className="space-y-0.5">
                     <FormLabel className="text-sm font-medium">RustDesk instalado</FormLabel>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">
                       Marca si este equipo tiene RustDesk
                     </p>
                   </div>

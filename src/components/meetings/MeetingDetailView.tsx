@@ -221,7 +221,7 @@ export function MeetingDetailView({
           {meeting.attendees && meeting.attendees.length > 0 ? (
             <AttendeesList attendees={meeting.attendees} />
           ) : (
-            <p className="text-sm text-muted-foreground">Sin asistentes registrados</p>
+            <p className="type-meta">Sin asistentes registrados</p>
           )}
         </CardContent>
       </Card>
@@ -242,10 +242,10 @@ export function MeetingDetailView({
                   <div>
                     <p className="font-medium">{item.title}</p>
                     {item.description && (
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                      <p className="type-meta">{item.description}</p>
                     )}
                     {item.duration_minutes && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                      <p className="type-meta flex items-center gap-1 mt-1">
                         <Clock className="h-3 w-3" /> {item.duration_minutes} min
                       </p>
                     )}
@@ -333,7 +333,7 @@ export function MeetingDetailView({
                   >
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{acuerdo.titulo}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
+                      <p className="type-meta mt-0.5">
                         {acuerdo.responsable?.full_name || "Sin responsable"} — {acuerdo.folio}
                       </p>
                     </div>
@@ -412,7 +412,7 @@ export function MeetingDetailView({
           ) : (
             <p className="text-muted-foreground">No definido</p>
           )}
-          <p className="text-xs text-muted-foreground mt-2">
+          <p className="type-meta mt-2">
             Minuta redactada por: {meeting.creator?.full_name || "—"}
           </p>
         </div>
@@ -425,7 +425,7 @@ export function MeetingDetailView({
             <CardTitle className="text-lg">Notas adicionales</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{meeting.notes}</p>
+            <p className="type-body whitespace-pre-wrap">{meeting.notes}</p>
           </CardContent>
         </Card>
       )}

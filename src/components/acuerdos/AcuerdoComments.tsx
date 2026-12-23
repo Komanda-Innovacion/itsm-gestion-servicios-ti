@@ -122,7 +122,7 @@ export function AcuerdoComments({ acuerdoId, comentarios }: AcuerdoCommentsProps
                           {format(new Date(c.created_at), "d MMM yyyy, HH:mm", { locale: es })}
                         </span>
                       </div>
-                      <p className="text-sm mt-1 whitespace-pre-wrap">{c.comentario}</p>
+                      <p className="type-body mt-1 whitespace-pre-wrap">{c.comentario}</p>
                     </div>
                   </div>
                 </CardContent>

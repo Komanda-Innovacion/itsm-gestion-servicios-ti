@@ -108,7 +108,7 @@ export default function PendingApprovals() {
           <CardContent className="py-12 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
             <p className="mt-3 font-medium">No hay transferencias pendientes de aprobación</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Se verifican automáticamente cada minuto.
             </p>
           </CardContent>

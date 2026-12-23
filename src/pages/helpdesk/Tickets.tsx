@@ -259,7 +259,7 @@ export default function Tickets() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xl sm:text-2xl font-bold truncate">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
+                  <p className="type-meta">{stat.label}</p>
                 </div>
               </div>
             </CardContent>

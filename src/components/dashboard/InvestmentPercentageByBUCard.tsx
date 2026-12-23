@@ -32,8 +32,8 @@ const InvestmentPercentageByBUCard: React.FC<InvestmentPercentageByBUProps> = ({
       return (
         <div className="bg-background border border-border p-3 rounded-md shadow-md">
           <p className="font-medium">Unidad: {data.name}</p>
-          <p className="text-sm text-muted-foreground">Monto: ${data.value.toLocaleString()}</p>
-          <p className="text-sm text-muted-foreground">Porcentaje: {data.percentage}%</p>
+          <p className="type-meta">Monto: ${data.value.toLocaleString()}</p>
+          <p className="type-meta">Porcentaje: {data.percentage}%</p>
         </div>
       );
     }

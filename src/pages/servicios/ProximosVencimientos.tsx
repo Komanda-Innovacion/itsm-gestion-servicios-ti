@@ -143,7 +143,7 @@ const ProximosVencimientos: React.FC = () => {
         </section>
       ) : (
         <div className="space-y-4">
-          <p className="px-1 text-sm text-muted-foreground">
+          <p className="type-meta px-1">
             <span className="font-medium text-foreground tabular-nums">
               {vencimientos.length} {vencimientos.length === 1 ? "vencimiento" : "vencimientos"}
             </span>{" "}
@@ -185,7 +185,7 @@ const ProximosVencimientos: React.FC = () => {
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{sub.nombre}</p>
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="type-meta truncate">
                           {Array.isArray(sub.subscription_providers)
                             ? sub.subscription_providers[0]?.nombre
                             : sub.subscription_providers?.nombre}{" "}

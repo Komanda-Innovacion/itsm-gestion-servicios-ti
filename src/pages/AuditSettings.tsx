@@ -102,7 +102,7 @@ export default function AuditSettings() {
             <div className="flex items-center justify-between border rounded p-3">
               <div>
                 <Label>Inmutable</Label>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   No se pueden editar/borrar registros
                 </p>
               </div>
@@ -124,7 +124,7 @@ export default function AuditSettings() {
           <div className="flex items-center justify-between border rounded p-3">
             <div>
               <Label>Registrar lecturas (READ)</Label>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Genera alto volumen. Desactivado por defecto.
               </p>
             </div>
@@ -136,7 +136,7 @@ export default function AuditSettings() {
           <div className="flex items-center justify-between border rounded p-3">
             <div>
               <Label>Tiempo real</Label>
-              <p className="text-xs text-muted-foreground">Suscripción Realtime en el dashboard</p>
+              <p className="type-meta">Suscripción Realtime en el dashboard</p>
             </div>
             <Switch
               checked={form.enable_real_time ?? true}

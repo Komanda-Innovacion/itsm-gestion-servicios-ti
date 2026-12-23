@@ -167,7 +167,7 @@ const PurchaseLookup: React.FC = () => {
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-20 mt-1" />
                 ) : (
-                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
+                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1 tabular-nums">
                     {totalCount.toLocaleString()}
                   </p>
                 )}
@@ -209,7 +209,7 @@ const PurchaseLookup: React.FC = () => {
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
-                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
+                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1 tabular-nums">
                     {monthlyStats?.purchaseCount || 0}
                   </p>
                 )}

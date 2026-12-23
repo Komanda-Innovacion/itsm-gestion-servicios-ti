@@ -253,14 +253,14 @@ export function QuickCreateContactForm({
                 autoComplete="off"
               />
               {searchingAccounts && (
-                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <p className="type-meta flex items-center gap-2">
                   <Loader2 className="h-3 w-3 animate-spin" /> Buscando cuentas…
                 </p>
               )}
               {!searchingAccounts && debouncedAccountQuery.trim().length >= 2 && (
                 <div className="max-h-36 overflow-y-auto rounded-md border bg-background">
                   {accountResults.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-muted-foreground">
+                    <p className="type-meta px-3 py-2">
                       Sin coincidencias. Puedes crear una cuenta nueva abajo.
                     </p>
                   ) : (
@@ -347,7 +347,7 @@ export function QuickCreateContactForm({
             onChange={(e) => setNewBranchName(e.target.value)}
             placeholder="Nombre de la sucursal (ej: Matriz, Sucursal Centro)"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="type-meta">
             La sucursal se crea operativa; su póliza/SLA se configura después en Ajustes.
           </p>
         </div>

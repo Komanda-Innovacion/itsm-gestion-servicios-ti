@@ -215,7 +215,7 @@ export default function TransferList() {
       </Card>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta">
           {data?.count ?? 0} registros · Página {page} de {totalPages}
         </p>
         <div className="flex gap-2">

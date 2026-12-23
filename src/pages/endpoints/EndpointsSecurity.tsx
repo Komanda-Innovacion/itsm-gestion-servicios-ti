@@ -141,8 +141,8 @@ export default function EndpointsSecurity() {
                     .map((u, i) => (
                       <TableRow key={`${u.kb}-${i}`} className="hover:bg-muted/50">
                         <TableCell>
-                          <p className="font-mono text-xs">{u.kb ?? "s/KB"}</p>
-                          <p className="max-w-xs truncate text-xs text-muted-foreground">
+                          <p className="type-data">{u.kb ?? "s/KB"}</p>
+                          <p className="type-meta max-w-xs truncate">
                             {u.title}
                           </p>
                         </TableCell>
@@ -209,7 +209,7 @@ export default function EndpointsSecurity() {
                       <TableCell className="text-sm">
                         {r.e.os_name ?? "—"}
                         {r.e.os_build ? (
-                          <span className="ml-1 font-mono text-xs text-muted-foreground">
+                          <span className="ml-1 text-muted-foreground type-data">
                             ({r.e.os_build})
                           </span>
                         ) : null}
@@ -242,7 +242,7 @@ export default function EndpointsSecurity() {
                   ))}
                 </TableBody>
               </Table>
-              <p className="p-4 text-xs text-muted-foreground">
+              <p className="type-meta p-4">
                 Windows 10 con cobertura ESU aplicable debe validarse: no se asume que todos reciben
                 las mismas actualizaciones. Usa este listado para planificar migraciones.
               </p>

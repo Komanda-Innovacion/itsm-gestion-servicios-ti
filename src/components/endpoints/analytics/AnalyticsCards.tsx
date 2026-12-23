@@ -44,7 +44,7 @@ export function ChartCard({
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
         <div>
           <CardTitle className="text-base">{title}</CardTitle>
-          {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+          {hint && <p className="type-meta mt-0.5">{hint}</p>}
         </div>
         {to && (
           <Link

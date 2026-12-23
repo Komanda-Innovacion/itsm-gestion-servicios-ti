@@ -126,7 +126,7 @@ export default function PortalChat() {
           ) : messages.length === 0 ? (
             <div className="space-y-3 py-4 text-center">
               <Sparkles className="h-8 w-8 mx-auto text-primary" />
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              <p className="type-meta max-w-md mx-auto">
                 Describe tu problema y el asistente te guiará paso a paso con guías del equipo de
                 TI. Si no encuentra una solución, podrá preparar una solicitud con el contexto de la
                 conversación.

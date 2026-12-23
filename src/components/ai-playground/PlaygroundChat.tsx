@@ -280,7 +280,7 @@ function SuggestedQuestions({
           >
             <p className="text-sm font-medium leading-tight">{q.texto}</p>
             {q.descripcion && (
-              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{q.descripcion}</p>
+              <p className="type-meta mt-1 line-clamp-2">{q.descripcion}</p>
             )}
           </Card>
         ))}
@@ -614,12 +614,12 @@ export function PlaygroundChat({ className }: PlaygroundChatProps) {
               maxLength={1000}
             />
             <div className="flex justify-between items-center mt-1">
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Enter</kbd> enviar ·{" "}
                 <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Shift+Enter</kbd> nueva
                 línea
               </p>
-              <p className="text-xs text-muted-foreground">{inputValue.length}/1000</p>
+              <p className="type-meta">{inputValue.length}/1000</p>
             </div>
           </div>
 

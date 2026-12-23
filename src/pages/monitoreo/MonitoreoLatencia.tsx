@@ -92,9 +92,9 @@ function Indicador({
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">{titulo}</p>
+            <p className="type-meta">{titulo}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{valor}</p>
-            {detalle && <p className="mt-1 truncate text-xs text-muted-foreground">{detalle}</p>}
+            {detalle && <p className="type-meta mt-1 truncate">{detalle}</p>}
           </div>
           <Icono className={`h-5 w-5 shrink-0 ${tono}`} aria-hidden />
         </div>
@@ -292,7 +292,7 @@ export default function MonitoreoLatencia() {
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
           <div>
             <CardTitle className="text-base">Detalle de peticiones lentas</CardTitle>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="type-meta mt-0.5">
               Últimos eventos registrados, ordenados del más reciente al más antiguo.
             </p>
           </div>
@@ -326,7 +326,7 @@ export default function MonitoreoLatencia() {
               <TableBody>
                 {filas.map((fila) => (
                   <TableRow key={fila.id}>
-                    <TableCell className="font-mono text-xs">{fila.operation}</TableCell>
+                    <TableCell className="type-data">{fila.operation}</TableCell>
                     <TableCell className="text-right">
                       <Badge
                         variant="outline"

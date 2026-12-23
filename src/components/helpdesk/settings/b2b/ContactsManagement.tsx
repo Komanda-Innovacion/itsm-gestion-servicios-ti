@@ -348,7 +348,7 @@ export function ContactsManagement() {
         <div className="p-12 text-center">
           <User className="mx-auto h-12 w-12 text-muted-foreground" />
           <h4 className="mt-3 font-medium">No hay contactos registrados</h4>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="type-meta mt-1">
             Crea contactos para permitir que usuarios reporten tickets
           </p>
         </div>
@@ -499,13 +499,13 @@ export function ContactsManagement() {
               )}
 
               {!formData.all_branches_access && availableBranches.length === 0 && formData.account_id && (
-                <p className="text-sm text-muted-foreground pl-6">
+                <p className="type-meta pl-6">
                   Esta cuenta no tiene sucursales registradas. Crea sucursales primero.
                 </p>
               )}
 
               {!formData.account_id && (
-                <p className="text-sm text-muted-foreground">
+                <p className="type-meta">
                   Selecciona una cuenta para ver las sucursales disponibles.
                 </p>
               )}

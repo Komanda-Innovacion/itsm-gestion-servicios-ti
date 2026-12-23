@@ -94,7 +94,7 @@ const TonerKPICards: React.FC<TonerKPICardsProps> = ({ data, isLoading }) => {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-primary mb-2">
+              <div className="text-3xl font-bold text-primary mb-2 tabular-nums">
                 ${data.avgCostPerPrint.toFixed(4)}
               </div>
               {avgCostPerPrintChangeData && (
@@ -107,7 +107,7 @@ const TonerKPICards: React.FC<TonerKPICardsProps> = ({ data, isLoading }) => {
                   </p>
                 </div>
               )}
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta">
                 💰 Métrica clave de control financiero
               </p>
             </CardContent>
@@ -124,7 +124,7 @@ const TonerKPICards: React.FC<TonerKPICardsProps> = ({ data, isLoading }) => {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-orange-500 mb-2">{data.totalTonerUsed}</div>
+              <div className="text-3xl font-bold text-orange-500 mb-2 tabular-nums">{data.totalTonerUsed}</div>
               {totalTonerUsedChangeData && (
                 <div className="flex items-center gap-1 mb-2">
                   <totalTonerUsedChangeData.icon
@@ -136,9 +136,9 @@ const TonerKPICards: React.FC<TonerKPICardsProps> = ({ data, isLoading }) => {
                 </div>
               )}
               {!totalTonerUsedChangeData && (
-                <p className="text-xs text-muted-foreground mb-2">Sin datos de comparación</p>
+                <p className="type-meta mb-2">Sin datos de comparación</p>
               )}
-              <p className="text-sm text-muted-foreground">📦 Cartuchos agotados en el período</p>
+              <p className="type-meta">📦 Cartuchos agotados en el período</p>
             </CardContent>
           </Card>
 

@@ -20,10 +20,10 @@ const EquipmentByBusinessCard: React.FC<EquipmentByBusinessProps> = ({ equipment
       return (
         <div className="bg-card border border-border rounded-lg shadow-md p-3 text-sm">
           <p className="font-medium text-foreground">{data.name}</p>
-          <p className="text-muted-foreground text-xs mt-0.5">
+          <p className="type-meta mt-0.5">
             <span className="instrument-value text-xs">{data.value}</span> equipos
           </p>
-          <p className="text-muted-foreground text-xs">{percentage}%</p>
+          <p className="type-meta">{percentage}%</p>
         </div>
       );
     }
@@ -75,7 +75,7 @@ const EquipmentByBusinessCard: React.FC<EquipmentByBusinessProps> = ({ equipment
           </>
         ) : (
           <div className="flex h-[200px] items-center justify-center">
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               No hay equipos asignados a unidades de negocio
             </p>
           </div>

@@ -34,7 +34,7 @@ const MonthlySpendingByAssetTypeCard: React.FC<MonthlySpendingByAssetTypeProps> 
       return (
         <div className="bg-popover border border-border p-3 rounded-lg shadow-lg">
           <p className="font-semibold text-popover-foreground">{label}</p>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="type-meta mt-1">
             Gasto:{" "}
             <span className="font-medium text-popover-foreground">
               ${payload[0].value.toLocaleString()}
@@ -103,7 +103,7 @@ const MonthlySpendingByAssetTypeCard: React.FC<MonthlySpendingByAssetTypeProps> 
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center">
-            <p className="text-muted-foreground text-sm">No hay datos disponibles</p>
+            <p className="type-meta">No hay datos disponibles</p>
           </div>
         )}
       </CardContent>

@@ -33,7 +33,7 @@ function AnomalyList({ anomalies, label }: { anomalies: AnomalyResult; label: st
       <div className="flex flex-col items-center justify-center py-8 text-center">
         <Activity className="h-8 w-8 text-emerald-500 mb-2" />
         <p className="text-sm font-medium">Sin anomalías detectadas</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Los valores se mantienen dentro de lo esperado
         </p>
       </div>
@@ -59,7 +59,7 @@ function AnomalyList({ anomalies, label }: { anomalies: AnomalyResult; label: st
             )}
             <div>
               <p className="text-sm font-medium">{anomaly.date}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Valor: {anomaly.value} | Esperado: {anomaly.expectedValue}
               </p>
             </div>
@@ -96,7 +96,7 @@ const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-medium">Detección de Anomalías</CardTitle>
-            <p className="text-xs text-muted-foreground">Valores atípicos en KPIs</p>
+            <p className="type-meta">Valores atípicos en KPIs</p>
           </div>
           {hasData && (
             <div className="flex items-center gap-1">

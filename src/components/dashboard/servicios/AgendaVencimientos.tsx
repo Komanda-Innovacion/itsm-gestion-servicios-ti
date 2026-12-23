@@ -85,7 +85,7 @@ export const AgendaVencimientos = ({
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{p.nombre}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                  <p className="type-meta mt-0.5 tabular-nums">
                     {p.fecha
                       ? format(new Date(`${p.fecha}T12:00:00`), "d 'de' MMMM, yyyy", { locale: es })
                       : "Sin fecha"}

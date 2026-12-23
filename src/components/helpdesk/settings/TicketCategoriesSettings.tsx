@@ -195,7 +195,7 @@ export function TicketCategoriesSettings() {
                 onChange={(e) => setFormData({ ...formData, keywords: e.target.value })}
                 placeholder="red, impresora, wifi (separadas por coma)"
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="type-meta mt-1">
                 Separar con comas. Se usan para auto-categorización de tickets.
               </p>
             </div>

@@ -108,13 +108,13 @@ export function PlatformIdentitySettings() {
           <div className="grid gap-4 md:grid-cols-2">
             {(["light", "dark"] as const).map((variante) => (
               <div key={variante} className="space-y-3 rounded-lg border p-4">
-                <div><Label>Logotipo para modo {variante === "light" ? "claro" : "oscuro"}</Label><p className="mt-1 text-xs text-muted-foreground">PNG, JPG o WebP · hasta 2 MB · máximo 1600 × 600 px</p></div>
+                <div><Label>Logotipo para modo {variante === "light" ? "claro" : "oscuro"}</Label><p className="type-meta mt-1">PNG, JPG o WebP · hasta 2 MB · máximo 1600 × 600 px</p></div>
                 <div className={`flex h-28 items-center justify-center rounded-md border ${variante === "dark" ? "bg-slate-950" : "bg-white"}`}>
                   {vistaPreviaLogo(variante) ? <img src={vistaPreviaLogo(variante) ?? undefined} alt={`Vista previa del logotipo en modo ${variante === "light" ? "claro" : "oscuro"}`} loading="lazy" className="max-h-20 max-w-[85%] object-contain" /> : <ImagePlus className="h-7 w-7 text-muted-foreground" />}
                 </div>
                 <Label htmlFor={`logo-${variante}`} className="sr-only">Seleccionar logotipo para modo {variante === "light" ? "claro" : "oscuro"}</Label>
                 <Input id={`logo-${variante}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={(evento) => { void seleccionarLogotipo(evento.target.files?.[0], variante); evento.currentTarget.value = ""; }} />
-                {subiendo === variante && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Upload className="h-3 w-3" />Cargando imagen…</p>}
+                {subiendo === variante && <p className="type-meta flex items-center gap-2"><Upload className="h-3 w-3" />Cargando imagen…</p>}
               </div>
             ))}
           </div>

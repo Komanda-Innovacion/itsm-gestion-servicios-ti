@@ -83,7 +83,7 @@ const TonerKPICards: React.FC<TonerKPICardsProps> = ({ records, isLoading }) => 
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground font-medium">{kpi.title}</p>
-                <p className="text-2xl font-bold mt-1">{kpi.value}</p>
+                <p className="text-2xl font-bold mt-1 tabular-nums">{kpi.value}</p>
               </div>
               <div
                 className={cn(

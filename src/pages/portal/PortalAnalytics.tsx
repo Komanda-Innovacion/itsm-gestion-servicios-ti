@@ -230,7 +230,7 @@ function ListCard({
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{empty}</p>
+          <p className="type-meta">{empty}</p>
         ) : (
           <div className="space-y-1">
             {items.map((i, idx) => (

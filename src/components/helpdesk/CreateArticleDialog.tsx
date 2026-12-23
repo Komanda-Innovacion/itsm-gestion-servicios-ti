@@ -173,7 +173,7 @@ export function CreateArticleDialog({
             </Label>
           </div>
           {formData.ticket_id && (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               Artículo propuesto desde un ticket cerrado: quedará enlazado a la solicitud.
             </p>
           )}

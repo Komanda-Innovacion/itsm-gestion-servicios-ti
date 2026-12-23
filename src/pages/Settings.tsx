@@ -939,7 +939,7 @@ const Settings: React.FC = () => {
             })}
           </TabsList>
           {settingsSearch.trim() !== "" && filteredTabs.length === 0 && (
-            <p className="px-1 pt-2 text-xs text-muted-foreground">
+            <p className="type-meta px-1 pt-2">
               Sin resultados para “{settingsSearch}”. Prueba con “checklist”, “email” o “usuarios”.
             </p>
           )}
@@ -1568,7 +1568,7 @@ const Settings: React.FC = () => {
                                               <p className="font-medium">
                                                 {user.full_name || "Sin nombre"}
                                               </p>
-                                              <p className="text-sm text-muted-foreground">
+                                              <p className="type-meta">
                                                 {user.username}
                                               </p>
                                             </div>
@@ -1890,7 +1890,7 @@ const Settings: React.FC = () => {
                   <div className="text-center py-8 text-muted-foreground">
                     <Mail className="h-12 w-12 mx-auto mb-4 opacity-50" />
                     <p>No hay destinatarios configurados</p>
-                    <p className="text-sm">
+                    <p className="type-body">
                       Agrega destinatarios para recibir notificaciones de facturas
                     </p>
                   </div>
@@ -2104,7 +2104,7 @@ const Settings: React.FC = () => {
                   <p className="font-medium">
                     {selectedUserForPasswordChange.full_name || "Sin nombre"}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-meta">
                     {selectedUserForPasswordChange.username}
                   </p>
                 </div>

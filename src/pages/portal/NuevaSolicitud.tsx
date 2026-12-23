@@ -320,7 +320,7 @@ export default function NuevaSolicitud() {
                 </p>
               )}
               {selectedCategory?.description && (
-                <p className="text-xs text-muted-foreground">{selectedCategory.description}</p>
+                <p className="type-meta">{selectedCategory.description}</p>
               )}
             </div>
 

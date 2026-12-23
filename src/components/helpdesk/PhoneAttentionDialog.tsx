@@ -405,7 +405,7 @@ export function PhoneAttentionDialog({
                           <div className={cn("h-3 w-3 rounded-full", r.color)} />
                           <span className="font-medium">{r.label}</span>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">{r.description}</p>
+                        <p className="type-meta mt-1">{r.description}</p>
                       </div>
                     </label>
                   ))}

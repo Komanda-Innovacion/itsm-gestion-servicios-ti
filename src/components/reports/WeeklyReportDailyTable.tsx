@@ -37,7 +37,7 @@ export const WeeklyReportDailyTable: React.FC<WeeklyReportDailyTableProps> = ({ 
           <Inbox className="h-6 w-6 text-muted-foreground" />
         </div>
         <p className="font-medium">Sin reportes esta semana</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        <p className="type-meta mt-1 max-w-sm">
           Aún no hay reportes diarios registrados en este rango. Cambia de semana o pide al equipo
           documentar sus actividades.
         </p>
@@ -73,7 +73,7 @@ export const WeeklyReportDailyTable: React.FC<WeeklyReportDailyTableProps> = ({ 
                       locale: es,
                     })}
                   </p>
-                  <p className="text-xs tabular-nums text-muted-foreground">
+                  <p className="type-meta tabular-nums">
                     {format(createLocalDateFromString(report.report_date), "dd/MM/yyyy", {
                       locale: es,
                     })}

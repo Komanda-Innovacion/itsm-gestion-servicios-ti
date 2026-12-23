@@ -160,7 +160,7 @@ const TonerBusinessUnits: React.FC<TonerBusinessUnitsProps> = ({
                   {getMedalIcon(item.rank)}
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate">{item.unit}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">
                       {Math.round(item.avgPrints).toLocaleString()} imp/tóner
                     </p>
                   </div>

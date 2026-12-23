@@ -65,7 +65,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Cumplimiento de SLA</CardTitle>
-        <p className="text-xs text-muted-foreground">Respuesta y Resolución</p>
+        <p className="type-meta">Respuesta y Resolución</p>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Response SLA */}

@@ -125,7 +125,7 @@ export function HelpdeskQualityKPIs({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold text-green-500">
+                <span className="text-2xl font-bold text-green-500 tabular-nums">
                   {slaMedibles && slaMedibles.respuesta === 0 ? "—" : `${slaResponseRate}%`}
                 </span>
                 <TrendIndicator
@@ -134,7 +134,7 @@ export function HelpdeskQualityKPIs({
                 />
               </div>
               <Progress value={slaResponseRate} className="h-2" />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Tickets respondidos dentro del SLA de su póliza
                 {slaMedibles ? ` · ${slaMedibles.respuesta} medibles` : ""}
               </p>
@@ -152,7 +152,7 @@ export function HelpdeskQualityKPIs({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold text-blue-500">
+                <span className="text-2xl font-bold text-blue-500 tabular-nums">
                   {slaMedibles && slaMedibles.resolucion === 0 ? "—" : `${slaResolutionRate}%`}
                 </span>
                 <TrendIndicator
@@ -161,7 +161,7 @@ export function HelpdeskQualityKPIs({
                 />
               </div>
               <Progress value={slaResolutionRate} className="h-2" />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Tickets resueltos dentro del SLA de su póliza
                 {slaMedibles ? ` · ${slaMedibles.resolucion} medibles` : ""}
               </p>
@@ -200,7 +200,7 @@ export function HelpdeskQualityKPIs({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold text-orange-500">{reopenedTickets}</span>
+                <span className="text-2xl font-bold text-orange-500 tabular-nums">{reopenedTickets}</span>
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm text-muted-foreground">{reopenRate}%</span>
                   <TrendIndicator
@@ -211,7 +211,7 @@ export function HelpdeskQualityKPIs({
                 </div>
               </div>
               <Progress value={100 - reopenRate} className="h-2" />
-              <p className="text-xs text-muted-foreground">Tickets reabiertos</p>
+              <p className="type-meta">Tickets reabiertos</p>
             </div>
           </CardContent>
         </Card>
@@ -247,8 +247,7 @@ export function HelpdeskQualityKPIs({
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span
-                  className={`text-2xl font-bold ${csatTotalSurveys > 0 ? "text-yellow-500" : "text-muted-foreground"}`}
+                <span className={`text-2xl font-bold ${csatTotalSurveys > 0 ? "text-yellow-500" : "text-muted-foreground"} tabular-nums`}
                 >
                   {csatTotalSurveys > 0 ? `${csatScore}%` : "--"}
                 </span>
@@ -260,7 +259,7 @@ export function HelpdeskQualityKPIs({
                 )}
               </div>
               <Progress value={csatTotalSurveys > 0 ? csatScore : 0} className="h-2" />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 {csatTotalSurveys > 0
                   ? `${csatTotalSurveys} encuesta${csatTotalSurveys > 1 ? "s" : ""} recibida${csatTotalSurveys > 1 ? "s" : ""}`
                   : "Sin encuestas aún"}

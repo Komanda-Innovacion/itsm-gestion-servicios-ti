@@ -49,7 +49,7 @@ export function ActionItemsTable({
     return (
       <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
         <AlertCircle className="h-8 w-8" />
-        <p className="text-sm">No hay acciones pendientes</p>
+        <p className="type-body">No hay acciones pendientes</p>
       </div>
     );
   }

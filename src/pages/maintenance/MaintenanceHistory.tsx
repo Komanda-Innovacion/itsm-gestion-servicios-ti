@@ -260,8 +260,8 @@ const MaintenanceHistory: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Registros</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="type-meta">Total Registros</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                 <FileText className="h-5 w-5 text-primary" />
@@ -273,8 +273,8 @@ const MaintenanceHistory: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Este Mes</p>
-                <p className="text-2xl font-bold">{stats.thisMonth}</p>
+                <p className="type-meta">Este Mes</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.thisMonth}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
                 <Calendar className="h-5 w-5 text-emerald-600" />
@@ -286,8 +286,8 @@ const MaintenanceHistory: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Duración Promedio</p>
-                <p className="text-2xl font-bold">
+                <p className="type-meta">Duración Promedio</p>
+                <p className="text-2xl font-bold tabular-nums">
                   {stats.avgDuration}{" "}
                   <span className="text-sm font-normal text-muted-foreground">min</span>
                 </p>
@@ -398,7 +398,7 @@ const MaintenanceHistory: React.FC = () => {
               <ClipboardCheck className="h-8 w-8 text-muted-foreground" />
             </div>
             <h3 className="text-sm font-medium mb-1">No hay registros de mantenimiento</h3>
-            <p className="text-muted-foreground text-sm text-center max-w-md">
+            <p className="type-meta text-center max-w-md">
               {activeFiltersCount > 0
                 ? "No se encontraron resultados con los filtros aplicados"
                 : "Los mantenimientos completados aparecerán aquí"}
@@ -440,7 +440,7 @@ const MaintenanceHistory: React.FC = () => {
                       <div>
                         <p className="font-medium">{record.business_unit?.name || "N/A"}</p>
                         {record.asset && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="type-meta">
                             {record.asset.description}
                           </p>
                         )}
@@ -458,14 +458,14 @@ const MaintenanceHistory: React.FC = () => {
                     </TableCell>
                     <TableCell>
                       <div>
-                        <p className="text-sm">
+                        <p className="type-body">
                           {format(
                             createLocalDateFromString(record.performed_date.split("T")[0]),
                             "d MMM yyyy",
                             { locale: es },
                           )}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           {formatDistanceToNow(new Date(record.performed_date), {
                             addSuffix: true,
                             locale: es,
@@ -533,7 +533,7 @@ const MaintenanceHistory: React.FC = () => {
               </div>
               <div>
                 <DialogTitle className="text-xl">Detalle del Mantenimiento</DialogTitle>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="type-meta mt-0.5">
                   {selectedRecord?.checklist?.name}
                 </p>
               </div>
@@ -555,7 +555,7 @@ const MaintenanceHistory: React.FC = () => {
                         <Building2 className="h-5 w-5 text-primary" />
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Unidad de Negocio</p>
+                        <p className="type-meta">Unidad de Negocio</p>
                         <p className="font-semibold">{selectedRecord.business_unit?.name}</p>
                       </div>
                     </div>
@@ -566,7 +566,7 @@ const MaintenanceHistory: React.FC = () => {
                         <User className="h-5 w-5 text-blue-600" />
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Realizado por</p>
+                        <p className="type-meta">Realizado por</p>
                         <p className="font-semibold">
                           {selectedRecord.performed_by_profile?.full_name || "N/A"}
                         </p>
@@ -579,7 +579,7 @@ const MaintenanceHistory: React.FC = () => {
                         <Calendar className="h-5 w-5 text-amber-600" />
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Fecha</p>
+                        <p className="type-meta">Fecha</p>
                         <p className="font-semibold">
                           {format(
                             createLocalDateFromString(selectedRecord.performed_date.split("T")[0]),
@@ -587,7 +587,7 @@ const MaintenanceHistory: React.FC = () => {
                             { locale: es },
                           )}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           {format(new Date(selectedRecord.performed_date), "HH:mm", { locale: es })}
                         </p>
                       </div>
@@ -599,7 +599,7 @@ const MaintenanceHistory: React.FC = () => {
                         <Timer className="h-5 w-5 text-emerald-600" />
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Duración</p>
+                        <p className="type-meta">Duración</p>
                         <p className="font-semibold">
                           {selectedRecord.duration_minutes || 0} minutos
                         </p>
@@ -616,9 +616,9 @@ const MaintenanceHistory: React.FC = () => {
                         <Monitor className="h-5 w-5 text-muted-foreground" />
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Equipo</p>
+                        <p className="type-meta">Equipo</p>
                         <p className="font-semibold">{selectedRecord.asset.description}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           S/N: {selectedRecord.asset.serial_number}
                         </p>
                       </div>
@@ -634,7 +634,7 @@ const MaintenanceHistory: React.FC = () => {
                       Notas generales
                     </h4>
                     <Card className="p-4 bg-muted/30">
-                      <p className="text-sm">{selectedRecord.general_notes}</p>
+                      <p className="type-body">{selectedRecord.general_notes}</p>
                     </Card>
                   </div>
                 )}
@@ -674,7 +674,7 @@ const MaintenanceHistory: React.FC = () => {
                                       </Badge>
                                     </div>
                                     {item.comment && (
-                                      <p className="text-xs text-muted-foreground mt-1 italic">
+                                      <p className="type-meta mt-1 italic">
                                         "{item.comment}"
                                       </p>
                                     )}

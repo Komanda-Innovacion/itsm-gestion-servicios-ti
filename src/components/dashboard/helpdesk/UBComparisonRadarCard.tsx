@@ -43,7 +43,7 @@ const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) =
           <CardTitle className="text-sm font-medium">Comparación de UB</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -66,7 +66,7 @@ const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) =
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Comparación de Unidades de Negocio</CardTitle>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Métricas comparativas por UB (últimos 3 meses)
         </p>
       </CardHeader>
@@ -118,7 +118,7 @@ const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) =
           ))}
 
           {data.length > 5 && (
-            <p className="text-xs text-muted-foreground text-center pt-2">
+            <p className="type-meta text-center pt-2">
               +{data.length - 5} unidades más
             </p>
           )}

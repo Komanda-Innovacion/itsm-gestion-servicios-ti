@@ -310,7 +310,7 @@ export default function QuizBuilder() {
       {isBootstrapping || isLoading ? (
         <Skeleton className="h-96 w-full rounded-xl" />
       ) : !game ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">
+        <p className="type-meta py-12 text-center">
           No se pudo cargar la actividad.
         </p>
       ) : (
@@ -358,7 +358,7 @@ export default function QuizBuilder() {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta">
                 {autoSaveEnabled
                   ? "Tus avances se conservan aunque cierres la ventana."
                   : "Autoguardado desactivado: la actividad ya fue publicada."}

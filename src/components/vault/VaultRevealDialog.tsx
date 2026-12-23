@@ -168,7 +168,7 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
                   <p className="text-xs font-medium text-muted-foreground">
                     Código TOTP
                   </p>
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  <span className="tabular-nums text-muted-foreground type-data">
                     {remaining}s
                   </span>
                 </div>

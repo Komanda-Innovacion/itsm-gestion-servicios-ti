@@ -180,7 +180,7 @@ export default function CentroAyuda() {
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground line-clamp-2">
+                <p className="type-meta line-clamp-2">
                   {a.content?.replace(/[#*_>`]/g, "").slice(0, 180)}
                 </p>
                 <p className="text-[11px] text-muted-foreground flex items-center gap-3">

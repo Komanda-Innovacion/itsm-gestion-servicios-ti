@@ -27,7 +27,7 @@ export function PushNotificationSection() {
           <CardDescription>Tu navegador no soporta notificaciones push</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta">
             Para recibir notificaciones push, utiliza un navegador moderno como Chrome, Firefox,
             Edge o Safari (iOS 16.4+).
           </p>

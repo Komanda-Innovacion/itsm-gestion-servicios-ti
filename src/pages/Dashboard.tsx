@@ -260,7 +260,7 @@ const Dashboard: React.FC = () => {
       {!hayDatosDelPanel && (
         <div className="instrument-panel p-8 text-center">
           <p className="font-medium">No hay datos para mostrar</p>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="type-meta mt-1">
             Los módulos de este panel (Inventario, Compras y Endpoints) están deshabilitados. Activa
             alguno en Configuración → Módulos para ver sus indicadores aquí.
           </p>

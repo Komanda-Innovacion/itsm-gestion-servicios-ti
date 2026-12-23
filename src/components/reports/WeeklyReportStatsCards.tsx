@@ -62,7 +62,7 @@ export const WeeklyReportStatsCards: React.FC<WeeklyReportStatsCardsProps> = ({
         <Card key={stat.label} className="border-muted transition-shadow hover:shadow-md">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
+              <p className="type-meta">{stat.label}</p>
               <div
                 className={cn(
                   "flex h-9 w-9 items-center justify-center rounded-lg",
@@ -76,12 +76,12 @@ export const WeeklyReportStatsCards: React.FC<WeeklyReportStatsCardsProps> = ({
             {stat.progress !== null ? (
               <>
                 <Progress value={stat.progress} className={cn("mt-2.5 h-1.5", stat.barClass)} />
-                <p className="mt-1.5 truncate text-xs text-muted-foreground tabular-nums">
+                <p className="type-meta mt-1.5 truncate tabular-nums">
                   {stat.sub}
                 </p>
               </>
             ) : (
-              <p className="mt-1.5 truncate text-xs text-muted-foreground tabular-nums">
+              <p className="type-meta mt-1.5 truncate tabular-nums">
                 {stat.sub}
               </p>
             )}

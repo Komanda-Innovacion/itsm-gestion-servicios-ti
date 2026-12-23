@@ -464,14 +464,14 @@ const FacturaDetail: React.FC = () => {
             <div className="flex items-center gap-3">
               <FileText className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-sm text-muted-foreground">Número de Factura</p>
+                <p className="type-meta">Número de Factura</p>
                 <p className="font-medium">{factura.numero_factura}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <Calendar className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-sm text-muted-foreground">Fecha de Factura</p>
+                <p className="type-meta">Fecha de Factura</p>
                 <p className="font-medium">
                   {format(new Date(factura.fecha_factura), "dd MMMM yyyy", { locale: es })}
                 </p>
@@ -480,7 +480,7 @@ const FacturaDetail: React.FC = () => {
             <div className="flex items-center gap-3">
               <Clock className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-sm text-muted-foreground">Fecha de Registro</p>
+                <p className="type-meta">Fecha de Registro</p>
                 <p className="font-medium">
                   {factura.fecha_registro
                     ? format(new Date(factura.fecha_registro), "dd MMMM yyyy HH:mm", { locale: es })
@@ -491,7 +491,7 @@ const FacturaDetail: React.FC = () => {
             <div className="flex items-center gap-3">
               <DollarSign className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-sm text-muted-foreground">Monto Total</p>
+                <p className="type-meta">Monto Total</p>
                 <p className="font-medium text-lg">
                   ${factura.monto.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
                 </p>
@@ -500,7 +500,7 @@ const FacturaDetail: React.FC = () => {
             <div className="flex items-center gap-3">
               <Building2 className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-sm text-muted-foreground">Tipo de Compra</p>
+                <p className="type-meta">Tipo de Compra</p>
                 <p className="font-medium capitalize">{factura.tipo_compra}</p>
               </div>
             </div>
@@ -519,21 +519,21 @@ const FacturaDetail: React.FC = () => {
               <div className="flex items-center gap-3">
                 <FileText className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Número de Compra</p>
+                  <p className="type-meta">Número de Compra</p>
                   <p className="font-medium">{factura.purchases.invoice}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Building2 className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Proveedor</p>
+                  <p className="type-meta">Proveedor</p>
                   <p className="font-medium">{factura.purchases.suppliers?.name || "N/A"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <DollarSign className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <p className="text-sm text-muted-foreground">Total sin IVA</p>
+                  <p className="type-meta">Total sin IVA</p>
                   <p className="font-medium">
                     $
                     {(factura.purchases.total_sin_iva || 0).toLocaleString("es-MX", {
@@ -544,7 +544,7 @@ const FacturaDetail: React.FC = () => {
               </div>
               {factura.purchases.assets && factura.purchases.assets.length > 0 && (
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2">
+                  <p className="type-meta mb-2">
                     Activos ({factura.purchases.assets.length})
                   </p>
                   <div className="space-y-2 max-h-40 overflow-y-auto">
@@ -553,7 +553,7 @@ const FacturaDetail: React.FC = () => {
                         <p className="font-medium">
                           {asset.description || asset.serie || "Sin descripción"}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           {asset.business_units?.name} - {asset.equipment_types?.name}
                         </p>
                       </div>
@@ -594,7 +594,7 @@ const FacturaDetail: React.FC = () => {
                 <div className="flex items-center gap-3">
                   <User className="h-5 w-5 text-muted-foreground" />
                   <div>
-                    <p className="text-sm text-muted-foreground">Enviada por (TI)</p>
+                    <p className="type-meta">Enviada por (TI)</p>
                     <p className="font-medium">
                       {entregaTIPerfil?.full_name || entregaTIPerfil?.email || "N/A"}
                     </p>
@@ -604,7 +604,7 @@ const FacturaDetail: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <Calendar className="h-5 w-5 text-muted-foreground" />
                     <div>
-                      <p className="text-sm text-muted-foreground">Fecha de entrega</p>
+                      <p className="type-meta">Fecha de entrega</p>
                       <p className="font-medium">
                         {format(new Date(entrega.fecha_entrega), "dd MMM yyyy", { locale: es })}
                       </p>
@@ -615,7 +615,7 @@ const FacturaDetail: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <Clock className="h-5 w-5 text-muted-foreground" />
                     <div>
-                      <p className="text-sm text-muted-foreground">Hora de entrega</p>
+                      <p className="type-meta">Hora de entrega</p>
                       <p className="font-medium">
                         {format(new Date(entrega.fecha_entrega), "HH:mm", { locale: es })}
                       </p>
@@ -627,7 +627,7 @@ const FacturaDetail: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <Calendar className="h-5 w-5 text-green-600" />
                       <div>
-                        <p className="text-sm text-muted-foreground">Fecha de recepción</p>
+                        <p className="type-meta">Fecha de recepción</p>
                         <p className="font-medium">
                           {format(new Date(entrega.fecha_recepcion), "dd MMM yyyy", { locale: es })}
                         </p>
@@ -636,7 +636,7 @@ const FacturaDetail: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <Clock className="h-5 w-5 text-green-600" />
                       <div>
-                        <p className="text-sm text-muted-foreground">Hora de recepción</p>
+                        <p className="type-meta">Hora de recepción</p>
                         <p className="font-medium">
                           {format(new Date(entrega.fecha_recepcion), "HH:mm", { locale: es })}
                         </p>
@@ -648,7 +648,7 @@ const FacturaDetail: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <Clock className="h-5 w-5 text-amber-500" />
                     <div>
-                      <p className="text-sm text-muted-foreground">Recepción</p>
+                      <p className="type-meta">Recepción</p>
                       <p className="font-medium text-amber-600">Pendiente de confirmación</p>
                     </div>
                   </div>
@@ -684,10 +684,10 @@ const FacturaDetail: React.FC = () => {
                   </div>
                   <div className="flex-1 pb-4">
                     <p className="font-medium">{getEstadoLabel(item.estado_nuevo?.nombre)}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="type-meta">
                       {format(new Date(item.timestamp), "dd MMM yyyy HH:mm", { locale: es })}
                     </p>
-                    {item.comentario && <p className="text-sm mt-1">{item.comentario}</p>}
+                    {item.comentario && <p className="type-body mt-1">{item.comentario}</p>}
                   </div>
                 </div>
               ))}

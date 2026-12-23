@@ -157,7 +157,7 @@ export const AvisoNotificaciones = ({
           : "border-amber-500/30 bg-amber-500/5",
       )}
     >
-      <p className="text-sm">
+      <p className="type-body">
         {critico ? (
           <>
             <span className="font-medium text-destructive">

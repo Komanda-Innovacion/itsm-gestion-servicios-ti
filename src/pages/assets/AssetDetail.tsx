@@ -97,7 +97,7 @@ export default function AssetDetail() {
             <h1 className="type-page-title">
               {asset.description || `${asset.brand} ${asset.model}`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               {asset.brand} / {asset.model} · S/N{" "}
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
                 {asset.serial_number}
@@ -132,7 +132,7 @@ export default function AssetDetail() {
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
                   Tipo de equipo
                 </p>
-                <p className="text-sm">{asset.equipment_types?.name ?? "—"}</p>
+                <p className="type-body">{asset.equipment_types?.name ?? "—"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -141,42 +141,42 @@ export default function AssetDetail() {
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
                   Unidad de negocio
                 </p>
-                <p className="text-sm">{asset.business_units?.name ?? "—"}</p>
+                <p className="type-body">{asset.business_units?.name ?? "—"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" />
               <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">Ubicación</p>
-                <p className="text-sm">{asset.locations?.name ?? "—"}</p>
+                <p className="type-body">{asset.locations?.name ?? "—"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Laptop className="mt-0.5 h-4 w-4 text-muted-foreground" />
               <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">Hostname</p>
-                <p className="text-sm">{asset.hostname ?? "—"}</p>
+                <p className="type-body">{asset.hostname ?? "—"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Laptop className="mt-0.5 h-4 w-4 text-muted-foreground" />
               <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">IP</p>
-                <p className="text-sm">{asset.ip_address ?? "—"}</p>
+                <p className="type-body">{asset.ip_address ?? "—"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Wrench className="mt-0.5 h-4 w-4 text-muted-foreground" />
               <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">SO</p>
-                <p className="text-sm">{asset.operating_system ?? "—"}</p>
+                <p className="type-body">{asset.operating_system ?? "—"}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <CalendarDays className="mt-0.5 h-4 w-4 text-muted-foreground" />
               <div>
                 <p className="text-xs font-semibold uppercase text-muted-foreground">Registrado</p>
-                <p className="text-sm">{new Date(asset.created_at).toLocaleDateString("es-MX")}</p>
+                <p className="type-body">{new Date(asset.created_at).toLocaleDateString("es-MX")}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -185,7 +185,7 @@ export default function AssetDetail() {
                 <p className="text-xs font-semibold uppercase text-muted-foreground">
                   Transferible
                 </p>
-                <p className="text-sm">
+                <p className="type-body">
                   {asset.is_transferable === false ? (
                     <Badge variant="secondary">No</Badge>
                   ) : (

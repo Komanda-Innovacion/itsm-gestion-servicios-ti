@@ -113,9 +113,9 @@ const TonerMaintenance: React.FC<TonerMaintenanceProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mb-1">{kpi.title}</p>
+              <p className="type-meta mb-1">{kpi.title}</p>
               <p className={cn("text-2xl font-bold", kpi.color)}>{kpi.value}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{kpi.unit}</p>
+              <p className="type-meta mt-0.5">{kpi.unit}</p>
             </CardContent>
           </Card>
         ))}
@@ -323,9 +323,9 @@ const TonerMaintenance: React.FC<TonerMaintenanceProps> = ({
             {/* Comparison cards */}
             <div className="grid grid-cols-2 gap-3">
               <div className="text-center p-4 rounded-xl bg-muted/50 border border-border/50">
-                <p className="text-xs text-muted-foreground mb-1">Teórico</p>
-                <p className="text-2xl font-bold">100%</p>
-                <p className="text-xs text-muted-foreground">1,800 pág/tóner</p>
+                <p className="type-meta mb-1">Teórico</p>
+                <p className="text-2xl font-bold tabular-nums">100%</p>
+                <p className="type-meta">1,800 pág/tóner</p>
               </div>
               <div
                 className={cn(
@@ -337,7 +337,7 @@ const TonerMaintenance: React.FC<TonerMaintenanceProps> = ({
                       : "bg-red-500/5 border-red-500/20",
                 )}
               >
-                <p className="text-xs text-muted-foreground mb-1">Real</p>
+                <p className="type-meta mb-1">Real</p>
                 <p
                   className={cn(
                     "text-2xl font-bold",
@@ -350,7 +350,7 @@ const TonerMaintenance: React.FC<TonerMaintenanceProps> = ({
                 >
                   {yieldPercentage.toFixed(0)}%
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   {Math.round(1800 * theoreticalVsActualYield).toLocaleString()} pág/tóner
                 </p>
               </div>

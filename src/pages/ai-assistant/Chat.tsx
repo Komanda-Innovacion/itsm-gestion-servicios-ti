@@ -195,7 +195,7 @@ export default function AIChat() {
               </div>
 
               <div className="w-full space-y-2">
-                <p className="text-xs text-muted-foreground text-left">Sugerencias:</p>
+                <p className="type-meta text-left">Sugerencias:</p>
                 <div className="grid gap-2">
                   {SUGGESTED_QUESTIONS.map((q) => (
                     <button

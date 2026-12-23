@@ -225,7 +225,7 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="type-meta">
             Se guardan en este navegador al agregar asistentes. Haz clic para añadirlos de nuevo.
           </p>
         </div>
@@ -265,7 +265,7 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{displayName}</p>
                 {!field.user_id && field.guest_email && (
-                  <p className="text-xs text-muted-foreground truncate">{field.guest_email}</p>
+                  <p className="type-meta truncate">{field.guest_email}</p>
                 )}
               </div>
               <Input
@@ -309,7 +309,7 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
           );
         })}
         {fields.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-4">
+          <p className="type-meta text-center py-4">
             No hay asistentes agregados. Selecciona personas de la lista o agrega invitados
             externos.
           </p>

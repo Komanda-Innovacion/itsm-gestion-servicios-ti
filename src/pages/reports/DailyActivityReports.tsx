@@ -255,8 +255,8 @@ const DailyActivityReports: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Reportes</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="type-meta">Total Reportes</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                 <FileText className="h-5 w-5 text-primary" />
@@ -268,8 +268,8 @@ const DailyActivityReports: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Enviados</p>
-                <p className="text-2xl font-bold">{stats.sent}</p>
+                <p className="type-meta">Enviados</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.sent}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -281,8 +281,8 @@ const DailyActivityReports: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Borradores</p>
-                <p className="text-2xl font-bold">{stats.drafts}</p>
+                <p className="type-meta">Borradores</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.drafts}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center">
                 <PencilLine className="h-5 w-5 text-amber-600" />
@@ -395,7 +395,7 @@ const DailyActivityReports: React.FC = () => {
               <ClipboardList className="h-8 w-8 text-muted-foreground" />
             </div>
             <h3 className="text-sm font-medium mb-1">No hay reportes de actividad</h3>
-            <p className="text-muted-foreground text-sm text-center max-w-md">
+            <p className="type-meta text-center max-w-md">
               {activeFiltersCount > 0
                 ? "No se encontraron resultados con los filtros aplicados"
                 : "Los reportes diarios de los usuarios aparecerán aquí"}
@@ -436,7 +436,7 @@ const DailyActivityReports: React.FC = () => {
                             locale: es,
                           })}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           {formatDistanceToNow(createLocalDateFromString(report.report_date), {
                             addSuffix: true,
                             locale: es,
@@ -564,7 +564,7 @@ const DailyActivityReports: React.FC = () => {
               </div>
               <div>
                 <DialogTitle className="text-xl">Detalle del Reporte</DialogTitle>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="type-meta mt-0.5">
                   {selectedReport
                     ? format(
                         createLocalDateFromString(selectedReport.report_date),
@@ -593,7 +593,7 @@ const DailyActivityReports: React.FC = () => {
                       <User className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Realizado por</p>
+                      <p className="type-meta">Realizado por</p>
                       <p className="font-semibold">
                         {selectedReport.user_profile?.full_name || "N/A"}
                       </p>
@@ -616,7 +616,7 @@ const DailyActivityReports: React.FC = () => {
                     Resumen de actividades
                   </h4>
                   <Card className="p-4 bg-muted/30">
-                    <p className="text-sm whitespace-pre-wrap">
+                    <p className="type-body whitespace-pre-wrap">
                       {selectedReport.summary ? (
                         selectedReport.summary
                       ) : (
@@ -654,7 +654,7 @@ const DailyActivityReports: React.FC = () => {
                               {item.title}
                             </p>
                             {item.comment && (
-                              <p className="text-xs text-muted-foreground mt-1 italic">
+                              <p className="type-meta mt-1 italic">
                                 "{item.comment}"
                               </p>
                             )}

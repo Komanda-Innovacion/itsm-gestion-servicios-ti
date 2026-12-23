@@ -314,7 +314,7 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
                       </button>
                     ))}
                     {filteredContacts.length === 0 && filteredClients.length === 0 && (
-                      <p className="text-sm text-muted-foreground text-center py-2">
+                      <p className="type-meta text-center py-2">
                         No se encontraron contactos
                       </p>
                     )}

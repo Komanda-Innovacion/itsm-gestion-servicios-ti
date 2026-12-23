@@ -17,7 +17,7 @@ export function AgendaStep() {
     <div className="space-y-6">
       <div>
         <h3 className="type-section-title mb-2">Agenda del día</h3>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta">
           Temas principales que se planearon abordar en la reunión.
         </p>
       </div>

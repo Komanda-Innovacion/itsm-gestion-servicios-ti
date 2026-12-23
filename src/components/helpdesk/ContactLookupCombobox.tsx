@@ -179,11 +179,11 @@ export function ContactLookupCombobox({
             <User className="h-4 w-4 shrink-0 text-muted-foreground" />
             {selectedContact.full_name}
           </p>
-          <p className="truncate text-sm text-muted-foreground">
+          <p className="type-meta truncate">
             {contactSummaryLine(selectedContact)}
           </p>
           {(selectedContact.email || selectedContact.phone) && (
-            <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+            <p className="type-meta flex flex-wrap items-center gap-x-3">
               {selectedContact.email && (
                 <span className="inline-flex items-center gap-1">
                   <Mail className="h-3 w-3" /> {selectedContact.email}
@@ -252,11 +252,11 @@ export function ContactLookupCombobox({
                 No se pudo buscar contactos. Intenta de nuevo o crea uno nuevo.
               </p>
             ) : isSearching ? (
-              <p className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
+              <p className="type-meta flex items-center gap-2 px-3 py-3">
                 <Loader2 className="h-4 w-4 animate-spin" /> Buscando contactos…
               </p>
             ) : hasSearched && results.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-muted-foreground">
+              <p className="type-meta px-3 py-3">
                 Sin coincidencias para «{trimmedQuery}».
               </p>
             ) : (
@@ -305,7 +305,7 @@ export function ContactLookupCombobox({
       </div>
 
       {!showCreateForm && trimmedQuery.length === 1 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Escribe al menos {MIN_SEARCH_LENGTH} caracteres para buscar.
         </p>
       )}

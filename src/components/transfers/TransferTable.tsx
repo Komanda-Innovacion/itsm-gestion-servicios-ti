@@ -43,7 +43,7 @@ export function TransferTable({
       <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
         <Laptop className="h-10 w-10 text-muted-foreground/40" />
         <p className="text-sm font-medium">No hay transferencias registradas</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Usa los filtros o crea una nueva transferencia.
         </p>
       </div>
@@ -82,8 +82,8 @@ export function TransferTable({
             </TableCell>
             {showAssetColumn && (
               <TableCell className="max-w-[240px]">
-                <p className="truncate text-sm">{transfer.asset_description}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-body truncate">{transfer.asset_description}</p>
+                <p className="type-meta">
                   {transfer.asset?.serial_number ?? ""}
                 </p>
               </TableCell>

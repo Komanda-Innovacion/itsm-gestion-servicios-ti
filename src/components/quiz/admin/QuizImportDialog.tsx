@@ -166,7 +166,7 @@ export const QuizImportDialog: React.FC<QuizImportDialogProps> = ({
                 <p className="font-semibold text-muted-foreground">
                   Arrastra un archivo o haz clic para seleccionar
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="type-meta mt-1">
                   CSV · Excel · Word · Markdown · TXT
                 </p>
               </div>
@@ -196,7 +196,7 @@ export const QuizImportDialog: React.FC<QuizImportDialogProps> = ({
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <Loader2 className="h-10 w-10 animate-spin text-[#e21b3c]" />
               <p className="mt-3 font-semibold text-muted-foreground">Procesando archivo…</p>
-              <p className="text-xs text-muted-foreground">Extrayendo preguntas de {file?.name}</p>
+              <p className="type-meta">Extrayendo preguntas de {file?.name}</p>
             </div>
           )}
 
@@ -240,7 +240,7 @@ export const QuizImportDialog: React.FC<QuizImportDialogProps> = ({
                     </p>
                   ))}
                   {errorCount > 5 && (
-                    <p className="mt-1 text-xs text-muted-foreground">…y {errorCount - 5} más</p>
+                    <p className="type-meta mt-1">…y {errorCount - 5} más</p>
                   )}
                 </div>
               )}
@@ -326,7 +326,7 @@ export const QuizImportDialog: React.FC<QuizImportDialogProps> = ({
               </ScrollArea>
 
               {importedCount === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-4">
+                <p className="type-meta text-center py-4">
                   No se encontraron preguntas válidas en el archivo.
                 </p>
               )}

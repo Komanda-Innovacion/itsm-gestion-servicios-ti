@@ -515,7 +515,7 @@ const DailyActivityReportEditor: React.FC = () => {
           {items.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-sm text-muted-foreground">
+                <p className="type-meta">
                   {completedCount} de {items.length} completados
                 </p>
               </div>
@@ -565,7 +565,7 @@ const DailyActivityReportEditor: React.FC = () => {
           )}
 
           {templateId === "none" && (
-            <p className="text-sm text-muted-foreground italic">
+            <p className="type-meta italic">
               Sin checklist. Puedes agregar uno seleccionando una plantilla.
             </p>
           )}
@@ -618,7 +618,7 @@ const DailyActivityReportEditor: React.FC = () => {
         </CardHeader>
         <CardContent>
           {photos.length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">No hay fotos adjuntas.</p>
+            <p className="type-meta italic">No hay fotos adjuntas.</p>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {photos.map((photo) => (

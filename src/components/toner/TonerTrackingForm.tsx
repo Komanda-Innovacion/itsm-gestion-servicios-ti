@@ -250,7 +250,7 @@ const TonerTrackingForm: React.FC<TonerTrackingFormProps> = ({ record, onSuccess
             placeholder="Lectura inicial del contador"
           />
           {!record && formData.business_unit_id && (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               Este valor se actualiza automáticamente al seleccionar la unidad de negocio
             </p>
           )}

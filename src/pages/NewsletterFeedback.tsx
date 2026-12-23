@@ -262,7 +262,7 @@ export default function NewsletterFeedback() {
                 <Ticket className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                 Esta información me ayudó a resolver algo
               </Label>
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta">
                 Sin este newsletter, habría tenido que crear un ticket de soporte
               </p>
             </div>
@@ -302,7 +302,7 @@ export default function NewsletterFeedback() {
             )}
           </Button>
 
-          <p className="text-xs text-center text-muted-foreground flex items-center justify-center gap-1">
+          <p className="type-meta text-center flex items-center justify-center gap-1">
             <Sparkles className="h-3 w-3" />
             Tu feedback es anónimo y nos ayuda a mejorar el servicio.
           </p>

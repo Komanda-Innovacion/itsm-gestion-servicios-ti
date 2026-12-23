@@ -52,7 +52,7 @@ export function EntityHistoryModal({
             Historial de {entityType}#{entityId}
           </DialogTitle>
           {entityDescription && (
-            <p className="text-sm text-muted-foreground">{entityDescription}</p>
+            <p className="type-meta">{entityDescription}</p>
           )}
         </DialogHeader>
 
@@ -92,7 +92,7 @@ export function EntityHistoryModal({
                         </div>
 
                         {entry.change_reason && (
-                          <p className="text-xs text-muted-foreground mb-2">
+                          <p className="type-meta mb-2">
                             {entry.change_reason}
                           </p>
                         )}
@@ -102,7 +102,7 @@ export function EntityHistoryModal({
                             {changes.map((c, i) => (
                               <div
                                 key={i}
-                                className="text-xs font-mono border-l-2 border-blue-300 pl-2"
+                                className="border-l-2 border-blue-300 pl-2 type-data"
                               >
                                 <span className="font-semibold">{c.field}:</span>{" "}
                                 <span className="text-red-600 line-through">
@@ -116,7 +116,7 @@ export function EntityHistoryModal({
                         )}
 
                         {!changes && entry.new_value && (
-                          <div className="text-xs font-mono text-green-700 mt-1">
+                          <div className="text-green-700 mt-1 type-data">
                             → {String(entry.new_value)}
                           </div>
                         )}

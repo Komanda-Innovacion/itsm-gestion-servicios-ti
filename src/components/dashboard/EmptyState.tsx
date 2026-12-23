@@ -24,7 +24,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         </div>
         <h3 className="font-medium text-foreground text-sm mb-1">{title}</h3>
         {description && (
-          <p className="text-xs text-muted-foreground max-w-[250px]">{description}</p>
+          <p className="type-meta max-w-[250px]">{description}</p>
         )}
       </div>
     </div>

@@ -420,7 +420,7 @@ export default function TicketDetail() {
             />
           ) : (
             // Plain text fallback
-            <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
+            <p className="type-body whitespace-pre-wrap leading-relaxed text-foreground/90">
               {ticket.description.replace(/<!--\s*email_id:[^>]+-->/g, "").trim()}
             </p>
           )}

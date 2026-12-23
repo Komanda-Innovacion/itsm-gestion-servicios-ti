@@ -79,7 +79,7 @@ export default function PortalTicketDetail() {
             <CardHeader className="pb-2">
               <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:justify-between">
                 <div className="min-w-0">
-                  <div className="font-mono text-xs text-muted-foreground flex items-center gap-1">
+                  <div className="text-muted-foreground flex items-center gap-1 type-data">
                     <TicketIcon className="h-3.5 w-3.5" />
                     {ticket.ticket_number}
                   </div>

@@ -52,24 +52,24 @@ export default function AIDashboard() {
           <CardContent>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Tasa de Éxito</p>
-                <p className="text-3xl font-bold text-green-600">
+                <p className="type-meta">Tasa de Éxito</p>
+                <p className="text-3xl font-bold text-green-600 tabular-nums">
                   {stats.consultas_realizadas > 0
                     ? `${((stats.consultas_exitosas / stats.consultas_realizadas) * 100).toFixed(1)}%`
                     : "0%"}
                 </p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Tasa Sin Respuesta</p>
-                <p className="text-3xl font-bold text-red-600">
+                <p className="type-meta">Tasa Sin Respuesta</p>
+                <p className="text-3xl font-bold text-red-600 tabular-nums">
                   {stats.consultas_realizadas > 0
                     ? `${((stats.consultas_sin_respuesta / stats.consultas_realizadas) * 100).toFixed(1)}%`
                     : "0%"}
                 </p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Documentos por Consulta</p>
-                <p className="text-3xl font-bold text-primary">
+                <p className="type-meta">Documentos por Consulta</p>
+                <p className="text-3xl font-bold text-primary tabular-nums">
                   {stats.consultas_realizadas > 0
                     ? (stats.total_documentos / Math.max(stats.consultas_realizadas, 1)).toFixed(1)
                     : "0"}

@@ -127,7 +127,7 @@ export function EmptyState({
         <Inbox className="h-5 w-5 text-muted-foreground" />
       </span>
       <p className="font-medium">{title}</p>
-      {hint && <p className="max-w-sm text-sm text-muted-foreground">{hint}</p>}
+      {hint && <p className="type-meta max-w-sm">{hint}</p>}
       {action}
     </div>
   );

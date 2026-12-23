@@ -96,10 +96,10 @@ export default function EndpointsRules() {
                   {(rules ?? []).map((r) => (
                     <TableRow key={r.id} className="hover:bg-muted/50">
                       <TableCell>
-                        <p className="font-mono text-xs">{r.rule_code}</p>
+                        <p className="type-data">{r.rule_code}</p>
                         <p className="font-medium">{r.name}</p>
                         {r.description && (
-                          <p className="max-w-md text-xs text-muted-foreground">{r.description}</p>
+                          <p className="type-meta max-w-md">{r.description}</p>
                         )}
                       </TableCell>
                       <TableCell className="whitespace-nowrap tabular-nums">
@@ -187,7 +187,7 @@ export default function EndpointsRules() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta">
             Un token por equipo, un solo uso, vence en 7 días. Se muestra una sola vez: cópialo
             antes de cerrar.
           </p>
@@ -226,12 +226,12 @@ export default function EndpointsRules() {
               readOnly
               value={token}
               onFocus={(e) => e.target.select()}
-              className="font-mono text-xs"
+              className="type-data"
               aria-label="Token generado"
             />
           )}
           {(units ?? []).length > 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               {(units ?? []).length} sucursales disponibles para asignar al enrolar.
             </p>
           )}
@@ -401,7 +401,7 @@ function AnalyticsThresholdsCard() {
             ))}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Los cambios aplican a Salud, Seguridad y matriz de riesgo. Solo administradores.
         </p>
       </CardContent>

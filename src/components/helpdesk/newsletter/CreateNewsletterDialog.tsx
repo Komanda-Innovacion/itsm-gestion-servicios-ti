@@ -357,7 +357,7 @@ export function CreateNewsletterDialog({
                         />
                         <div className="flex-1 min-w-0">
                           <p className="font-medium truncate">{client.full_name}</p>
-                          <p className="text-sm text-muted-foreground truncate">{client.email}</p>
+                          <p className="type-meta truncate">{client.email}</p>
                         </div>
                         {client.business_units?.name && (
                           <Badge variant="secondary" className="shrink-0">
@@ -457,7 +457,7 @@ export function CreateNewsletterDialog({
                   <div className="text-center py-8 text-muted-foreground">
                     <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
                     <p>Activa la programación para enviar el newsletter automáticamente</p>
-                    <p className="text-sm mt-1">
+                    <p className="type-body mt-1">
                       Si no programas, el newsletter se guardará como borrador
                     </p>
                   </div>
@@ -483,7 +483,7 @@ export function CreateNewsletterDialog({
                   )}
                 </div>
                 <div className="bg-muted/30 p-4 text-center border-t">
-                  <p className="text-sm text-muted-foreground mb-2">
+                  <p className="type-meta mb-2">
                     ¿Te fue útil esta información?
                   </p>
                   <Button variant="outline" size="sm">

@@ -172,7 +172,7 @@ export const QuizQuestionsEditor: React.FC<QuizQuestionsEditorProps> = ({
             <p className="font-semibold text-muted-foreground">
               Agrega tu primera pregunta para empezar
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="type-meta mt-1">
               Usa los botones de arriba para añadir opción múltiple o verdadero/falso.
             </p>
           </div>

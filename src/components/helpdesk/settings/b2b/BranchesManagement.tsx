@@ -255,7 +255,7 @@ export function BranchesManagement() {
         <div className="p-12 text-center">
           <Building className="mx-auto h-12 w-12 text-muted-foreground" />
           <h4 className="mt-3 font-medium">No hay sucursales registradas</h4>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="type-meta mt-1">
             {filterAccountId === "all"
               ? "Crea la primera sucursal para empezar a gestionar pólizas"
               : "Esta cuenta no tiene sucursales aún"}

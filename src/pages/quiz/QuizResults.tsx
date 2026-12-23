@@ -436,7 +436,7 @@ function QuestionCard({ stat, index, isTrivia, hasResponses }: QuestionCardProps
               {stat.questionText}
             </CardTitle>
             {isTrivia && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="type-meta mt-1">
                 {stat.correctCount}/{stat.answeredCount} correctas
                 {stat.avgResponseMs !== null &&
                   ` · ${(stat.avgResponseMs / 1000).toFixed(1)}s promedio`}
@@ -596,7 +596,7 @@ function ParticipantsRanking({
                   <TableCell>
                     <p className="font-medium leading-tight">{attempt.participant_name ?? "—"}</p>
                     {attempt.participant_email && (
-                      <p className="text-xs text-muted-foreground">{attempt.participant_email}</p>
+                      <p className="type-meta">{attempt.participant_email}</p>
                     )}
                   </TableCell>
                   <TableCell>

@@ -49,7 +49,7 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
           <CardTitle className="text-sm font-medium">Matriz de Correlación</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos suficientes</p>
+          <p className="type-meta">Sin datos suficientes</p>
         </CardContent>
       </Card>
     );
@@ -69,7 +69,7 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Matriz de Correlación</CardTitle>
-        <p className="text-xs text-muted-foreground">Relación entre KPIs del sistema</p>
+        <p className="type-meta">Relación entre KPIs del sistema</p>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">

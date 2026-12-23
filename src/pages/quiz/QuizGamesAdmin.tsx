@@ -87,7 +87,7 @@ export default function QuizGamesAdmin() {
             </div>
             <div>
               <h1 className="text-2xl font-black tracking-tight">Gestión de Trivias</h1>
-              <p className="mt-0.5 text-white/80 text-sm">
+              <p className="type-body mt-0.5 text-white/80">
                 Crea y administra actividades para el personal y los clientes.
               </p>
             </div>
@@ -107,9 +107,9 @@ export default function QuizGamesAdmin() {
       <Card>
         <CardContent className="p-0">
           {isLoading ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">Cargando…</p>
+            <p className="type-meta py-12 text-center">Cargando…</p>
           ) : games.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">
+            <p className="type-meta py-12 text-center">
               No hay actividades todavía. Crea la primera.
             </p>
           ) : (
@@ -129,7 +129,7 @@ export default function QuizGamesAdmin() {
                   <TableRow key={game.id}>
                     <TableCell>
                       <p className="font-medium">{game.title}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="type-meta">
                         <span
                           className={cn(
                             "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-bold",

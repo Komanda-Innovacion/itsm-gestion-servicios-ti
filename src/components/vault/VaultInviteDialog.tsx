@@ -212,17 +212,17 @@ export default function VaultInviteDialog({
                   <p className="truncate text-sm font-medium">
                     {selectedAdmin.full_name ?? selectedAdmin.email}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">{selectedAdmin.email}</p>
+                  <p className="type-meta truncate">{selectedAdmin.email}</p>
                 </div>
               </div>
             )}
             {!loadingAdmins && admins.length === 0 && (
-              <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+              <p className="type-meta rounded-xl border border-dashed p-4 text-center">
                 No hay administradores pendientes de acceso.
               </p>
             )}
             {!loadingAdmins && admins.length > 0 && visibleAdmins.length === 0 && (
-              <p className="text-sm text-muted-foreground">Sin coincidencias para «{filter}».</p>
+              <p className="type-meta">Sin coincidencias para «{filter}».</p>
             )}
           </div>
         )}

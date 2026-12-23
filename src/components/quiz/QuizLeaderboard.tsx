@@ -65,7 +65,7 @@ export const QuizLeaderboard: React.FC<QuizLeaderboardProps> = ({
       </CardHeader>
       <CardContent className="space-y-4">
         {data.entries.length === 0 ? (
-          <p className="text-center text-sm text-muted-foreground">Aún no hay participantes.</p>
+          <p className="type-meta text-center">Aún no hay participantes.</p>
         ) : (
           <>
             {!compact && (
@@ -78,7 +78,7 @@ export const QuizLeaderboard: React.FC<QuizLeaderboardProps> = ({
                       <p className="max-w-full truncate text-center text-sm font-semibold">
                         {entry?.name ?? "—"}
                       </p>
-                      <p className="text-xs text-muted-foreground">{entry?.score ?? ""} pts</p>
+                      <p className="type-meta">{entry?.score ?? ""} pts</p>
                       <div
                         className={cn("mt-1 w-full rounded-t-lg", PODIUM_STYLES[position])}
                         aria-hidden

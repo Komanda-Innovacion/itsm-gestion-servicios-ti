@@ -195,13 +195,13 @@ export default function EndpointsInventory() {
                             {[e.manufacturer, e.model].filter(Boolean).join(" ") || "—"}
                           </div>
                         </TableCell>
-                        <TableCell className="font-mono text-xs">
+                        <TableCell className="type-data">
                           {e.serial_number ?? "—"}
                         </TableCell>
                         <TableCell>
                           {e.os_name ?? <span className="text-muted-foreground">—</span>}
                           {e.os_build && (
-                            <span className="ml-1 font-mono text-xs text-muted-foreground">
+                            <span className="ml-1 text-muted-foreground type-data">
                               ({e.os_build})
                             </span>
                           )}
@@ -232,7 +232,7 @@ export default function EndpointsInventory() {
                     >
                       <div className="min-w-0">
                         <p className="truncate font-medium">{e.hostname}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           <RelativeTime iso={e.last_seen_at} />
                         </p>
                       </div>
@@ -248,7 +248,7 @@ export default function EndpointsInventory() {
 
       {(data?.totalPages ?? 1) > 1 && (
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm tabular-nums text-muted-foreground">
+          <p className="type-meta tabular-nums">
             Página {page} de {data?.totalPages} · {data?.total} equipos
           </p>
           <div className="flex gap-2">

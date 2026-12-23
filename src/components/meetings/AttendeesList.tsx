@@ -62,7 +62,7 @@ export function AttendeesList({ attendees }: AttendeesListProps) {
         <div className="space-y-2">
           {present.map(renderAttendee)}
           {present.length === 0 && (
-            <p className="text-sm text-muted-foreground">Sin asistentes registrados</p>
+            <p className="type-meta">Sin asistentes registrados</p>
           )}
         </div>
       </div>

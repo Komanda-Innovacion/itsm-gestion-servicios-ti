@@ -30,7 +30,7 @@ export default function EndpointsExecutiveWidget() {
           </div>
           <div>
             <h3 className="type-section-title">Endpoints</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="type-meta mt-0.5">
               {k.total} agentes activos
               {k.coveragePct != null ? ` · ${k.coveragePct}% del inventario` : ""}
             </p>

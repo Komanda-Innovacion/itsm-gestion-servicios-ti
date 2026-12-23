@@ -80,7 +80,7 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
               >
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">{attachment.file_name}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-meta">
                     {formatBytes(attachment.file_size)}
                   </p>
                 </div>
@@ -96,7 +96,7 @@ export function TicketAttachments({ ticketId }: TicketAttachmentsProps) {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground text-center py-4">No hay archivos adjuntos</p>
+          <p className="type-meta text-center py-4">No hay archivos adjuntos</p>
         )}
       </CardContent>
     </Card>

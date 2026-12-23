@@ -416,7 +416,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                       </button>
                     ))}
                     {filteredContacts.length === 0 && filteredClients.length === 0 && (
-                      <p className="text-sm text-muted-foreground text-center py-2">No encontrado</p>
+                      <p className="type-meta text-center py-2">No encontrado</p>
                     )}
                   </div>
                 </div>
@@ -479,7 +479,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                           </div>
                         ) : filteredAssets.length === 0 ? (
-                          <p className="text-sm text-muted-foreground text-center py-2">
+                          <p className="type-meta text-center py-2">
                             No encontrado
                           </p>
                         ) : (
@@ -783,7 +783,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground text-center py-1">Sin tareas</p>
+                <p className="type-meta text-center py-1">Sin tareas</p>
               )}
             </div>
           </CollapsibleContent>
@@ -839,7 +839,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium truncate">{attachment.file_name}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           {formatBytes(attachment.file_size)}
                         </p>
                       </div>
@@ -848,7 +848,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground text-center py-1">Sin adjuntos</p>
+                <p className="type-meta text-center py-1">Sin adjuntos</p>
               )}
             </div>
           </CollapsibleContent>

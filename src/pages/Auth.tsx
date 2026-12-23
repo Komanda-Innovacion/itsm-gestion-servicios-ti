@@ -199,7 +199,7 @@ const Auth: React.FC = () => {
               ) : frase}
             </h1>
             <div className="mt-5 h-1 w-14 rounded-full bg-primary" />
-            <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-muted-foreground sm:text-lg">Una plataforma centralizada para gestionar servicios, infraestructura y soporte tecnológico.</p>
+            <p className="type-meta mt-4 max-w-md text-[1.05rem] leading-relaxed sm:text-lg">Una plataforma centralizada para gestionar servicios, infraestructura y soporte tecnológico.</p>
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 sm:gap-x-3">
               {SERVICIOS.map(({ nombre, icono: Icono }) => <div key={nombre} className="flex items-center gap-2 text-[13px] font-medium"><Icono className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nombre}</div>)}
             </div>

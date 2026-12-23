@@ -272,19 +272,19 @@ export const ActivityReportChecklistSettings: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="border-muted transition-shadow hover:shadow-md">
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Total plantillas</p>
+            <p className="type-meta">Total plantillas</p>
             <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
           </CardContent>
         </Card>
         <Card className="border-muted transition-shadow hover:shadow-md">
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Activas</p>
+            <p className="type-meta">Activas</p>
             <p className="text-2xl font-bold tabular-nums text-emerald-600">{stats.active}</p>
           </CardContent>
         </Card>
         <Card className="border-muted transition-shadow hover:shadow-md">
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Inactivas</p>
+            <p className="type-meta">Inactivas</p>
             <p className="text-2xl font-bold tabular-nums text-muted-foreground">
               {stats.inactive}
             </p>
@@ -376,7 +376,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
             <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mb-3">
               <ListChecks className="h-6 w-6 text-muted-foreground" />
             </div>
-            <p className="text-sm text-muted-foreground text-center">
+            <p className="type-meta text-center">
               No hay plantillas. Crea la primera para empezar.
             </p>
           </CardContent>
@@ -469,7 +469,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                   <CardContent className="pt-0 pb-4">
                     <Separator className="mb-4" />
                     <div className="flex items-center justify-between mb-3">
-                      <p className="text-sm text-muted-foreground flex items-center gap-2">
+                      <p className="type-meta flex items-center gap-2">
                         <FileText className="h-4 w-4" />
                         Actividades ({items.length})
                       </p>
@@ -486,7 +486,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                         ))}
                       </div>
                     ) : items.length === 0 ? (
-                      <p className="text-sm text-muted-foreground italic text-center py-4">
+                      <p className="type-meta italic text-center py-4">
                         Sin actividades. Agrega la primera.
                       </p>
                     ) : (
@@ -497,13 +497,13 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                             className="flex items-center justify-between gap-3 rounded-lg border p-3 hover:bg-muted/30 transition-colors"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">
+                              <span className="text-muted-foreground bg-muted px-2 py-0.5 rounded type-data">
                                 {item.position + 1}
                               </span>
                               <div className="min-w-0">
                                 <p className="text-sm font-medium truncate">{item.title}</p>
                                 {item.description && (
-                                  <p className="text-xs text-muted-foreground truncate">
+                                  <p className="type-meta truncate">
                                     {item.description}
                                   </p>
                                 )}

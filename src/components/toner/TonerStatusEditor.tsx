@@ -277,7 +277,7 @@ const TonerStatusEditor: React.FC<TonerStatusEditorProps> = ({
                 placeholder="Ingrese el contador final"
               />
               {record?.initial_counter && (
-                <p className="text-sm text-muted-foreground">
+                <p className="type-meta">
                   Contador inicial: {record.initial_counter.toLocaleString()}
                 </p>
               )}

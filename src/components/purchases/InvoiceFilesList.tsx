@@ -63,7 +63,7 @@ const InvoiceFilesList: React.FC<InvoiceFilesListProps> = ({ files, onFileDelete
   };
 
   if (files.length === 0) {
-    return <p className="text-sm text-muted-foreground italic">No hay archivos adjuntos</p>;
+    return <p className="type-meta italic">No hay archivos adjuntos</p>;
   }
 
   return (

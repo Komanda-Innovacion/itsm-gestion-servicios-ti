@@ -127,7 +127,7 @@ export function ReopenedTicketsDialog({
             Detalle de Reaperturas
           </DialogTitle>
           {dateRange && (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Período: {format(new Date(dateRange.startDate), "dd/MM/yyyy", { locale: es })} -{" "}
               {format(new Date(dateRange.endDate), "dd/MM/yyyy", { locale: es })}
             </p>
@@ -192,7 +192,7 @@ export function ReopenedTicketsDialog({
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <RefreshCcw className="h-12 w-12 mb-4 opacity-20" />
               <p className="font-medium">No se encontraron reaperturas</p>
-              <p className="text-sm">
+              <p className="type-body">
                 {tickets.length === 0
                   ? "No hay tickets reabiertos en el período seleccionado"
                   : "Intenta ajustar los filtros de búsqueda"}
@@ -217,7 +217,7 @@ export function ReopenedTicketsDialog({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Badge variant="secondary" className="text-xs font-mono">
+                          <Badge variant="secondary" className="type-data">
                             {ticket.ticketNumber}
                           </Badge>
                           {priority && (

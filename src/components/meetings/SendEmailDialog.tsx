@@ -134,7 +134,7 @@ export function SendEmailDialog({
               </div>
             ))}
             {eligibleAttendees.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-4">
+              <p className="type-meta text-center py-4">
                 No hay asistentes con correo registrado
               </p>
             )}

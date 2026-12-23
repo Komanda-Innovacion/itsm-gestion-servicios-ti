@@ -72,7 +72,7 @@ export default function EndpointsAudit() {
                           "—"
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap font-mono text-xs">
+                      <TableCell className="whitespace-nowrap type-data">
                         {e.rule_code}
                       </TableCell>
                       <TableCell className="max-w-md">

@@ -725,7 +725,7 @@ function VaultBoard() {
           <h3 className="type-section-title">
             {hasActiveFilters ? "Sin resultados" : "Bóveda vacía"}
           </h3>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          <p className="type-meta mt-1 max-w-sm">
             {hasActiveFilters
               ? "Ningún secreto coincide con los filtros. Ajusta la búsqueda o limpia los filtros."
               : "Guarda el primer secreto cifrado para empezar. Se cifra en tu navegador antes de guardarse."}
@@ -798,7 +798,7 @@ function VaultBoard() {
                           <VaultCategoryIcon category={item.category} />
                           <div className="min-w-0">
                             <p className="truncate font-semibold leading-tight">{item.title}</p>
-                            <p className="truncate font-mono text-xs text-muted-foreground">
+                            <p className="type-data truncate">
                               {item.username_plain || "—"}
                             </p>
                           </div>
@@ -883,7 +883,7 @@ function VaultBoard() {
                       <VaultCategoryIcon category={item.category} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold leading-tight">{item.title}</p>
-                        <p className="truncate font-mono text-xs text-muted-foreground">
+                        <p className="type-data truncate">
                           {item.username_plain || "—"}
                         </p>
                       </div>

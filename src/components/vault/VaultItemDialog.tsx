@@ -98,7 +98,7 @@ function SectionTitle({ step, title, hint }: { step: string; title: string; hint
         </span>
         {title}
       </h3>
-      {hint && <p className="mt-0.5 pl-7 text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="type-meta mt-0.5 pl-7">{hint}</p>}
     </div>
   );
 }
@@ -223,7 +223,7 @@ export default function VaultItemDialog({
                         <option key={f} value={f} />
                       ))}
                     </datalist>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">
                       Elige una existente o escribe un nombre nuevo para crearla.
                     </p>
                     <FormMessage />
@@ -420,7 +420,7 @@ export default function VaultItemDialog({
                 <FormItem className="flex items-center justify-between rounded-xl border p-3">
                   <div>
                     <FormLabel className="text-sm font-medium">Favorito</FormLabel>
-                    <p className="text-xs text-muted-foreground">Aparece primero en el tablero.</p>
+                    <p className="type-meta">Aparece primero en el tablero.</p>
                   </div>
                   <FormControl>
                     <Switch

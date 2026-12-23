@@ -171,7 +171,7 @@ function CampoModelo({ id, etiqueta, proveedor, value, onChange }: CampoModeloPr
           </option>
         ))}
       </datalist>
-      <p className="text-xs text-muted-foreground">
+      <p className="type-meta">
         Elige una sugerencia o escribe cualquier modelo de {catalogo.nombre}.
       </p>
     </div>
@@ -472,7 +472,7 @@ export function AiProvidersSettings() {
                       </Button>
                     ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   {proveedor.ayudaApiKey}{" "}
                   <a
                     href={proveedor.urlApiKeys}
@@ -571,7 +571,7 @@ export function AiProvidersSettings() {
                 value={form.topP}
                 onChange={(e) => actualizar({ topP: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">Aplica a OpenAI/OpenRouter.</p>
+              <p className="type-meta">Aplica a OpenAI/OpenRouter.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="max-tokens">Máximo de tokens</Label>
@@ -609,7 +609,7 @@ export function AiProvidersSettings() {
                 value={form.confianzaMinima}
                 onChange={(e) => actualizar({ confianzaMinima: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Umbral mínimo de similitud para incluir fragmentos en el contexto.
               </p>
             </div>
@@ -738,7 +738,7 @@ export function AiProvidersSettings() {
                 </option>
               ))}
             </datalist>
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               Debe coincidir con la dimensión de los vectores ya indexados (1536) si no reindexas
               la base de conocimiento.
             </p>

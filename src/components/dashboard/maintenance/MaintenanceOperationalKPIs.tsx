@@ -158,7 +158,7 @@ export function MaintenanceOperationalKPIs({
                       </Tooltip>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{stat.subtitle}</p>
+                  <p className="type-meta">{stat.subtitle}</p>
                 </div>
                 <div className={`p-2.5 rounded-full ${stat.bgColor} shrink-0`}>
                   <stat.icon className={`h-4 w-4 ${stat.color}`} />

@@ -169,7 +169,7 @@ export default function EndpointsStats() {
                 <SelectItem value="sin_datos">Sin datos</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               Ponderaciones configurables por admin en Reglas. Cada fila muestra qué factores
               sumaron.
             </p>
@@ -248,14 +248,14 @@ export default function EndpointsStats() {
                 <CardTitle className="text-base">Antigüedad documentada</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground">
+                <p className="type-meta">
                   La antigüedad se calcula solo con fecha de adquisición del Inventario (vínculo{" "}
                   <code>asset_id</code>).
                   {(allEndpoints ?? []).filter((e) => !e.asset_id).length} endpoint(s) sin vínculo →
                   antigüedad desconocida. La fecha de instalación del agente nunca se usa como
                   sustituto.
                 </p>
-                <p className="mt-2 text-sm text-muted-foreground">
+                <p className="type-meta mt-2">
                   Cumplimiento global:{" "}
                   {compliance
                     ? compliance

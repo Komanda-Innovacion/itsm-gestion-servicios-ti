@@ -182,7 +182,7 @@ export function AccountsManagement() {
         <div className="p-12 text-center">
           <Building2 className="mx-auto h-12 w-12 text-muted-foreground" />
           <h4 className="mt-3 font-medium">No hay cuentas registradas</h4>
-          <p className="text-sm text-muted-foreground mt-1">Crea la primera cuenta para empezar a gestionar sucursales y pólizas</p>
+          <p className="type-meta mt-1">Crea la primera cuenta para empezar a gestionar sucursales y pólizas</p>
         </div>
       )}
 

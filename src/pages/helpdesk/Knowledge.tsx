@@ -109,8 +109,8 @@ export default function Knowledge() {
                 <FileText className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{totalArticles}</p>
-                <p className="text-xs text-muted-foreground">Artículos</p>
+                <p className="text-2xl font-bold tabular-nums">{totalArticles}</p>
+                <p className="type-meta">Artículos</p>
               </div>
             </CardContent>
           </Card>
@@ -120,8 +120,8 @@ export default function Knowledge() {
                 <BookOpen className="h-5 w-5 text-green-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{publishedCount}</p>
-                <p className="text-xs text-muted-foreground">Publicados</p>
+                <p className="text-2xl font-bold tabular-nums">{publishedCount}</p>
+                <p className="type-meta">Publicados</p>
               </div>
             </CardContent>
           </Card>
@@ -131,8 +131,8 @@ export default function Knowledge() {
                 <Eye className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{totalViews}</p>
-                <p className="text-xs text-muted-foreground">Vistas totales</p>
+                <p className="text-2xl font-bold tabular-nums">{totalViews}</p>
+                <p className="type-meta">Vistas totales</p>
               </div>
             </CardContent>
           </Card>
@@ -193,7 +193,7 @@ export default function Knowledge() {
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <BookOpen className="h-12 w-12 text-muted-foreground/50 mb-4" />
             <h3 className="text-sm font-medium">No hay artículos</h3>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="type-meta mt-1">
               {searchTerm || selectedCategory
                 ? "No se encontraron artículos con los filtros seleccionados"
                 : "Aún no hay artículos en la base de conocimiento"}

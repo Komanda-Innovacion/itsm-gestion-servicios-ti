@@ -24,7 +24,7 @@ export const WeeklyReportSummaries: React.FC<WeeklyReportSummariesProps> = ({ su
           <ScrollText className="h-6 w-6 text-muted-foreground" />
         </div>
         <p className="font-medium">Sin resúmenes escritos</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        <p className="type-meta mt-1 max-w-sm">
           Cuando los técnicos agreguen el resumen del día, aparecerá aquí agrupado por fecha.
         </p>
       </div>
@@ -66,7 +66,7 @@ export const WeeklyReportSummaries: React.FC<WeeklyReportSummariesProps> = ({ su
                           locale: es,
                         })}
                       </p>
-                      <p className="text-xs text-muted-foreground tabular-nums">
+                      <p className="type-meta tabular-nums">
                         {daySummaries.length} {daySummaries.length > 1 ? "resúmenes" : "resumen"}
                       </p>
                     </div>
@@ -107,7 +107,7 @@ export const WeeklyReportSummaries: React.FC<WeeklyReportSummariesProps> = ({ su
                             Resumen del día
                           </Badge>
                         </div>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                        <p className="type-meta whitespace-pre-wrap leading-relaxed">
                           {s.text}
                         </p>
                       </CardContent>
