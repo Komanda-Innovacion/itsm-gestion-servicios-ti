@@ -81,7 +81,7 @@ const TonerGeneralSummary: React.FC<TonerGeneralSummaryProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <BarChart3 className="h-5 w-5 text-primary" />
-        <h3 className="text-xl font-semibold">Resumen General</h3>
+        <h3 className="type-section-title">Resumen general</h3>
       </div>
 
       {/* KPI Cards */}
@@ -91,9 +91,9 @@ const TonerGeneralSummary: React.FC<TonerGeneralSummaryProps> = ({
             <CardContent className="p-5">
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">{kpi.title}</p>
-                  <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
-                  <p className="text-xs text-muted-foreground">{kpi.subtitle}</p>
+                  <p className="type-meta">{kpi.title}</p>
+                  <p className="text-2xl font-bold tracking-tight tabular-nums">{kpi.value}</p>
+                  <p className="type-meta">{kpi.subtitle}</p>
                 </div>
                 <div className={cn("p-2.5 rounded-xl", kpi.bg)}>
                   <kpi.icon className={cn("h-5 w-5", kpi.color)} />

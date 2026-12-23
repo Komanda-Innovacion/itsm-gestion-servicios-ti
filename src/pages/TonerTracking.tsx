@@ -148,8 +148,8 @@ const TonerTracking: React.FC = () => {
             <Printer className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">Control de Tóners</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="type-page-title">Control de tóners</h2>
+            <p className="type-meta mt-1">
               Gestiona el rendimiento y seguimiento de tóners
             </p>
           </div>

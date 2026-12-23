@@ -93,7 +93,7 @@ export function TransferTimeline({ events, className }: TransferTimelineProps) {
                   </span>
                 )}
                 {event.comments && (
-                  <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">
+                  <p className="type-meta mt-1 whitespace-pre-wrap">
                     {event.comments}
                   </p>
                 )}

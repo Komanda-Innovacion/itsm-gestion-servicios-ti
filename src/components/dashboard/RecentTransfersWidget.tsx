@@ -19,8 +19,8 @@ export function RecentTransfersWidget() {
     <div className="instrument-panel overflow-hidden">
       <div className="flex items-center justify-between p-5 pb-3">
         <div>
-          <h3 className="text-sm font-semibold">Transferencias recientes</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Movimientos entre unidades</p>
+          <h3 className="type-section-title">Transferencias recientes</h3>
+          <p className="type-meta mt-0.5">Movimientos entre unidades</p>
         </div>
         <Button asChild variant="ghost" size="sm" className="shrink-0">
           <Link to="/inventory/transfers">
@@ -37,7 +37,7 @@ export function RecentTransfersWidget() {
             ))}
           </div>
         ) : data.length === 0 ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">
+          <p className="type-meta p-6 text-center">
             Aún no hay transferencias registradas.
           </p>
         ) : (
@@ -52,7 +52,7 @@ export function RecentTransfersWidget() {
                   <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate text-sm font-medium">{transfer.asset_description}</span>
                 </div>
-                <p className="truncate text-xs text-muted-foreground mt-0.5">
+                <p className="type-meta truncate mt-0.5">
                   {transfer.from_business_unit_name} → {transfer.to_business_unit_name} ·{" "}
                   {format(new Date(transfer.request_date), "dd MMM, HH:mm", { locale: es })}
                 </p>

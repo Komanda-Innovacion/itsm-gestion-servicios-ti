@@ -123,8 +123,8 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
           <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
             <BarChart3 className="h-10 w-10 text-primary/60" />
           </div>
-          <h3 className="text-xl font-semibold mb-2">Sin datos de analytics</h3>
-          <p className="text-muted-foreground text-center max-w-sm">
+          <h3 className="text-sm font-medium mb-2">Sin datos de analytics</h3>
+          <p className="type-meta text-center max-w-sm">
             Envía tu primer newsletter para comenzar a ver estadísticas y métricas de rendimiento
           </p>
         </CardContent>
@@ -145,8 +145,8 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
               </div>
               <Sparkles className="h-4 w-4 text-primary/40" />
             </div>
-            <p className="text-3xl font-bold">{stats.totalNewsletters}</p>
-            <p className="text-sm text-muted-foreground mt-1">Newsletters Enviados</p>
+            <p className="text-3xl font-bold tabular-nums">{stats.totalNewsletters}</p>
+            <p className="type-meta mt-1">Newsletters Enviados</p>
           </CardContent>
         </Card>
 
@@ -158,8 +158,8 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                 <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               </div>
             </div>
-            <p className="text-3xl font-bold">{stats.totalSent.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground mt-1">Total Destinatarios</p>
+            <p className="text-3xl font-bold tabular-nums">{stats.totalSent.toLocaleString()}</p>
+            <p className="type-meta mt-1">Total Destinatarios</p>
           </CardContent>
         </Card>
 
@@ -171,8 +171,8 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                 <Eye className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               </div>
             </div>
-            <p className="text-3xl font-bold">{stats.totalOpened.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground mt-1">Total Aperturas</p>
+            <p className="text-3xl font-bold tabular-nums">{stats.totalOpened.toLocaleString()}</p>
+            <p className="type-meta mt-1">Total Aperturas</p>
           </CardContent>
         </Card>
 
@@ -186,10 +186,10 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
               {stats.avgOpenRate >= 20 && <TrendingUp className="h-4 w-4 text-emerald-500" />}
             </div>
             <div className="flex items-baseline gap-1">
-              <p className="text-3xl font-bold">{stats.avgOpenRate.toFixed(1)}</p>
+              <p className="text-3xl font-bold tabular-nums">{stats.avgOpenRate.toFixed(1)}</p>
               <span className="text-lg text-muted-foreground">%</span>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">Tasa Promedio</p>
+            <p className="type-meta mt-1">Tasa Promedio</p>
           </CardContent>
         </Card>
       </div>
@@ -224,7 +224,7 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                           <div className="bg-background border rounded-lg shadow-lg p-3">
                             <p className="font-medium text-sm mb-1">{data.fullName}</p>
                             <p className="text-primary font-bold">{data.openRate}% apertura</p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="type-meta">
                               {data.opened} de {data.sent} abiertos
                             </p>
                           </div>
@@ -290,7 +290,7 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                               />
                               <p className="font-medium text-sm">{data.name}</p>
                             </div>
-                            <p className="text-muted-foreground text-xs">
+                            <p className="type-meta">
                               {data.count} newsletters ({percentage}%)
                             </p>
                           </div>

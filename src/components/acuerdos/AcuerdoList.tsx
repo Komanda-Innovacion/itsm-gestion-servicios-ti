@@ -164,7 +164,7 @@ export function AcuerdoList() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Listado de Acuerdos</h2>
+        <h2 className="type-section-title">Listado de acuerdos</h2>
         <Button onClick={() => navigate("/gestion/acuerdos/nuevo")}>
           <Plus className="h-4 w-4 mr-1" /> Nuevo Acuerdo
         </Button>
@@ -324,7 +324,7 @@ export function AcuerdoList() {
               )}
               {acuerdos?.map((acuerdo) => (
                 <TableRow key={acuerdo.id} className={isVencido(acuerdo) ? "bg-red-500/5" : ""}>
-                  <TableCell className="font-mono text-xs">{acuerdo.folio}</TableCell>
+                  <TableCell className="type-data">{acuerdo.folio}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Tooltip>

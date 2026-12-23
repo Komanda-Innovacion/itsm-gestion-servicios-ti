@@ -55,7 +55,7 @@ const TonerEfficiencyIndex: React.FC<TonerEfficiencyIndexProps> = ({ index }) =>
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-lg font-semibold">Índice Global de Eficiencia</h3>
+                <h3 className="type-section-title">Índice global de eficiencia</h3>
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -64,14 +64,14 @@ const TonerEfficiencyIndex: React.FC<TonerEfficiencyIndexProps> = ({ index }) =>
                     <TooltipContent className="max-w-md p-4 bg-popover" side="right">
                       <div className="space-y-3">
                         <div>
-                          <h4 className="font-semibold mb-1">¿Qué es el IGE?</h4>
-                          <p className="text-sm">
+                          <h4 className="type-section-title mb-1">¿Qué es el IGE?</h4>
+                          <p className="type-body">
                             Mide qué tan bien se está utilizando el tóner en términos de costo e
                             impresiones generadas.
                           </p>
                         </div>
                         <div>
-                          <h4 className="font-semibold mb-1">Fórmula</h4>
+                          <h4 className="type-section-title mb-1">Fórmula</h4>
                           <code className="text-xs block bg-muted p-2 rounded">
                             IGE = (Impresiones/Tóner ÷ Costo/Tóner) × (Rendimiento Real ÷ 1800)
                           </code>
@@ -81,7 +81,7 @@ const TonerEfficiencyIndex: React.FC<TonerEfficiencyIndexProps> = ({ index }) =>
                   </Tooltip>
                 </TooltipProvider>
               </div>
-              <p className="text-sm text-muted-foreground">{status.description}</p>
+              <p className="type-meta">{status.description}</p>
             </div>
           </div>
 

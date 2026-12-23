@@ -149,7 +149,7 @@ const AvatarSection: React.FC = () => {
 
         <div className="space-y-2">
           <p className="text-sm font-medium">{displayName}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta">
             Formatos soportados: JPG, PNG, GIF (máximo 2MB)
           </p>
         </div>

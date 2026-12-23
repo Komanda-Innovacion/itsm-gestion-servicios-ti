@@ -9,6 +9,8 @@ import type { AnomalyResult } from "@/services/predictionService";
 interface AnomalyDetectionCardProps {
   purchases: AnomalyResult;
   tickets: AnomalyResult;
+  /** Si el módulo de Compras está deshabilitado, su pestaña no se muestra. */
+  mostrarCompras?: boolean;
 }
 
 function getSeverityBadge(severity: "low" | "medium" | "high") {
@@ -31,7 +33,7 @@ function AnomalyList({ anomalies, label }: { anomalies: AnomalyResult; label: st
       <div className="flex flex-col items-center justify-center py-8 text-center">
         <Activity className="h-8 w-8 text-emerald-500 mb-2" />
         <p className="text-sm font-medium">Sin anomalías detectadas</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Los valores se mantienen dentro de lo esperado
         </p>
       </div>
@@ -57,7 +59,7 @@ function AnomalyList({ anomalies, label }: { anomalies: AnomalyResult; label: st
             )}
             <div>
               <p className="text-sm font-medium">{anomaly.date}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Valor: {anomaly.value} | Esperado: {anomaly.expectedValue}
               </p>
             </div>
@@ -80,8 +82,13 @@ function AnomalyList({ anomalies, label }: { anomalies: AnomalyResult; label: st
   );
 }
 
-const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({ purchases, tickets }) => {
-  const hasData = purchases.totalAnomalies > 0 || tickets.totalAnomalies > 0;
+const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({
+  purchases,
+  tickets,
+  mostrarCompras = true,
+}) => {
+  const totalCompras = mostrarCompras ? purchases.totalAnomalies : 0;
+  const hasData = totalCompras > 0 || tickets.totalAnomalies > 0;
 
   return (
     <Card>
@@ -89,31 +96,35 @@ const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({ purchases, 
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-medium">Detección de Anomalías</CardTitle>
-            <p className="text-xs text-muted-foreground">Valores atípicos en KPIs</p>
+            <p className="type-meta">Valores atípicos en KPIs</p>
           </div>
           {hasData && (
             <div className="flex items-center gap-1">
               <AlertTriangle className="h-4 w-4 text-amber-500" />
               <span className="text-xs font-medium text-amber-600">
-                {purchases.totalAnomalies + tickets.totalAnomalies}
+                {totalCompras + tickets.totalAnomalies}
               </span>
             </div>
           )}
         </div>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="purchases" className="w-full">
-          <TabsList className="w-full grid grid-cols-2">
-            <TabsTrigger value="purchases" className="text-xs">
-              Compras
-            </TabsTrigger>
+        <Tabs defaultValue={mostrarCompras ? "purchases" : "tickets"} className="w-full">
+          <TabsList className={cn("w-full grid", mostrarCompras ? "grid-cols-2" : "grid-cols-1")}>
+            {mostrarCompras && (
+              <TabsTrigger value="purchases" className="text-xs">
+                Compras
+              </TabsTrigger>
+            )}
             <TabsTrigger value="tickets" className="text-xs">
               Tickets
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="purchases">
-            <AnomalyList anomalies={purchases} label="Compras" />
-          </TabsContent>
+          {mostrarCompras && (
+            <TabsContent value="purchases">
+              <AnomalyList anomalies={purchases} label="Compras" />
+            </TabsContent>
+          )}
           <TabsContent value="tickets">
             <AnomalyList anomalies={tickets} label="Tickets" />
           </TabsContent>

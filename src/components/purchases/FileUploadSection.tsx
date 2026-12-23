@@ -59,7 +59,7 @@ const FileUploadSection: React.FC<FileUploadSectionProps> = ({
             <Info className="h-5 w-5 text-amber-500" />
             <AlertDescription className="ml-2">
               <p className="font-semibold text-foreground">Los documentos se adjuntarán después</p>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="type-meta mt-1">
                 Una vez guardada la compra, podrás subir la factura y otros archivos relacionados
                 desde la vista de edición.
               </p>

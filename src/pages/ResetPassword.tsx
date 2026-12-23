@@ -83,7 +83,7 @@ const ResetPassword = () => {
           <div className="mx-auto w-14 h-14 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mb-4 shadow-lg">
             <Lock className="w-7 h-7 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold">Restablecer contraseña</CardTitle>
+          <CardTitle className="type-page-title">Restablecer contraseña</CardTitle>
           <CardDescription>Ingresa tu nueva contraseña</CardDescription>
         </CardHeader>
         <CardContent>

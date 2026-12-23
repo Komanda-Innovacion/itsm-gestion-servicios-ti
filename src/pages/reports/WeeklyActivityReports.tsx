@@ -132,7 +132,7 @@ const WeeklyActivityReports: React.FC = () => {
               <CalendarDays className="h-6 w-6 text-muted-foreground" />
             </div>
             <p className="font-medium">Acceso restringido</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="type-meta mt-1">
               Solo los administradores y técnicos pueden acceder a los informes semanales.
             </p>
           </CardContent>
@@ -168,7 +168,7 @@ const WeeklyActivityReports: React.FC = () => {
         <Card className="border-destructive">
           <CardContent className="py-12 text-center">
             <p className="font-medium text-destructive">Error al cargar el informe semanal</p>
-            <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+            <p className="type-meta mt-2">{error.message}</p>
             <Button onClick={() => refetch()} className="mt-4 gap-2">
               <RefreshCw className="h-4 w-4" />
               Reintentar
@@ -199,12 +199,12 @@ const WeeklyActivityReports: React.FC = () => {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Informe Semanal</h1>
+                <h1 className="type-page-title">Informe semanal</h1>
                 <Badge variant="secondary" className="bg-primary/10 text-primary">
                   {activeDays}/7 días
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta mt-1">
                 Resumen consolidado de reportes diarios de actividad
               </p>
             </div>
@@ -392,7 +392,7 @@ const WeeklyActivityReports: React.FC = () => {
                             <Users className="h-5 w-5 text-primary" />
                           </div>
                           <div>
-                            <p className="text-sm text-muted-foreground">Técnicos activos</p>
+                            <p className="type-meta">Técnicos activos</p>
                             <p className="text-2xl font-bold tabular-nums">
                               {new Set(dailyReports.map((r) => r.user_id)).size}
                             </p>
@@ -423,14 +423,14 @@ const WeeklyActivityReports: React.FC = () => {
                             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                           </div>
                           <div className="flex-1">
-                            <p className="text-sm text-muted-foreground">Avance checklist</p>
+                            <p className="type-meta">Avance checklist</p>
                             <p className="text-2xl font-bold tabular-nums text-emerald-600">
                               {weeklySummary.completionRate}%
                             </p>
                           </div>
                         </div>
                         <Progress value={weeklySummary.completionRate} className="mt-3 h-2" />
-                        <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+                        <p className="type-meta mt-1.5 tabular-nums">
                           {weeklySummary.completedChecklistItems} de{" "}
                           {weeklySummary.totalChecklistItems} actividades
                         </p>
@@ -443,7 +443,7 @@ const WeeklyActivityReports: React.FC = () => {
                             <Calendar className="h-5 w-5 text-blue-600" />
                           </div>
                           <div className="flex-1">
-                            <p className="text-sm text-muted-foreground">Cobertura semanal</p>
+                            <p className="type-meta">Cobertura semanal</p>
                             <p className="text-2xl font-bold tabular-nums">
                               {activeDays}{" "}
                               <span className="text-base font-medium text-muted-foreground">
@@ -453,7 +453,7 @@ const WeeklyActivityReports: React.FC = () => {
                           </div>
                         </div>
                         <Progress value={(activeDays / 7) * 100} className="mt-3 h-2" />
-                        <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+                        <p className="type-meta mt-1.5 tabular-nums">
                           {weeklySummary.sentReports} enviados · {weeklySummary.draftReports}{" "}
                           borradores
                         </p>
@@ -464,7 +464,7 @@ const WeeklyActivityReports: React.FC = () => {
                   {weeklySummary.summaries.length > 0 && (
                     <div>
                       <div className="mb-3 flex items-center justify-between">
-                        <h3 className="flex items-center gap-2 text-base font-semibold">
+                        <h3 className="type-section-title flex items-center gap-2">
                           <FileText className="h-4 w-4 text-muted-foreground" />
                           Últimos resúmenes
                         </h3>
@@ -504,7 +504,7 @@ const WeeklyActivityReports: React.FC = () => {
                                     })}
                                   </Badge>
                                 </div>
-                                <p className="line-clamp-2 text-sm text-muted-foreground">
+                                <p className="type-meta line-clamp-2">
                                   {s.text}
                                 </p>
                               </CardContent>

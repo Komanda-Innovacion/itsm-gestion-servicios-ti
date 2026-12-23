@@ -1,0 +1,119 @@
+{
+  "schema": "rust-anything/gate@1",
+  "at": "2026-12-08T17:32:24Z",
+  "port": "e86c8dd190612e06",
+  "passed": true,
+  "failed": [],
+  "behavior": {
+    "matched": 282,
+    "total": 282
+  },
+  "checks": [
+    {
+      "name": "fmt",
+      "passed": true,
+      "detail": "formatted"
+    },
+    {
+      "name": "clippy",
+      "passed": true,
+      "detail": "no warnings"
+    },
+    {
+      "name": "cargo test",
+      "passed": true,
+      "detail": "passed"
+    },
+    {
+      "name": "unsafe",
+      "passed": true,
+      "detail": "5 unsafe uses, each with a `// SAFETY:` comment"
+    },
+    {
+      "name": "lockfile",
+      "passed": true,
+      "detail": "Cargo.lock matches Cargo.toml"
+    },
+    {
+      "name": "ported",
+      "passed": true,
+      "detail": "nothing in port.rs is `unimplemented!`, `todo!` or only a `panic!`"
+    },
+    {
+      "name": "size",
+      "passed": true,
+      "detail": "112 lines of Rust for 17 lines of TypeScript/JavaScript (6.6x); allowed up to 7x by ADR-004: reproduce Intl.NumberFormat es-MX (ICU), el parseo de fechas de V8 y la zona America/Mazatlan, sin crate que iguale ese comportamiento"
+    },
+    {
+      "name": "literals",
+      "passed": true,
+      "detail": "2 recorded values written into the port that the original never spells out: \"-Infinity\" (src/port.rs:103), \"Infinity\" (src/port.rs:105); compute them unless the original takes them from a library (then mark the line `// recorded-literal: <reason>`)"
+    },
+    {
+      "name": "runtime",
+      "passed": true,
+      "detail": "no program started, no library loaded, no file included from outside the crate or from the recording"
+    },
+    {
+      "name": "spawns",
+      "passed": true,
+      "detail": "the port starts no other program"
+    },
+    {
+      "name": "tests",
+      "passed": true,
+      "detail": "1 test, 1 assertion, none removed since the last passing gate"
+    },
+    {
+      "name": "error cases",
+      "passed": true,
+      "detail": "the original fails on purpose nowhere"
+    },
+    {
+      "name": "panics",
+      "passed": true,
+      "detail": "no unwrap, expect or panic where the original returns an error"
+    },
+    {
+      "name": "build",
+      "passed": true,
+      "detail": "built rust/formatters-rs/formatters_rs.node"
+    },
+    {
+      "name": "recording",
+      "passed": true,
+      "detail": "282 cases recorded, unchanged since `record` wrote it, from an original that has not changed; record generated 281 and dropped 0"
+    },
+    {
+      "name": "coverage",
+      "passed": true,
+      "detail": "the recorded cases ran 20 of the original's 20 lines (100%)"
+    },
+    {
+      "name": "api",
+      "passed": true,
+      "detail": "exports formatCurrency, formatDate, formatBytes"
+    },
+    {
+      "name": "behavior",
+      "passed": true,
+      "detail": "282/282 recorded cases match"
+    },
+    {
+      "name": "held-out",
+      "passed": true,
+      "detail": "14 fresh and 96 perturbed inputs match the original (seed 695981135, 0.2s)"
+    }
+  ],
+  "comparison": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "unchecked_messages": 206,
+    "known_diffs": 0,
+    "dropped": 0
+  },
+  "notes": [
+    "`size` passed at 6.6x on ADR-004 of rust/DECISIONS.md, which allows up to 7x: reproduce Intl.NumberFormat es-MX (ICU), el parseo de fechas de V8 y la zona America/Mazatlan, sin crate que iguale ese comportamiento"
+  ]
+}

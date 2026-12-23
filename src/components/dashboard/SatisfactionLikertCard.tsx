@@ -35,7 +35,7 @@ const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data })
           <CardTitle className="text-sm font-medium">Satisfacción por Categoría</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin encuestas disponibles</p>
+          <p className="type-meta">Sin encuestas disponibles</p>
         </CardContent>
       </Card>
     );
@@ -57,7 +57,7 @@ const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data })
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Satisfacción por Categoría</CardTitle>
-        <p className="text-xs text-muted-foreground">Escala Likert (últimos 6 meses)</p>
+        <p className="type-meta">Escala Likert (últimos 6 meses)</p>
       </CardHeader>
       <CardContent>
         <div className="h-[300px]">

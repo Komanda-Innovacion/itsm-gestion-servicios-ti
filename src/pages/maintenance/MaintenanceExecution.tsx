@@ -410,8 +410,8 @@ const MaintenanceExecution: React.FC = () => {
             <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
               <AlertCircle className="h-8 w-8 text-destructive" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">Mantenimiento no encontrado</h3>
-            <p className="text-muted-foreground text-sm text-center max-w-md mb-4">
+            <h3 className="text-sm font-medium mb-1">Mantenimiento no encontrado</h3>
+            <p className="type-meta text-center max-w-md mb-4">
               El mantenimiento que buscas no existe o fue eliminado
             </p>
             <Button onClick={() => navigate("/mantenimiento/programar")} className="gap-2">
@@ -442,8 +442,8 @@ const MaintenanceExecution: React.FC = () => {
               <ClipboardCheck className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Ejecutar Mantenimiento</h1>
-              <p className="text-muted-foreground">{schedule.checklist?.name}</p>
+              <h1 className="type-page-title">Ejecutar mantenimiento</h1>
+              <p className="type-meta mt-1">{schedule.checklist?.name}</p>
             </div>
           </div>
         </div>
@@ -495,7 +495,7 @@ const MaintenanceExecution: React.FC = () => {
                 <Building2 className="h-5 w-5 text-primary" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Unidad de Negocio</p>
+                <p className="type-meta">Unidad de Negocio</p>
                 <p className="font-semibold truncate">{schedule.business_unit?.name}</p>
               </div>
             </div>
@@ -505,9 +505,9 @@ const MaintenanceExecution: React.FC = () => {
                   <Monitor className="h-5 w-5 text-blue-600" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Equipo</p>
+                  <p className="type-meta">Equipo</p>
                   <p className="font-semibold truncate">{schedule.asset.description}</p>
-                  <p className="text-xs text-muted-foreground truncate">
+                  <p className="type-meta truncate">
                     S/N: {schedule.asset.serial_number}
                   </p>
                 </div>
@@ -518,7 +518,7 @@ const MaintenanceExecution: React.FC = () => {
                 <Calendar className="h-5 w-5 text-amber-600" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Fecha Programada</p>
+                <p className="type-meta">Fecha Programada</p>
                 <p className="font-semibold">
                   {format(createLocalDateFromString(schedule.scheduled_date), "d MMM yyyy", {
                     locale: es,
@@ -531,7 +531,7 @@ const MaintenanceExecution: React.FC = () => {
                 <Timer className="h-5 w-5 text-emerald-600" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Tiempo Transcurrido</p>
+                <p className="type-meta">Tiempo Transcurrido</p>
                 <p className="font-semibold font-mono">{formatElapsedTime(elapsedSeconds)}</p>
               </div>
             </div>
@@ -635,11 +635,11 @@ const MaintenanceExecution: React.FC = () => {
                         >
                           <div className="flex items-start justify-between gap-4 mb-3">
                             <div className="flex items-start gap-3">
-                              <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-1 rounded mt-0.5">
+                              <span className="text-muted-foreground bg-muted px-2 py-1 rounded mt-0.5 type-data">
                                 {index + 1}
                               </span>
                               <div>
-                                <h4 className="font-medium flex items-center gap-2 flex-wrap">
+                                <h4 className="type-section-title flex items-center gap-2 flex-wrap">
                                   {item.title}
                                   {item.is_required && (
                                     <Badge variant="destructive" className="text-xs">
@@ -648,7 +648,7 @@ const MaintenanceExecution: React.FC = () => {
                                   )}
                                 </h4>
                                 {item.description && (
-                                  <p className="text-sm text-muted-foreground mt-1">
+                                  <p className="type-meta mt-1">
                                     {item.description}
                                   </p>
                                 )}

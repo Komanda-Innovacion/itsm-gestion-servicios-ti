@@ -143,7 +143,7 @@ const ProximosVencimientos: React.FC = () => {
         </section>
       ) : (
         <div className="space-y-4">
-          <p className="px-1 text-sm text-muted-foreground">
+          <p className="type-meta px-1">
             <span className="font-medium text-foreground tabular-nums">
               {vencimientos.length} {vencimientos.length === 1 ? "vencimiento" : "vencimientos"}
             </span>{" "}
@@ -162,7 +162,7 @@ const ProximosVencimientos: React.FC = () => {
                   seccion.critico && "bg-destructive/5",
                 )}
               >
-                <h2 className="text-sm font-semibold">{seccion.titulo}</h2>
+                <h2 className="type-section-title">{seccion.titulo}</h2>
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {seccion.items.length}
                 </span>
@@ -178,14 +178,14 @@ const ProximosVencimientos: React.FC = () => {
                         <span className="text-base font-semibold leading-none tabular-nums">
                           {fecha ? format(new Date(`${fecha}T12:00:00`), "d") : "—"}
                         </span>
-                        <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                        <span className="mt-0.5 text-[10px] text-muted-foreground">
                           {fecha ? format(new Date(`${fecha}T12:00:00`), "MMM", { locale: es }) : ""}
                         </span>
                       </span>
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{sub.nombre}</p>
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="type-meta truncate">
                           {Array.isArray(sub.subscription_providers)
                             ? sub.subscription_providers[0]?.nombre
                             : sub.subscription_providers?.nombre}{" "}

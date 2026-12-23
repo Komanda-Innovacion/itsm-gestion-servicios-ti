@@ -153,11 +153,11 @@ export default function QuizResults() {
         </Button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-bold tracking-tight">{results.game.title}</h1>
+            <h1 className="type-page-title truncate">{results.game.title}</h1>
             <Badge variant="outline">{QUIZ_TYPE_LABELS[results.game.game_type]}</Badge>
             <Badge>{QUIZ_STATUS_LABELS[results.game.status]}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             {completedAttempts.length} participante{completedAttempts.length === 1 ? "" : "s"}
             {invitedCount > 0 &&
               ` · ${respondedInvitations}/${invitedCount} clientes invitados respondieron`}
@@ -310,7 +310,7 @@ function KahootHeroStrip({
           >
             <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex items-start justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider opacity-90">
+              <p className="text-xs font-semiboldr opacity-90">
                 {tile.label}
               </p>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">
@@ -345,7 +345,7 @@ function PodiumSection({ entries }: { entries: QuizAttemptRow[] }) {
       <div className="relative flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Trophy className="h-6 w-6 text-yellow-300" />
-          <h2 className="text-lg font-bold">Top 3 del podio</h2>
+          <h2 className="type-section-title">Top 3 del podio</h2>
         </div>
         <Sparkles className="h-5 w-5 text-yellow-200" />
       </div>
@@ -436,7 +436,7 @@ function QuestionCard({ stat, index, isTrivia, hasResponses }: QuestionCardProps
               {stat.questionText}
             </CardTitle>
             {isTrivia && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="type-meta mt-1">
                 {stat.correctCount}/{stat.answeredCount} correctas
                 {stat.avgResponseMs !== null &&
                   ` · ${(stat.avgResponseMs / 1000).toFixed(1)}s promedio`}
@@ -596,7 +596,7 @@ function ParticipantsRanking({
                   <TableCell>
                     <p className="font-medium leading-tight">{attempt.participant_name ?? "—"}</p>
                     {attempt.participant_email && (
-                      <p className="text-xs text-muted-foreground">{attempt.participant_email}</p>
+                      <p className="type-meta">{attempt.participant_email}</p>
                     )}
                   </TableCell>
                   <TableCell>

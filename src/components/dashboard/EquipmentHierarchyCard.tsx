@@ -38,7 +38,7 @@ const EquipmentHierarchyCard: React.FC<EquipmentHierarchyCardProps> = ({ data })
           <CardTitle className="text-sm font-medium">Jerarquía de Equipos</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -119,7 +119,7 @@ const EquipmentHierarchyCard: React.FC<EquipmentHierarchyCardProps> = ({ data })
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-medium">Jerarquía de Equipos</CardTitle>
-            <p className="text-xs text-muted-foreground">UB → Tipo de Equipo ({total} equipos)</p>
+            <p className="type-meta">UB → Tipo de Equipo ({total} equipos)</p>
           </div>
         </div>
       </CardHeader>

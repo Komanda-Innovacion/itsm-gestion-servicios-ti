@@ -239,7 +239,7 @@ const Proveedores: React.FC = () => {
                   <div className="min-w-0">
                     <h2 className="truncate font-semibold">{p.nombre}</h2>
                     {p.razon_social && (
-                      <p className="truncate text-xs text-muted-foreground">{p.razon_social}</p>
+                      <p className="type-meta truncate">{p.razon_social}</p>
                     )}
                   </div>
                   <ActivoBadge activo={p.activo} />
@@ -276,7 +276,7 @@ const Proveedores: React.FC = () => {
                 </div>
 
                 {p.notas && (
-                  <p className="line-clamp-2 border-t pt-3 text-xs text-muted-foreground">
+                  <p className="type-meta line-clamp-2 border-t pt-3">
                     {p.notas}
                   </p>
                 )}

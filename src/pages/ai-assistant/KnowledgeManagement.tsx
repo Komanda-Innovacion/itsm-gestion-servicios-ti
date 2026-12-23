@@ -166,11 +166,11 @@ export default function KnowledgeManagement() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <BookOpen className="h-6 w-6 text-primary" />
-            Administrar Conocimiento
+            Administrar conocimiento
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Gestiona documentos, reindexa y administra la base de conocimiento
           </p>
         </div>
@@ -222,7 +222,7 @@ export default function KnowledgeManagement() {
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
                   />
                   {uploadFile && (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="type-meta mt-1">
                       {uploadFile.name} ({(uploadFile.size / 1024).toFixed(1)} KB)
                     </p>
                   )}
@@ -332,7 +332,7 @@ export default function KnowledgeManagement() {
           <CardContent className="flex flex-col items-center py-12">
             <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
             <p className="text-lg font-medium">No hay documentos</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Sube documentos o convierte tickets en conocimiento
             </p>
           </CardContent>
@@ -356,7 +356,7 @@ export default function KnowledgeManagement() {
                     </div>
                     <h3 className="font-medium truncate">{doc.titulo}</h3>
                     {doc.descripcion && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">
+                      <p className="type-meta line-clamp-2">
                         {doc.descripcion}
                       </p>
                     )}

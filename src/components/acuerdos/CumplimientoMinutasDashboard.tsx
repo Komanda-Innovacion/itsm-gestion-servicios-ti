@@ -58,26 +58,26 @@ export function CumplimientoMinutasDashboard() {
         <CardContent className="p-6">
           <div className="grid gap-4 md:grid-cols-4">
             <div className="text-center p-4 rounded-lg bg-primary/5">
-              <p className="text-3xl font-bold">{totalMinutas}</p>
-              <p className="text-sm text-muted-foreground">Minutas con acuerdos</p>
+              <p className="text-3xl font-bold tabular-nums">{totalMinutas}</p>
+              <p className="type-meta">Minutas con acuerdos</p>
             </div>
             <div className="text-center p-4 rounded-lg bg-primary/5">
-              <p className="text-3xl font-bold">{totalAcuerdos}</p>
-              <p className="text-sm text-muted-foreground">Total acuerdos</p>
+              <p className="text-3xl font-bold tabular-nums">{totalAcuerdos}</p>
+              <p className="type-meta">Total acuerdos</p>
             </div>
             <div className="text-center p-4 rounded-lg bg-green-50 dark:bg-green-950/20">
-              <p className="text-3xl font-bold text-green-600">{totalCompletados}</p>
-              <p className="text-sm text-muted-foreground">Completados</p>
+              <p className="text-3xl font-bold text-green-600 tabular-nums">{totalCompletados}</p>
+              <p className="type-meta">Completados</p>
             </div>
             <div className="text-center p-4 rounded-lg bg-red-50 dark:bg-red-950/20">
-              <p className="text-3xl font-bold text-red-600">{totalVencidos}</p>
-              <p className="text-sm text-muted-foreground">Vencidos</p>
+              <p className="text-3xl font-bold text-red-600 tabular-nums">{totalVencidos}</p>
+              <p className="type-meta">Vencidos</p>
             </div>
           </div>
           <div className="mt-4">
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium">Cumplimiento global</p>
-              <span className={`text-2xl font-bold ${getCumplimientoColor(cumplimientoGlobal)}`}>
+              <span className={`text-2xl font-bold ${getCumplimientoColor(cumplimientoGlobal)} tabular-nums`}>
                 {cumplimientoGlobal}%
               </span>
             </div>

@@ -69,11 +69,11 @@ export default function PortalAnalyticsPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <BarChart3 className="h-6 w-6 text-primary" />
-            Analítica del Portal de Soporte
+            Analítica del portal de soporte
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Autoservicio: asistente IA, contenido y conversión a tickets
           </p>
         </div>
@@ -230,7 +230,7 @@ function ListCard({
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{empty}</p>
+          <p className="type-meta">{empty}</p>
         ) : (
           <div className="space-y-1">
             {items.map((i, idx) => (

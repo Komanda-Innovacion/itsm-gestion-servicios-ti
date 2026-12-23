@@ -161,11 +161,11 @@ export default function NewTransfer() {
           </Link>
         </Button>
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <ArrowRightLeft className="h-7 w-7 text-primary" />
-            Nueva Transferencia
+            Nueva transferencia
           </h1>
-          <p className="text-muted-foreground">
+          <p className="type-meta mt-1">
             Solicita el movimiento de uno o más activos entre unidades
           </p>
         </div>

@@ -159,7 +159,7 @@ export function TicketActions({ ticket, onTicketUpdated }: TicketActionsProps) {
               </div>
 
               {isMerged && (
-                <p className="text-xs text-muted-foreground">Ticket fusionado - no modificable</p>
+                <p className="type-meta">Ticket fusionado - no modificable</p>
               )}
             </CardContent>
           </CollapsibleContent>

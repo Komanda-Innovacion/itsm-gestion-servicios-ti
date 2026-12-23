@@ -39,7 +39,7 @@ const InvestmentTreemapCard: React.FC<InvestmentTreemapProps> = ({ data }) => {
           <CardTitle className="text-sm font-medium">Inversión por UB</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -62,7 +62,7 @@ const InvestmentTreemapCard: React.FC<InvestmentTreemapProps> = ({ data }) => {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Inversión por Unidad de Negocio</CardTitle>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Total: {formatCurrency(total)} (últimos 12 meses)
         </p>
       </CardHeader>

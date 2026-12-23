@@ -56,14 +56,14 @@ export default function PortalHome() {
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Encabezado */}
       <div className="space-y-1">
-        <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <LifeBuoy className="h-7 w-7 text-primary" />
-          Portal de Soporte TI
+          Portal de soporte TI
         </h1>
         {identityLoading ? (
           <Skeleton className="h-4 w-64" />
         ) : identity ? (
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+          <p className="type-meta flex items-center gap-1.5">
             Hola, <span className="font-medium">{identity.fullName}</span>
             <span className="text-muted-foreground/50">·</span>
             <Building2 className="h-3.5 w-3.5" />
@@ -106,7 +106,7 @@ export default function PortalHome() {
             </div>
             <div>
               <p className="font-medium text-sm">Asistente IA</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Resuelve tu duda paso a paso con guía interactiva
               </p>
             </div>
@@ -124,7 +124,7 @@ export default function PortalHome() {
               </div>
               <div>
                 <p className="font-medium text-sm">Crear solicitud</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   Reporta un incidente o pide apoyo a TI
                 </p>
               </div>
@@ -143,7 +143,7 @@ export default function PortalHome() {
               </div>
               <div>
                 <p className="font-medium text-sm">Mis solicitudes</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   Consulta el estado y responde a los técnicos
                 </p>
               </div>
@@ -154,7 +154,7 @@ export default function PortalHome() {
 
       {/* Categorías de soporte */}
       <section>
-        <h2 className="text-sm font-semibold text-muted-foreground mb-2">Categorías de soporte</h2>
+        <h2 className="type-meta mb-2">Categorías de soporte</h2>
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <Button
@@ -179,7 +179,7 @@ export default function PortalHome() {
       {/* FAQ / artículos destacados */}
       <section>
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Preguntas frecuentes</h2>
+          <h2 className="type-meta">Preguntas frecuentes</h2>
           <Button variant="ghost" size="sm" onClick={() => navigate("/portal/centro-ayuda")}>
             Ver todas <ArrowRight className="h-3.5 w-3.5 ml-1" />
           </Button>
@@ -191,7 +191,7 @@ export default function PortalHome() {
             ))}
           </div>
         ) : faqs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta">
             Aún no hay artículos publicados en el centro de ayuda.
           </p>
         ) : (
@@ -204,7 +204,7 @@ export default function PortalHome() {
               >
                 <CardContent className="p-3">
                   <p className="font-medium text-sm">{a.title}</p>
-                  <p className="text-xs text-muted-foreground line-clamp-1">
+                  <p className="type-meta line-clamp-1">
                     {a.content?.replace(/[#*_>`]/g, "").slice(0, 140)}
                   </p>
                 </CardContent>
@@ -218,7 +218,7 @@ export default function PortalHome() {
       {identity && (
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-muted-foreground">
+            <h2 className="type-meta">
               Mis solicitudes recientes
             </h2>
             <Button variant="ghost" size="sm" onClick={() => navigate("/portal/mis-solicitudes")}>
@@ -246,12 +246,12 @@ export default function PortalHome() {
                   onClick={() => navigate(`/portal/solicitud/${t.id}`)}
                 >
                   <CardContent className="p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                    <div className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <div className="shrink-0 text-muted-foreground type-data">
                       {t.ticket_number}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate">{t.title}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="type-meta">
                         {t.created_at
                           ? format(new Date(t.created_at), "dd MMM yyyy, HH:mm", { locale: es })
                           : ""}

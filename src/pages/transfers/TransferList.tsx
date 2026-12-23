@@ -105,11 +105,11 @@ export default function TransferList() {
     <div className="container mx-auto p-4 md:p-6 space-y-6 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <ArrowRightLeft className="h-7 w-7 text-primary" />
-            Transferencias de Activos
+            Transferencias de activos
           </h1>
-          <p className="text-muted-foreground">
+          <p className="type-meta mt-1">
             Historial, aprobaciones y seguimiento de movimientos entre unidades
           </p>
         </div>
@@ -215,7 +215,7 @@ export default function TransferList() {
       </Card>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta">
           {data?.count ?? 0} registros · Página {page} de {totalPages}
         </p>
         <div className="flex gap-2">

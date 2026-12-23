@@ -321,11 +321,11 @@ const FacturasLookup: React.FC = () => {
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <FileText className="h-6 w-6" />
-            Control de Facturas
+            Control de facturas
           </h1>
-          <p className="text-muted-foreground">
+          <p className="type-meta mt-1">
             Trazabilidad de facturas desde TI hacia Administración
           </p>
         </div>
@@ -402,8 +402,8 @@ const FacturasLookup: React.FC = () => {
                   </div>
                   <div>
                     <p className="font-semibold">{factura.folio}</p>
-                    <p className="text-sm text-muted-foreground">{factura.proveedor}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">{factura.proveedor}</p>
+                    <p className="type-meta">
                       Factura: {factura.numero_factura} •{" "}
                       {format(new Date(factura.fecha_factura), "dd MMM yyyy", { locale: es })}
                     </p>
@@ -494,7 +494,7 @@ const FacturasLookup: React.FC = () => {
                   placeholder="Ej: FAC-2026-001"
                 />
                 {isSearchingPurchase && (
-                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                  <p className="type-meta mt-1 flex items-center gap-1">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     Buscando compra relacionada...
                   </p>

@@ -44,7 +44,7 @@ const MaintenanceGanttCard: React.FC<MaintenanceGanttCardProps> = ({ tasks }) =>
           <CardTitle className="text-sm font-medium">Gantt de Mantenimiento</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin tareas de mantenimiento</p>
+          <p className="type-meta">Sin tareas de mantenimiento</p>
         </CardContent>
       </Card>
     );
@@ -79,7 +79,7 @@ const MaintenanceGanttCard: React.FC<MaintenanceGanttCardProps> = ({ tasks }) =>
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-medium">Gantt de Mantenimiento</CardTitle>
-            <p className="text-xs text-muted-foreground">Timeline visual de tareas</p>
+            <p className="type-meta">Timeline visual de tareas</p>
           </div>
           <CalendarDays className="h-4 w-4 text-muted-foreground" />
         </div>

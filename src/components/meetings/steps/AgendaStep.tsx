@@ -16,8 +16,8 @@ export function AgendaStep() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium mb-2">Agenda del día</h3>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="type-section-title mb-2">Agenda del día</h3>
+        <p className="type-meta">
           Temas principales que se planearon abordar en la reunión.
         </p>
       </div>
@@ -115,7 +115,7 @@ export function AgendaStep() {
       </div>
 
       <div className="space-y-4 pt-4 border-t">
-        <h3 className="text-lg font-medium">Resumen de la discusión</h3>
+        <h3 className="type-section-title">Resumen de la discusión</h3>
         <FormField
           control={form.control}
           name="summary"

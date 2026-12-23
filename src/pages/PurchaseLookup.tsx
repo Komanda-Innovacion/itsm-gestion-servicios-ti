@@ -124,10 +124,10 @@ const PurchaseLookup: React.FC = () => {
             <ShoppingCart className="h-7 w-7 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
-              Consulta de Compras
+            <h1 className="type-page-title">
+              Consulta de compras
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="type-meta mt-1">
               Gestiona y visualiza el historial de compras registradas
             </p>
           </div>
@@ -167,7 +167,7 @@ const PurchaseLookup: React.FC = () => {
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-20 mt-1" />
                 ) : (
-                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
+                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1 tabular-nums">
                     {totalCount.toLocaleString()}
                   </p>
                 )}
@@ -209,7 +209,7 @@ const PurchaseLookup: React.FC = () => {
                 {isLoadingStats ? (
                   <Skeleton className="h-8 w-16 mt-1" />
                 ) : (
-                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
+                  <p className="text-2xl sm:text-3xl font-bold text-foreground mt-1 tabular-nums">
                     {monthlyStats?.purchaseCount || 0}
                   </p>
                 )}

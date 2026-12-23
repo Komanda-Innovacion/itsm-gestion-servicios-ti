@@ -72,14 +72,14 @@ export default function News() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl md:text-3xl font-bold">Noticias del Equipo</h1>
+              <h1 className="type-page-title">Noticias del equipo</h1>
               {totalCount > 0 && (
                 <Badge variant="secondary" className="hidden sm:inline-flex">
                   {totalCount} {totalCount === 1 ? "noticia" : "noticias"}
                 </Badge>
               )}
             </div>
-            <p className="text-sm md:text-base text-muted-foreground mt-1">
+            <p className="type-meta mt-1">
               Comunicados y novedades importantes para el equipo de soporte
             </p>
           </div>
@@ -209,8 +209,8 @@ export default function News() {
             </div>
             {hasActiveFilters ? (
               <>
-                <h3 className="text-lg font-semibold mb-1">No se encontraron resultados</h3>
-                <p className="text-muted-foreground text-sm max-w-sm">
+                <h3 className="text-sm font-medium mb-1">No se encontraron resultados</h3>
+                <p className="type-meta max-w-sm">
                   No hay noticias que coincidan con los filtros aplicados.
                 </p>
                 <Button variant="outline" className="mt-4" onClick={clearFilters}>
@@ -219,8 +219,8 @@ export default function News() {
               </>
             ) : (
               <>
-                <h3 className="text-lg font-semibold mb-1">No hay noticias todavía</h3>
-                <p className="text-muted-foreground text-sm max-w-sm">
+                <h3 className="text-sm font-medium mb-1">No hay noticias todavía</h3>
+                <p className="type-meta max-w-sm">
                   Crea la primera noticia para mantener al equipo informado sobre novedades
                   importantes.
                 </p>

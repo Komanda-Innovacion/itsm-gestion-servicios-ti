@@ -68,8 +68,8 @@ export function AcuerdoKPICards({ data }: AcuerdoKPICardsProps) {
               <card.icon className={`h-5 w-5 ${card.color}`} />
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold">{card.value}</p>
-              <p className="text-xs text-muted-foreground">{card.title}</p>
+              <p className="text-2xl font-bold tabular-nums">{card.value}</p>
+              <p className="type-meta">{card.title}</p>
             </div>
           </CardContent>
         </Card>

@@ -40,13 +40,13 @@ const PurchasesBySupplierCard: React.FC<PurchasesBySupplierProps> = ({
         <div className="bg-popover border border-border p-3 rounded-lg shadow-lg">
           <p className="font-semibold text-popover-foreground">{data.name}</p>
           <div className="mt-1 space-y-0.5">
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Monto:{" "}
               <span className="font-medium text-popover-foreground">
                 ${data.value.toLocaleString()}
               </span>
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Porcentaje: <span className="font-medium text-popover-foreground">{percentage}%</span>
             </p>
           </div>
@@ -90,7 +90,7 @@ const PurchasesBySupplierCard: React.FC<PurchasesBySupplierProps> = ({
           <div className="flex h-full items-center justify-center">
             <div className="flex flex-col items-center gap-2">
               <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              <p className="text-muted-foreground text-sm">Cargando...</p>
+              <p className="type-meta">Cargando...</p>
             </div>
           </div>
         ) : hasData ? (
@@ -115,7 +115,7 @@ const PurchasesBySupplierCard: React.FC<PurchasesBySupplierProps> = ({
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center">
-            <p className="text-muted-foreground text-sm">No hay datos para este periodo</p>
+            <p className="type-meta">No hay datos para este periodo</p>
           </div>
         )}
       </CardContent>

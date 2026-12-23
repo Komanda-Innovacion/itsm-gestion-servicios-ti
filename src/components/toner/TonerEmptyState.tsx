@@ -30,8 +30,8 @@ const TonerEmptyState: React.FC<TonerEmptyStateProps> = ({ type, className }) =>
       <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
         <Icon className="h-8 w-8 text-muted-foreground/50" />
       </div>
-      <h3 className="text-lg font-semibold text-foreground mb-1">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-[300px]">{description}</p>
+      <h3 className="text-sm font-medium text-foreground mb-1">{title}</h3>
+      <p className="type-meta max-w-[300px]">{description}</p>
     </div>
   );
 };

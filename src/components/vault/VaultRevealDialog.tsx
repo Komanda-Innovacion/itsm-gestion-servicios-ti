@@ -42,7 +42,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <div
         className={cn(
           "flex items-center gap-2 rounded-xl border p-2.5",
@@ -53,7 +53,7 @@ function Field({
           className={cn(
             "flex-1 break-all text-sm",
             mono && "font-mono",
-            highlight && "text-base font-semibold tracking-wide",
+            highlight && "text-base font-semibold",
           )}
         >
           {value}
@@ -165,10 +165,10 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
             {item.totp_seed_plain && (
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Código TOTP
                   </p>
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  <span className="tabular-nums text-muted-foreground type-data">
                     {remaining}s
                   </span>
                 </div>

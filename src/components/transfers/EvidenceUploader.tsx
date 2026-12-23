@@ -40,7 +40,7 @@ export function EvidenceUploader({
       >
         <UploadCloud className="h-8 w-8 text-muted-foreground" />
         <p className="text-sm font-medium">Arrastra archivos o haz clic para subir evidencia</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Fotos del equipo, facturas, PDFs (máx 10MB por archivo)
         </p>
         <input
@@ -67,7 +67,7 @@ export function EvidenceUploader({
                 <FileText className="h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{file.name}</p>
-                  <p className="text-xs text-muted-foreground">{formatBytes(file.size)}</p>
+                  <p className="type-meta">{formatBytes(file.size)}</p>
                 </div>
               </div>
               {!disabled && (

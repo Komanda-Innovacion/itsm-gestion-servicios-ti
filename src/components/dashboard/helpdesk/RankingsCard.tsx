@@ -29,6 +29,8 @@ interface RankingsCardProps {
   agentRankings: AgentRanking[];
   supplierRankings: SupplierRanking[];
   categoryRankings?: CategoryRanking[];
+  /** Si el módulo de Compras está deshabilitado, su ranking no se muestra. */
+  mostrarProveedores?: boolean;
 }
 
 function getRankBadge(rank: number) {
@@ -42,9 +44,11 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
   agentRankings = [],
   supplierRankings = [],
   categoryRankings = [],
+  mostrarProveedores = true,
 }) => {
+  const proveedoresVisibles = mostrarProveedores ? supplierRankings : [];
   const hasData =
-    agentRankings.length > 0 || supplierRankings.length > 0 || categoryRankings.length > 0;
+    agentRankings.length > 0 || proveedoresVisibles.length > 0 || categoryRankings.length > 0;
 
   if (!hasData) {
     return (
@@ -53,7 +57,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
           <CardTitle className="text-sm font-medium">Rankings</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos disponibles</p>
+          <p className="type-meta">Sin datos disponibles</p>
         </CardContent>
       </Card>
     );
@@ -66,15 +70,19 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="agents" className="w-full">
-          <TabsList className="w-full grid grid-cols-3">
+          <TabsList
+            className={cn("w-full grid", mostrarProveedores ? "grid-cols-3" : "grid-cols-2")}
+          >
             <TabsTrigger value="agents" className="text-xs">
               <Trophy className="h-3 w-3 mr-1" />
               Agentes
             </TabsTrigger>
-            <TabsTrigger value="suppliers" className="text-xs">
-              <Package className="h-3 w-3 mr-1" />
-              Proveedores
-            </TabsTrigger>
+            {mostrarProveedores && (
+              <TabsTrigger value="suppliers" className="text-xs">
+                <Package className="h-3 w-3 mr-1" />
+                Proveedores
+              </TabsTrigger>
+            )}
             <TabsTrigger value="categories" className="text-xs">
               <TrendingUp className="h-3 w-3 mr-1" />
               Categorías
@@ -83,7 +91,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
 
           <TabsContent value="agents" className="space-y-2 mt-3">
             {agentRankings.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">Sin datos de agentes</p>
+              <p className="type-meta text-center py-4">Sin datos de agentes</p>
             ) : (
               agentRankings.map((agent, index) => (
                 <div
@@ -120,45 +128,47 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
             )}
           </TabsContent>
 
-          <TabsContent value="suppliers" className="space-y-2 mt-3">
-            {supplierRankings.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                Sin datos de proveedores
-              </p>
-            ) : (
-              supplierRankings.map((supplier, index) => (
-                <div
-                  key={supplier.name}
-                  className="flex items-center justify-between p-2 rounded-lg border hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex items-center gap-2">
-                    {getRankBadge(index + 1)}
-                    <span className="text-sm font-medium truncate max-w-[120px]">
-                      {supplier.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <div className="text-center">
-                      <span className="font-semibold text-foreground">
-                        {supplier.totalPurchases}
+          {mostrarProveedores && (
+            <TabsContent value="suppliers" className="space-y-2 mt-3">
+              {proveedoresVisibles.length === 0 ? (
+                <p className="type-meta text-center py-4">
+                  Sin datos de proveedores
+                </p>
+              ) : (
+                proveedoresVisibles.map((supplier, index) => (
+                  <div
+                    key={supplier.name}
+                    className="flex items-center justify-between p-2 rounded-lg border hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      {getRankBadge(index + 1)}
+                      <span className="text-sm font-medium truncate max-w-[120px]">
+                        {supplier.name}
                       </span>
-                      <p className="text-[10px]">Compras</p>
                     </div>
-                    <div className="text-center">
-                      <span className="font-semibold text-foreground">
-                        ${supplier.totalSpent.toLocaleString()}
-                      </span>
-                      <p className="text-[10px]">Total</p>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <div className="text-center">
+                        <span className="font-semibold text-foreground">
+                          {supplier.totalPurchases}
+                        </span>
+                        <p className="text-[10px]">Compras</p>
+                      </div>
+                      <div className="text-center">
+                        <span className="font-semibold text-foreground">
+                          ${supplier.totalSpent.toLocaleString()}
+                        </span>
+                        <p className="text-[10px]">Total</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            )}
-          </TabsContent>
+                ))
+              )}
+            </TabsContent>
+          )}
 
           <TabsContent value="categories" className="space-y-2 mt-3">
             {categoryRankings.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
+              <p className="type-meta text-center py-4">
                 Sin datos de categorías
               </p>
             ) : (

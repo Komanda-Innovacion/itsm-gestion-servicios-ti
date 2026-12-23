@@ -106,7 +106,7 @@ export const ExportDropdown: React.FC<ExportDropdownProps> = ({
                   {meta}
                 </span>
               </div>
-              <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{description}</p>
+              <p className="type-meta mt-0.5 line-clamp-2">{description}</p>
             </div>
             {isExporting ? (
               <Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin text-muted-foreground" />

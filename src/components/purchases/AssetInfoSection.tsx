@@ -240,7 +240,7 @@ const AssetInfoSection: React.FC<AssetInfoSectionProps> = ({ assetData, setAsset
                 <Label htmlFor="is_transferable" className="text-sm font-semibold block">
                   Transferible de inmediato
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   Permite reasignar este activo a otra unidad sin procesos adicionales
                 </p>
               </div>

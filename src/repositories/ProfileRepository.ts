@@ -18,6 +18,12 @@ export class ProfileRepository {
         .maybeSingle();
 
       if (error) {
+        // Un error de lectura no significa que el perfil no exista. No
+        // debemos reemplazar un rol válido (por ejemplo, owner) por
+        // read_only cuando la sesión o RLS impiden consultar temporalmente.
+        if (error.code !== "PGRST116") {
+          return null;
+        }
         return this.createUserProfile(userId);
       }
 
@@ -116,14 +122,22 @@ export class ProfileRepository {
 
   private async determineRole(userId: string, email: string): Promise<string> {
     try {
-      const { data } = await supabase.from("profiles").select("*").eq("id", userId).single();
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+
+      if (error && error.code !== "PGRST116") {
+        throw error;
+      }
 
       if (data?.role) {
         return data.role;
       }
     } catch (error) {
-      // If profile lookup fails, fall back to email-based role determination
-      console.warn("Failed to lookup existing profile for role determination:", error);
+      // No crear perfiles con rol de respaldo si la consulta existente falló.
+      throw error;
     }
 
     const isAdminEmail = ADMIN_EMAILS.includes(email.toLowerCase());

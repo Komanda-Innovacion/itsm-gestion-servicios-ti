@@ -115,12 +115,12 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
             <Skeleton className="h-14 w-full rounded-xl" />
           </div>
         ) : entries.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="type-meta rounded-xl border border-dashed p-6 text-center">
             Sin accesos registrados.
           </p>
         ) : (
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
               {entries.length} {entries.length === 1 ? "administrador" : "administradores"}
             </p>
             <ul className="max-h-[40vh] space-y-2 overflow-y-auto pr-1">
@@ -143,7 +143,7 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
                         </Badge>
                       )}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="type-meta truncate">
                       {e.email} · desde {new Date(e.created_at).toLocaleDateString("es-MX")}
                     </p>
                   </div>

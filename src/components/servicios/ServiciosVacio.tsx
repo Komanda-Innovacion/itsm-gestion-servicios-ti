@@ -35,7 +35,7 @@ export const ServiciosVacio = ({
     <div className="space-y-1">
       <p className="font-medium">{titulo}</p>
       {descripcion && (
-        <p className="mx-auto max-w-sm text-sm text-muted-foreground">{descripcion}</p>
+        <p className="type-meta mx-auto max-w-sm">{descripcion}</p>
       )}
     </div>
     {accion}

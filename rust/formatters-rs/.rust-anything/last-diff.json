@@ -1,0 +1,26 @@
+{
+  "total": 282,
+  "passed": 282,
+  "failed": 0,
+  "missing": [],
+  "mismatches": [],
+  "trend": {
+    "passed": [
+      282,
+      282,
+      279,
+      282,
+      282,
+      282,
+      282,
+      278,
+      282,
+      282
+    ],
+    "total": 282,
+    "stalled": false
+  },
+  "schema": "rust-anything/diff@1",
+  "at": "2026-12-08T17:32:25Z",
+  "port": "e86c8dd190612e06"
+}

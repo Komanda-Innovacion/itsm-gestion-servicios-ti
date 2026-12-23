@@ -199,7 +199,7 @@ const Auth: React.FC = () => {
               ) : frase}
             </h1>
             <div className="mt-5 h-1 w-14 rounded-full bg-primary" />
-            <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-muted-foreground sm:text-lg">Una plataforma centralizada para gestionar servicios, infraestructura y soporte tecnológico.</p>
+            <p className="type-meta mt-4 max-w-md text-[1.05rem] leading-relaxed sm:text-lg">Una plataforma centralizada para gestionar servicios, infraestructura y soporte tecnológico.</p>
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 sm:gap-x-3">
               {SERVICIOS.map(({ nombre, icono: Icono }) => <div key={nombre} className="flex items-center gap-2 text-[13px] font-medium"><Icono className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{nombre}</div>)}
             </div>
@@ -237,10 +237,10 @@ const Auth: React.FC = () => {
             </> : <>
               <div className="space-y-2">
                 <Label htmlFor="codigo">Código de verificación</Label>
-                <Input id="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} placeholder="000000" className="h-14 rounded-xl text-center text-2xl font-semibold tracking-[.45em] shadow-sm" value={code} onChange={(evento) => setCode(evento.target.value.replace(/[^0-9]/g, "").slice(0, 6))} />
+                <Input id="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" required maxLength={8} placeholder="00000000" className="h-14 rounded-xl text-center text-2xl font-semibold tracking-[.45em] shadow-sm" value={code} onChange={(evento) => setCode(evento.target.value.replace(/[^0-9]/g, "").slice(0, 8))} />
                 <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Enviamos un código a <span className="font-medium text-foreground">{email}</span></p>
               </div>
-              <Button type="submit" className="h-14 w-full gap-2 rounded-xl text-base font-semibold text-slate-950 shadow-[0_10px_24px_-14px_hsl(var(--primary)/.9)] transition-shadow hover:shadow-[0_14px_30px_-14px_hsl(var(--primary)/.9)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-80" disabled={isVerifying || code.length !== 6 || loginRateLimit.isLocked}>
+              <Button type="submit" className="h-14 w-full gap-2 rounded-xl text-base font-semibold text-slate-950 shadow-[0_10px_24px_-14px_hsl(var(--primary)/.9)] transition-shadow hover:shadow-[0_14px_30px_-14px_hsl(var(--primary)/.9)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-80" disabled={isVerifying || code.length !== 8 || loginRateLimit.isLocked}>
                 {isVerifying ? <><LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" />Verificando…</> : <>Verificar y acceder <Check className="h-4 w-4" /></>}
               </Button>
               <div className="flex items-center justify-between gap-3 text-sm">

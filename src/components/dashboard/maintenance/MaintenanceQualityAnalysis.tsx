@@ -67,7 +67,7 @@ export function MaintenanceQualityAnalysis({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="h-8 w-1 rounded-full bg-chart-2" />
-        <h3 className="text-base md:text-lg font-semibold">Análisis de Calidad por Item</h3>
+        <h3 className="type-section-title">Análisis de calidad por ítem</h3>
       </div>
       <div className="grid gap-3 md:gap-4 grid-cols-1 lg:grid-cols-2">
         <Card>

@@ -1,0 +1,17 @@
+{
+  "cli_version": "0.7.11 (0527dab)",
+  "assets": {
+    "/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/assets/tailwind.css": [
+      {
+        "absolute_source_path": "/home/elitetechmx/Documents/Desarrollo/itsm-gestion-servicios-ti/rust/app/assets/tailwind.css",
+        "bundled_path": "tailwind-dxh10808b4555727dd3.css",
+        "options": {
+          "add_hash": true,
+          "variant": "Unknown"
+        }
+      }
+    ]
+  },
+  "android_artifacts": [],
+  "swift_sources": []
+}

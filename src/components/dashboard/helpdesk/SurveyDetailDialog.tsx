@@ -109,7 +109,7 @@ export function SurveyDetailDialog({
             Detalle de Encuestas de Satisfacción
           </DialogTitle>
           {dateRange && (
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Período: {format(new Date(dateRange.startDate), "dd/MM/yyyy", { locale: es })} -{" "}
               {format(new Date(dateRange.endDate), "dd/MM/yyyy", { locale: es })}
             </p>
@@ -175,7 +175,7 @@ export function SurveyDetailDialog({
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <Star className="h-12 w-12 mb-4 opacity-20" />
               <p className="font-medium">No se encontraron encuestas</p>
-              <p className="text-sm">
+              <p className="type-body">
                 {surveys.length === 0
                   ? "No hay encuestas en el período seleccionado"
                   : "Intenta ajustar los filtros de búsqueda"}
@@ -207,7 +207,7 @@ export function SurveyDetailDialog({
                             {survey.ticketNumber}
                           </Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground mt-1 truncate">
+                        <p className="type-meta mt-1 truncate">
                           {survey.ticketTitle}
                         </p>
                         <div className="flex items-center gap-2 mt-2">
@@ -218,7 +218,7 @@ export function SurveyDetailDialog({
                         </div>
                         {survey.feedback && (
                           <div className="mt-3 p-3 bg-muted/50 rounded-md">
-                            <p className="text-sm italic">"{survey.feedback}"</p>
+                            <p className="type-body italic">"{survey.feedback}"</p>
                           </div>
                         )}
                       </div>

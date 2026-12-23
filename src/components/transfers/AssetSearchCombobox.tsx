@@ -103,7 +103,7 @@ export function AssetSearchCombobox({
                 ))}
               </div>
             ) : filtered.length === 0 ? (
-              <p className="p-4 text-sm text-muted-foreground text-center">
+              <p className="type-meta p-4 text-center">
                 No se encontraron activos transferibles.
               </p>
             ) : (
@@ -126,7 +126,7 @@ export function AssetSearchCombobox({
                       <p className="truncate text-sm font-medium">
                         {asset.description || `${asset.brand} ${asset.model}`}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="type-meta">
                         S/N: {asset.serial_number} · {asset.business_units?.name ?? "—"}
                       </p>
                     </div>

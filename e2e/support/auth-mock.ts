@@ -47,9 +47,9 @@ export const USUARIO_SIMULADO = {
 export interface OpcionesMocks {
   /** Registro de `platform_identity`. `null` simula una instalación sin identidad. */
   identidad?: typeof IDENTIDAD_PREDETERMINADA | null;
-  /** Código HTTP del endpoint `signInWithOtp`. */
+  /** Código HTTP de la función edge `auth-request-code` que envía el código. */
   estadoOtp?: number;
-  /** Mensaje devuelto por `signInWithOtp` cuando falla. */
+  /** Mensaje `{ error }` devuelto por `auth-request-code` cuando falla. */
   mensajeErrorOtp?: string;
   /** Si es `true`, `verifyOtp` devuelve una sesión válida. */
   verificacionExitosa?: boolean;
@@ -61,7 +61,7 @@ export interface PeticionesSimuladas {
   otp: number;
   verificacion: number;
   identidad: number;
-  /** Cuerpo JSON del último `signInWithOtp` enviado. */
+  /** Cuerpo JSON de la última solicitud de código (`auth-request-code`). */
   ultimoPayloadOtp: Record<string, unknown> | null;
   /** Cuerpo JSON de la última verificación enviada. */
   ultimoPayloadVerificacion: Record<string, unknown> | null;
@@ -117,17 +117,16 @@ export async function instalarSupabaseSimulado(
       return;
     }
 
-    if (url.pathname === "/auth/v1/otp") {
+    // Solicitud del código: el frontend invoca la función edge
+    // `auth-request-code` (Resend), no el correo predeterminado de Supabase.
+    if (url.pathname === "/functions/v1/auth-request-code") {
       peticiones.otp += 1;
       peticiones.ultimoPayloadOtp = peticion.postDataJSON() as Record<string, unknown>;
       if (estadoOtp >= 400) {
-        await responder(
-          { code: estadoOtp, error_code: "otp_error", msg: mensajeErrorOtp },
-          estadoOtp,
-        );
+        await responder({ error: mensajeErrorOtp }, estadoOtp);
         return;
       }
-      await responder({});
+      await responder({ ok: true });
       return;
     }
 

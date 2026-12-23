@@ -89,7 +89,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
           {entry.old_value !== null && entry.old_value !== undefined && (
             <div className="border border-red-200 rounded p-3 bg-red-50">
               <div className="text-xs font-semibold text-red-700 mb-1">Valor anterior</div>
-              <pre className="font-mono text-xs whitespace-pre-wrap break-all">
+              <pre className="whitespace-pre-wrap break-all type-data">
                 {entry.old_value}
               </pre>
             </div>
@@ -98,7 +98,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
           {entry.new_value !== null && entry.new_value !== undefined && (
             <div className="border border-green-200 rounded p-3 bg-green-50">
               <div className="text-xs font-semibold text-green-700 mb-1">Valor nuevo</div>
-              <pre className="font-mono text-xs whitespace-pre-wrap break-all">
+              <pre className="whitespace-pre-wrap break-all type-data">
                 {entry.new_value}
               </pre>
             </div>
@@ -111,7 +111,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               </div>
               <div className="space-y-2">
                 {changes.map((c, i) => (
-                  <div key={i} className="text-xs font-mono border-l-2 border-blue-400 pl-2">
+                  <div key={i} className="border-l-2 border-blue-400 pl-2 type-data">
                     <div className="font-semibold">{c.field}</div>
                     <div className="text-red-600 line-through">{JSON.stringify(c.old)}</div>
                     <div className="text-green-600">{JSON.stringify(c.new)}</div>
@@ -135,7 +135,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               <div className="text-xs font-semibold text-muted-foreground mb-1">
                 Datos adicionales
               </div>
-              <pre className="font-mono text-xs whitespace-pre-wrap break-all">
+              <pre className="whitespace-pre-wrap break-all type-data">
                 {JSON.stringify(entry.additional_data, null, 2)}
               </pre>
             </div>
@@ -164,7 +164,7 @@ function Field({
   return (
     <div className="flex items-start gap-2">
       <span className="text-muted-foreground min-w-[100px]">{label}:</span>
-      <span className="flex-1 font-mono text-xs break-all">{String(value)}</span>
+      <span className="flex-1 break-all type-data">{String(value)}</span>
       <Button
         variant="ghost"
         size="sm"

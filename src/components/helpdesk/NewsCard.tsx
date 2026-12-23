@@ -64,7 +64,7 @@ export function NewsCard({ news, onNewsUpdated }: NewsCardProps) {
           </h3>
 
           {/* Preview */}
-          <p className="text-sm text-muted-foreground line-clamp-3 mb-4">{news.content}</p>
+          <p className="type-meta line-clamp-3 mb-4">{news.content}</p>
 
           {/* Footer */}
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-3 border-t">

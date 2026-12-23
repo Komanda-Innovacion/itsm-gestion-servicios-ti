@@ -1,12 +1,17 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { conTelemetriaEdge } from "../_shared/telemetria.ts";
+import {
+  generarEmbeddingIA,
+  llamadaChatIAStreaming,
+  mensajeSinApiKey,
+  resolverEmbedding,
+  resolverProveedorIA,
+  type MensajeIA,
+} from "../_shared/ai-proveedores.ts";
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-const EMBEDDING_URL = "https://openrouter.ai/api/v1/embeddings";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,12 +65,12 @@ async function manejarAiChat(req: Request): Promise<Response> {
       }
     }
 
-    const model = getConfigValue(configMap, "modelo_openrouter", "tencent/hy3:free");
-    const embeddingModel = getConfigValue(
-      configMap,
-      "modelo_embeddings",
-      "openai/text-embedding-3-small",
-    );
+    // Proveedor/modelo/clave se resuelven desde Configuración → Proveedores
+    // IA (knowledge_config), con respaldo a las variables de entorno. Sin
+    // configuración nueva, el comportamiento histórico es OpenRouter.
+    const cfgChat = resolverProveedorIA(configMap, "asistente");
+    const cfgEmbedding = resolverEmbedding(configMap);
+    const model = cfgChat.modelo;
     const temperature = parseFloat(getConfigValue(configMap, "temperatura", "0.3"));
     const topP = parseFloat(getConfigValue(configMap, "top_p", "0.9"));
     const maxTokens = parseInt(getConfigValue(configMap, "max_tokens", "2048"));
@@ -78,55 +83,27 @@ async function manejarAiChat(req: Request): Promise<Response> {
     const confianzaMinima = parseFloat(getConfigValue(configMap, "confianza_minima", "0.5"));
 
     // 2. Generar embedding de la pregunta (con reintentos y fallback de modelos)
+    //    contra el proveedor de embeddings configurado (OpenAI u OpenRouter).
     let queryEmbedding: number[] | null = null;
     const maxEmbedRetries = 3;
-    const fallbackEmbedModels = [
-      embeddingModel,
-      "openai/text-embedding-3-small",
-      "text-embedding-3-small",
-    ];
+    const fallbackEmbedModels =
+      cfgEmbedding.proveedor === "openrouter"
+        ? [cfgEmbedding.modelo, "openai/text-embedding-3-small"]
+        : [cfgEmbedding.modelo, "text-embedding-3-small"];
 
     for (const embModel of [...new Set(fallbackEmbedModels)]) {
       for (let attempt = 1; attempt <= maxEmbedRetries; attempt++) {
         try {
-          const embeddingResponse = await fetch(EMBEDDING_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-              "HTTP-Referer": "https://ejemplo.com",
-              "X-Title": "ITSM - Gestión de Servicios de TI",
-            },
-            body: JSON.stringify({
-              model: embModel,
-              input: question,
-            }),
-          });
-
-          if (!embeddingResponse.ok) {
-            const embedErrText = await embeddingResponse.text();
-            console.error(
-              `Embedding API error (${embModel}, attempt ${attempt}):`,
-              embeddingResponse.status,
-              embedErrText,
-            );
-            if (attempt < maxEmbedRetries) {
-              await new Promise((r) => setTimeout(r, 1000 * attempt));
-            }
-            continue;
-          }
-
-          const embeddingData = await embeddingResponse.json();
-          queryEmbedding = embeddingData.data?.[0]?.embedding;
-
-          if (queryEmbedding) break;
-
-          console.error(`No embedding in response (${embModel}, attempt ${attempt})`);
-          if (attempt < maxEmbedRetries) {
-            await new Promise((r) => setTimeout(r, 1000 * attempt));
-          }
+          queryEmbedding = await generarEmbeddingIA(
+            { ...cfgEmbedding, modelo: embModel },
+            question,
+          );
+          break;
         } catch (e) {
-          console.error(`Embedding fetch error (${embModel}, attempt ${attempt}):`, e);
+          console.error(
+            `Embedding API error (${cfgEmbedding.proveedor}/${embModel}, attempt ${attempt}):`,
+            e instanceof Error ? e.message : String(e),
+          );
           if (attempt < maxEmbedRetries) {
             await new Promise((r) => setTimeout(r, 1000 * attempt));
           }
@@ -258,43 +235,42 @@ async function manejarAiChat(req: Request): Promise<Response> {
       });
     }
 
-    // 6. Llamar a OpenRouter solo cuando hay contexto
+    // 6. Llamar al proveedor configurado solo cuando hay contexto.
+    //    El módulo compartido traduce a Anthropic cuando aplica y devuelve
+    //    un stream SSE estilo OpenAI para todos los proveedores.
+    if (!cfgChat.apiKey) {
+      throw new Error(mensajeSinApiKey(cfgChat.proveedor));
+    }
+
     const mensajeUsuario = `${contexto}\nPregunta del usuario: ${question}\n\nResponde usando SOLO la información del contexto anterior. Si el contexto no contiene información suficiente para responder, indica que no encontraste suficiente información.`;
 
-    const messages = [
+    const messages: MensajeIA[] = [
       { role: "system", content: systemPrompt },
       { role: "user", content: mensajeUsuario },
     ];
 
     let chatResponse: Response | null = null;
     let lastErrorText = "";
-    const fallbackModels = [
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "poolside/laguna-xs-2.1:free",
-      "cohere/north-mini-code:free",
-    ];
+    // Los fallbacks gratuitos validados son propios de OpenRouter; con
+    // OpenAI/Anthropic se intenta únicamente el modelo configurado.
+    const fallbackModels =
+      cfgChat.proveedor === "openrouter"
+        ? [
+            "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "poolside/laguna-xs-2.1:free",
+            "cohere/north-mini-code:free",
+          ]
+        : [];
     const modelsToTry = [model, ...fallbackModels.filter((m) => m !== model)];
 
     for (const tryModel of modelsToTry) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {
-          const body = JSON.stringify({
-            model: tryModel,
+          chatResponse = await llamadaChatIAStreaming(
+            { ...cfgChat, modelo: tryModel },
             messages,
-            max_tokens: maxTokens,
-            stream: true,
-          });
-
-          chatResponse = await fetch(CHAT_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-              "HTTP-Referer": "https://ejemplo.com",
-              "X-Title": "ITSM - Gestión de Servicios de TI",
-            },
-            body,
-          });
+            { maxTokens, temperature, topP },
+          );
 
           if (chatResponse.ok) {
             modeloUsado = tryModel;
@@ -303,7 +279,7 @@ async function manejarAiChat(req: Request): Promise<Response> {
 
           lastErrorText = await chatResponse.text();
           console.error(
-            `OpenRouter error (${tryModel}, attempt ${attempt}):`,
+            `Chat error (${cfgChat.proveedor}/${tryModel}, attempt ${attempt}):`,
             chatResponse.status,
             lastErrorText.substring(0, 300),
           );

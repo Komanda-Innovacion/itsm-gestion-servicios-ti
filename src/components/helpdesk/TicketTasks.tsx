@@ -125,7 +125,7 @@ export function TicketTasks({ ticketId }: TicketTasksProps) {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground text-center py-2">No hay tareas</p>
+          <p className="type-meta text-center py-2">No hay tareas</p>
         )}
       </CardContent>
     </Card>

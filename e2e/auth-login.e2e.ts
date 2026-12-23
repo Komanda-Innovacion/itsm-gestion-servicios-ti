@@ -53,7 +53,7 @@ test.describe("Login ITSM — renderizado y temas", () => {
     await expect(page.getByRole("heading", { level: 2, name: /Bienvenido a ITSM/i })).toBeVisible();
     await expect(page.getByLabel("Correo electrónico")).toBeVisible();
     await expect(page.getByRole("button", { name: /Enviar código de acceso/i })).toBeDisabled();
-    await expect(page.locator("footer")).toContainText("ITSM - Gestión de Servicios de TI");
+    await expect(page.locator("footer")).toContainText("ITSM — Gestión de Servicios de TI");
     await expect(page.getByText("Soporte", { exact: true })).toBeVisible();
   });
 
@@ -75,7 +75,7 @@ test.describe("Login ITSM — renderizado y temas", () => {
     expect(fondo).toBe(FONDO_CLARO);
 
     const colorAyuda = await page
-      .getByText("Accede a tu plataforma de gestión tecnológica.")
+      .getByText("Accede a su plataforma de gestión tecnológica.")
       .evaluate((elemento) => getComputedStyle(elemento).color);
     expect(colorAyuda).toBe(MUTED_FOREGROUND_CLARO);
   });
@@ -153,8 +153,8 @@ test.describe("Login ITSM — flujo OTP", () => {
     expect(peticiones.otp).toBe(1);
     expect(peticiones.ultimoPayloadOtp).toMatchObject({
       email: CORREO_VALIDO,
-      create_user: false,
     });
+    expect(peticiones.ultimoPayloadOtp).not.toHaveProperty("create_user");
   });
 
   test("8. transiciona al formulario de código con el destinatario visible", async ({ page }) => {
@@ -183,7 +183,7 @@ test.describe("Login ITSM — flujo OTP", () => {
     await expect(codigo).toHaveValue("123");
     await expect(verificar).toBeDisabled();
 
-    await codigo.fill("123456");
+    await codigo.fill("12345678");
     await expect(verificar).toBeEnabled();
   });
 
@@ -192,14 +192,14 @@ test.describe("Login ITSM — flujo OTP", () => {
     await abrirLogin(page);
     await solicitarCodigo(page, peticiones);
 
-    await page.getByLabel("Código de verificación").fill("123456");
+    await page.getByLabel("Código de verificación").fill("12345678");
     await page.getByRole("button", { name: /Verificar y acceder/i }).click();
 
     await expect(page.getByText(/¡Inicio de sesión exitoso!/i)).toBeVisible();
     expect(peticiones.verificacion).toBe(1);
     expect(peticiones.ultimoPayloadVerificacion).toMatchObject({
       email: CORREO_VALIDO,
-      token: "123456",
+      token: "12345678",
       type: "email",
     });
     await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
@@ -212,7 +212,7 @@ test.describe("Login ITSM — flujo OTP", () => {
     await abrirLogin(page);
     await solicitarCodigo(page, peticiones);
 
-    await page.getByLabel("Código de verificación").fill("000000");
+    await page.getByLabel("Código de verificación").fill("00000000");
     await page.getByRole("button", { name: /Verificar y acceder/i }).click();
 
     const alerta = page.getByRole("alert");
@@ -244,7 +244,7 @@ test.describe("Login ITSM — flujo OTP", () => {
     await abrirLogin(page);
     await solicitarCodigo(page, peticiones);
 
-    await page.getByLabel("Código de verificación").fill("000000");
+    await page.getByLabel("Código de verificación").fill("00000000");
     await page.getByRole("button", { name: /Verificar y acceder/i }).click();
     await expect(page.getByRole("alert")).toBeVisible();
 
@@ -297,7 +297,7 @@ test.describe("Login ITSM — accesibilidad", () => {
     const alcanzoCodigo = await tabularHasta(page, codigo);
     expect(alcanzoCodigo, "El campo de código es alcanzable con Tab").toBe(true);
 
-    await page.keyboard.type("123456");
+    await page.keyboard.type("12345678");
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: /Verificar y acceder/i })).toBeFocused();
     await page.keyboard.press("Enter");

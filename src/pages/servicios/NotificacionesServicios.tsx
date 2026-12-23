@@ -576,7 +576,7 @@ const NotificacionesServicios: React.FC = () => {
                           </span>
                           <EstadoEjecucionBadge estado={e.estado} />
                         </div>
-                        <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+                        <p className="type-meta mt-1.5 tabular-nums">
                           {e.procesadas} procesadas · {e.alertas_generadas} alertas · {e.emails_enviados}{" "}
                           correo · {e.slack_enviados} Slack
                           {e.fallos > 0 && (

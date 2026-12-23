@@ -116,7 +116,7 @@ export default function MeetingMinutes() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Minutas / Actas de Reuniones</h1>
+          <h1 className="type-page-title">Minutas / Actas de Reuniones</h1>
           <p className="text-muted-foreground">Registro y seguimiento de reuniones</p>
         </div>
         {canCreate && (
@@ -182,7 +182,7 @@ export default function MeetingMinutes() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <FileText className="h-12 w-12" />
             <p className="text-lg font-medium">No hay minutas registradas</p>
-            <p className="text-sm">Crea la primera minuta para comenzar.</p>
+            <p className="type-body">Crea la primera minuta para comenzar.</p>
           </CardContent>
         </Card>
       ) : (

@@ -101,8 +101,8 @@ export default function EndpointDetail() {
           <MonitorCog className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight">{e.hostname}</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="type-page-title truncate">{e.hostname}</h1>
+          <p className="type-meta mt-1">
             {[e.manufacturer, e.model].filter(Boolean).join(" ") || "Modelo desconocido"}
             {e.business_units?.name ? ` · ${e.business_units.name}` : ""}
           </p>
@@ -126,12 +126,12 @@ export default function EndpointDetail() {
           <Card key={s.label}>
             <CardContent className="p-4">
               <p className="text-2xl font-bold tabular-nums tracking-tight">{s.value}</p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
+              <p className="type-meta">{s.label}</p>
             </CardContent>
           </Card>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="type-meta">
         Último reporte <RelativeTime iso={e.last_seen_at} /> · Agente{" "}
         {e.agent_version ?? "desconocida"} ({e.agent_status})
       </p>
@@ -292,7 +292,7 @@ export default function EndpointDetail() {
                     <li key={u.id} className="space-y-1.5 p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         {u.kb && (
-                          <span className="font-mono text-xs text-muted-foreground">{u.kb}</span>
+                          <span className="text-muted-foreground type-data">{u.kb}</span>
                         )}
                         <UpdateStateBadge state={u.install_state} />
                         {u.classification && <SeverityBadge value={u.classification} />}
@@ -306,7 +306,7 @@ export default function EndpointDetail() {
                         )}
                       </div>
                       <p className="text-sm font-medium">{u.title}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="type-meta">
                         Detectada <RelativeTime iso={u.detected_at} />
                         {u.install_state === "pending" &&
                           " · pendiente de instalación (no instalada)"}
@@ -314,7 +314,7 @@ export default function EndpointDetail() {
                           ` · instalada ${formatInTimezone(u.installed_at, { dateStyle: "medium" })}`}
                       </p>
                       {u.install_error && (
-                        <p className="rounded-lg bg-destructive/10 p-2 font-mono text-xs text-destructive">
+                        <p className="rounded-lg bg-destructive/10 p-2 text-destructive type-data">
                           {u.install_error}
                         </p>
                       )}
@@ -362,7 +362,7 @@ export default function EndpointDetail() {
                 <ul className="divide-y">
                   {alertList.map((a: any) => (
                     <li key={a.id} className="flex flex-wrap items-center gap-2 p-4 text-sm">
-                      <span className="font-mono text-xs">{a.rule_code}</span>
+                      <span className="type-data">{a.rule_code}</span>
                       <SeverityBadge value={a.severity} />
                       <Badge variant="outline">
                         {a.status === "open"
@@ -408,7 +408,7 @@ export default function EndpointDetail() {
                         className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50"
                       >
                         <div className="min-w-0">
-                          <p className="font-mono text-xs text-muted-foreground">
+                          <p className="type-data">
                             {t.ticket_number}
                           </p>
                           <p className="truncate text-sm font-medium">{t.title}</p>

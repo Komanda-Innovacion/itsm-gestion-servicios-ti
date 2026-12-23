@@ -155,7 +155,7 @@ export const MonthlyReportSettings: React.FC = () => {
             <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">Envío automático — día 1 de cada mes, 07:00 CDMX</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="type-meta">
                   {enabled
                     ? "Se enviará el próximo día 1 con los datos del mes anterior."
                     : "Pausado — el cron no enviará el reporte hasta reactivarlo."}
@@ -350,13 +350,13 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
     <div className="space-y-4">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             {g.title}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {g.items.map((i) => (
               <div key={i.label} className="rounded-lg border bg-muted/20 p-3">
-                <p className="text-xs text-muted-foreground">{i.label}</p>
+                <p className="type-meta">{i.label}</p>
                 <p className="text-lg font-bold tabular-nums">{i.value}</p>
               </div>
             ))}
@@ -365,7 +365,7 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
       ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             Semanas del mes (creados · resueltos)
           </p>
           <div className="space-y-1">
@@ -383,7 +383,7 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
           </div>
         </div>
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             Tendencia 6 meses (creados · resueltos)
           </p>
           <div className="space-y-1">

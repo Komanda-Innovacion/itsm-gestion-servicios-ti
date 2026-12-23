@@ -30,6 +30,8 @@ import {
   Search,
   LifeBuoy,
   BarChart3,
+  Bot,
+  LayoutGrid,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -82,6 +84,13 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { TicketCategoriesSettings } from "@/components/helpdesk/settings/TicketCategoriesSettings";
 import { HelpdeskClientsSettings } from "@/components/helpdesk/settings/HelpdeskClientsSettings";
+import {
+  PolicyPlansManagement,
+  AccountsManagement,
+  BranchesManagement,
+  PoliciesManagement,
+  ContactsManagement,
+} from "@/components/helpdesk/settings/b2b";
 import { MaintenanceChecklistSettings } from "@/components/settings/MaintenanceChecklistSettings";
 import { ActivityReportChecklistSettings } from "@/components/settings/ActivityReportChecklistSettings";
 import { CategoryAccuracyDashboard } from "@/components/settings/CategoryAccuracyDashboard";
@@ -89,6 +98,9 @@ import AuditSettingsView from "@/components/settings/AuditSettingsView";
 import { SupplierSettings } from "@/components/settings/SupplierSettings";
 import { WeeklySummarySettings } from "@/components/settings/WeeklySummarySettings";
 import { PlatformIdentitySettings } from "@/components/settings/PlatformIdentitySettings";
+import { AiProvidersSettings } from "@/components/settings/AiProvidersSettings";
+import { ModulesSettings } from "@/components/settings/ModulesSettings";
+import { TicketEmailSettings } from "@/components/settings/TicketEmailSettings";
 import {
   prepareOptimistic,
   prependListItem,
@@ -190,6 +202,20 @@ const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean)
     hint: "Nombre, logotipos y tema predeterminado",
   },
   {
+    value: "modules",
+    label: "Módulos",
+    icon: LayoutGrid,
+    show: isAdmin,
+    hint: "Habilitar o deshabilitar módulos del sistema",
+  },
+  {
+    value: "ticket-emails",
+    label: "Correos de tickets",
+    icon: Mail,
+    show: isAdmin,
+    hint: "Recepción, respuesta y cierre",
+  },
+  {
     value: "equipment",
     label: "Tipos de Equipo",
     icon: Monitor,
@@ -239,6 +265,13 @@ const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean)
     icon: ClipboardList,
     show: isAdmin,
     hint: "Semanal (lunes) y mensual (día 1), 07:00",
+  },
+  {
+    value: "ai-providers",
+    label: "Proveedores IA",
+    icon: Bot,
+    show: isAdmin,
+    hint: "OpenAI, Anthropic y OpenRouter: claves y modelos",
   },
   {
     value: "ai-classification",
@@ -866,12 +899,12 @@ const Settings: React.FC = () => {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Configuración</h1>
+                <h1 className="type-page-title">Configuración</h1>
                 <Badge variant="secondary" className="tabular-nums">
                   {visibleTabs.length} secciones
                 </Badge>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="type-meta mt-1">
                 Administra los catálogos y configuraciones del sistema
               </p>
             </div>
@@ -914,7 +947,7 @@ const Settings: React.FC = () => {
             })}
           </TabsList>
           {settingsSearch.trim() !== "" && filteredTabs.length === 0 && (
-            <p className="px-1 pt-2 text-xs text-muted-foreground">
+            <p className="type-meta px-1 pt-2">
               Sin resultados para “{settingsSearch}”. Prueba con “checklist”, “email” o “usuarios”.
             </p>
           )}
@@ -923,6 +956,20 @@ const Settings: React.FC = () => {
         {isAdmin && (
           <TabsContent value="platform-identity" className="mt-6">
             <PlatformIdentitySettings />
+          </TabsContent>
+        )}
+
+        {/* Módulos del sistema - solo admin/owner (RLS: public.is_admin()) */}
+        {isAdmin && (
+          <TabsContent value="modules" className="mt-6">
+            <ModulesSettings />
+          </TabsContent>
+        )}
+
+        {/* Correos de tickets - solo admin/owner (RLS: public.is_admin()) */}
+        {isAdmin && (
+          <TabsContent value="ticket-emails" className="mt-6">
+            <TicketEmailSettings />
           </TabsContent>
         )}
 
@@ -1536,7 +1583,7 @@ const Settings: React.FC = () => {
                                               <p className="font-medium">
                                                 {user.full_name || "Sin nombre"}
                                               </p>
-                                              <p className="text-sm text-muted-foreground">
+                                              <p className="type-meta">
                                                 {user.username}
                                               </p>
                                             </div>
@@ -1704,18 +1751,38 @@ const Settings: React.FC = () => {
                   Configuración de Help Desk
                 </CardTitle>
                 <CardDescription>
-                  Gestiona categorías y clientes del sistema de tickets
+                  Gestiona categorías, cuentas, sucursales, pólizas, contactos y clientes del sistema de tickets
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="categories" className="space-y-4">
-                <TabsList className="grid w-full max-w-md grid-cols-2">
-                  <TabsTrigger value="categories">Categorías</TabsTrigger>
-                  <TabsTrigger value="clients">Clientes</TabsTrigger>
+                <TabsList className="flex w-full gap-2 overflow-x-auto pb-2 flex-nowrap">
+                  <TabsTrigger value="categories" className="whitespace-nowrap shrink-0">Categorías</TabsTrigger>
+                  <TabsTrigger value="accounts" className="whitespace-nowrap shrink-0">Cuentas</TabsTrigger>
+                  <TabsTrigger value="branches" className="whitespace-nowrap shrink-0">Sucursales</TabsTrigger>
+                  <TabsTrigger value="policies" className="whitespace-nowrap shrink-0">Pólizas</TabsTrigger>
+                  <TabsTrigger value="policy-plans" className="whitespace-nowrap shrink-0">Planes de Póliza</TabsTrigger>
+                  <TabsTrigger value="contacts" className="whitespace-nowrap shrink-0">Contactos</TabsTrigger>
+                  <TabsTrigger value="clients" className="whitespace-nowrap shrink-0">Clientes (Legacy)</TabsTrigger>
                 </TabsList>
                 <TabsContent value="categories">
                   <TicketCategoriesSettings />
+                </TabsContent>
+                <TabsContent value="accounts">
+                  <AccountsManagement />
+                </TabsContent>
+                <TabsContent value="branches">
+                  <BranchesManagement />
+                </TabsContent>
+                <TabsContent value="policies">
+                  <PoliciesManagement />
+                </TabsContent>
+                <TabsContent value="policy-plans">
+                  <PolicyPlansManagement />
+                </TabsContent>
+                <TabsContent value="contacts">
+                  <ContactsManagement />
                 </TabsContent>
                 <TabsContent value="clients">
                   <HelpdeskClientsSettings />
@@ -1838,7 +1905,7 @@ const Settings: React.FC = () => {
                   <div className="text-center py-8 text-muted-foreground">
                     <Mail className="h-12 w-12 mx-auto mb-4 opacity-50" />
                     <p>No hay destinatarios configurados</p>
-                    <p className="text-sm">
+                    <p className="type-body">
                       Agrega destinatarios para recibir notificaciones de facturas
                     </p>
                   </div>
@@ -1912,6 +1979,13 @@ const Settings: React.FC = () => {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {/* Proveedores IA (OpenAI/Anthropic/OpenRouter) - Admin Only */}
+        {isAdmin && (
+          <TabsContent value="ai-providers" className="mt-6">
+            <AiProvidersSettings />
           </TabsContent>
         )}
 
@@ -2045,7 +2119,7 @@ const Settings: React.FC = () => {
                   <p className="font-medium">
                     {selectedUserForPasswordChange.full_name || "Sin nombre"}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-meta">
                     {selectedUserForPasswordChange.username}
                   </p>
                 </div>

@@ -38,8 +38,8 @@ export function TransferAlertsWidget() {
             )}
           </div>
           <div>
-            <h3 className="text-sm font-semibold">Aprobaciones de transferencias</h3>
-            <p className="text-xs text-muted-foreground mt-1">
+            <h3 className="type-section-title">Aprobaciones de transferencias</h3>
+            <p className="type-meta mt-1">
               {hasAlerts ? (
                 <>
                   <span className="font-semibold text-red-600">
@@ -94,7 +94,7 @@ export function PendingTransfersMiniWidget() {
           />
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">Aprobaciones pendientes</p>
+          <p className="type-meta">Aprobaciones pendientes</p>
           <p className="instrument-value text-2xl">{pending}</p>
         </div>
       </div>

@@ -206,7 +206,7 @@ export function AcuerdoDashboard() {
                 </div>
               ))}
               {data.top_responsables.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">Sin datos</p>
+                <p className="type-meta text-center py-4">Sin datos</p>
               )}
             </div>
           </CardContent>

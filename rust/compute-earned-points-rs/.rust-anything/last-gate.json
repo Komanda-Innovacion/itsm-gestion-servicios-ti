@@ -1,0 +1,117 @@
+{
+  "schema": "rust-anything/gate@1",
+  "at": "2026-12-08T17:32:23Z",
+  "port": "2c48fb2e0f765e0d",
+  "passed": true,
+  "failed": [],
+  "behavior": {
+    "matched": 1227,
+    "total": 1227
+  },
+  "checks": [
+    {
+      "name": "fmt",
+      "passed": true,
+      "detail": "formatted"
+    },
+    {
+      "name": "clippy",
+      "passed": true,
+      "detail": "no warnings"
+    },
+    {
+      "name": "cargo test",
+      "passed": true,
+      "detail": "passed"
+    },
+    {
+      "name": "unsafe",
+      "passed": true,
+      "detail": "5 unsafe uses, each with a `// SAFETY:` comment"
+    },
+    {
+      "name": "lockfile",
+      "passed": true,
+      "detail": "Cargo.lock matches Cargo.toml"
+    },
+    {
+      "name": "ported",
+      "passed": true,
+      "detail": "nothing in port.rs is `unimplemented!`, `todo!` or only a `panic!`"
+    },
+    {
+      "name": "size",
+      "passed": true,
+      "detail": "51 lines of Rust for 172 lines of TypeScript/JavaScript (0.3x)"
+    },
+    {
+      "name": "literals",
+      "passed": true,
+      "detail": "no recorded values written into the port"
+    },
+    {
+      "name": "runtime",
+      "passed": true,
+      "detail": "no program started, no library loaded, no file included from outside the crate or from the recording"
+    },
+    {
+      "name": "spawns",
+      "passed": true,
+      "detail": "the port starts no other program"
+    },
+    {
+      "name": "tests",
+      "passed": true,
+      "detail": "1 test, 6 assertions, none removed since the last passing gate"
+    },
+    {
+      "name": "error cases",
+      "passed": true,
+      "detail": "the original fails on purpose nowhere"
+    },
+    {
+      "name": "panics",
+      "passed": true,
+      "detail": "no unwrap, expect or panic where the original returns an error"
+    },
+    {
+      "name": "build",
+      "passed": true,
+      "detail": "built rust/compute-earned-points-rs/compute_earned_points_rs.node"
+    },
+    {
+      "name": "recording",
+      "passed": true,
+      "detail": "1227 cases recorded, unchanged since `record` wrote it, from an original that has not changed; record generated 1227 and dropped 0"
+    },
+    {
+      "name": "coverage",
+      "passed": true,
+      "detail": "the recorded cases ran 179 of the original's 179 lines (100%)"
+    },
+    {
+      "name": "api",
+      "passed": true,
+      "detail": "exports computeEarnedPoints"
+    },
+    {
+      "name": "behavior",
+      "passed": true,
+      "detail": "1227/1227 recorded cases match"
+    },
+    {
+      "name": "held-out",
+      "passed": true,
+      "detail": "47 fresh and 50 perturbed inputs match the original (seed 846087310, 0.2s)"
+    }
+  ],
+  "comparison": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "unchecked_messages": 0,
+    "known_diffs": 0,
+    "dropped": 0
+  },
+  "notes": []
+}

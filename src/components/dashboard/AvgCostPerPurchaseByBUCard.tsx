@@ -48,10 +48,10 @@ const AvgCostPerPurchaseByBUCard: React.FC<AvgCostPerPurchaseByBUProps> = ({
       return (
         <div className="bg-background border border-border p-3 rounded-md shadow-md">
           <p className="font-medium">Unidad: {data.name}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta">
             Costo promedio: ${data.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
           </p>
-          <p className="text-sm text-muted-foreground">Total de compras: {data.purchaseCount}</p>
+          <p className="type-meta">Total de compras: {data.purchaseCount}</p>
         </div>
       );
     }

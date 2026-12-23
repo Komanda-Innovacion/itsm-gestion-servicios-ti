@@ -103,7 +103,7 @@ export default function EndpointsUpdates() {
                       key={u.id ?? `${u.endpoints?.id}-${u.kb}`}
                       className="hover:bg-muted/50"
                     >
-                      <TableCell className="font-mono text-xs whitespace-nowrap">
+                      <TableCell className="whitespace-nowrap type-data">
                         {u.kb ?? "—"}
                       </TableCell>
                       <TableCell className="max-w-md">
@@ -112,7 +112,7 @@ export default function EndpointsUpdates() {
                         </p>
                         {u.install_error && (
                           <p
-                            className="truncate font-mono text-xs text-destructive"
+                            className="truncate text-destructive type-data"
                             title={u.install_error}
                           >
                             {u.install_error}

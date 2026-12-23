@@ -92,13 +92,13 @@ function toValues(initial?: VaultItemPlain | null): FormValues {
 function SectionTitle({ step, title, hint }: { step: string; title: string; hint?: string }) {
   return (
     <div className="pt-1">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h3 className="type-section-title flex items-center gap-2">
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
           {step}
         </span>
         {title}
       </h3>
-      {hint && <p className="mt-0.5 pl-7 text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="type-meta mt-0.5 pl-7">{hint}</p>}
     </div>
   );
 }
@@ -223,7 +223,7 @@ export default function VaultItemDialog({
                         <option key={f} value={f} />
                       ))}
                     </datalist>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">
                       Elige una existente o escribe un nombre nuevo para crearla.
                     </p>
                     <FormMessage />
@@ -420,7 +420,7 @@ export default function VaultItemDialog({
                 <FormItem className="flex items-center justify-between rounded-xl border p-3">
                   <div>
                     <FormLabel className="text-sm font-medium">Favorito</FormLabel>
-                    <p className="text-xs text-muted-foreground">Aparece primero en el tablero.</p>
+                    <p className="type-meta">Aparece primero en el tablero.</p>
                   </div>
                   <FormControl>
                     <Switch

@@ -46,7 +46,7 @@ const RemoteAccessHeader = ({ stats, isLoading }: RemoteAccessHeaderProps) => {
           <CardContent className="p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs sm:text-sm text-muted-foreground">{card.label}</p>
+                <p className="type-meta">{card.label}</p>
                 <p className="text-xl sm:text-2xl font-bold">
                   {isLoading ? (
                     <span className="inline-block h-6 w-12 animate-pulse rounded bg-muted" />

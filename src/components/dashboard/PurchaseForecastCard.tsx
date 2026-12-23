@@ -33,7 +33,7 @@ const PurchaseForecastCard: React.FC<PurchaseForecastCardProps> = ({ data }) => 
           <CardTitle className="text-sm font-medium">Proyección de Compras</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Datos insuficientes para proyección</p>
+          <p className="type-meta">Datos insuficientes para proyección</p>
         </CardContent>
       </Card>
     );
@@ -48,7 +48,7 @@ const PurchaseForecastCard: React.FC<PurchaseForecastCardProps> = ({ data }) => 
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-medium">Proyección de Compras</CardTitle>
-            <p className="text-xs text-muted-foreground">Basado en últimos 12 meses</p>
+            <p className="type-meta">Basado en últimos 12 meses</p>
           </div>
           <div className="flex items-center gap-2">
             {data.trend === "up" && <TrendingUp className="h-4 w-4 text-emerald-500" />}
@@ -76,11 +76,11 @@ const PurchaseForecastCard: React.FC<PurchaseForecastCardProps> = ({ data }) => 
       <CardContent>
         <div className="grid grid-cols-3 gap-4 mb-4">
           <div className="text-center p-2 rounded-lg bg-muted/30">
-            <p className="text-xs text-muted-foreground">Próximo mes</p>
+            <p className="type-meta">Próximo mes</p>
             <p className="text-lg font-bold">{formatCurrency(data.nextMonthPrediction)}</p>
           </div>
           <div className="text-center p-2 rounded-lg bg-muted/30">
-            <p className="text-xs text-muted-foreground">Variación</p>
+            <p className="type-meta">Variación</p>
             <p
               className={`text-lg font-bold ${data.changePercent >= 0 ? "text-emerald-600" : "text-red-600"}`}
             >
@@ -89,7 +89,7 @@ const PurchaseForecastCard: React.FC<PurchaseForecastCardProps> = ({ data }) => 
             </p>
           </div>
           <div className="text-center p-2 rounded-lg bg-muted/30">
-            <p className="text-xs text-muted-foreground">Precisión (R²)</p>
+            <p className="type-meta">Precisión (R²)</p>
             <p className="text-lg font-bold">{data.rSquared}</p>
           </div>
         </div>

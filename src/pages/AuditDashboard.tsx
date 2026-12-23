@@ -117,8 +117,8 @@ export default function AuditDashboard() {
     <div className="container mx-auto p-4 md:p-6 space-y-6 min-w-0">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold">Log de Auditoría</h1>
-          <p className="text-muted-foreground">
+          <h1 className="type-page-title">Log de auditoría</h1>
+          <p className="type-meta mt-1">
             Registro transversal de todas las acciones críticas del sistema
           </p>
         </div>
@@ -140,7 +140,7 @@ export default function AuditDashboard() {
               <CardTitle className="text-sm">Eventos hoy</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{metrics.total_today}</div>
+              <div className="text-2xl font-bold tabular-nums">{metrics.total_today}</div>
             </CardContent>
           </Card>
           <Card>
@@ -150,7 +150,7 @@ export default function AuditDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{metrics.critical_today}</div>
+              <div className="text-2xl font-bold text-red-600 tabular-nums">{metrics.critical_today}</div>
             </CardContent>
           </Card>
           <Card>
@@ -169,7 +169,7 @@ export default function AuditDashboard() {
               <CardTitle className="text-sm">Módulos activos</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{metrics.module_distribution.length}</div>
+              <div className="text-2xl font-bold tabular-nums">{metrics.module_distribution.length}</div>
             </CardContent>
           </Card>
         </div>

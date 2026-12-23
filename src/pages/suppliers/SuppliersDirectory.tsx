@@ -73,7 +73,7 @@ function SupplierDetail({ supplier }: { supplier: SupplierWithContacts }) {
         <div>
           <h3 className="font-semibold leading-tight">{supplier.name}</h3>
           {supplier.razon_social && (
-            <p className="text-sm text-muted-foreground">{supplier.razon_social}</p>
+            <p className="type-meta">{supplier.razon_social}</p>
           )}
           <div className="mt-1 flex flex-wrap gap-1.5">
             <Badge variant={supplier.activo ? "default" : "secondary"}>
@@ -163,12 +163,12 @@ function SupplierDetail({ supplier }: { supplier: SupplierWithContacts }) {
       <Separator />
 
       <div>
-        <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+        <h4 className="type-section-title mb-2 flex items-center gap-1.5">
           <Users className="h-4 w-4" />
           Contactos ({supplier.contacts.length})
         </h4>
         {supplier.contacts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin contactos registrados.</p>
+          <p className="type-meta">Sin contactos registrados.</p>
         ) : (
           <div className="space-y-2">
             {supplier.contacts.map((c) => (
@@ -188,7 +188,7 @@ function SupplierDetail({ supplier }: { supplier: SupplierWithContacts }) {
                     </Badge>
                   )}
                 </div>
-                {c.puesto && <p className="text-xs text-muted-foreground">{c.puesto}</p>}
+                {c.puesto && <p className="type-meta">{c.puesto}</p>}
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {c.email && (
                     <a href={`mailto:${c.email}`}>
@@ -208,7 +208,7 @@ function SupplierDetail({ supplier }: { supplier: SupplierWithContacts }) {
                     </a>
                   )}
                 </div>
-                {c.notas && <p className="mt-1 text-xs text-muted-foreground">{c.notas}</p>}
+                {c.notas && <p className="type-meta mt-1">{c.notas}</p>}
               </div>
             ))}
           </div>
@@ -281,11 +281,11 @@ const SuppliersDirectory: React.FC = () => {
     <div className="space-y-6 p-6">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="type-page-title flex items-center gap-2">
             <Truck className="h-6 w-6" />
             Directorio de proveedores
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="type-meta mt-1">
             Busca datos fiscales, domicilios y personas de contacto.
           </p>
         </div>
@@ -318,8 +318,8 @@ const SuppliersDirectory: React.FC = () => {
             <CardContent className="flex items-center gap-3 p-4">
               <k.icon className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-2xl font-bold">{k.value}</p>
-                <p className="text-xs text-muted-foreground">{k.label}</p>
+                <p className="text-2xl font-bold tabular-nums">{k.value}</p>
+                <p className="type-meta">{k.label}</p>
               </div>
             </CardContent>
           </Card>
@@ -418,7 +418,7 @@ const SuppliersDirectory: React.FC = () => {
                 ) : (
                   <p className="text-muted-foreground">Sin contacto principal</p>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   {s.contacts.length} contacto{s.contacts.length === 1 ? "" : "s"} ·{" "}
                   {s.purchasesCount ?? 0} compra{(s.purchasesCount ?? 0) === 1 ? "" : "s"}
                 </p>

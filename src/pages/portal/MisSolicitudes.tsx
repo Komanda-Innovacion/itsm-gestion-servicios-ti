@@ -105,11 +105,11 @@ export default function MisSolicitudes() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <ClipboardList className="h-6 w-6 text-primary" />
           Mis solicitudes
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta mt-1">
           Consulta el estado y la conversación de tus solicitudes de TI
         </p>
       </div>
@@ -131,7 +131,7 @@ export default function MisSolicitudes() {
         <Card>
           <CardContent className="p-8 text-center space-y-2">
             <MessageSquare className="h-8 w-8 mx-auto text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               No tienes solicitudes todavía. Crea una desde el portal si necesitas apoyo.
             </p>
           </CardContent>
@@ -159,7 +159,7 @@ export default function MisSolicitudes() {
                     className="cursor-pointer"
                     onClick={() => navigate(`/portal/solicitud/${t.id}`)}
                   >
-                    <TableCell className="font-mono text-xs">{t.ticket_number}</TableCell>
+                    <TableCell className="type-data">{t.ticket_number}</TableCell>
                     <TableCell className="font-medium max-w-[240px] truncate">{t.title}</TableCell>
                     <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
                       {t.ticket_categories?.name ?? "—"}

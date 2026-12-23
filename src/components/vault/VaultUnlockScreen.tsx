@@ -83,8 +83,8 @@ function UnlockShell({
           {icon}
         </div>
         <div>
-          <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          <h2 className="type-page-title">{title}</h2>
+          <p className="type-meta mt-1">{description}</p>
         </div>
         <ul className="space-y-2.5 text-sm">
           {[
@@ -219,7 +219,7 @@ function SetupPanel({ vaultId }: { vaultId: string }) {
           <Button type="submit" className="h-11 w-full" disabled={busy}>
             {busy ? "Generando claves…" : "Crear y desbloquear"}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="type-meta text-center">
             Guárdala en un lugar seguro: no se puede recuperar.
           </p>
         </form>
@@ -346,7 +346,7 @@ function LockedPanel({ vaultId, noAccess }: { vaultId: string; noAccess: boolean
       }
     >
       {noAccess ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="type-meta rounded-xl border border-dashed p-6 text-center">
           Cuando recibas el código de invitación, recarga esta página para activarlo.
         </p>
       ) : (

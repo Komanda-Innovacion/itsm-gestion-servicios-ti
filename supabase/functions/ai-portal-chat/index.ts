@@ -1,5 +1,13 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import {
+  generarEmbeddingIA,
+  llamadaChatIA,
+  resolverEmbedding,
+  resolverProveedorIA,
+  type ConfigEmbeddingResuelta,
+  type MensajeIA,
+} from "../_shared/ai-proveedores.ts";
 
 /**
  * ai-portal-chat — Asistente de soporte para el Portal (colaboradores/clientes).
@@ -15,12 +23,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
  *  - Devuelve las fuentes citadas y registra tokens/tiempo para analítica.
  */
 
-const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-const EMBEDDING_URL = "https://openrouter.ai/api/v1/embeddings";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,57 +59,35 @@ function json(body: unknown, status = 200) {
   });
 }
 
-async function generateEmbedding(body: { model: string; input: string }): Promise<number[] | null> {
-  const response = await fetch(EMBEDDING_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "HTTP-Referer": "https://ejemplo.com",
-      "X-Title": "ITSM - Gestión de Servicios de TI",
-    },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    console.error("Embedding error:", response.status, (await response.text()).slice(0, 200));
+async function generateEmbedding(
+  cfg: ConfigEmbeddingResuelta,
+  input: string,
+): Promise<number[] | null> {
+  try {
+    return await generarEmbeddingIA(cfg, input);
+  } catch (error) {
+    console.error("Embedding error:", error instanceof Error ? error.message : String(error));
     return null;
   }
-  const data = await response.json();
-  return data.data?.[0]?.embedding ?? null;
 }
 
-async function chatCompletion(config: Record<string, string>, messages: unknown[]) {
-  const model = config.modelo_openrouter || "tencent/hy3:free";
+async function chatCompletion(config: Record<string, string>, messages: MensajeIA[]) {
+  // Proveedor/modelo/clave desde Configuración → Proveedores IA (con
+  // respaldo a variables de entorno); sin configurar, OpenRouter como antes.
+  const cfg = resolverProveedorIA(config, "asistente");
   const maxTokens = parseInt(config.max_tokens || "1024", 10);
   const temperature = parseFloat(config.temperatura || "0.3");
   const topP = parseFloat(config.top_p || "0.9");
 
-  const response = await fetch(CHAT_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "HTTP-Referer": "https://ejemplo.com",
-      "X-Title": "ITSM - Gestión de Servicios de TI - Portal",
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      max_tokens: maxTokens,
-      temperature,
-      top_p: topP,
-    }),
-  });
-
-  if (!response.ok) {
-    console.error("OpenRouter error:", response.status, (await response.text()).slice(0, 300));
+  const resultado = await llamadaChatIA(cfg, messages, { maxTokens, temperature, topP });
+  if (!resultado.ok) {
+    console.error(`Chat error (${cfg.proveedor}/${cfg.modelo}):`, resultado.motivo);
     return null;
   }
-  const data = await response.json();
   return {
-    content: data.choices?.[0]?.message?.content ?? "",
-    tokens: data.usage?.total_tokens ?? 0,
-    model,
+    content: resultado.contenido,
+    tokens: resultado.uso.totalTokens ?? 0,
+    model: cfg.modelo,
   };
 }
 
@@ -196,13 +179,13 @@ serve(async (req) => {
     }
 
     // ---------------- Recuperación filtrada ----------------
-    const embeddingModel = config.modelo_embeddings || "openai/text-embedding-3-small";
+    const cfgEmbedding = resolverEmbedding(config);
     const topK = parseInt(config.portal_limite_contexto || "5", 10);
     const threshold = parseFloat(
       config.portal_confianza_minima || config.confianza_minima || "0.5",
     );
 
-    const queryEmbedding = await generateEmbedding({ model: embeddingModel, input: question });
+    const queryEmbedding = await generateEmbedding(cfgEmbedding, question);
 
     let chunks: Record<string, unknown>[] = [];
     if (queryEmbedding) {

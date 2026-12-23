@@ -62,7 +62,7 @@ const TicketFlowSankeyCard: React.FC<TicketFlowSankeyCardProps> = ({ nodes, link
           <CardTitle className="text-sm font-medium">Flujo de Tickets</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Sin datos de flujo</p>
+          <p className="type-meta">Sin datos de flujo</p>
         </CardContent>
       </Card>
     );
@@ -82,7 +82,7 @@ const TicketFlowSankeyCard: React.FC<TicketFlowSankeyCardProps> = ({ nodes, link
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Flujo de Tickets</CardTitle>
-        <p className="text-xs text-muted-foreground">Categoría → Agente → Estado Final</p>
+        <p className="type-meta">Categoría → Agente → Estado Final</p>
       </CardHeader>
       <CardContent>
         {nodes.map((node, nodeIndex) => {

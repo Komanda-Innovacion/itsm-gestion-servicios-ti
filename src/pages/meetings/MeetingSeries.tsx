@@ -68,7 +68,7 @@ export default function MeetingSeries() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Series de Reuniones</h1>
+          <h1 className="type-page-title">Series de Reuniones</h1>
           <p className="text-muted-foreground">Agrupa reuniones recurrentes bajo una misma serie</p>
         </div>
         <Button
@@ -92,7 +92,7 @@ export default function MeetingSeries() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <FolderOpen className="h-12 w-12" />
             <p className="text-lg font-medium">No hay series creadas</p>
-            <p className="text-sm">Crea series para agrupar reuniones de un mismo tipo.</p>
+            <p className="type-body">Crea series para agrupar reuniones de un mismo tipo.</p>
           </CardContent>
         </Card>
       ) : (

@@ -270,7 +270,7 @@ export const WeeklySummarySettings: React.FC = () => {
                 </div>
                 <div>
                   <p className="font-medium">Envío automático — lunes 07:00 CDMX</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-meta">
                     {enabled
                       ? "Se enviará el próximo lunes a todos los destinatarios activos."
                       : "Pausado — el cron no enviará correos hasta reactivarlo."}
@@ -345,7 +345,7 @@ export const WeeklySummarySettings: React.FC = () => {
           {loadingAdmins ? (
             <Skeleton className="h-16 w-full" />
           ) : admins.length === 0 ? (
-            <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">
+            <p className="type-meta rounded-lg border border-dashed py-6 text-center">
               No hay administradores activos.
             </p>
           ) : (
@@ -719,13 +719,13 @@ function PreviewGrid({ preview }: { preview: WeeklySummaryStats }) {
     <div className="space-y-4">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             {g.title}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {g.items.map((i) => (
               <div key={i.label} className="rounded-lg border bg-muted/20 p-3">
-                <p className="text-xs text-muted-foreground">{i.label}</p>
+                <p className="type-meta">{i.label}</p>
                 <p className="text-lg font-bold tabular-nums">{i.value}</p>
               </div>
             ))}

@@ -38,7 +38,7 @@ function StatPill({
   return (
     <div className={cn("rounded-xl border border-border/60 bg-background p-4", className)}>
       <p className="text-xs font-semibold uppercase text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -115,8 +115,8 @@ export function TransferReportsCard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold">Reportes de Transferencias</h3>
-          <p className="text-sm text-muted-foreground">
+          <h3 className="type-section-title">Reportes de transferencias</h3>
+          <p className="type-meta">
             Flujos entre unidades, tipos, urgencias y tiempos de gestión
           </p>
         </div>
@@ -157,7 +157,7 @@ export function TransferReportsCard() {
             {loadingUnit ? (
               <Skeleton className="h-64 w-full" />
             ) : byUnit.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">Sin datos.</p>
+              <p className="type-meta py-10 text-center">Sin datos.</p>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={byUnit} layout="vertical" margin={{ left: 8, right: 8 }}>
@@ -306,7 +306,7 @@ export function TransferReportsCard() {
               ))}
             </div>
           ) : topAssets.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Sin datos.</p>
+            <p className="type-meta py-8 text-center">Sin datos.</p>
           ) : (
             <div className="divide-y divide-border/60">
               {topAssets.map((asset, i) => (
@@ -316,7 +316,7 @@ export function TransferReportsCard() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{asset.asset_description}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <p className="type-meta flex items-center gap-1">
                       <ArrowDownToLine className="h-3 w-3" />
                       {asset.count} {asset.count === 1 ? "movimiento" : "movimientos"}
                     </p>

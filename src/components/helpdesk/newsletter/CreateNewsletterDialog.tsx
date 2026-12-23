@@ -357,7 +357,7 @@ export function CreateNewsletterDialog({
                         />
                         <div className="flex-1 min-w-0">
                           <p className="font-medium truncate">{client.full_name}</p>
-                          <p className="text-sm text-muted-foreground truncate">{client.email}</p>
+                          <p className="type-meta truncate">{client.email}</p>
                         </div>
                         {client.business_units?.name && (
                           <Badge variant="secondary" className="shrink-0">
@@ -386,8 +386,8 @@ export function CreateNewsletterDialog({
                       <Calendar className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div>
-                      <h3 className="font-semibold">Programar envío</h3>
-                      <p className="text-sm text-muted-foreground">
+                      <h3 className="type-section-title">Programar envío</h3>
+                      <p className="type-meta mt-1">
                         Envía el newsletter automáticamente en una fecha y hora específica
                       </p>
                     </div>
@@ -457,7 +457,7 @@ export function CreateNewsletterDialog({
                   <div className="text-center py-8 text-muted-foreground">
                     <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
                     <p>Activa la programación para enviar el newsletter automáticamente</p>
-                    <p className="text-sm mt-1">
+                    <p className="type-body mt-1">
                       Si no programas, el newsletter se guardará como borrador
                     </p>
                   </div>
@@ -470,7 +470,7 @@ export function CreateNewsletterDialog({
             <Card className="overflow-hidden">
               <CardContent className="p-0">
                 <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground p-6">
-                  <h2 className="text-xl font-bold">{formData.title || "Título del Newsletter"}</h2>
+                  <h2 className="type-section-title">{formData.title || "Título del newsletter"}</h2>
                 </div>
                 <div className="p-6">
                   {formData.content ? (
@@ -483,7 +483,7 @@ export function CreateNewsletterDialog({
                   )}
                 </div>
                 <div className="bg-muted/30 p-4 text-center border-t">
-                  <p className="text-sm text-muted-foreground mb-2">
+                  <p className="type-meta mb-2">
                     ¿Te fue útil esta información?
                   </p>
                   <Button variant="outline" size="sm">

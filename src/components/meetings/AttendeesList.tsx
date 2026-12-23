@@ -55,21 +55,21 @@ export function AttendeesList({ attendees }: AttendeesListProps) {
   return (
     <div className="space-y-4">
       <div>
-        <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
+        <h4 className="type-section-title mb-2 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-green-500" />
           Asistentes ({present.length})
         </h4>
         <div className="space-y-2">
           {present.map(renderAttendee)}
           {present.length === 0 && (
-            <p className="text-sm text-muted-foreground">Sin asistentes registrados</p>
+            <p className="type-meta">Sin asistentes registrados</p>
           )}
         </div>
       </div>
 
       {absent.length > 0 && (
         <div>
-          <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
+          <h4 className="type-section-title mb-2 flex items-center gap-2">
             <XCircle className="h-4 w-4 text-amber-500" />
             Ausencias justificadas ({absent.length})
           </h4>

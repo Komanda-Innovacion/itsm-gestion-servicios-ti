@@ -1,5 +1,12 @@
 project_id = "tu-proyecto"
 
+[functions.auth-request-code]
+# Solicitud del código de acceso (login OTP): endpoint público porque quien
+# pide el código aún no tiene sesión (mismo patrón que recovery-request).
+# La función genera el OTP con generateLink y lo envía por Resend, sin
+# depender de la plantilla de correo de Supabase (ver functions/auth-request-code).
+verify_jwt = false
+
 [functions.send-ticket-email]
 # Relay de correo con el dominio de la empresa: exige token válido y valida el
 # usuario contra Auth (ver `_shared/edge-auth.ts`).
@@ -30,6 +37,52 @@ verify_jwt = false
 
 [functions.admin-change-password]
 verify_jwt = false
+
+[functions.admin-create-user]
+# Alta de usuarios desde Configuración: el gateway exige JWT válido
+# (`verify_jwt = true`, como está desplegada en el proyecto canónico) y la
+# función además valida que el solicitante tenga rol admin u owner
+# (`esRolGestorUsuarios` en `_shared/app-role.ts`). El frontend invoca con
+# `functions.invoke`, que envía el JWT del admin. Si la función ni siquiera
+# llega al proyecto remoto, el preflight OPTIONS del navegador recibe un
+# 404 que se muestra como error de CORS (pasó en el proyecto rpcivo…: la
+# función no existía ahí).
+verify_jwt = true
+
+[functions.admin-update-user-email]
+# Mismo patrón que `admin-create-user`: JWT válido en el gateway y rol
+# admin/owner verificado dentro de la función en cada solicitud.
+verify_jwt = true
+
+[functions.ai-portal-chat]
+# Asistente del Portal de Soporte: JWT válido en el gateway y usuario
+# verificado dentro de la función (`auth.getUser()`), con rate limit por
+# usuario. Desplegada así en el proyecto canónico.
+verify_jwt = true
+
+[functions.create-portal-ticket]
+# Alta de ticket desde el Portal: JWT válido en el gateway; la identidad
+# del solicitante se resuelve del JWT dentro de la función, nunca del
+# cuerpo. Desplegada así en el proyecto canónico.
+verify_jwt = true
+
+[functions.send-audit-alert]
+# Alerta de auditoría por correo: desplegada en el proyecto canónico con
+# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
+# control actual es el JWT del gateway.
+verify_jwt = true
+
+[functions.send-meeting-email]
+# Correo de actas de reunión: desplegada en el proyecto canónico con
+# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
+# control actual es el JWT del gateway.
+verify_jwt = true
+
+[functions.send-quiz-invitation]
+# Invitaciones de quiz por correo: desplegada en el proyecto canónico con
+# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
+# control actual es el JWT del gateway.
+verify_jwt = true
 
 [functions.notify-ticket-slack]
 verify_jwt = false
@@ -73,6 +126,11 @@ verify_jwt = true
 [functions.ai-index-existing]
 verify_jwt = false
 
+[functions.ai-provider-test]
+# Prueba de conexión de proveedores IA desde Configuración: exige JWT
+# válido y rol admin/owner verificado contra profiles en la función.
+verify_jwt = true
+
 [functions.migrate-ticket-html-to-cloudinary]
 verify_jwt = false
 
@@ -108,3 +166,25 @@ verify_jwt = false
 [functions.imap-connectivity-test]
 # Diagnostic endpoint: requires a valid JWT; IMAP credentials remain server-side secrets.
 verify_jwt = true
+
+# ── Acceso por código OTP (NO cambiar a magic link) ─────────────────────────
+# Vía principal: la función edge `auth-request-code` genera el código con
+# `generateLink` y lo envía por Resend, sin pasar por el correo de Supabase.
+# Esta plantilla es la segunda capa (defensa en profundidad): `signInWithOtp`
+# envía magic link por defecto y el tipo de correo lo decide el CONTENIDO de
+# la plantilla «Magic Link» del proyecto remoto. Si vuelve a la de fábrica
+# ({{ .ConfirmationURL }}), cualquier llamada a `signInWithOtp` mandaría un
+# enlace en vez del código. Por eso se versiona aquí y se aplica con
+# `supabase config push` (solo empuja lo declarado; ver `supabase config diff`).
+# La plantilla muestra ÚNICAMENTE {{ .Token }}: sin enlaces de acceso.
+# otp_exp = 600 (10 minutos) es el plazo que indican ambos correos.
+# otp_length = 8: la vía principal (generateLink) devuelve códigos de 8
+# dígitos y la pantalla de acceso acepta 8; se declara igual para que la
+# segunda capa (signInWithOtp + plantilla) también emita 8.
+[auth.email]
+otp_length = 8
+otp_exp = 600
+
+[auth.email.template.magic_link]
+subject = "Tu codigo de acceso - Grupo Horizonte"
+content_path = "./supabase/templates/magic_link.html"

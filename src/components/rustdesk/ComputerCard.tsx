@@ -61,7 +61,7 @@ const ComputerCard = ({ computer, onEdit }: ComputerCardProps) => {
             </div>
             <div className="min-w-0">
               <h3 className="font-semibold truncate">{computer.description}</h3>
-              <p className="text-sm text-muted-foreground truncate">
+              <p className="type-meta truncate">
                 {computer.brand} / {computer.model}
               </p>
             </div>
@@ -108,7 +108,7 @@ const ComputerCard = ({ computer, onEdit }: ComputerCardProps) => {
             }}
           >
             <Fingerprint className="h-3.5 w-3.5 shrink-0" />
-            <span className="font-mono text-xs truncate">ID: {computer.id}</span>
+            <span className="truncate type-data">ID: {computer.id}</span>
             <Copy className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
           </div>
         </div>

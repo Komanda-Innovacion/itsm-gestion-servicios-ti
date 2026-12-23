@@ -37,7 +37,7 @@ const TicketHeatmapCard: React.FC<TicketHeatmapProps> = ({ data }) => {
     <Card className="col-span-full">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Actividad por Día y Hora</CardTitle>
-        <p className="text-xs text-muted-foreground">
+        <p className="type-meta">
           Volumen de tickets por día de la semana y hora del día
         </p>
       </CardHeader>

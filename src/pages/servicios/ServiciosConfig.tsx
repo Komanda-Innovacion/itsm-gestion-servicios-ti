@@ -514,14 +514,14 @@ const SeccionGeneral = ({
             value={zonaHoraria}
             onChange={(e) => setZonaHoraria(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="type-meta">
             Ej. America/Mexico_City (la usa el ciclo diario de 08:00).
           </p>
         </div>
         <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
           <div>
             <p className="text-sm font-medium">Canal correo (Resend)</p>
-            <p className="text-xs text-muted-foreground">Desactiva todos los envíos por correo.</p>
+            <p className="type-meta">Desactiva todos los envíos por correo.</p>
           </div>
           <Switch
             checked={canalEmail}
@@ -532,7 +532,7 @@ const SeccionGeneral = ({
         <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
           <div>
             <p className="text-sm font-medium">Canal Slack</p>
-            <p className="text-xs text-muted-foreground">Desactiva todos los envíos a Slack.</p>
+            <p className="type-meta">Desactiva todos los envíos a Slack.</p>
           </div>
           <Switch
             checked={canalSlack}
@@ -545,7 +545,7 @@ const SeccionGeneral = ({
       <div>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-medium">Eventos que generan notificaciones</p>
-          <p className="text-xs tabular-nums text-muted-foreground">
+          <p className="type-meta tabular-nums">
             {eventos.length} de {EVENTOS.length} activos
           </p>
         </div>
@@ -1107,7 +1107,7 @@ const SeccionDestinatarios: React.FC = () => {
               />
               <div>
                 <Label>Eventos</Label>
-                <p className="mb-1 text-xs text-muted-foreground">
+                <p className="type-meta mb-1">
                   Sin selección recibe todos los eventos.
                 </p>
                 <div className="grid gap-2 md:grid-cols-2">
@@ -1140,7 +1140,7 @@ const SeccionDestinatarios: React.FC = () => {
                   ))}
                 </div>
                 {eventoWatch.length === 0 && (
-                  <p className="mt-1.5 text-xs text-muted-foreground">
+                  <p className="type-meta mt-1.5">
                     Recibirá todos los eventos.
                   </p>
                 )}
@@ -1691,7 +1691,7 @@ const EditorPlantilla = ({
               </div>
               {canal === "email" && (
                 <div className="rounded-lg border bg-muted/30 p-3">
-                  <p className="mb-2 text-xs text-muted-foreground">
+                  <p className="type-meta mb-2">
                     Vista previa del correo con datos de ejemplo
                     {cuerpo.trim()
                       ? "."

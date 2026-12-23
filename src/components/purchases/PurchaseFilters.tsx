@@ -141,7 +141,7 @@ const PurchaseFilters: React.FC<FiltersProps> = ({ onFilterChange }) => {
         <div className="space-y-2">
           <Label
             htmlFor="businessUnit"
-            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide"
+            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground"
           >
             <Building2 className="h-3.5 w-3.5" />
             Unidad de Negocio
@@ -171,7 +171,7 @@ const PurchaseFilters: React.FC<FiltersProps> = ({ onFilterChange }) => {
         <div className="space-y-2">
           <Label
             htmlFor="invoice"
-            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide"
+            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground"
           >
             <FileText className="h-3.5 w-3.5" />
             Factura
@@ -193,7 +193,7 @@ const PurchaseFilters: React.FC<FiltersProps> = ({ onFilterChange }) => {
         <div className="space-y-2">
           <Label
             htmlFor="supplier"
-            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide"
+            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground"
           >
             <Truck className="h-3.5 w-3.5" />
             Proveedor
@@ -223,7 +223,7 @@ const PurchaseFilters: React.FC<FiltersProps> = ({ onFilterChange }) => {
         <div className="space-y-2">
           <Label
             htmlFor="equipmentType"
-            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide"
+            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground"
           >
             <Package className="h-3.5 w-3.5" />
             Tipo de Equipo
@@ -253,7 +253,7 @@ const PurchaseFilters: React.FC<FiltersProps> = ({ onFilterChange }) => {
         <div className="space-y-2">
           <Label
             htmlFor="startDate"
-            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide"
+            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground"
           >
             <Calendar className="h-3.5 w-3.5" />
             Fecha Inicio
@@ -274,7 +274,7 @@ const PurchaseFilters: React.FC<FiltersProps> = ({ onFilterChange }) => {
         <div className="space-y-2">
           <Label
             htmlFor="endDate"
-            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground uppercase tracking-wide"
+            className="text-xs font-semibold flex items-center gap-2 text-muted-foreground"
           >
             <Calendar className="h-3.5 w-3.5" />
             Fecha Fin

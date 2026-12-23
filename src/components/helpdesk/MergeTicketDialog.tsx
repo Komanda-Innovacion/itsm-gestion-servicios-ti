@@ -67,7 +67,7 @@ export function MergeTicketDialog({
               onChange={(e) => setTargetNumber(e.target.value)}
               disabled={isLoading}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="type-meta">
               Ingresa el número del ticket donde quieres fusionar este ticket.
             </p>
           </div>

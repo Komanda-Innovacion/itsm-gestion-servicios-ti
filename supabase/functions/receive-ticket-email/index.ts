@@ -7,6 +7,12 @@ import {
 } from "../_shared/cloudinary-upload.ts";
 import { slimTicketHtml } from "../_shared/slim-html.ts";
 import { renderTicketReceivedEmail } from "../_shared/ticket-email.ts";
+import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
+import {
+  CONFIGURACION_CORREOS_TICKET_POR_DEFECTO,
+  estaHabilitadoEnvioCorreo,
+  type ConfiguracionCorreosTicket,
+} from "../_shared/ticket-email-settings.ts";
 
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -43,6 +49,40 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout 
     return response;
   } finally {
     clearTimeout(id);
+  }
+}
+
+/**
+ * Lee la configuración de envío de correos de tickets.
+ *
+ * Owner/admin la controla desde Configuración → Correos de tickets. El
+ * acuse de recepción del correo entrante es un correo de recepción, así que
+ * respeta la misma bandera `envio_recepcion`.
+ *
+ * Fail-open: si la tabla no existe (migración sin aplicar) o la lectura
+ * falla, se usan los valores por defecto (envío habilitado).
+ */
+async function leerConfiguracionCorreos(
+  supabase: any,
+): Promise<ConfiguracionCorreosTicket> {
+  try {
+    const { data, error } = await supabase
+      .from("ticket_email_settings")
+      .select("envio_recepcion, envio_respuesta, envio_cierre")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return { ...CONFIGURACION_CORREOS_TICKET_POR_DEFECTO };
+
+    return {
+      envio_recepcion: data.envio_recepcion !== false,
+      envio_respuesta: data.envio_respuesta !== false,
+      envio_cierre: data.envio_cierre !== false,
+    };
+  } catch (error) {
+    console.error("[receive-ticket-email] No se pudo leer la configuración de correos:", error);
+    return { ...CONFIGURACION_CORREOS_TICKET_POR_DEFECTO };
   }
 }
 
@@ -706,7 +746,7 @@ serve(async (req) => {
     // Skip emails from the system's own sender address (to avoid creating tickets from notifications)
     const systemEmails = (
       Deno.env.get("SYSTEM_EMAILS") ||
-      "soporte@ejemplo.com,noreply@ejemplo.com,no-reply@ejemplo.com"
+      "soporte@komanda.mx,noreply@komanda.mx,no-reply@komanda.mx"
     ).split(",");
     const senderEmail = fromEmail.toLowerCase();
     const isFromSystem = systemEmails.some((email) => senderEmail.includes(email));
@@ -922,6 +962,109 @@ serve(async (req) => {
       `Detected category: ${categoryName} (id: ${categoryId ?? "null"}), priority: ${priority}, method: ${method}, confidence: ${confidence}`,
     );
 
+    // Resolver contexto B2B (contacto/sucursal/póliza) para que el ticket
+    // herede la prioridad y el SLA de la póliza activa (p. ej. VIP 24/7).
+    // Sin esto el ticket queda en prioridad "media" y "sin póliza".
+    const severityByPriority: Record<string, string> = {
+      critica: "critical",
+      alta: "high",
+      media: "medium",
+      baja: "low",
+    };
+    const incidentSeverity = severityByPriority[String(priority)] || "medium";
+
+    let contactId: string | null = null;
+    let branchId: string | null = null;
+    let calculatedFields: Record<string, unknown> = {};
+
+    try {
+      const { data: contactMatch } = await supabase
+        .from("contacts")
+        .select("id, account_id")
+        .ilike("email", normalizedFromEmail)
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+
+      if (contactMatch?.id) {
+        contactId = contactMatch.id as string;
+
+        // Sucursales accesibles del contacto (activas/en producción).
+        const { data: contactBranches } = await supabase
+          .from("contact_branches")
+          .select("branch_id, branches!inner(id, name, operational_status)")
+          .eq("contact_id", contactId);
+
+        const candidateBranchIds = ((contactBranches || []) as any[])
+          .map((row) => row.branch_id as string)
+          .filter(Boolean);
+
+        let chosenBranchId: string | null = null;
+
+        if (candidateBranchIds.length === 1) {
+          chosenBranchId = candidateBranchIds[0];
+        } else if (candidateBranchIds.length > 1) {
+          // Varias sucursales: elegir la que tenga póliza activa con mayor peso.
+          const { data: policies } = await supabase
+            .from("service_policies")
+            .select("branch_id, start_date, policy_plans!inner(code, priority_weight, is_active)")
+            .in("branch_id", candidateBranchIds)
+            .eq("status", "active")
+            .order("start_date", { ascending: false });
+
+          const activePolicies = ((policies || []) as any[]).filter(
+            (p) => p.policy_plans?.is_active !== false,
+          );
+
+          if (activePolicies.length > 0) {
+            activePolicies.sort(
+              (a, b) =>
+                (b.policy_plans?.priority_weight ?? 0) - (a.policy_plans?.priority_weight ?? 0),
+            );
+            chosenBranchId = activePolicies[0].branch_id as string;
+          } else {
+            // Sin póliza activa distinguible: usar la primera sucursal accesible.
+            chosenBranchId = candidateBranchIds[0];
+          }
+        }
+
+        if (chosenBranchId) {
+          branchId = chosenBranchId;
+          const { data: priorityCalc, error: priorityError } = await supabase.rpc(
+            "calculate_ticket_priority",
+            {
+              p_branch_id: branchId,
+              p_incident_severity: incidentSeverity,
+            },
+          );
+
+          if (priorityError) {
+            console.warn("No se pudo calcular prioridad B2B para ticket por correo:", priorityError);
+          } else {
+            const calc = Array.isArray(priorityCalc) ? priorityCalc[0] : priorityCalc;
+            if (calc) {
+              calculatedFields = {
+                calculated_priority: calc.calculated_priority,
+                sla_due_at: calc.sla_due_at,
+                requires_admin_clearance: calc.requires_admin_clearance,
+                policy_tier_snapshot: calc.policy_tier,
+                incident_severity: incidentSeverity,
+              };
+              console.log(
+                `Prioridad B2B calculada por correo: ${calc.calculated_priority} (póliza ${calc.policy_tier}, sucursal ${branchId})`,
+              );
+            }
+          }
+        } else {
+          console.log(`Contacto ${contactId} encontrado por correo, pero sin sucursal accesible para calcular póliza`);
+        }
+      } else {
+        console.log(`Sin contacto B2B para ${normalizedFromEmail}; el ticket se creará sin póliza/prioridad calculada`);
+      }
+    } catch (b2bError) {
+      console.warn("Error resolviendo contexto B2B para ticket por correo:", b2bError);
+    }
+
     // Create the ticket with email_id for duplicate detection
     // Store both plain text (description) and HTML (description_html) for proper signature/image rendering
     // Always store sender_email/sender_name for traceability of the original external sender, even
@@ -939,11 +1082,20 @@ serve(async (req) => {
       categoria_sugerida_id: categoryId,
       sender_email: normalizedFromEmail,
       sender_name: parsedFromName,
+      ...calculatedFields,
     };
 
     // Only add client_id if we found a client
     if (clientId) {
       ticketData.client_id = clientId;
+    }
+
+    // Vincular contacto/sucursal B2B cuando se resolvieron
+    if (contactId) {
+      ticketData.contact_id = contactId;
+    }
+    if (branchId) {
+      ticketData.branch_id = branchId;
     }
 
     const { data: newTicket, error: ticketError } = await supabase
@@ -1224,8 +1376,26 @@ serve(async (req) => {
     }
 
     // Send confirmation email to sender
-    if (resendApiKey && normalizedFromEmail) {
+    // El acuse de recepción es un correo de recepción: si owner/admin lo
+    // desactivó en Configuración → Correos de tickets, no se envía.
+    const configCorreos = await leerConfiguracionCorreos(supabase);
+    const enviarConfirmacion =
+      resendApiKey &&
+      normalizedFromEmail &&
+      estaHabilitadoEnvioCorreo(configCorreos, "recepcion");
+
+    if (!enviarConfirmacion && resendApiKey && normalizedFromEmail) {
+      console.log(
+        "[receive-ticket-email] Acuse de recepción omitido: envío de recepción desactivado.",
+      );
+    }
+
+    if (enviarConfirmacion) {
       try {
+        // Nombre de la organización configurada en la plataforma. Se resuelve
+        // aquí y no lo manda el cliente: este webhook no tiene sesión de
+        // usuario, así que el nombre debe salir de la configuración.
+        const organizacion = await leerNombreOrganizacion();
         const emailResponse = await fetchWithTimeout("https://api.resend.com/emails", {
           method: "POST",
           headers: {
@@ -1233,9 +1403,12 @@ serve(async (req) => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: `Soporte la organización <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`,
+            from: `Soporte Komanda <${Deno.env.get("FROM_EMAIL") || "soporte@komanda.mx"}>`,
             to: [normalizedFromEmail],
             subject: `Ticket ${ticketNumber} recibido | ${subject}`,
+            // Reply-To → Resend Inbound: la respuesta del cliente vuelve al
+            // pipeline y se hila al ticket (mismo criterio que send-ticket-email).
+            reply_to: Deno.env.get("REPLY_TO_EMAIL") || "soporte@inbound.komanda.mx",
             html: renderTicketReceivedEmail({
               clientName,
               ticketNumber,
@@ -1244,6 +1417,7 @@ serve(async (req) => {
               categoryName,
               priority,
               receivedAt: newTicket.created_at,
+              organizacion,
             }),
             ...(confirmFiles.length > 0 ? { attachments: confirmFiles } : {}),
           }),

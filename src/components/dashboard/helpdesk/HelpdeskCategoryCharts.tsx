@@ -73,7 +73,7 @@ export function HelpdeskCategoryCharts({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-base md:text-lg font-semibold">Tipología y Prioridad</h3>
+      <h3 className="type-section-title">Tipología y prioridad</h3>
       <div className="grid gap-3 md:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         {/* By Category */}
         <Card>

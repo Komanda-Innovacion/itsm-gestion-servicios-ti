@@ -72,7 +72,7 @@ export function NotificationBell() {
                   <div className="flex-1">
                     <p className="text-sm font-medium">{notification.message}</p>
                     {notification.metadata?.ticket_number && (
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="type-meta mt-1">
                         Ticket #{notification.metadata.ticket_number}
                       </p>
                     )}

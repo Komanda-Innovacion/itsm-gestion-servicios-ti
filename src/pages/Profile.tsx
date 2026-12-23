@@ -11,8 +11,8 @@ const Profile: React.FC = () => {
   return (
     <div className="container mx-auto p-6 max-w-4xl">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">Perfil de Usuario</h1>
-        <p className="text-muted-foreground mt-2">
+        <h1 className="type-page-title">Perfil de usuario</h1>
+        <p className="type-meta mt-2">
           Gestiona tu información personal y configuraciones de cuenta
         </p>
       </div>

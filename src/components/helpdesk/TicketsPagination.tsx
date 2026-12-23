@@ -73,7 +73,7 @@ export function TicketsPagination({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
       <div className="flex items-center gap-4">
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta">
           Mostrando <span className="font-medium">{startItem}</span> a{" "}
           <span className="font-medium">{endItem}</span> de{" "}
           <span className="font-medium">{totalCount}</span> tickets

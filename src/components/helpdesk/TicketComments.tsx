@@ -31,6 +31,7 @@ import {
   RotateCcw,
   Pencil,
   PlusCircle,
+  Phone,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -53,6 +54,7 @@ const historyActionConfig: Record<TicketHistoryAction, { label: string; Icon: ty
   fusion: { label: "Fusión", Icon: GitMerge },
   reapertura: { label: "Reapertura", Icon: RotateCcw },
   edicion: { label: "Edición", Icon: Pencil },
+  atencion_telefonica: { label: "Atención telefónica", Icon: Phone },
 };
 
 function formatEventDate(iso?: string): string {
@@ -320,7 +322,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
       <CardContent className="space-y-4 min-w-0">
         <div className="space-y-4 min-w-0">
           {feed.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">
+            <p className="type-meta text-center py-4">
               Sin actividad registrada aún.
             </p>
           )}
@@ -366,7 +368,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                         </span>
                       </span>
                     </div>
-                    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                    <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                       {comment.comment}
                     </p>
                   </div>
@@ -433,7 +435,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                     </span>
                   </div>
                   {detalle && (
-                    <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-foreground/90">
+                    <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-foreground/90">
                       {detalle}
                     </p>
                   )}

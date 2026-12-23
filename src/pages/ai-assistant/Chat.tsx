@@ -179,7 +179,7 @@ export default function AIChat() {
             )}
           </Button>
           <Bot className="h-5 w-5 text-primary" />
-          <h1 className="text-lg font-semibold">Asistente IA</h1>
+          <h1 className="type-section-title">Asistente IA</h1>
           <Sparkles className="h-4 w-4 text-yellow-500" />
         </div>
 
@@ -188,14 +188,14 @@ export default function AIChat() {
             <div className="flex flex-col items-center justify-center h-full text-center max-w-xl mx-auto space-y-8">
               <div className="space-y-2">
                 <Bot className="h-12 w-12 mx-auto text-primary/50" />
-                <h2 className="text-xl font-semibold">¿En qué puedo ayudarte?</h2>
-                <p className="text-sm text-muted-foreground">
+                <h2 className="type-section-title">¿En qué puedo ayudarte?</h2>
+                <p className="type-meta mt-1">
                   Pregunta sobre procedimientos técnicos, configuraciones y soluciones documentadas.
                 </p>
               </div>
 
               <div className="w-full space-y-2">
-                <p className="text-xs text-muted-foreground text-left">Sugerencias:</p>
+                <p className="type-meta text-left">Sugerencias:</p>
                 <div className="grid gap-2">
                   {SUGGESTED_QUESTIONS.map((q) => (
                     <button

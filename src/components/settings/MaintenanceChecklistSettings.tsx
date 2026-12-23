@@ -353,8 +353,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
             <Settings className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold">Plantillas de Mantenimiento</h3>
-            <p className="text-sm text-muted-foreground">Gestiona los checklists y sus elementos</p>
+            <h3 className="type-section-title">Plantillas de mantenimiento</h3>
+            <p className="type-meta">Gestiona los checklists y sus elementos</p>
           </div>
         </div>
         <Dialog open={checklistDialogOpen} onOpenChange={setChecklistDialogOpen}>
@@ -431,7 +431,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   Opcional: asocia esta plantilla a un tipo de equipo
                 </p>
               </div>
@@ -442,7 +442,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                   />
                   <div>
                     <Label className="cursor-pointer">Plantilla Activa</Label>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">
                       Las plantillas inactivas no aparecen al programar
                     </p>
                   </div>
@@ -478,8 +478,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Total Plantillas</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="type-meta">Total Plantillas</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
               </div>
               <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
                 <Layers className="h-4 w-4 text-primary" />
@@ -491,8 +491,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Activas</p>
-                <p className="text-2xl font-bold text-emerald-600">{stats.active}</p>
+                <p className="type-meta">Activas</p>
+                <p className="text-2xl font-bold text-emerald-600 tabular-nums">{stats.active}</p>
               </div>
               <div className="h-9 w-9 rounded-lg bg-emerald-500/10 flex items-center justify-center">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -504,8 +504,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Inactivas</p>
-                <p className="text-2xl font-bold text-muted-foreground">{stats.inactive}</p>
+                <p className="type-meta">Inactivas</p>
+                <p className="text-2xl font-bold text-muted-foreground tabular-nums">{stats.inactive}</p>
               </div>
               <div className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center">
                 <AlertCircle className="h-4 w-4 text-muted-foreground" />
@@ -522,8 +522,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
             <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mb-4">
               <ClipboardList className="h-7 w-7 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">Sin plantillas</h3>
-            <p className="text-muted-foreground text-sm text-center max-w-md mb-4">
+            <h3 className="text-sm font-medium mb-1">Sin plantillas</h3>
+            <p className="type-meta text-center max-w-md mb-4">
               Crea tu primera plantilla de mantenimiento para comenzar
             </p>
             <Button
@@ -587,7 +587,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                 placeholder="Ej: Limpieza, Verificación, Ajustes"
                 className="h-11"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Los elementos se agrupan por categoría
               </p>
             </div>
@@ -620,7 +620,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                 />
                 <div>
                   <Label className="cursor-pointer">Elemento Obligatorio</Label>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-meta">
                     No se puede completar el mantenimiento sin este item
                   </p>
                 </div>
@@ -802,7 +802,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
         <CardContent className="pt-0 pb-4 border-t bg-muted/20">
           <div className="pt-4 space-y-4">
             {checklist.description && (
-              <p className="text-sm text-muted-foreground">{checklist.description}</p>
+              <p className="type-meta">{checklist.description}</p>
             )}
 
             {/* Mobile actions */}
@@ -830,7 +830,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
               </div>
             ) : items.length === 0 ? (
               <div className="text-center py-6">
-                <p className="text-sm text-muted-foreground mb-3">
+                <p className="type-meta mb-3">
                   Sin elementos en esta plantilla
                 </p>
                 <Button size="sm" variant="outline" onClick={onAddItem} className="gap-1">
@@ -846,7 +846,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                       <div className="h-6 w-6 rounded bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
                         {categoryItems.length}
                       </div>
-                      <h4 className="text-sm font-semibold">{category}</h4>
+                      <h4 className="type-section-title">{category}</h4>
                     </div>
                     <div className="space-y-1.5 pl-8">
                       {categoryItems.map((item) => (

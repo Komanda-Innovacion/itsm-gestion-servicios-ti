@@ -383,7 +383,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-muted-foreground">
+                <p className="type-meta">
                   Máximo 5MB. Formatos: JPG, PNG, GIF, WebP
                 </p>
               </div>

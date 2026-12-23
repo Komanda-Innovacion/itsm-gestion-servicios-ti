@@ -54,9 +54,9 @@ const RemoteAccess = () => {
           </div>
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="text-2xl font-bold tracking-tight">Conexión Remota</h2>
+              <h2 className="type-page-title">Conexión remota</h2>
             </div>
-            <p className="text-muted-foreground">Equipos con RustDesk para soporte remoto</p>
+            <p className="type-meta mt-1">Equipos con RustDesk para soporte remoto</p>
           </div>
         </div>
         <Button
@@ -120,10 +120,10 @@ const RemoteAccess = () => {
           <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
             <Search className="h-8 w-8 text-muted-foreground/50" />
           </div>
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-sm font-medium text-foreground">
             {searchTerm ? "Sin resultados" : "No hay equipos disponibles"}
           </h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+          <p className="type-meta mt-1 max-w-sm">
             {searchTerm
               ? "Ningún equipo coincide con tu búsqueda. Intenta con otros términos."
               : "No se encontraron equipos de tipo PC o Laptop activos en el inventario."}

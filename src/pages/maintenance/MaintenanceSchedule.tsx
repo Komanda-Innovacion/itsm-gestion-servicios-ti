@@ -324,8 +324,8 @@ const MaintenanceSchedule: React.FC = () => {
               <Wrench className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Programar Mantenimiento</h1>
-              <p className="text-muted-foreground text-sm">
+              <h1 className="type-page-title">Programar Mantenimiento</h1>
+              <p className="type-meta">
                 Gestiona los mantenimientos preventivos programados
               </p>
             </div>
@@ -533,8 +533,8 @@ const MaintenanceSchedule: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Programados</p>
-                <p className="text-2xl font-bold">{stats.total}</p>
+                <p className="type-meta">Total Programados</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                 <CalendarPlus className="h-5 w-5 text-primary" />
@@ -546,8 +546,8 @@ const MaintenanceSchedule: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Pendientes</p>
-                <p className="text-2xl font-bold">{stats.pendiente}</p>
+                <p className="type-meta">Pendientes</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.pendiente}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center">
                 <Clock className="h-5 w-5 text-amber-600" />
@@ -559,8 +559,8 @@ const MaintenanceSchedule: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">En Progreso</p>
-                <p className="text-2xl font-bold">{stats.enProgreso}</p>
+                <p className="type-meta">En Progreso</p>
+                <p className="text-2xl font-bold tabular-nums">{stats.enProgreso}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center">
                 <RefreshCw className="h-5 w-5 text-blue-600" />
@@ -572,8 +572,8 @@ const MaintenanceSchedule: React.FC = () => {
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Atrasados</p>
-                <p className="text-2xl font-bold text-destructive">{stats.atrasados}</p>
+                <p className="type-meta">Atrasados</p>
+                <p className="text-2xl font-bold text-destructive tabular-nums">{stats.atrasados}</p>
               </div>
               <div className="h-10 w-10 rounded-full bg-destructive/10 flex items-center justify-center">
                 <AlertCircle className="h-5 w-5 text-destructive" />
@@ -681,8 +681,8 @@ const MaintenanceSchedule: React.FC = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Calendar className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="font-semibold text-lg mb-1">No hay mantenimientos programados</h3>
-            <p className="text-muted-foreground text-sm text-center max-w-md">
+            <h3 className="text-sm font-medium mb-1">No hay mantenimientos programados</h3>
+            <p className="type-meta text-center max-w-md">
               {searchTerm || filterBusinessUnit !== "all" || filterStatus !== "all"
                 ? "No se encontraron resultados con los filtros aplicados"
                 : "Comienza programando un nuevo mantenimiento preventivo para tus equipos"}
@@ -779,7 +779,7 @@ const ScheduleCard: React.FC<ScheduleCardProps> = ({
               <Monitor className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <p className="truncate font-medium">{schedule.asset.description}</p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className="type-meta truncate">
                   {schedule.asset.brand} {schedule.asset.model} • S/N:{" "}
                   {schedule.asset.serial_number}
                 </p>

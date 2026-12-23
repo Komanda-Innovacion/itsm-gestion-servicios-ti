@@ -320,7 +320,7 @@ const EditAssetForm = ({ asset, onClose }: EditAssetFormProps) => {
                 <ArrowLeftRight className="h-5 w-5 text-primary" />
                 <div className="flex-1">
                   <FormLabel className="block">Transferible</FormLabel>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-meta">
                     Permite reasignar este activo a otra unidad de negocio
                   </p>
                 </div>

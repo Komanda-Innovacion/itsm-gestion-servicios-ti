@@ -132,7 +132,7 @@ const ProfileInfoSection: React.FC = () => {
           className={isAdmin ? "" : "bg-muted"}
           maxLength={100}
         />
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta">
           {isAdmin
             ? "Los administradores pueden cambiar su correo electrónico"
             : "El correo electrónico no se puede cambiar (solo administradores)"}
@@ -153,7 +153,7 @@ const ProfileInfoSection: React.FC = () => {
           disabled
           className="bg-muted"
         />
-        <p className="text-sm text-muted-foreground">
+        <p className="type-meta">
           El rol es asignado por el administrador del sistema
         </p>
       </div>

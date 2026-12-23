@@ -11,6 +11,8 @@
 // El módulo no toca Deno.* a nivel de módulo (la lectura de variables de
 // entorno es perezosa) para poder previsualizar las plantillas con Node.
 
+import { nombreOrganizacion } from "./organizacion.ts";
+
 // ---------------------------------------------------------------------------
 // Entorno y rutas
 // ---------------------------------------------------------------------------
@@ -26,7 +28,7 @@ function readEnv(name: string): string | undefined {
   }
 }
 
-const DEFAULT_SITE_URL = "https://ejemplo.com";
+const DEFAULT_SITE_URL = "https://itsm.komanda.mx";
 
 /** Base pública del sitio (sin barra final). */
 export function publicSiteUrl(): string {
@@ -44,7 +46,7 @@ export function portalTicketUrl(ticketId: string): string {
 }
 
 export function supportEmail(): string {
-  return readEnv("FROM_EMAIL")?.trim() || "soporte@ejemplo.com";
+  return readEnv("FROM_EMAIL")?.trim() || "soporte@komanda.mx";
 }
 
 // ---------------------------------------------------------------------------
@@ -391,12 +393,13 @@ export function surveyBlock(surveyUrl: string): string {
 }
 
 /** Pie común: marca, contacto, nota de respuesta. */
-export function footer(): string {
+export function footer(organizacion?: string | null): string {
   const contact = supportEmail();
+  const marca = nombreOrganizacion(organizacion);
   return `
   <tr>
     <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;border-radius:0 0 12px 12px;padding:20px 32px;text-align:center;font-family:${FONT};">
-      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;"><strong style="color:#475569;">la organización</strong> · Sistema de Soporte</p>
+      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;"><strong style="color:#475569;">${esc(marca)}</strong> · Sistema de Soporte</p>
       <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;">¿Dudas? Escríbenos a <a href="mailto:${esc(contact)}" style="color:#1d4ed8;text-decoration:none;">${esc(contact)}</a></p>
       <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">Puedes responder este correo para agregar información a tu ticket.</p>
     </td>
@@ -412,10 +415,13 @@ export interface TicketEmailOptions {
   accent?: string;
   title: string;
   body: string;
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 export function ticketEmailDocument(options: TicketEmailOptions): string {
   const accent = options.accent ?? ACCENT.blue;
+  const marca = nombreOrganizacion(options.organizacion);
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -441,7 +447,7 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;">
         <tr>
           <td bgcolor="${accent}" style="background-color:${accent};border-radius:12px 12px 0 0;padding:26px 32px;">
-            <div style="font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#dbeafe;">la organización · Soporte</div>
+            <div style="font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#dbeafe;">${esc(marca)} · Soporte</div>
             <h1 class="ticket-title" style="margin:8px 0 0 0;font-family:${FONT};font-size:26px;line-height:1.25;font-weight:700;color:#ffffff;">${esc(options.title)}</h1>
           </td>
         </tr>
@@ -450,7 +456,7 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
             ${options.body}
           </td>
         </tr>
-        ${footer()}
+        ${footer(options.organizacion)}
       </table>
       <!--[if mso]></td></tr></table><![endif]-->
     </td>
@@ -472,6 +478,8 @@ export interface TicketReceivedInput {
   categoryName?: string | null;
   priority?: string | null;
   receivedAt?: string | null;
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 /** Confirmación de ticket creado por correo entrante ("Ticket Recibido"). */
@@ -508,6 +516,7 @@ export function renderTicketReceivedEmail(input: TicketReceivedInput): string {
     title: `Ticket ${input.ticketNumber} recibido | ${esc(input.subject)}`,
     body,
     accent: ACCENT.blue,
+    organizacion: input.organizacion,
   });
 }
 
@@ -516,6 +525,8 @@ export interface TicketCreatedInput {
   ticketNumber: string;
   ticketId: string;
   ticketTitle: string;
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 /** Confirmación de ticket creado desde el Portal de Sistemas. */
@@ -541,6 +552,7 @@ export function renderTicketCreatedEmail(input: TicketCreatedInput): string {
     title: `Ticket creado | ${esc(input.ticketTitle)}`,
     body,
     accent: ACCENT.blue,
+    organizacion: input.organizacion,
   });
 }
 
@@ -552,6 +564,8 @@ export interface CommentAddedInput {
   commenterName?: string | null;
   message?: string | null;
   attachments?: EmailAttachment[];
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 export function renderCommentAddedEmail(input: CommentAddedInput): string {
@@ -578,6 +592,7 @@ export function renderCommentAddedEmail(input: CommentAddedInput): string {
     preheader: `${commenter || "El equipo"} comentó tu ticket ${input.ticketNumber}`,
     title: "Nuevo comentario",
     body,
+    organizacion: input.organizacion,
   });
 }
 
@@ -587,6 +602,8 @@ export interface StatusChangedInput {
   ticketId: string;
   ticketTitle: string;
   newStatus?: string | null;
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 export function renderStatusChangedEmail(input: StatusChangedInput): string {
@@ -615,6 +632,7 @@ export function renderStatusChangedEmail(input: StatusChangedInput): string {
     title: isClosed ? "Ticket cerrado" : "Actualización de estado",
     body,
     accent: isClosed ? ACCENT.emerald : ACCENT.blue,
+    organizacion: input.organizacion,
   });
 }
 
@@ -624,6 +642,8 @@ export interface TicketAssignedInput {
   ticketId: string;
   ticketTitle: string;
   assignedTo?: string | null;
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 export function renderTicketAssignedEmail(input: TicketAssignedInput): string {
@@ -649,6 +669,7 @@ export function renderTicketAssignedEmail(input: TicketAssignedInput): string {
     accent: ACCENT.emerald,
     title: `Ticket ${input.ticketNumber} asignado | ${assignedName || "Soporte técnico"}`,
     body,
+    organizacion: input.organizacion,
   });
 }
 
@@ -661,6 +682,8 @@ export interface TicketClosedInput {
   attachments?: EmailAttachment[];
   surveyUrl: string;
   closedAt?: string | null;
+  /** Nombre de la organización configurada en la plataforma. */
+  organizacion?: string | null;
 }
 
 export function renderTicketClosedEmail(input: TicketClosedInput): string {
@@ -697,5 +720,6 @@ export function renderTicketClosedEmail(input: TicketClosedInput): string {
     title: `Ticket ${input.ticketNumber} cerrado | ${esc(input.ticketTitle)}`,
     body,
     accent: ACCENT.emerald,
+    organizacion: input.organizacion,
   });
 }

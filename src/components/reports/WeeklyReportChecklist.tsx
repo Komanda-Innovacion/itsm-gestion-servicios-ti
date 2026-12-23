@@ -35,7 +35,7 @@ export const WeeklyReportChecklist: React.FC<WeeklyReportChecklistProps> = ({ da
           <ListChecks className="h-6 w-6 text-muted-foreground" />
         </div>
         <p className="font-medium">Sin actividades esta semana</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        <p className="type-meta mt-1 max-w-sm">
           Las actividades del checklist aparecerán aquí cuando los técnicos documenten su trabajo
           diario.
         </p>
@@ -171,7 +171,7 @@ export const WeeklyReportChecklist: React.FC<WeeklyReportChecklistProps> = ({ da
                           </Badge>
                         </div>
                         {item.comment && (
-                          <p className="mt-1.5 border-l-2 border-muted pl-3 text-sm italic text-muted-foreground">
+                          <p className="type-meta mt-1.5 border-l-2 border-muted pl-3 italic">
                             “{item.comment}”
                           </p>
                         )}

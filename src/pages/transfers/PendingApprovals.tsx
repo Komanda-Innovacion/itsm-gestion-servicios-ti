@@ -82,11 +82,11 @@ export default function PendingApprovals() {
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <h1 className="type-page-title flex items-center gap-2">
           <Inbox className="h-7 w-7 text-primary" />
-          Aprobaciones Pendientes
+          Aprobaciones pendientes
         </h1>
-        <p className="text-muted-foreground">
+        <p className="type-meta mt-1">
           Transferencias que requieren tu autorización, ordenadas por urgencia
         </p>
       </div>
@@ -108,7 +108,7 @@ export default function PendingApprovals() {
           <CardContent className="py-12 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
             <p className="mt-3 font-medium">No hay transferencias pendientes de aprobación</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Se verifican automáticamente cada minuto.
             </p>
           </CardContent>

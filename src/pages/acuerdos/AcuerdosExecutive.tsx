@@ -60,7 +60,7 @@ export default function AcuerdosExecutivePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Seguimiento Ejecutivo</h1>
+        <h1 className="type-page-title">Seguimiento Ejecutivo</h1>
         <p className="text-muted-foreground">
           Vista global para dirección - indicadores de cumplimiento
         </p>
@@ -70,26 +70,26 @@ export default function AcuerdosExecutivePage() {
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
         <Card className="border-l-4 border-l-red-500">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Vencidos</p>
-            <p className="text-3xl font-bold text-red-500">{data.vencidos}</p>
+            <p className="type-meta">Vencidos</p>
+            <p className="text-3xl font-bold text-red-500 tabular-nums">{data.vencidos}</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-orange-500">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Próximos a vencer</p>
-            <p className="text-3xl font-bold text-orange-500">{data.proximos_vencer}</p>
+            <p className="type-meta">Próximos a vencer</p>
+            <p className="text-3xl font-bold text-orange-500 tabular-nums">{data.proximos_vencer}</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-yellow-500">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Pendientes</p>
-            <p className="text-3xl font-bold text-yellow-500">{data.pendientes}</p>
+            <p className="type-meta">Pendientes</p>
+            <p className="text-3xl font-bold text-yellow-500 tabular-nums">{data.pendientes}</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-green-500">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Completados</p>
-            <p className="text-3xl font-bold text-green-500">{data.completados}</p>
+            <p className="type-meta">Completados</p>
+            <p className="text-3xl font-bold text-green-500 tabular-nums">{data.completados}</p>
           </CardContent>
         </Card>
       </div>
@@ -175,7 +175,7 @@ export default function AcuerdosExecutivePage() {
                 );
               })}
               {data.top_responsables.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">Sin datos</p>
+                <p className="type-meta text-center py-4">Sin datos</p>
               )}
             </div>
           </CardContent>

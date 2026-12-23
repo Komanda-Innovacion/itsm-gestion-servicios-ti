@@ -51,7 +51,7 @@ export function MaintenanceTrendCharts({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="h-8 w-1 rounded-full bg-chart-4" />
-        <h3 className="text-base md:text-lg font-semibold">Tendencias</h3>
+        <h3 className="type-section-title">Tendencias</h3>
       </div>
       <div className="grid gap-3 md:gap-4 grid-cols-1 lg:grid-cols-2">
         <Card>

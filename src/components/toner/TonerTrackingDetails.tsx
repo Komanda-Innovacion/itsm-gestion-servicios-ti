@@ -113,7 +113,7 @@ const TonerTrackingDetails: React.FC<TonerTrackingDetailsProps> = ({ open, onClo
         <div className="space-y-6">
           {/* Información del Tóner */}
           <div>
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+            <h3 className="type-section-title flex items-center gap-2 mb-3">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               Información del Tóner
             </h3>
@@ -139,7 +139,7 @@ const TonerTrackingDetails: React.FC<TonerTrackingDetailsProps> = ({ open, onClo
           {record.printer_description && (
             <>
               <div>
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+                <h3 className="type-section-title flex items-center gap-2 mb-3">
                   <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
                   Impresora Asociada
                 </h3>
@@ -158,7 +158,7 @@ const TonerTrackingDetails: React.FC<TonerTrackingDetailsProps> = ({ open, onClo
 
           {/* Seguimiento */}
           <div>
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+            <h3 className="type-section-title flex items-center gap-2 mb-3">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Seguimiento
             </h3>
@@ -196,7 +196,7 @@ const TonerTrackingDetails: React.FC<TonerTrackingDetailsProps> = ({ open, onClo
             <>
               <Separator />
               <div>
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+                <h3 className="type-section-title flex items-center gap-2 mb-3">
                   <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
                   Rendimiento
                 </h3>
@@ -225,7 +225,7 @@ const TonerTrackingDetails: React.FC<TonerTrackingDetailsProps> = ({ open, onClo
             <>
               <Separator />
               <div>
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+                <h3 className="type-section-title flex items-center gap-2 mb-3">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                   Información de Compra
                 </h3>
@@ -247,7 +247,7 @@ const TonerTrackingDetails: React.FC<TonerTrackingDetailsProps> = ({ open, onClo
             <>
               <Separator />
               <div>
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
+                <h3 className="type-section-title flex items-center gap-2 mb-3">
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
                   Notas
                 </h3>

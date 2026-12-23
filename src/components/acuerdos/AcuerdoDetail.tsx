@@ -184,7 +184,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
                   </Badge>
                 )}
               </div>
-              <h1 className="text-2xl font-bold">{acuerdo.titulo}</h1>
+              <h1 className="type-page-title">{acuerdo.titulo}</h1>
             </div>
             <div className="flex gap-2">
               <Badge variant={prioConfig.variant as any}>{prioConfig.label}</Badge>
@@ -202,7 +202,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
             <div className="flex items-center gap-2">
               <User className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Responsable</p>
+                <p className="type-meta">Responsable</p>
                 <p className="text-sm font-medium">
                   {acuerdo.responsable?.full_name || acuerdo.guest_responsable || "Sin asignar"}
                   {acuerdo.guest_responsable && !acuerdo.responsable && (
@@ -216,14 +216,14 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Área</p>
+                <p className="type-meta">Área</p>
                 <p className="text-sm font-medium">{acuerdo.area || "—"}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Tag className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Origen</p>
+                <p className="type-meta">Origen</p>
                 {acuerdo.origen === "minuta" && acuerdo.origen_id ? (
                   <a
                     href={`/gestion/minutas/${acuerdo.origen_id}`}
@@ -246,7 +246,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Creado</p>
+                <p className="type-meta">Creado</p>
                 <p className="text-sm font-medium">
                   {format(new Date(acuerdo.created_at), "dd/MM/yyyy", { locale: es })}
                 </p>
@@ -255,7 +255,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Compromiso</p>
+                <p className="type-meta">Compromiso</p>
                 <p className={`text-sm font-medium ${isVencido ? "text-red-500" : ""}`}>
                   {acuerdo.fecha_compromiso
                     ? format(new Date(acuerdo.fecha_compromiso), "dd/MM/yyyy", { locale: es })
@@ -266,7 +266,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Completado</p>
+                <p className="type-meta">Completado</p>
                 <p className="text-sm font-medium">
                   {acuerdo.fecha_completado
                     ? format(new Date(acuerdo.fecha_completado), "dd/MM/yyyy", { locale: es })
@@ -277,14 +277,14 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Proyecto</p>
+                <p className="type-meta">Proyecto</p>
                 <p className="text-sm font-medium">{acuerdo.proyecto || "—"}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">UN</p>
+                <p className="type-meta">UN</p>
                 <p className="text-sm font-medium">{acuerdo.unidad_negocio?.name || "—"}</p>
               </div>
             </div>
@@ -320,7 +320,7 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
               <Separator className="my-4" />
               <div>
                 <p className="text-sm font-medium mb-1">Observaciones</p>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                <p className="type-meta whitespace-pre-wrap">
                   {acuerdo.observaciones}
                 </p>
               </div>

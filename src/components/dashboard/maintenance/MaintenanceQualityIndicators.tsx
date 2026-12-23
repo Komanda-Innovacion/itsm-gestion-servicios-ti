@@ -116,7 +116,7 @@ export function MaintenanceQualityIndicators({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <div className="h-8 w-1 rounded-full bg-chart-2" />
-        <h3 className="text-base md:text-lg font-semibold">Indicadores de Calidad</h3>
+        <h3 className="type-section-title">Indicadores de calidad</h3>
       </div>
       <div className="grid gap-3 md:gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         {indicators.map((stat, index) => (
@@ -151,8 +151,8 @@ export function MaintenanceQualityIndicators({
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">{stat.subtitle}</p>
-                  {stat.desc && <p className="text-xs text-muted-foreground">{stat.desc}</p>}
+                  <p className="type-meta">{stat.subtitle}</p>
+                  {stat.desc && <p className="type-meta">{stat.desc}</p>}
                 </div>
                 <div className={`p-2.5 rounded-full ${stat.bgColor} shrink-0`}>
                   <stat.icon className={`h-4 w-4 ${stat.color}`} />
@@ -200,7 +200,7 @@ export function MaintenanceQualityIndicators({
                 />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className={`text-2xl font-bold ${getHealthColor(healthIndex)}`}>
+                <span className={`text-2xl font-bold ${getHealthColor(healthIndex)} tabular-nums`}>
                   {healthIndex}%
                 </span>
               </div>

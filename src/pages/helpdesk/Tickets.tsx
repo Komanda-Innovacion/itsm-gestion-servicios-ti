@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Ticket, Clock, AlertCircle, CheckCircle2, Users } from "lucide-react";
+import { Plus, Ticket, Clock, AlertCircle, CheckCircle2, Users, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ticketService, TicketFilters, TicketStats } from "@/services/ticketService";
 import { TicketsTable } from "@/components/helpdesk/TicketsTable";
 import { CreateTicketDialog } from "@/components/helpdesk/CreateTicketDialog";
 import { CreateMassTicketsDialog } from "@/components/helpdesk/CreateMassTicketsDialog";
+import { PhoneAttentionDialog } from "@/components/helpdesk/PhoneAttentionDialog";
 import { TicketsFilters } from "@/components/helpdesk/TicketsFilters";
 import { TicketsPagination } from "@/components/helpdesk/TicketsPagination";
 import { useAuth } from "@/contexts/AuthContext";
@@ -36,6 +37,7 @@ export default function Tickets() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isMassCreateDialogOpen, setIsMassCreateDialogOpen] = useState(false);
+  const [isPhoneAttentionDialogOpen, setIsPhoneAttentionDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(getStoredPageSize);
   const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -43,10 +45,14 @@ export default function Tickets() {
   const filters = {
     status: searchParams.get("status") || "",
     priority: searchParams.get("priority") || "",
+    calculated_priority: searchParams.get("calculated_priority") || "",
     category: searchParams.get("category") || "",
     search: searchParams.get("search") || "",
     assigneeId: searchParams.get("assigneeId") || "",
     clientId: searchParams.get("clientId") || "",
+    branchId: searchParams.get("branchId") || "",
+    policyTier: searchParams.get("policyTier") || "",
+    slaStatus: searchParams.get("slaStatus") || "",
   };
 
   const setFilters = useCallback(
@@ -66,21 +72,29 @@ export default function Tickets() {
     () => ({
       status: filters.status || undefined,
       priority: filters.priority || undefined,
+      calculated_priority: filters.calculated_priority || undefined,
       category: filters.category || undefined,
       search: filters.search || undefined,
       assignedTo: filters.status === "mis_tickets" ? user?.id : undefined,
       assigneeId: isAdmin && filters.assigneeId ? filters.assigneeId : undefined,
       clientId: filters.clientId || undefined,
+      branchId: filters.branchId || undefined,
+      policyTier: filters.policyTier || undefined,
+      slaStatus: filters.slaStatus || undefined,
     }),
     [
       filters.status,
       filters.priority,
+      filters.calculated_priority,
       filters.category,
       filters.search,
       user?.id,
       isAdmin,
       filters.assigneeId,
       filters.clientId,
+      filters.branchId,
+      filters.policyTier,
+      filters.slaStatus,
     ],
   );
 
@@ -194,21 +208,32 @@ export default function Tickets() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tickets de Soporte</h1>
-          <p className="text-muted-foreground">
+          <h1 className="type-page-title">Tickets de soporte</h1>
+          <p className="type-meta mt-1">
             Gestiona y da seguimiento a las solicitudes de soporte
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit && (
-            <Button
-              onClick={() => setIsCreateDialogOpen(true)}
-              size="lg"
-              className="gap-2 shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              Nuevo Ticket
-            </Button>
+            <>
+              <Button
+                onClick={() => setIsCreateDialogOpen(true)}
+                size="lg"
+                className="gap-2 shrink-0"
+              >
+                <Plus className="h-4 w-4" />
+                Nuevo Ticket
+              </Button>
+              <Button
+                onClick={() => setIsPhoneAttentionDialogOpen(true)}
+                size="lg"
+                className="gap-2 shrink-0"
+                variant="outline"
+              >
+                <Phone className="h-4 w-4" />
+                Atención telefónica
+              </Button>
+            </>
           )}
           <Button
             onClick={() => setIsMassCreateDialogOpen(true)}
@@ -234,7 +259,7 @@ export default function Tickets() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xl sm:text-2xl font-bold truncate">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
+                  <p className="type-meta">{stat.label}</p>
                 </div>
               </div>
             </CardContent>
@@ -277,6 +302,11 @@ export default function Tickets() {
         open={isMassCreateDialogOpen}
         onOpenChange={setIsMassCreateDialogOpen}
         onTicketsCreated={scheduleRefetch}
+      />
+      <PhoneAttentionDialog
+        open={isPhoneAttentionDialogOpen}
+        onOpenChange={setIsPhoneAttentionDialogOpen}
+        onTicketCreated={scheduleRefetch}
       />
     </div>
   );

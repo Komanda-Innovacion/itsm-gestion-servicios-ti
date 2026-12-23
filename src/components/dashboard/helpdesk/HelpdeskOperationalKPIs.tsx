@@ -194,7 +194,7 @@ export function HelpdeskOperationalKPIs({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-base md:text-lg font-semibold">Desempeño Operativo</h3>
+      <h3 className="type-section-title">Desempeño operativo</h3>
 
       {/* Row 1: 4 cards */}
       <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">
@@ -205,14 +205,14 @@ export function HelpdeskOperationalKPIs({
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
                   <div className="flex items-center gap-2">
-                    <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+                    <p className={`text-2xl font-bold ${stat.color} tabular-nums`}>{stat.value}</p>
                     <TrendIndicator
                       change={stat.trend}
                       previousValue={stat.previousValue}
                       invertColors={stat.invertTrend}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{stat.subtitle}</p>
+                  <p className="type-meta mt-1">{stat.subtitle}</p>
                 </div>
                 <div className={`p-3 rounded-full ${stat.bgColor}`}>
                   <stat.icon className={`h-5 w-5 ${stat.color}`} />
@@ -232,14 +232,14 @@ export function HelpdeskOperationalKPIs({
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
                   <div className="flex items-center gap-2">
-                    <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+                    <p className={`text-2xl font-bold ${stat.color} tabular-nums`}>{stat.value}</p>
                     <TrendIndicator
                       change={stat.trend}
                       previousValue={stat.previousValue}
                       invertColors={stat.invertTrend}
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{stat.subtitle}</p>
+                  <p className="type-meta mt-1">{stat.subtitle}</p>
                 </div>
                 <div className={`p-3 rounded-full ${stat.bgColor}`}>
                   <stat.icon className={`h-5 w-5 ${stat.color}`} />

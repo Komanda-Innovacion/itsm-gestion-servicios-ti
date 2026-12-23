@@ -1,5 +1,14 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
+  cumplimientoSla,
+  desglosarSla,
+  evaluarSlaTickets,
+  type DesgloseSla,
+  type EvaluacionSlaTicket,
+  type PlanSla,
+  type PolizaSucursal,
+} from "./helpdeskSla";
+import {
   differenceInMinutes,
   differenceInHours,
   parseISO,
@@ -22,9 +31,17 @@ interface TicketWithDetails {
   created_at: string;
   updated_at: string;
   closed_at: string | null;
+  branch_id: string | null;
+  policy_tier_snapshot: string | null;
+  sla_due_at: string | null;
   ticket_categories?: { name: string; color: string } | null;
   profiles?: { full_name: string | null; username: string | null } | null;
   assigned_profile?: { full_name: string | null; username: string | null } | null;
+  branches?: { name: string; accounts?: { commercial_name: string } | null } | null;
+  helpdesk_clients?: {
+    full_name: string;
+    business_units?: { name: string } | null;
+  } | null;
 }
 
 interface TicketComment {
@@ -177,6 +194,16 @@ export interface HelpdeskAnalytics {
     resolution: number;
   };
 
+  // Desgloses de cumplimiento contra la póliza de cada cliente
+  slaByPolicy: DesgloseSla[];
+  slaByClient: DesgloseSla[];
+  /** Tickets sin póliza resoluble: no se miden contra ningún SLA. */
+  slaSinPoliza: number;
+  slaMedibles: {
+    respuesta: number;
+    resolucion: number;
+  };
+
   // Category Rankings
   categoryRankings: {
     name: string;
@@ -194,20 +221,9 @@ export interface HelpdeskAnalytics {
   sankeyLinks: { source: string; target: string; value: number }[];
 }
 
-// SLA definitions (en minutos)
-const SLA_RESPONSE = {
-  critica: 15,
-  alta: 60,
-  media: 240,
-  baja: 480,
-};
-
-const SLA_RESOLUTION = {
-  critica: 120,
-  alta: 480,
-  media: 1440,
-  baja: 2880,
-};
+// Los umbrales SLA ya no son fijos por prioridad: cada ticket se mide contra
+// la póliza asignada a su cliente (`policy_plans` vía `policy_tier_snapshot`).
+// La evaluación vive en `./helpdeskSla`.
 
 // Helper to calculate percentage change
 function calculateChange(current: number, previous: number): number | null {
@@ -410,6 +426,79 @@ function getPreviousPeriod(
   };
 }
 
+/** Nombre del cliente del ticket: cuenta → sucursal → unidad de negocio → solicitante. */
+function clienteDeTicket(ticket: TicketWithDetails): string {
+  return (
+    ticket.branches?.accounts?.commercial_name ||
+    ticket.branches?.name ||
+    ticket.helpdesk_clients?.business_units?.name ||
+    ticket.helpdesk_clients?.full_name ||
+    "Sin cliente"
+  );
+}
+
+interface FilaPlanSla {
+  code: string;
+  name: string;
+  color_hex: string | null;
+  sla_response_minutes: number;
+  sla_resolution_hours: number;
+}
+
+function aPlanSla(fila: FilaPlanSla): PlanSla {
+  return {
+    code: fila.code,
+    nombre: fila.name,
+    colorHex: fila.color_hex,
+    slaRespuestaMinutos: fila.sla_response_minutes,
+    slaResolucionHoras: fila.sla_resolution_hours,
+  };
+}
+
+/** Catálogo de planes con sus SLA, indexado por código (el del snapshot). */
+async function obtenerPlanesSla(): Promise<Map<string, PlanSla>> {
+  const { data, error } = await supabase
+    .from("policy_plans")
+    .select("code, name, color_hex, sla_response_minutes, sla_resolution_hours")
+    .order("sort_order");
+  if (error) {
+    console.error("Error fetching policy plans:", error);
+    return new Map();
+  }
+  return new Map(((data ?? []) as FilaPlanSla[]).map((fila) => [fila.code, aPlanSla(fila)]));
+}
+
+/** Pólizas históricas de las sucursales indicadas (respaldo si falta el snapshot). */
+async function obtenerPolizasPorSucursal(branchIds: string[]): Promise<PolizaSucursal[]> {
+  if (branchIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("service_policies")
+    .select(
+      "branch_id, start_date, end_date, policy_plans(code, name, color_hex, sla_response_minutes, sla_resolution_hours)",
+    )
+    .in("branch_id", branchIds);
+  if (error) {
+    console.error("Error fetching service policies:", error);
+    return [];
+  }
+
+  const filas = (data ?? []) as unknown as Array<{
+    branch_id: string;
+    start_date: string;
+    end_date: string | null;
+    policy_plans: FilaPlanSla | null;
+  }>;
+  return filas
+    .filter((fila) => fila.policy_plans !== null)
+    .map((fila) => ({
+      branchId: fila.branch_id,
+      inicio: fila.start_date,
+      fin: fila.end_date,
+      plan: aPlanSla(fila.policy_plans as FilaPlanSla),
+    }));
+}
+
 export async function calculateHelpdeskAnalytics(
   filters?: HelpdeskAnalyticsFilters,
 ): Promise<HelpdeskAnalytics> {
@@ -433,6 +522,11 @@ export async function calculateHelpdeskAnalytics(
       created_at,
       updated_at,
       closed_at,
+      branch_id,
+      policy_tier_snapshot,
+      sla_due_at,
+      branches (name, accounts (commercial_name)),
+      helpdesk_clients (full_name, business_units (name)),
       ticket_categories (name, color),
       profiles:created_by (full_name, username),
       assigned_profile:assigned_to (full_name, username)
@@ -461,7 +555,10 @@ export async function calculateHelpdeskAnalytics(
         status,
         priority,
         created_at,
-        closed_at
+        closed_at,
+        branch_id,
+        policy_tier_snapshot,
+        sla_due_at
       `)
       .gte("created_at", previousPeriod.prevStart)
       .lte("created_at", `${previousPeriod.prevEnd}T23:59:59.999Z`);
@@ -583,75 +680,53 @@ export async function calculateHelpdeskAnalytics(
       ? Math.round(prevTotalResponseSeconds / prevTicketsWithResponseMtta)
       : 0;
 
-  // SLA Calculations for CURRENT period
-  let slaResponseMet = 0;
-  let slaResolutionMet = 0;
+  // SLA por póliza: planes del catálogo y, para tickets sin snapshot
+  // resoluble, la póliza de su sucursal vigente al crearse.
+  const planesSla = await obtenerPlanesSla();
+  const branchIdsSinSnapshot = [
+    ...new Set(
+      [...allTickets, ...previousTickets]
+        .filter((ticket) => {
+          const codigo = ticket.policy_tier_snapshot?.trim();
+          return ticket.branch_id && (!codigo || !planesSla.has(codigo));
+        })
+        .map((ticket) => ticket.branch_id as string),
+    ),
+  ];
+  const polizasSucursal = await obtenerPolizasPorSucursal(branchIdsSinSnapshot);
 
-  allTickets.forEach((ticket) => {
-    const priority = ticket.priority as keyof typeof SLA_RESPONSE;
-    const firstComment = firstCommentByTicket.get(ticket.id);
+  const evaluacionesSla = evaluarSlaTickets(
+    allTickets.map((ticket) => ({ ...ticket, cliente: clienteDeTicket(ticket) })),
+    firstCommentByTicket,
+    planesSla,
+    polizasSucursal,
+  );
+  const evaluacionesPreviasSla = evaluarSlaTickets(
+    previousTickets,
+    prevFirstCommentByTicket,
+    planesSla,
+    polizasSucursal,
+  );
 
-    // Response SLA
-    if (firstComment) {
-      const responseTime = differenceInMinutes(parseISO(firstComment), parseISO(ticket.created_at));
-      if (responseTime <= SLA_RESPONSE[priority]) {
-        slaResponseMet++;
-      }
-    }
+  // SLA del periodo actual contra la póliza de cada ticket. Los tickets sin
+  // póliza no entran en ningún denominador.
+  const cumplimientoActual = cumplimientoSla(evaluacionesSla.values());
+  const slaResponseRate = cumplimientoActual.respuesta.rate ?? 0;
+  const slaResolutionRate = cumplimientoActual.resolucion.rate ?? 0;
+  const slaMedibles = {
+    respuesta: cumplimientoActual.respuesta.medibles,
+    resolucion: cumplimientoActual.resolucion.medibles,
+  };
+  const slaSinPoliza = [...evaluacionesSla.values()].filter(
+    (evaluacion) => evaluacion.sinPoliza,
+  ).length;
+  const slaByPolicy = desglosarSla(evaluacionesSla.values(), "poliza");
+  const slaByClient = desglosarSla(evaluacionesSla.values(), "cliente");
 
-    // Resolution SLA
-    if (ticket.status === "cerrado" && ticket.closed_at) {
-      const resolutionTime = differenceInMinutes(
-        parseISO(ticket.closed_at),
-        parseISO(ticket.created_at),
-      );
-      if (resolutionTime <= SLA_RESOLUTION[priority]) {
-        slaResolutionMet++;
-      }
-    }
-  });
-
-  const slaResponseRate =
-    ticketsWithResponse > 0 ? Math.round((slaResponseMet / ticketsWithResponse) * 100) : 0;
-  const slaResolutionRate =
-    ticketsResolved > 0 ? Math.round((slaResolutionMet / ticketsResolved) * 100) : 0;
-
-  // Calculate previous period SLA rates
-  let prevSlaResponseMet = 0;
-  let prevSlaResolutionMet = 0;
-  let prevTicketsWithResponse = 0;
-
-  previousTickets.forEach((ticket) => {
-    const priority = ticket.priority as keyof typeof SLA_RESPONSE;
-    const firstComment = prevFirstCommentByTicket.get(ticket.id);
-
-    if (firstComment) {
-      prevTicketsWithResponse++;
-      const responseTime = differenceInMinutes(parseISO(firstComment), parseISO(ticket.created_at));
-      if (responseTime <= SLA_RESPONSE[priority]) {
-        prevSlaResponseMet++;
-      }
-    }
-
-    if (ticket.status === "cerrado" && ticket.closed_at) {
-      const resolutionTime = differenceInMinutes(
-        parseISO(ticket.closed_at),
-        parseISO(ticket.created_at),
-      );
-      if (resolutionTime <= SLA_RESOLUTION[priority]) {
-        prevSlaResolutionMet++;
-      }
-    }
-  });
-
-  const prevSlaResponseRate =
-    prevTicketsWithResponse > 0
-      ? Math.round((prevSlaResponseMet / prevTicketsWithResponse) * 100)
-      : 0;
-  const prevSlaResolutionRate =
-    prevResolvedTicketsList.length > 0
-      ? Math.round((prevSlaResolutionMet / prevResolvedTicketsList.length) * 100)
-      : 0;
+  // SLA del periodo anterior, con las mismas reglas por póliza.
+  const cumplimientoPrevio = cumplimientoSla(evaluacionesPreviasSla.values());
+  const prevSlaResponseRate = cumplimientoPrevio.respuesta.rate ?? 0;
+  const prevSlaResolutionRate = cumplimientoPrevio.resolucion.rate ?? 0;
 
   // Reopened tickets: distinct tickets with accion='reapertura' whose reopen
   // date (ticket_history.created_at) falls inside the selected period.
@@ -747,6 +822,7 @@ export async function calculateHelpdeskAnalytics(
       totalResolutionTime: number;
       resolvedCount: number;
       slaMet: number;
+      resolvedMedibles: number;
       totalResponseTime: number;
       ticketsWithResponse: number;
     }
@@ -763,6 +839,7 @@ export async function calculateHelpdeskAnalytics(
         totalResolutionTime: 0,
         resolvedCount: 0,
         slaMet: 0,
+        resolvedMedibles: 0,
         totalResponseTime: 0,
         ticketsWithResponse: 0,
       };
@@ -788,13 +865,11 @@ export async function calculateHelpdeskAnalytics(
         existing.totalResolutionTime += resolutionTime;
         existing.resolvedCount++;
 
-        const priority = ticket.priority as keyof typeof SLA_RESOLUTION;
-        const resolutionMinutes = differenceInMinutes(
-          parseISO(ticket.closed_at),
-          parseISO(ticket.created_at),
-        );
-        if (resolutionMinutes <= SLA_RESOLUTION[priority]) {
-          existing.slaMet++;
+        // Cumplimiento contra la póliza del cliente de este ticket.
+        const evaluacion = evaluacionesSla.get(ticket.id);
+        if (evaluacion?.medibleResolucion) {
+          existing.resolvedMedibles++;
+          if (evaluacion.cumpleResolucion) existing.slaMet++;
         }
       }
 
@@ -811,7 +886,8 @@ export async function calculateHelpdeskAnalytics(
         data.resolvedCount > 0
           ? Math.round((data.totalResolutionTime / data.resolvedCount) * 10) / 10
           : 0,
-      slaRate: data.resolved > 0 ? Math.round((data.slaMet / data.resolved) * 100) : 0,
+      slaRate:
+        data.resolvedMedibles > 0 ? Math.round((data.slaMet / data.resolvedMedibles) * 100) : 0,
       avgResponseTime:
         data.ticketsWithResponse > 0
           ? Math.round(data.totalResponseTime / data.ticketsWithResponse)
@@ -909,8 +985,17 @@ export async function calculateHelpdeskAnalytics(
     // BI Analytics - Supplier Rankings
     supplierRankings: await calculateSupplierRankings(filters),
 
-    // BI Analytics - SLA Compliance
-    slaCompliance: calculateSLACompliance(resolvedTickets, firstCommentByTicket),
+    // BI Analytics - SLA Compliance (contra la póliza de cada ticket)
+    slaCompliance: calculateSLACompliance(
+      resolvedTickets,
+      firstCommentByTicket,
+      planesSla,
+      polizasSucursal,
+    ),
+    slaByPolicy,
+    slaByClient,
+    slaSinPoliza,
+    slaMedibles,
 
     // BI Analytics - Treemap de Inversión
     investmentTreemap: await calculateInvestmentTreemap(),
@@ -922,7 +1007,7 @@ export async function calculateHelpdeskAnalytics(
     likertData: await calculateLikertSatisfaction(filters),
 
     // BI Analytics - Category Rankings
-    categoryRankings: calculateCategoryRankings(allTickets),
+    categoryRankings: calculateCategoryRankings(allTickets, evaluacionesSla),
 
     // BI Analytics - KPI Correlation
     kpiValues: calculateKpiValues(
@@ -941,10 +1026,19 @@ export async function calculateHelpdeskAnalytics(
   };
 }
 
-function calculateCategoryRankings(tickets: TicketWithDetails[]) {
+function calculateCategoryRankings(
+  tickets: TicketWithDetails[],
+  evaluacionesSla?: ReadonlyMap<string, EvaluacionSlaTicket>,
+) {
   const catMap = new Map<
     string,
-    { count: number; totalResolutionMinutes: number; resolvedCount: number; slaMet: number }
+    {
+      count: number;
+      totalResolutionMinutes: number;
+      resolvedCount: number;
+      slaMet: number;
+      resolvedMedibles: number;
+    }
   >();
 
   tickets.forEach((ticket) => {
@@ -954,6 +1048,7 @@ function calculateCategoryRankings(tickets: TicketWithDetails[]) {
       totalResolutionMinutes: 0,
       resolvedCount: 0,
       slaMet: 0,
+      resolvedMedibles: 0,
     };
     existing.count++;
 
@@ -965,9 +1060,11 @@ function calculateCategoryRankings(tickets: TicketWithDetails[]) {
       );
       existing.totalResolutionMinutes += resolutionMinutes;
 
-      const priority = ticket.priority as keyof typeof SLA_RESOLUTION;
-      if (resolutionMinutes <= (SLA_RESOLUTION[priority] || 1440)) {
-        existing.slaMet++;
+      // Cumplimiento contra la póliza del cliente de este ticket.
+      const evaluacion = evaluacionesSla?.get(ticket.id);
+      if (evaluacion?.medibleResolucion) {
+        existing.resolvedMedibles++;
+        if (evaluacion.cumpleResolucion) existing.slaMet++;
       }
     }
 
@@ -982,7 +1079,8 @@ function calculateCategoryRankings(tickets: TicketWithDetails[]) {
         data.resolvedCount > 0
           ? Math.round((data.totalResolutionMinutes / data.resolvedCount / 60) * 10) / 10
           : 0,
-      slaRate: data.resolvedCount > 0 ? Math.round((data.slaMet / data.resolvedCount) * 100) : 0,
+      slaRate:
+        data.resolvedMedibles > 0 ? Math.round((data.slaMet / data.resolvedMedibles) * 100) : 0,
     }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
@@ -1271,7 +1369,8 @@ function calculateAgentRankings(agentMap: Map<string, any>) {
     .map(([name, data]) => ({
       name,
       resolved: data.resolved,
-      slaRate: data.resolved > 0 ? Math.round((data.slaMet / data.resolved) * 100) : 0,
+      slaRate:
+        data.resolvedMedibles > 0 ? Math.round((data.slaMet / data.resolvedMedibles) * 100) : 0,
       avgResolutionTime:
         data.resolvedCount > 0
           ? Math.round((data.totalResolutionTime / data.resolvedCount) * 10) / 10
@@ -1317,34 +1416,19 @@ async function calculateSupplierRankings(filters?: HelpdeskAnalyticsFilters) {
     .slice(0, 10);
 }
 
-function calculateSLACompliance(tickets: TicketWithDetails[], allComments: Map<string, string>) {
-  const totalTickets = tickets.length;
-  let slaResponseMet = 0;
-  let slaResolutionMet = 0;
-
-  tickets.forEach((ticket) => {
-    const priority = ticket.priority as keyof typeof SLA_RESPONSE;
-    const responseMinutes = SLA_RESPONSE[priority] || 240;
-    const resolutionMinutes = SLA_RESOLUTION[priority] || 1440;
-
-    const firstComment = allComments.get(ticket.id);
-    if (firstComment) {
-      const responseTime = differenceInMinutes(parseISO(firstComment), parseISO(ticket.created_at));
-      if (responseTime <= responseMinutes) slaResponseMet++;
-    }
-
-    if (ticket.closed_at) {
-      const resolutionTime = differenceInMinutes(
-        parseISO(ticket.closed_at),
-        parseISO(ticket.created_at),
-      );
-      if (resolutionTime <= resolutionMinutes) slaResolutionMet++;
-    }
-  });
-
+function calculateSLACompliance(
+  tickets: TicketWithDetails[],
+  allComments: Map<string, string>,
+  planesSla: ReadonlyMap<string, PlanSla>,
+  polizasSucursal: readonly PolizaSucursal[],
+) {
+  // Cada ticket contra la póliza de su cliente; los denominadores son solo
+  // los tickets medibles (con respuesta / resueltos con póliza).
+  const evaluaciones = evaluarSlaTickets(tickets, allComments, planesSla, polizasSucursal);
+  const cumplimiento = cumplimientoSla(evaluaciones.values());
   return {
-    response: totalTickets > 0 ? Math.round((slaResponseMet / totalTickets) * 100) : 0,
-    resolution: totalTickets > 0 ? Math.round((slaResolutionMet / totalTickets) * 100) : 0,
+    response: cumplimiento.respuesta.rate ?? 0,
+    resolution: cumplimiento.resolucion.rate ?? 0,
   };
 }
 

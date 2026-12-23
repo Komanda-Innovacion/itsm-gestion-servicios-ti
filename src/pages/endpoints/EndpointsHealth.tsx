@@ -364,7 +364,7 @@ export default function EndpointsHealth() {
                 {proj.n}, R²={proj.r2.toFixed(2)}). Proyección estadística, verificar tendencia.
               </p>
             ) : (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="type-meta mt-2">
                 Sin proyección: historial insuficiente o irregular para estimar con confianza.
               </p>
             )}

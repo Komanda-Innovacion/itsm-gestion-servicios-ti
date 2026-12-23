@@ -1,10 +1,55 @@
 import { supabase } from "@/integrations/supabase/client";
+import {
+  CONFIGURACION_CORREOS_TICKET_POR_DEFECTO,
+  categoriaDeTipoCorreo,
+  estaHabilitadoEnvioCorreo,
+  ticketEmailSettingsService,
+  type ConfiguracionCorreosTicket,
+} from "@/services/ticketEmailSettingsService";
 
 // Emails that should not receive ticket notifications
 const EXCLUDED_EMAILS = ["acceso.global@ejemplo.com"];
 
 function shouldSkipEmail(email: string): boolean {
   return EXCLUDED_EMAILS.includes(email.toLowerCase());
+}
+
+/**
+ * Configuración de correos de tickets (recepción / respuesta / cierre).
+ *
+ * Owner/admin la controla desde Configuración → Correos de tickets. Aquí se
+ * lee con una caché corta para no pegarle una consulta a la base en cada
+ * notificación (un alta masiva dispara decenas), y para que un cambio recién
+ * hecho surta efecto sin esperar a que caduque la caché.
+ *
+ * Fail-open: si la lectura falla se usan los valores por defecto (los tres
+ * envíos habilitados) para no dejar de notificar al cliente. El control
+ * autoritativo está en la Edge Function `send-ticket-email`, que consulta la
+ * misma tabla antes de enviar.
+ */
+let cachedEmailSettings: ConfiguracionCorreosTicket | null = null;
+let cachedEmailSettingsAt = 0;
+const EMAIL_SETTINGS_TTL_MS = 30 * 1000;
+
+export function invalidateTicketEmailSettingsCache(): void {
+  cachedEmailSettings = null;
+  cachedEmailSettingsAt = 0;
+}
+
+async function obtenerConfiguracionCorreosTicket(): Promise<ConfiguracionCorreosTicket> {
+  const ahora = Date.now();
+  if (cachedEmailSettings && ahora - cachedEmailSettingsAt < EMAIL_SETTINGS_TTL_MS) {
+    return cachedEmailSettings;
+  }
+
+  try {
+    cachedEmailSettings = await ticketEmailSettingsService.obtener();
+    cachedEmailSettingsAt = ahora;
+    return cachedEmailSettings;
+  } catch (error) {
+    console.error("Error leyendo la configuración de correos de tickets:", error);
+    return { ...CONFIGURACION_CORREOS_TICKET_POR_DEFECTO };
+  }
 }
 
 /**
@@ -34,6 +79,20 @@ async function sendEmail(emailData: any) {
   if (emailData.to && shouldSkipEmail(emailData.to)) {
     console.log("Skipping email for excluded recipient:", emailData.to);
     return;
+  }
+
+  // Owner/admin puede desactivar cada tipo de correo (recepción, respuesta,
+  // cierre) desde Configuración → Correos de tickets. Si la categoría está
+  // apagada, no se invoca la función y el ticket sigue su curso normal.
+  const categoria = categoriaDeTipoCorreo(emailData.type);
+  if (categoria) {
+    const configuracion = await obtenerConfiguracionCorreosTicket();
+    if (!estaHabilitadoEnvioCorreo(configuracion, categoria)) {
+      console.log(
+        `Skipping email of type ${emailData.type}: envío de ${categoria} desactivado en Configuración.`,
+      );
+      return;
+    }
   }
 
   try {

@@ -580,7 +580,7 @@ const SuscripcionDetail: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium tabular-nums">{fechaCorta(p.fecha_pago)}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                      <p className="type-meta mt-0.5 tabular-nums">
                         {[p.metodo_pago, p.referencia].filter(Boolean).join(" · ") ||
                           "Sin referencia"}
                       </p>

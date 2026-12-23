@@ -32,7 +32,7 @@ const ThemeSection: React.FC = () => {
     <div className="space-y-6">
       <div>
         <Label className="text-base">Apariencia</Label>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="type-meta mt-1">
           Selecciona el tema de la aplicación según tu preferencia
         </p>
       </div>

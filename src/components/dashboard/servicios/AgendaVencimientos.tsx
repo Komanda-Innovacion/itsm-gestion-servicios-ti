@@ -42,7 +42,7 @@ export const AgendaVencimientos = ({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold">Requiere atención</h2>
+          <h2 className="type-section-title">Requiere atención</h2>
           {!cargando && pendientes.length > 0 && (
             <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-destructive">
               {pendientes.length}
@@ -85,7 +85,7 @@ export const AgendaVencimientos = ({
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{p.nombre}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                  <p className="type-meta mt-0.5 tabular-nums">
                     {p.fecha
                       ? format(new Date(`${p.fecha}T12:00:00`), "d 'de' MMMM, yyyy", { locale: es })
                       : "Sin fecha"}

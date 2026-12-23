@@ -110,7 +110,7 @@ export const CFDIDropzone: React.FC<CFDIDropzoneProps> = ({ onDataExtracted, onF
         {isProcessing ? (
           <div className="flex flex-col items-center justify-center py-8">
             <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-            <p className="text-sm text-muted-foreground">Procesando archivo CFDI...</p>
+            <p className="type-meta">Procesando archivo CFDI...</p>
           </div>
         ) : fileName ? (
           <div className="flex items-center justify-between">
@@ -120,7 +120,7 @@ export const CFDIDropzone: React.FC<CFDIDropzoneProps> = ({ onDataExtracted, onF
               </div>
               <div>
                 <p className="font-medium text-sm">{fileName}</p>
-                <p className="text-xs text-muted-foreground">Archivo cargado</p>
+                <p className="type-meta">Archivo cargado</p>
               </div>
             </div>
             <Button variant="ghost" size="icon" onClick={clearFile}>
@@ -139,7 +139,7 @@ export const CFDIDropzone: React.FC<CFDIDropzoneProps> = ({ onDataExtracted, onF
               <Upload className="h-8 w-8 text-primary" />
             </div>
             <p className="font-medium mb-1">Arrastra tu archivo CFDI aquí</p>
-            <p className="text-sm text-muted-foreground mb-4">o haz clic para seleccionar</p>
+            <p className="type-meta mb-4">o haz clic para seleccionar</p>
             <div className="flex gap-2">
               <span className="text-xs bg-muted px-2 py-1 rounded">XML</span>
               <span className="text-xs bg-muted px-2 py-1 rounded">PDF</span>

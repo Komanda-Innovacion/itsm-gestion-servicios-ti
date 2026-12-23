@@ -1,0 +1,1 @@
+ListenerCallback<dioxus::events::MouseData>: SuperFrom<{closure@src/components/ui/button.rs:83:21: 83:45}, _>

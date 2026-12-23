@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Ticket, TicketPriority, TicketCategory, HelpdeskClient } from "@/types/helpdesk";
+import { Ticket, TicketPriority, TicketCategory, HelpdeskClient, Contact, CalculatedPriority, formatSLADueAt } from "@/types/helpdesk";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,11 +23,16 @@ import {
   Check,
   Loader2,
   Monitor,
+  Shield,
+  Clock,
+  AlertTriangle,
+  Sparkles,
 } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { helpdeskClientService } from "@/services/helpdeskClientService";
+import { contactService } from "@/services/contactService";
 import { ticketService } from "@/services/ticketService";
 import { ticketTaskService, TicketTask } from "@/services/ticketTaskService";
 import { fetchActiveAssetsForTicket } from "@/services/assetService";
@@ -38,6 +43,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
+import { getCalculatedPriorityConfig } from "@/types/helpdesk";
 
 interface TicketSidebarProps {
   ticket: Ticket;
@@ -82,6 +89,11 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
     queryFn: helpdeskClientService.fetchClients,
   });
 
+  const { data: contacts = [] } = useQuery({
+    queryKey: ["contacts"],
+    queryFn: () => contactService.fetchAll(),
+  });
+
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ["ticket-tasks", ticket.id],
     queryFn: () => ticketTaskService.fetchTasks(ticket.id),
@@ -123,6 +135,16 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
       client.full_name.toLowerCase().includes(clientSearch.toLowerCase()) ||
       client.email.toLowerCase().includes(clientSearch.toLowerCase()),
   );
+
+  const filteredContacts = (contacts as Contact[]).filter((c) => {
+    const q = clientSearch.toLowerCase();
+    return (
+      (c.full_name || "").toLowerCase().includes(q) ||
+      (c.email || "").toLowerCase().includes(q) ||
+      (c.phone || "").toLowerCase().includes(q) ||
+      (c.accounts?.commercial_name || "").toLowerCase().includes(q)
+    );
+  });
 
   // Check if category requires asset
   const categoryRequiresAsset = ticket.ticket_categories?.requires_asset !== false;
@@ -249,6 +271,25 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
     }
   };
 
+  const handleContactChange = async (newContactId: string) => {
+    if (newContactId === ticket.contact_id) {
+      setClientOpen(false);
+      return;
+    }
+    setUpdating(true);
+    try {
+      await ticketService.updateTicket(ticket.id, { contact_id: newContactId });
+      toast.success("Contacto actualizado");
+      onTicketUpdated();
+    } catch {
+      toast.error("Error al actualizar el contacto");
+    } finally {
+      setUpdating(false);
+      setClientOpen(false);
+      setClientSearch("");
+    }
+  };
+
   const handleAssetChange = async (newAssetId: string | null) => {
     const assetIdToSave = newAssetId === "none" ? null : newAssetId;
     if (assetIdToSave === ticket.asset_id) {
@@ -300,15 +341,15 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
       <CardContent className="p-0 divide-y">
         {/* Details Section */}
         <div className="p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+          <h3 className="type-meta">
             Detalles
           </h3>
 
-          {/* Client */}
+          {/* Contacto / Cliente */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
               <User className="h-4 w-4" />
-              <span>Cliente</span>
+              <span>Contacto</span>
             </div>
             <Popover
               open={clientOpen}
@@ -323,7 +364,8 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   disabled={updating}
                 >
                   <span className="truncate">
-                    {ticket.helpdesk_clients?.full_name ||
+                    {ticket.contacts?.full_name ||
+                      ticket.helpdesk_clients?.full_name ||
                       ticket.sender_name ||
                       ticket.sender_email ||
                       "Sin asignar"}
@@ -340,30 +382,41 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   <div className="relative">
                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar cliente..."
+                      placeholder="Buscar contacto..."
                       value={clientSearch}
                       onChange={(e) => setClientSearch(e.target.value)}
                       className="pl-8"
                     />
                   </div>
                   <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
-                    {filteredClients.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-2">
-                        No encontrado
-                      </p>
-                    ) : (
-                      filteredClients.map((client: HelpdeskClient) => (
-                        <button
-                          key={client.id}
-                          onClick={() => handleClientChange(client.id)}
-                          className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
-                            ticket.client_id === client.id ? "bg-accent" : ""
-                          }`}
-                        >
-                          <span className="font-medium">{client.full_name}</span>
-                          <span className="text-xs text-muted-foreground">{client.email}</span>
-                        </button>
-                      ))
+                    {filteredContacts.length > 0 && <p className="text-xs font-medium text-muted-foreground px-2 pt-1">Contactos</p>}
+                    {filteredContacts.map((contact: Contact) => (
+                      <button
+                        key={`c-${contact.id}`}
+                        onClick={() => handleContactChange(contact.id)}
+                        className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
+                          ticket.contact_id === contact.id ? "bg-accent" : ""
+                        }`}
+                      >
+                        <span className="font-medium">{contact.full_name}</span>
+                        <span className="text-xs text-muted-foreground">{[contact.email, contact.accounts?.commercial_name].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    ))}
+                    {filteredClients.length > 0 && <p className="text-xs font-medium text-muted-foreground px-2 pt-1">Clientes (legado)</p>}
+                    {filteredClients.map((client: HelpdeskClient) => (
+                      <button
+                        key={`h-${client.id}`}
+                        onClick={() => handleClientChange(client.id)}
+                        className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
+                          ticket.client_id === client.id ? "bg-accent" : ""
+                        }`}
+                      >
+                        <span className="font-medium">{client.full_name}</span>
+                        <span className="text-xs text-muted-foreground">{client.email}</span>
+                      </button>
+                    ))}
+                    {filteredContacts.length === 0 && filteredClients.length === 0 && (
+                      <p className="type-meta text-center py-2">No encontrado</p>
                     )}
                   </div>
                 </div>
@@ -426,7 +479,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                           </div>
                         ) : filteredAssets.length === 0 ? (
-                          <p className="text-sm text-muted-foreground text-center py-2">
+                          <p className="type-meta text-center py-2">
                             No encontrado
                           </p>
                         ) : (
@@ -547,6 +600,98 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
             </Popover>
           </div>
 
+          {/* B2B: Policy & Calculated Priority */}
+          {(ticket.policy_tier_snapshot || ticket.calculated_priority) && (
+            <div className="border-t pt-3 space-y-3">
+              <h4 className="type-meta">Póliza / SLA</h4>
+              
+              {/* Policy Badge */}
+              {ticket.policy_plans && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border"
+                    style={{
+                      backgroundColor: `${ticket.policy_plans.color_hex}15`,
+                      color: ticket.policy_plans.color_hex,
+                      borderColor: ticket.policy_plans.color_hex,
+                    }}
+                  >
+                    {ticket.policy_plans.name}
+                    {ticket.policy_tier_snapshot === "vip_24_7" && <Sparkles className="h-3 w-3" />}
+                  </Badge>
+                  {ticket.policy_tier_snapshot === "vip_24_7" && (
+                    <Badge variant="secondary" className="text-xs gap-1">
+                      <Shield className="h-3 w-3" /> 24/7
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {/* Calculated Priority */}
+              {ticket.calculated_priority && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "gap-1 border",
+                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).bgColor,
+                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).color,
+                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).borderColor
+                    )}
+                  >
+                    {ticket.calculated_priority.replace("_", " ")}
+                    {ticket.requires_admin_clearance && (
+                      <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700">
+                        <Shield className="h-2.5 w-2.5" />
+                        ADMIN
+                      </span>
+                    )}
+                  </Badge>
+                  {ticket.policy_tier_snapshot && (
+                    <Badge variant="outline" className="text-xs">
+                      Plan: {ticket.policy_plans?.name || ticket.policy_tier_snapshot}
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {/* SLA Due */}
+              {ticket.sla_due_at && (
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "gap-1",
+                      formatSLADueAt(ticket.sla_due_at).isOverdue ? "bg-red-50 text-red-700 border-red-200" :
+                      formatSLADueAt(ticket.sla_due_at).isWarning ? "bg-amber-50 text-amber-700 border-amber-200" :
+                      "bg-muted text-muted-foreground border-transparent"
+                    )}
+                  >
+                    <Clock className="h-3 w-3" />
+                    SLA: {formatSLADueAt(ticket.sla_due_at).text}
+                    {formatSLADueAt(ticket.sla_due_at).isOverdue && <AlertCircle className="h-3 w-3" />}
+                    {formatSLADueAt(ticket.sla_due_at).isWarning && !formatSLADueAt(ticket.sla_due_at).isOverdue && <AlertTriangle className="h-3 w-3" />}
+                  </Badge>
+                </div>
+              )}
+
+              {/* Branch / Account Info */}
+              {ticket.branches && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Building className="h-3.5 w-3.5" />
+                  <span>{ticket.branches.name}</span>
+                  {ticket.accounts && (
+                    <>
+                      <span className="text-gray-300">/</span>
+                      <span className="font-medium">{ticket.accounts.commercial_name}</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Created Date */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -638,7 +783,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground text-center py-1">Sin tareas</p>
+                <p className="type-meta text-center py-1">Sin tareas</p>
               )}
             </div>
           </CollapsibleContent>
@@ -694,7 +839,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium truncate">{attachment.file_name}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="type-meta">
                           {formatBytes(attachment.file_size)}
                         </p>
                       </div>
@@ -703,7 +848,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground text-center py-1">Sin adjuntos</p>
+                <p className="type-meta text-center py-1">Sin adjuntos</p>
               )}
             </div>
           </CollapsibleContent>

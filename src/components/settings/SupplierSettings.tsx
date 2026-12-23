@@ -309,7 +309,7 @@ function SupplierFormFields({
           <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 sm:col-span-2">
             <div className="space-y-0.5">
               <FormLabel>Proveedor activo</FormLabel>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Desactivar equivale a baja lógica (conserva historial de compras).
               </p>
             </div>
@@ -415,7 +415,7 @@ function ContactFormFields({
           <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 sm:col-span-2">
             <div className="space-y-0.5">
               <FormLabel>Contacto principal</FormLabel>
-              <p className="text-xs text-muted-foreground">
+              <p className="type-meta">
                 Solo puede haber un principal por proveedor.
               </p>
             </div>
@@ -687,7 +687,7 @@ export const SupplierSettings: React.FC = () => {
             ))}
           </div>
         ) : suppliers.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p className="type-meta py-8 text-center">
             No hay proveedores registrados
           </p>
         ) : (
@@ -771,7 +771,7 @@ export const SupplierSettings: React.FC = () => {
                   </div>
                   <Separator className="my-3" />
                   {(s.contacts?.length ?? 0) === 0 ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="type-meta">
                       Sin contactos registrados. Agregue al menos uno.
                     </p>
                   ) : (

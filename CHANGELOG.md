@@ -7,9 +7,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.26] - 2026-12-23
+
+
+
+### Chore
+
+- chore: bump to v3.26
+
+## [v3.25] - 2026-12-23
+
+
+
+### Chore
+
+- chore: bump to v3.25
+
+## [v3.24] - 2026-12-23
+
+
+
+### Chore
+
+- chore: bump to v3.24
+
+## [v3.23] - 2026-12-22
+
+
+
+### Chore
+
+- chore: bump to v3.23
+
+## [v3.22] - 2026-12-22
+
+
+
+### Chore
+
+- chore: bump to v3.22
+
+## [v3.21] - 2026-12-22
+
+
+
+### Chore
+
+- chore: bump to v3.21
+
+## [v3.20] - 2026-12-22
+
 ### Fixed
 
 - **Modelo de clasificación de tickets**: `google/gemini-2.0-flash-exp:free` se retiró del catálogo de OpenRouter y las Edge Functions `classify-ticket` y `receive-ticket-email` devolvían `404 OpenRouter API error` al clasificar. Ambas ahora usan `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` (gratuito, 256 k de contexto). Como es un modelo de razonamiento, el presupuesto de tokens de la respuesta se elevó de 200 a 1000: el razonamiento consume parte de ese presupuesto antes de emitir el JSON final y con 200 tokens la respuesta quedaba truncada.
+
+### Chore
+
+- chore: bump to v3.20
 
 ## [v3.19] - 2026-11-08
 

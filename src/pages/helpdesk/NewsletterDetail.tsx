@@ -151,7 +151,7 @@ export default function NewsletterDetail() {
             <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center mb-6">
               <Mail className="h-10 w-10 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Newsletter no encontrado</h3>
+            <h3 className="text-sm font-medium mb-2">Newsletter no encontrado</h3>
             <p className="text-muted-foreground mb-6">
               El newsletter que buscas no existe o fue eliminado
             </p>
@@ -223,12 +223,12 @@ export default function NewsletterDetail() {
             </Button>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-bold truncate">{newsletter.title}</h1>
+                <h1 className="type-page-title truncate">{newsletter.title}</h1>
                 <Badge variant="outline" className={statusConfig.className}>
                   {statusConfig.label}
                 </Badge>
               </div>
-              <p className="text-muted-foreground mt-1 truncate">{newsletter.subject}</p>
+              <p className="type-meta mt-1 truncate">{newsletter.subject}</p>
               {newsletter.ticket_categories && (
                 <Badge variant="secondary" className="mt-2 gap-1.5">
                   <div
@@ -331,8 +331,8 @@ export default function NewsletterDetail() {
             <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
               <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
-            <p className="text-2xl font-bold">{stats?.totalSent || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Enviados</p>
+            <p className="text-2xl font-bold tabular-nums">{stats?.totalSent || 0}</p>
+            <p className="type-meta">Enviados</p>
           </CardContent>
         </Card>
 
@@ -341,8 +341,8 @@ export default function NewsletterDetail() {
             <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
               <Eye className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <p className="text-2xl font-bold">{stats?.totalOpened || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Aperturas</p>
+            <p className="text-2xl font-bold tabular-nums">{stats?.totalOpened || 0}</p>
+            <p className="type-meta">Aperturas</p>
           </CardContent>
         </Card>
 
@@ -351,8 +351,8 @@ export default function NewsletterDetail() {
             <div className="h-10 w-10 rounded-lg bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
               <TrendingUp className="h-5 w-5 text-violet-600 dark:text-violet-400" />
             </div>
-            <p className="text-2xl font-bold">{openRate.toFixed(1)}%</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Tasa</p>
+            <p className="text-2xl font-bold tabular-nums">{openRate.toFixed(1)}%</p>
+            <p className="type-meta">Tasa</p>
           </CardContent>
         </Card>
 
@@ -361,8 +361,8 @@ export default function NewsletterDetail() {
             <div className="h-10 w-10 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
               <MessageSquare className="h-5 w-5 text-orange-600 dark:text-orange-400" />
             </div>
-            <p className="text-2xl font-bold">{stats?.feedbackCount || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Feedback</p>
+            <p className="text-2xl font-bold tabular-nums">{stats?.feedbackCount || 0}</p>
+            <p className="type-meta">Feedback</p>
           </CardContent>
         </Card>
 
@@ -371,8 +371,8 @@ export default function NewsletterDetail() {
             <div className="h-10 w-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
               <Ticket className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
             </div>
-            <p className="text-2xl font-bold">{stats?.ticketsAvoided || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Evitados</p>
+            <p className="text-2xl font-bold tabular-nums">{stats?.ticketsAvoided || 0}</p>
+            <p className="type-meta">Evitados</p>
           </CardContent>
         </Card>
 
@@ -381,8 +381,8 @@ export default function NewsletterDetail() {
             <div className="h-10 w-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
               <Star className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             </div>
-            <p className="text-2xl font-bold">{stats?.avgRating?.toFixed(1) || "-"}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Rating</p>
+            <p className="text-2xl font-bold tabular-nums">{stats?.avgRating?.toFixed(1) || "-"}</p>
+            <p className="type-meta">Rating</p>
           </CardContent>
         </Card>
       </div>
@@ -395,7 +395,7 @@ export default function NewsletterDetail() {
             <span className="text-sm font-bold text-primary">{openRate.toFixed(1)}%</span>
           </div>
           <Progress value={openRate} className="h-2" />
-          <p className="text-xs text-muted-foreground mt-2">
+          <p className="type-meta mt-2">
             {stats?.totalOpened || 0} de {stats?.totalSent || 0} destinatarios abrieron el
             newsletter
           </p>
@@ -444,7 +444,7 @@ export default function NewsletterDetail() {
             <CardContent>
               <div className="border rounded-xl overflow-hidden shadow-sm">
                 <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground p-6">
-                  <h2 className="text-xl font-bold">{newsletter.title}</h2>
+                  <h2 className="type-section-title">{newsletter.title}</h2>
                 </div>
                 <div className="p-6 bg-background">
                   <div
@@ -453,7 +453,7 @@ export default function NewsletterDetail() {
                   />
                 </div>
                 <div className="bg-muted/30 p-4 text-center border-t">
-                  <p className="text-sm text-muted-foreground mb-2">
+                  <p className="type-meta mb-2">
                     ¿Te fue útil esta información?
                   </p>
                   <Button variant="outline" size="sm">
@@ -620,7 +620,7 @@ export default function NewsletterDetail() {
                           </span>
                         </div>
                         {f.feedback && (
-                          <p className="text-sm text-muted-foreground italic bg-muted/30 rounded-lg p-3">
+                          <p className="type-meta italic bg-muted/30 rounded-lg p-3">
                             "{f.feedback}"
                           </p>
                         )}
@@ -738,7 +738,7 @@ export default function NewsletterDetail() {
                   pendiente{pendingCount !== 1 ? "s" : ""}.
                 </p>
               )}
-              <p className="text-sm text-muted-foreground mt-2">
+              <p className="type-meta mt-2">
                 El sistema usará un delay de 550ms entre cada envío para evitar límites de tasa.
               </p>
             </AlertDialogDescription>

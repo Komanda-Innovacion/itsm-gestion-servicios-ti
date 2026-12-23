@@ -4,8 +4,9 @@
  * Endpoint EXCLUSIVO del rol owner. Flujo por solicitud:
  *  1. Autenticación (`verify_jwt = true`), solo `authenticated` con sesión viva.
  *  2. Autorización: rol `owner` contra `public.profiles` en cada solicitud.
- *  3. Validación de la pregunta y lectura de la configuración de modelo
- *     (`knowledge_config.playground_modelo_openrouter`, hay default interno).
+ *  3. Validación de la pregunta y lectura de la configuración de
+ *     modelo (`knowledge_config`: proveedor/modelo por ámbito
+ *     playground en `_shared/ai-proveedores.ts`, hay defaults internos).
  *  4. Loop agentic (máx. 4 rondas): el modelo puede pedir herramientas de
  *     SOLO LECTURA del registro autorizado (_shared/playground-tools.ts);
  *     los argumentos se validan siempre en el backend y la consulta se
@@ -18,7 +19,9 @@
  *   - El rol jamás se lee del JWT ni del cuerpo de la solicitud.
  *   - No se registra el contenido de la pregunta ni de las herramientas
  *     (fase de log específico llega en Fase G/H).
- *   - La clave OPENROUTER_API_KEY vive solo en el entorno Deno.
+ *   - La clave del proveedor vive solo en el servidor: en
+ *     `knowledge_config` (tipo 'secreto', fila que el navegador nunca
+ *     recibe completa) o en las variables de entorno Deno.
  */
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -29,6 +32,14 @@ import {
   herramientaPorNombre,
   herramientasFormatoOpenRouter,
 } from "../_shared/playground-tools.ts";
+import {
+  llamadaChatIA,
+  resolverProveedorIA,
+  type ConfigProveedorResuelta,
+  type HerramientaDefinida,
+  type MensajeIA,
+  type ResultadoChatIA,
+} from "../_shared/ai-proveedores.ts";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") || "*";
 
@@ -38,26 +49,15 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-
 /**
- * Modelo por defecto (validado con evidencia real el 2026-10-29: soporte de
- * tool-calling + disciplina correctos). Se puede ajustar sin deploy desde
- * knowledge_config (clave `playground_modelo_openrouter`).
+ * Fallbacks validados solo para OpenRouter (2026-10-29: soporte de
+ * tool-calling correcto). Con OpenAI/Anthropic se usa únicamente el
+ * modelo configurado en Configuración → Proveedores IA.
  */
-const MODELO_DEFAULT = "nvidia/nemotron-3.5-super-vl:free";
-
-/** Fallbacks validados en la misma prueba (mismo orden de preferencia). */
 const MODELOS_FALLBACK = ["cohere/north-mini-code:free", "poolside/laguna-xs-2.1:free"];
 
 /** Máximo de rondas modelo→herramienta: acota el consumo y los tiempos. */
 const MAX_RONDAS_TOOL = 4;
-
-/** Intentos por modelo ante fallo HTTP/red (backoff corto). */
-const INTENTOS_POR_MODELO = 2;
-
-/** Timeout de una llamada al proveedor. */
-const TIMEOUT_MS = 60_000;
 
 const MAX_PREGUNTA_CHARS = 4000;
 
@@ -123,102 +123,42 @@ async function registrarEvento(
   }
 }
 
-/* ─────────────────────────── OpenRouter ─────────────────────────── */
+/* ─────────────────── Proveedor configurable (OpenAI/Anthropic/OpenRouter) ─────────────────── */
 
-interface MensajeChat {
-  role: "system" | "user" | "assistant" | "tool";
-  content?: string | null;
-  tool_calls?: Array<{
-    id: string;
-    type: "function";
-    function: { name: string; arguments: string };
-  }>;
-  tool_call_id?: string;
-}
+/** Definición de herramientas en el formato neutro del módulo de proveedores. */
+const HERRAMIENTAS_PLAYGROUND_IA = herramientasFormatoOpenRouter() as unknown as HerramientaDefinida[];
 
-/** Config de modelo desde knowledge_config con default validado. */
-async function leeConfigModelo(
-  clienteSesion: ReturnType<typeof clientePorSesion>,
-): Promise<string> {
-  try {
-    const { data } = await clienteSesion
-      .from("knowledge_config")
-      .select("valor")
-      .eq("clave", "playground_modelo_openrouter")
-      .single();
-    const valor = (data as { valor?: unknown } | null)?.valor;
-    return typeof valor === "string" && valor.trim().length > 0 ? valor.trim() : MODELO_DEFAULT;
-  } catch (_error) {
-    return MODELO_DEFAULT;
-  }
+interface ConfigPlayground {
+  cfgBase: ConfigProveedorResuelta;
+  temperatura: number;
+  maxTokens: number;
 }
 
 /**
- * Una llamada al proveedor. Valida la forma real de la respuesta antes de
- * usarla. Devuelve el mensaje del modelo o el motivo del fallo (nunca lanza).
+ * Config del Playground desde knowledge_config (proveedor, modelo,
+ * temperatura y max_tokens) resuelta por `_shared/ai-proveedores.ts`.
+ * Se lee con el cliente admin DESPUÉS de validar el rol owner: el
+ * navegador nunca recibe las claves, solo esta Edge Function.
  */
-async function llamadaOpenRouter(
-  modelo: string,
-  mensajes: MensajeChat[],
-): Promise<
-  { ok: true; mensaje: MensajeChat; uso?: Record<string, number> } | { ok: false; motivo: string }
-> {
-  for (let intento = 1; intento <= INTENTOS_POR_MODELO; intento++) {
-    try {
-      const controlador = new AbortController();
-      const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);
-      const respuesta = await fetch(OPENROUTER_CHAT_URL, {
-        method: "POST",
-        signal: controlador.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${Deno.env.get("OPENROUTER_API_KEY") ?? ""}`,
-          "HTTP-Referer": "https://ejemplo.com",
-          "X-Title": "ITSM - Gestión de Servicios de TI - AI Playground",
-        },
-        body: JSON.stringify({
-          model: modelo,
-          max_tokens: 2048,
-          temperature: 0.2,
-          messages: mensajes,
-          tools: herramientasFormatoOpenRouter(),
-        }),
-      });
-      clearTimeout(temporizador);
-
-      if (!respuesta.ok) {
-        const motivo = (await respuesta.text()).slice(0, 200);
-        // 429/5xx/reintentables: reintento breve; otro 4xx no vale la pena.
-        if ([429, 500, 502, 503, 504].includes(respuesta.status) && intento < INTENTOS_POR_MODELO) {
-          await new Promise((r) => setTimeout(r, respuesta.status === 429 ? 3000 : 1000));
-          continue;
-        }
-        return { ok: false, motivo: `HTTP ${respuesta.status}: ${motivo}` };
-      }
-
-      const datos = (await respuesta.json()) as {
-        choices?: Array<{ message?: unknown; finish_reason?: string }>;
-        usage?: Record<string, number>;
-      };
-      const mensaje = datos.choices?.[0]?.message;
-      if (!mensaje || typeof mensaje !== "object") {
-        return { ok: false, motivo: "Respuesta del proveedor sin message válido." };
-      }
-      return {
-        ok: true,
-        mensaje: mensaje as MensajeChat,
-        uso: datos.usage,
-      };
-    } catch (error) {
-      const fallo = error instanceof Error ? error.message : String(error);
-      if (intento < INTENTOS_POR_MODELO) {
-        await new Promise((r) => setTimeout(r, 1000));
-        continue;
-      }
-      return { ok: false, motivo: `Error de red/proveedor: ${fallo}` };
+async function leeConfigPlayground(
+  clienteAdmin: ReturnType<typeof clienteAdmin>,
+): Promise<ConfigPlayground> {
+  const mapa: Record<string, string> = {};
+  try {
+    const { data } = await clienteAdmin.from("knowledge_config").select("clave, valor");
+    for (const fila of (data ?? []) as Array<{ clave: string; valor: string }>) {
+      mapa[fila.clave] = fila.valor;
     }
+  } catch (_error) {
+    /* sin filas: resolverProveedorIA aplica los defaults */
   }
-  return { ok: false, motivo: "Sin respuesta útil del proveedor tras reintentos." };
+  const temperatura = parseFloat(mapa["ia_playground_temperatura"] || "0.2");
+  const maxTokens = parseInt(mapa["ia_playground_max_tokens"] || "2048", 10);
+  return {
+    cfgBase: resolverProveedorIA(mapa, "playground"),
+    temperatura: Number.isFinite(temperatura) ? temperatura : 0.2,
+    maxTokens: Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : 2048,
+  };
 }
 
 /* ─────────────────────────── handler ─────────────────────────── */
@@ -280,14 +220,14 @@ serve(async (req) => {
 
     const clienteSesion = clientePorSesion(req);
 
-    // ── 4. Config de modelo.
-    const modeloPrincipal = await leeConfigModelo(clienteSesion);
-    const cadenaModelos = [
-      modeloPrincipal,
-      ...MODELOS_FALLBACK.filter((m) => m !== modeloPrincipal),
-    ];
+    // ── 4. Config de proveedor/modelo (Configuración → Proveedores IA).
+    const { cfgBase, temperatura, maxTokens } = await leeConfigPlayground(supabaseAdmin);
+    const cadenaModelos = [...new Set([
+      cfgBase.modelo,
+      ...(cfgBase.proveedor === "openrouter" ? MODELOS_FALLBACK : []),
+    ])];
 
-    const mensajes: MensajeChat[] = [
+    const mensajes: MensajeIA[] = [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: pregunta },
     ];
@@ -298,22 +238,26 @@ serve(async (req) => {
 
     // ── 5. Loop agentic (máx MAX_RONDAS_TOOL rondas de herramienta).
     for (let ronda = 0; ronda < MAX_RONDAS_TOOL + 1; ronda++) {
-      let resultadoLlamada:
-        | { ok: true; mensaje: MensajeChat; uso?: Record<string, number> }
-        | { ok: false; motivo: string } = { ok: false, motivo: "sin intento" };
+      let resultadoLlamada: ResultadoChatIA = { ok: false, motivo: "sin intento" };
 
       for (const modelo of cadenaModelos) {
-        resultadoLlamada = await llamadaOpenRouter(modelo, mensajes);
+        resultadoLlamada = await llamadaChatIA(
+          { ...cfgBase, modelo },
+          mensajes,
+          { maxTokens, temperature: temperatura, tools: HERRAMIENTAS_PLAYGROUND_IA },
+        );
         if (resultadoLlamada.ok) {
           if (modeloUsado === null) modeloUsado = modelo;
-          if (resultadoLlamada.uso) {
-            tokens = {
-              entrada: resultadoLlamada.uso.prompt_tokens ?? tokens.entrada,
-              salida: resultadoLlamada.uso.completion_tokens ?? tokens.salida,
-            };
-          }
+          tokens = {
+            entrada: resultadoLlamada.uso.promptTokens ?? tokens.entrada,
+            salida: resultadoLlamada.uso.completionTokens ?? tokens.salida,
+          };
           break;
         }
+        console.error(
+          `ai-playground-chat: fallo del proveedor (${cfgBase.proveedor}/${modelo}):`,
+          resultadoLlamada.motivo,
+        );
       }
 
       if (!resultadoLlamada.ok) {
@@ -323,15 +267,23 @@ serve(async (req) => {
         });
       }
 
-      const mensaje = resultadoLlamada.mensaje;
+      const { contenido, herramientaPedidas } = resultadoLlamada;
 
-      // ¿Pidió herramientas?
-      if (Array.isArray(mensaje.tool_calls) && mensaje.tool_calls.length > 0) {
-        mensajes.push(mensaje); // historial: el modelo ve su propia llamada
+      // ¿Pidió herramientas? (formato neutro del módulo de proveedores)
+      if (herramientaPedidas.length > 0) {
+        mensajes.push({
+          role: "assistant",
+          content: contenido || null,
+          tool_calls: herramientaPedidas.map((pedida) => ({
+            id: pedida.id,
+            type: "function" as const,
+            function: { name: pedida.nombre, arguments: pedida.argumentosTexto },
+          })),
+        }); // historial: el modelo ve su propia llamada
 
-        for (const llamada of mensaje.tool_calls) {
-          const nombre = llamada?.function?.name;
-          const registro = typeof nombre === "string" ? herramientaPorNombre(nombre) : undefined;
+        for (const llamada of herramientaPedidas) {
+          const nombre = llamada.nombre;
+          const registro = herramientaPorNombre(nombre);
 
           if (!registro) {
             const salida = {
@@ -346,12 +298,9 @@ serve(async (req) => {
             continue;
           }
 
-          let argumentos: unknown = null;
-          try {
-            argumentos = JSON.parse(llamada.function.arguments ?? "{}");
-          } catch (_error) {
-            /* JSON inválido: la validación lo reporta */
-          }
+          // Argumentos ya normalizados por el módulo de proveedores
+          // (objeto en Anthropic, JSON parseado en OpenAI/OpenRouter).
+          const argumentos: unknown = llamada.argumentos;
 
           const validacion = registro.validar(argumentos);
           if (!validacion.ok) {
@@ -400,7 +349,7 @@ serve(async (req) => {
       }
 
       // ── 6. Respuesta final del modelo.
-      const texto = typeof mensaje.content === "string" ? mensaje.content.trim() : "";
+      const texto = contenido.trim();
       if (texto.length === 0) {
         return respuestaJson(502, {
           error: "El modelo devolvió una respuesta vacía. Inténtalo de nuevo.",
@@ -409,6 +358,7 @@ serve(async (req) => {
 
       return respuestaJson(200, {
         respuesta: texto,
+        proveedor: cfgBase.proveedor,
         modelo_usado: modeloUsado,
         herramientas: herramientasUsadas,
         tokens,
@@ -421,6 +371,7 @@ serve(async (req) => {
     return respuestaJson(200, {
       respuesta:
         "No pude completar el análisis: alcanzé el límite de pasos de herramientas para esta pregunta. Reformúlala con menos alcance o inténtalo de nuevo.",
+      proveedor: cfgBase.proveedor,
       modelo_usado: modeloUsado,
       herramientas: herramientasUsadas,
       tokens,

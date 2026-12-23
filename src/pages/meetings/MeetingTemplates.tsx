@@ -59,7 +59,7 @@ export default function MeetingTemplates() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Plantillas de Reuniones</h1>
+          <h1 className="type-page-title">Plantillas de Reuniones</h1>
           <p className="text-muted-foreground">
             Define formatos predefinidos para reuniones recurrentes
           </p>
@@ -85,7 +85,7 @@ export default function MeetingTemplates() {
           <CardContent className="flex flex-col items-center gap-2 py-12 text-muted-foreground">
             <FileText className="h-12 w-12" />
             <p className="text-lg font-medium">No hay plantillas creadas</p>
-            <p className="text-sm">
+            <p className="type-body">
               Crea plantillas para agilizar la captura de reuniones recurrentes.
             </p>
           </CardContent>

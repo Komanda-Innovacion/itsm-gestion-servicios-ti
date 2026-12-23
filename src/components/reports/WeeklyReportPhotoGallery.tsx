@@ -59,7 +59,7 @@ export const WeeklyReportPhotoGallery: React.FC<WeeklyReportPhotoGalleryProps> =
           <ImageOff className="h-6 w-6 text-muted-foreground" />
         </div>
         <p className="font-medium">Sin fotos de evidencia</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+        <p className="type-meta mt-1 max-w-sm">
           Las fotos que los técnicos adjunten a sus reportes diarios aparecerán en esta galería.
         </p>
       </div>
@@ -103,7 +103,7 @@ export const WeeklyReportPhotoGallery: React.FC<WeeklyReportPhotoGalleryProps> =
               );
             })}
           </div>
-          <p className="pt-3 text-center text-xs text-muted-foreground tabular-nums">
+          <p className="type-meta pt-3 text-center tabular-nums">
             {allPhotos.length} {allPhotos.length > 1 ? "fotos" : "foto"} de evidencia — clic para
             ampliar · ← → para navegar · Esc para cerrar
           </p>

@@ -89,7 +89,7 @@ export const ServiciosCard = ({
         <div className="min-w-0">
           {titulo && <h2 className="text-base font-semibold leading-tight">{titulo}</h2>}
           {descripcion && (
-            <p className="mt-1 text-sm text-muted-foreground">{descripcion}</p>
+            <p className="type-meta mt-1">{descripcion}</p>
           )}
         </div>
         {acciones && <div className="flex shrink-0 items-center gap-2">{acciones}</div>}

@@ -37,7 +37,7 @@ export default function AcuerdosDetailPage() {
   if (error || !acuerdo) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-xl font-semibold">Acuerdo no encontrado</h2>
+        <h2 className="type-section-title">Acuerdo no encontrado</h2>
         <p className="text-muted-foreground">El acuerdo que buscas no existe o fue eliminado</p>
       </div>
     );

@@ -233,10 +233,10 @@ export function TransferDetailModal({ transferId, onClose }: TransferDetailModal
                   </p>
                   <p className="text-sm font-medium">{transfer.from_business_unit_name}</p>
                   {transfer.from_location && (
-                    <p className="text-xs text-muted-foreground">{transfer.from_location}</p>
+                    <p className="type-meta">{transfer.from_location}</p>
                   )}
                   {transfer.from_custodian_name && (
-                    <p className="mt-1 text-xs text-muted-foreground inline-flex items-center gap-1">
+                    <p className="type-meta mt-1 inline-flex items-center gap-1">
                       <User className="h-3 w-3" /> {transfer.from_custodian_name}
                     </p>
                   )}
@@ -249,9 +249,9 @@ export function TransferDetailModal({ transferId, onClose }: TransferDetailModal
                     Destino
                   </p>
                   <p className="text-sm font-medium">{transfer.to_business_unit_name}</p>
-                  <p className="text-xs text-muted-foreground">{transfer.to_location}</p>
+                  <p className="type-meta">{transfer.to_location}</p>
                   {transfer.to_custodian_name && (
-                    <p className="mt-1 text-xs text-muted-foreground inline-flex items-center gap-1">
+                    <p className="type-meta mt-1 inline-flex items-center gap-1">
                       <User className="h-3 w-3" /> {transfer.to_custodian_name}
                     </p>
                   )}

@@ -86,7 +86,7 @@ export default function MyQuizzes() {
                 <p className="mt-3 font-semibold text-muted-foreground">
                   No hay actividades activas por ahora
                 </p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="type-meta mt-1">
                   Vuelve pronto, seguro hay algo nuevo en camino.
                 </p>
               </div>
@@ -131,7 +131,7 @@ export default function MyQuizzes() {
                           </div>
                         </div>
                         <CardContent className="bg-card pb-3 pt-3">
-                          <p className="line-clamp-2 text-sm text-muted-foreground">
+                          <p className="type-meta line-clamp-2">
                             {game.description ?? "Sin descripción."}
                           </p>
                         </CardContent>
@@ -191,7 +191,7 @@ export default function MyQuizzes() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{game.title}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="type-meta">
                             {isTrivia ? "Trivia" : "Encuesta"}
                             {game.status === "closed" ? " · Cerrada" : ""}
                             {game.myAttempt?.completedAt &&

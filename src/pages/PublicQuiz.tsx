@@ -111,7 +111,7 @@ export default function PublicQuiz() {
           <CardContent className="space-y-3 py-12 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
             <p className="font-medium">Ya completaste esta actividad</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Gracias por participar. No se permiten respuestas duplicadas.
             </p>
           </CardContent>
@@ -254,7 +254,7 @@ export default function PublicQuiz() {
           badge={game!.game_type === "trivia" ? "Trivia" : "Encuesta"}
           footer={
             <>
-              <p className="text-center text-sm text-muted-foreground">
+              <p className="type-meta text-center">
                 {questions.length} pregunta{questions.length === 1 ? "" : "s"} · {limitSeconds}s por
                 pregunta
               </p>
@@ -368,7 +368,7 @@ function GameCover({
           </Badge>
         )}
         <h1 className="text-2xl font-extrabold">{title}</h1>
-        {description && <p className="mx-auto mt-2 max-w-md text-sm opacity-90">{description}</p>}
+        {description && <p className="type-body mx-auto mt-2 max-w-md opacity-90">{description}</p>}
         {stats}
       </div>
       <CardContent className="space-y-5 py-6">{footer}</CardContent>

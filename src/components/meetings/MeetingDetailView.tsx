@@ -163,9 +163,9 @@ export function MeetingDetailView({
       {/* Title and status */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{meeting.title}</h1>
+          <h1 className="type-page-title">{meeting.title}</h1>
           {meeting.series && (
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="type-meta mt-1">
               Serie: {meeting.series.name}
               {meeting.series.frequency && ` (${meeting.series.frequency})`}
             </p>
@@ -221,7 +221,7 @@ export function MeetingDetailView({
           {meeting.attendees && meeting.attendees.length > 0 ? (
             <AttendeesList attendees={meeting.attendees} />
           ) : (
-            <p className="text-sm text-muted-foreground">Sin asistentes registrados</p>
+            <p className="type-meta">Sin asistentes registrados</p>
           )}
         </CardContent>
       </Card>
@@ -242,10 +242,10 @@ export function MeetingDetailView({
                   <div>
                     <p className="font-medium">{item.title}</p>
                     {item.description && (
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                      <p className="type-meta">{item.description}</p>
                     )}
                     {item.duration_minutes && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                      <p className="type-meta flex items-center gap-1 mt-1">
                         <Clock className="h-3 w-3" /> {item.duration_minutes} min
                       </p>
                     )}
@@ -333,7 +333,7 @@ export function MeetingDetailView({
                   >
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{acuerdo.titulo}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
+                      <p className="type-meta mt-0.5">
                         {acuerdo.responsable?.full_name || "Sin responsable"} — {acuerdo.folio}
                       </p>
                     </div>
@@ -388,7 +388,7 @@ export function MeetingDetailView({
       {/* Next meeting and footer */}
       <div className="grid gap-4 md:grid-cols-2 text-sm">
         <div>
-          <h4 className="font-medium mb-1">Próxima reunión</h4>
+          <h4 className="type-section-title mb-1">Próxima reunión</h4>
           {meeting.next_meeting_date ? (
             <p>
               {formatInTimezone(meeting.next_meeting_date, {
@@ -404,7 +404,7 @@ export function MeetingDetailView({
           )}
         </div>
         <div>
-          <h4 className="font-medium mb-1">Firma / Validación</h4>
+          <h4 className="type-section-title mb-1">Firma / validación</h4>
           {meeting.signer ? (
             <p>{meeting.signer.full_name}</p>
           ) : meeting.signed_by ? (
@@ -412,7 +412,7 @@ export function MeetingDetailView({
           ) : (
             <p className="text-muted-foreground">No definido</p>
           )}
-          <p className="text-xs text-muted-foreground mt-2">
+          <p className="type-meta mt-2">
             Minuta redactada por: {meeting.creator?.full_name || "—"}
           </p>
         </div>
@@ -425,7 +425,7 @@ export function MeetingDetailView({
             <CardTitle className="text-lg">Notas adicionales</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{meeting.notes}</p>
+            <p className="type-body whitespace-pre-wrap">{meeting.notes}</p>
           </CardContent>
         </Card>
       )}

@@ -31,7 +31,7 @@ E2E_FRESH=1 E2E_EMAIL=tu.correo@dominio.com npm run test:e2e:push
 # Sin tocar la ventana: el harness lee el código de un archivo
 E2E_OTP_FILE=/tmp/otp.txt E2E_EMAIL=tu.correo@dominio.com npm run test:e2e:push
 # …y en otra terminal, cuando llegue el correo:
-echo 123456 > /tmp/otp.txt
+echo 12345678 > /tmp/otp.txt
 ```
 
 Al abrirse la ventana de Chromium:

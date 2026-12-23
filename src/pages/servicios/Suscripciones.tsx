@@ -363,7 +363,7 @@ const Suscripciones: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate font-medium">{s.nombre}</p>
-                          <p className="truncate text-xs text-muted-foreground">
+                          <p className="type-meta truncate">
                             {prov?.nombre ?? "Sin proveedor"} ·{" "}
                             {ETIQUETAS_PERIODICIDAD[s.periodicidad]}
                           </p>

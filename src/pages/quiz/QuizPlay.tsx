@@ -170,7 +170,7 @@ export default function QuizPlay() {
                 {game.title}
               </h1>
               {game.description && (
-                <p className="relative mx-auto mt-2 max-w-md text-sm opacity-90">
+                <p className="type-body relative mx-auto mt-2 max-w-md opacity-90">
                   {game.description}
                 </p>
               )}
@@ -317,7 +317,7 @@ export default function QuizPlay() {
       </div>
 
       {completeAttemptMutation.isPending && (
-        <p className="text-center text-sm text-muted-foreground">Calculando resultados…</p>
+        <p className="type-meta text-center">Calculando resultados…</p>
       )}
     </div>
   );

@@ -39,10 +39,10 @@ const PurchaseFrequencyByBUCard: React.FC<PurchaseFrequencyByBUProps> = ({
         <div className="bg-popover border border-border p-3 rounded-lg shadow-lg">
           <p className="font-semibold text-popover-foreground">{label}</p>
           <div className="mt-1 space-y-0.5">
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Cantidad: <span className="font-medium text-popover-foreground">{value} compras</span>
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="type-meta">
               Porcentaje: <span className="font-medium text-popover-foreground">{percentage}%</span>
             </p>
           </div>
@@ -99,7 +99,7 @@ const PurchaseFrequencyByBUCard: React.FC<PurchaseFrequencyByBUProps> = ({
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center">
-            <p className="text-muted-foreground text-sm">No hay datos disponibles</p>
+            <p className="type-meta">No hay datos disponibles</p>
           </div>
         )}
       </CardContent>
