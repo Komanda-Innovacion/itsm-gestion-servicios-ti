@@ -8,6 +8,11 @@ import {
 import { slimTicketHtml } from "../_shared/slim-html.ts";
 import { renderTicketReceivedEmail } from "../_shared/ticket-email.ts";
 import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
+import {
+  CONFIGURACION_CORREOS_TICKET_POR_DEFECTO,
+  estaHabilitadoEnvioCorreo,
+  type ConfiguracionCorreosTicket,
+} from "../_shared/ticket-email-settings.ts";
 
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -44,6 +49,40 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout 
     return response;
   } finally {
     clearTimeout(id);
+  }
+}
+
+/**
+ * Lee la configuración de envío de correos de tickets.
+ *
+ * Owner/admin la controla desde Configuración → Correos de tickets. El
+ * acuse de recepción del correo entrante es un correo de recepción, así que
+ * respeta la misma bandera `envio_recepcion`.
+ *
+ * Fail-open: si la tabla no existe (migración sin aplicar) o la lectura
+ * falla, se usan los valores por defecto (envío habilitado).
+ */
+async function leerConfiguracionCorreos(
+  supabase: any,
+): Promise<ConfiguracionCorreosTicket> {
+  try {
+    const { data, error } = await supabase
+      .from("ticket_email_settings")
+      .select("envio_recepcion, envio_respuesta, envio_cierre")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return { ...CONFIGURACION_CORREOS_TICKET_POR_DEFECTO };
+
+    return {
+      envio_recepcion: data.envio_recepcion !== false,
+      envio_respuesta: data.envio_respuesta !== false,
+      envio_cierre: data.envio_cierre !== false,
+    };
+  } catch (error) {
+    console.error("[receive-ticket-email] No se pudo leer la configuración de correos:", error);
+    return { ...CONFIGURACION_CORREOS_TICKET_POR_DEFECTO };
   }
 }
 
@@ -1337,7 +1376,21 @@ serve(async (req) => {
     }
 
     // Send confirmation email to sender
-    if (resendApiKey && normalizedFromEmail) {
+    // El acuse de recepción es un correo de recepción: si owner/admin lo
+    // desactivó en Configuración → Correos de tickets, no se envía.
+    const configCorreos = await leerConfiguracionCorreos(supabase);
+    const enviarConfirmacion =
+      resendApiKey &&
+      normalizedFromEmail &&
+      estaHabilitadoEnvioCorreo(configCorreos, "recepcion");
+
+    if (!enviarConfirmacion && resendApiKey && normalizedFromEmail) {
+      console.log(
+        "[receive-ticket-email] Acuse de recepción omitido: envío de recepción desactivado.",
+      );
+    }
+
+    if (enviarConfirmacion) {
       try {
         // Nombre de la organización configurada en la plataforma. Se resuelve
         // aquí y no lo manda el cliente: este webhook no tiene sesión de

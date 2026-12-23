@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Calendar, Shield, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, Shield, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,8 +38,9 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { branchService, policyPlanService, servicePolicyService } from "@/services/b2b";
+import { describirErrorCargaPolizas, describirErrorPoliza } from "./policyErrors";
 import { toast } from "sonner";
-import { Branch, ServicePolicy, PolicyPlan } from "@/types/helpdesk";
+import { ServicePolicy } from "@/types/helpdesk";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -79,22 +80,15 @@ export function PoliciesManagement() {
     staleTime: 3600000,
   });
 
-  // Fetch policies for selected branch or all
-  const { data: policies } = useQuery({
+  // Pólizas de la sucursal filtrada o de todas las sucursales.
+  const { data: policies, isError: policiesError } = useQuery({
     queryKey: ["service-policies", filterBranchId],
     queryFn: async () => {
       if (filterBranchId === "all") {
-        // Fetch all policies - we need to fetch per branch or use a different approach
-        const allPolicies: ServicePolicy[] = [];
-        for (const branch of branches || []) {
-          const branchPolicies = await servicePolicyService.fetchByBranch(branch.id);
-          allPolicies.push(...branchPolicies);
-        }
-        return allPolicies;
+        return servicePolicyService.fetchAll();
       }
       return servicePolicyService.fetchByBranch(filterBranchId);
     },
-    enabled: branches && branches.length > 0,
   });
 
   const createMutation = useMutation({
@@ -110,8 +104,8 @@ export function PoliciesManagement() {
       queryClient.invalidateQueries({ queryKey: ["service-policies"] });
       handleCloseDialog();
     },
-    onError: () => {
-      toast.error("Error al guardar la póliza");
+    onError: (error) => {
+      toast.error(describirErrorPoliza(error, "guardar"));
     },
   });
 
@@ -123,8 +117,8 @@ export function PoliciesManagement() {
       setIsDeleteDialogOpen(false);
       setDeletingPolicy(null);
     },
-    onError: () => {
-      toast.error("Error al eliminar la póliza");
+    onError: (error) => {
+      toast.error(describirErrorPoliza(error, "eliminar"));
     },
   });
 
@@ -186,12 +180,30 @@ export function PoliciesManagement() {
     return branch?.accounts?.commercial_name || "—";
   };
 
-  const getPlanName = (planId: string) => {
-    return policyPlans?.find((p) => p.id === planId)?.name || "—";
+  /**
+   * Nombre del plan. La lista de `policyPlans` solo trae planes ACTIVOS, así
+   * que una póliza con plan desactivado caería en "—". Se usa el plan que
+   * viene en el join de la propia póliza como respaldo para no perderlo de
+   * vista (además se marca como inactivo en la fila).
+   */
+  const getPlanName = (policy: ServicePolicy): string => {
+    const fromList = policyPlans?.find((p) => p.id === policy.policy_plan_id)?.name;
+    if (fromList) return fromList;
+    return policy.policy_plans?.name || "Plan desconocido";
   };
 
-  const getPlanColor = (planId: string) => {
-    return policyPlans?.find((p) => p.id === planId)?.color_hex || "#6B7280";
+  const getPlanColor = (policy: ServicePolicy): string => {
+    const fromList = policyPlans?.find((p) => p.id === policy.policy_plan_id)?.color_hex;
+    if (fromList) return fromList;
+    return policy.policy_plans?.color_hex || "#6B7280";
+  };
+
+  /** El plan de la póliza está desactivado (o invisible por permisos). */
+  const isPlanInactive = (policy: ServicePolicy): boolean => {
+    const plan = policyPlans?.find((p) => p.id === policy.policy_plan_id);
+    if (plan) return !plan.is_active;
+    // Sin el plan en la lista de activos: si el join lo trajo, está inactivo.
+    return !!policy.policy_plans && !policy.policy_plans.is_active;
   };
 
   const isPolicyExpired = (policy: ServicePolicy) => {
@@ -243,9 +255,10 @@ export function PoliciesManagement() {
           <TableBody>
             {policies?.map((policy) => {
               const statusConfig = POLICY_STATUS_CONFIG[policy.status] || POLICY_STATUS_CONFIG.pending_renewal;
-              const planColor = getPlanColor(policy.policy_plan_id);
+              const planColor = getPlanColor(policy);
               const expired = isPolicyExpired(policy);
               const showExpiredBadge = expired && policy.status !== "expired";
+              const planInactive = isPlanInactive(policy);
 
               return (
                 <TableRow key={policy.id}>
@@ -255,7 +268,13 @@ export function PoliciesManagement() {
                         className="h-3 w-3 rounded-full"
                         style={{ backgroundColor: planColor }}
                       />
-                      <span className="font-medium">{getPlanName(policy.policy_plan_id)}</span>
+                      <span className="font-medium">{getPlanName(policy)}</span>
+                      {planInactive && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                          <AlertTriangle className="h-3 w-3" />
+                          Plan inactivo
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{getBranchName(policy.branch_id)}</TableCell>
@@ -334,7 +353,15 @@ export function PoliciesManagement() {
         </Table>
       </div>
 
-      {policies?.length === 0 && (
+      {policiesError && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-6 text-center">
+          <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
+          <h4 className="mt-2 font-medium">No se pudieron cargar las pólizas</h4>
+          <p className="type-meta mt-1">{describirErrorCargaPolizas(policiesError)}</p>
+        </div>
+      )}
+
+      {!policiesError && policies?.length === 0 && (
         <div className="p-12 text-center">
           <Shield className="mx-auto h-12 w-12 text-muted-foreground" />
           <h4 className="mt-3 font-medium">No hay pólizas registradas</h4>
@@ -501,7 +528,7 @@ export function PoliciesManagement() {
             <AlertDialogTitle>¿Eliminar póliza?</AlertDialogTitle>
             <AlertDialogDescription>
               Esta acción no se puede deshacer. Se eliminará permanentemente la póliza de "
-              {deletingPolicy ? `${getPlanName(deletingPolicy.policy_plan_id)} en ${getBranchName(deletingPolicy.branch_id)}` : ""}".
+              {deletingPolicy ? `${getPlanName(deletingPolicy)} en ${getBranchName(deletingPolicy.branch_id)}` : ""}".
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

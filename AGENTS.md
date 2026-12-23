@@ -11,6 +11,45 @@
 
 ---
 
+## Proyecto Supabase (BASE DE DATOS REAL)
+
+**Project ref: `rpcivoqkuwwkyfmqprcz`** — esta es la base de datos y el
+proyecto de producción de ESTE repositorio. **Todo despliegue, migración o
+consulta de producción se hace aquí.**
+
+| Dato | Valor |
+| :--- | :--- |
+| **Project ref** | `rpcivoqkuwwkyfmqprcz` |
+| **URL de la API** | `https://rpcivoqkuwwkyfmqprcz.supabase.co` |
+| **Región** | `us-east-2` |
+| **Alias** | `supabase link --project-ref rpcivoqkuwwkyfmqprcz` |
+
+Confirmado en: `vercel.json` (CSP `connect-src`), `index.html` (preconnect),
+`VITE_SUPABASE_URL` del proyecto Vercel `itsm-komanda` y
+`scripts/aplicar-pendientes-supabase.sh`.
+
+### Reglas de despliegue
+
+1. **NUNCA** usar otro project ref. En particular **`oveqaxavcsskanbsrrzx`
+   ("Inventario") NO es este proyecto**: es otro proyecto de la misma
+   organización y escribir en él no afecta a la app.
+2. `supabase/.temp/linked-project.json` puede apuntar a otro proyecto
+   (queda obsoleto). **No confíes en él**: pasa siempre `--project-ref
+   rpcivoqkuwwkyfmqprcz` de forma explícita.
+3. Antes de `db push` o `functions deploy`, verifica el destino:
+   ```bash
+   supabase db push --dry-run --include-all --project-ref rpcivoqkuwwkyfmqprcz
+   ```
+4. Los comandos con mutación en un proyecto alojado exigen confirmación
+   (`--yes`). Úsalo solo cuando el usuario haya aprobado el despliegue.
+5. Script de referencia (aplica lo pendiente y despliega funciones):
+   ```bash
+   SUPABASE_ACCESS_TOKEN=sbp_... bash scripts/aplicar-pendientes-supabase.sh \
+     rpcivoqkuwwkyfmqprcz sb_publishable_...
+   ```
+
+---
+
 ## Comandos Principales
 Toolchain: `vite-plus` (`vp`). Ejecutar desde la raíz.
 

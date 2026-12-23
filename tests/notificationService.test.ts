@@ -16,6 +16,7 @@ import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
 const invoke = vi.fn();
 const insert = vi.fn(() => Promise.resolve({ error: null }));
 const profilesSelect = vi.fn();
+const emailSettingsSelect = vi.fn();
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -25,6 +26,16 @@ vi.mock("@/integrations/supabase/client", () => ({
     functions: { invoke: (...args: unknown[]) => invoke(...args) },
     from: vi.fn((tabla: string) => {
       if (tabla === "ticket_notifications") return { insert };
+      if (tabla === "ticket_email_settings") {
+        // from("ticket_email_settings").select(...).eq("id", 1).maybeSingle()
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: () => emailSettingsSelect(),
+            }),
+          }),
+        };
+      }
       // Cadena mínima: from("profiles").select("id").eq("role", "admin")
       return {
         select: () => ({
@@ -35,17 +46,28 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { notificationService } from "@/services/notificationService";
+import {
+  notificationService,
+  invalidateTicketEmailSettingsCache,
+} from "@/services/notificationService";
 
 const llamadas = () => invoke.mock.calls.map(([nombre]) => nombre);
 
 describe("notificationService · Web Push", () => {
   beforeEach(() => {
+    // La configuración de correos se cachea 30 s: hay que limpiarla entre
+    // pruebas para que cada una vea su propio escenario.
+    invalidateTicketEmailSettingsCache();
     invoke.mockReset();
     insert.mockClear();
     profilesSelect.mockReset();
+    emailSettingsSelect.mockReset();
     invoke.mockResolvedValue({ data: { success: true, sent: 1, total: 1 }, error: null });
     profilesSelect.mockResolvedValue({ data: [{ id: "admin-1" }, { id: "admin-2" }] });
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: true, envio_respuesta: true, envio_cierre: true },
+      error: null,
+    });
   });
 
   it("usa la Edge Function real y no la ruta /api/push-notifications", async () => {
@@ -267,5 +289,124 @@ describe("notificationService · Web Push", () => {
 
     expect(llamadas()).toContain("send-push-notification");
     expect(llamadas()).not.toContain("send-ticket-email");
+  });
+});
+
+/**
+ * Owner/admin puede desactivar por separado el correo de recepción, el de
+ * respuesta y el de cierre desde Configuración → Correos de tickets.
+ *
+ * El push y las notificaciones internas no dependen de los correos: se
+ * siguen mandando aunque el correo esté desactivado.
+ */
+describe("notificationService · correos de tickets desactivables", () => {
+  beforeEach(() => {
+    // La configuración de correos se cachea 30 s: hay que limpiarla entre
+    // pruebas para que cada una vea su propio escenario.
+    invalidateTicketEmailSettingsCache();
+    invoke.mockReset();
+    insert.mockClear();
+    profilesSelect.mockReset();
+    emailSettingsSelect.mockReset();
+    invoke.mockResolvedValue({ data: { success: true, sent: 1, total: 1 }, error: null });
+    profilesSelect.mockResolvedValue({ data: [{ id: "admin-1" }] });
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: true, envio_respuesta: true, envio_cierre: true },
+      error: null,
+    });
+  });
+
+  it("no envía el correo de recepción si está desactivado, pero sí el push", async () => {
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: false, envio_respuesta: true, envio_cierre: true },
+      error: null,
+    });
+
+    await notificationService.notifyTicketCreated(
+      "t1",
+      "TCK-1",
+      "autor-1",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+    );
+
+    expect(llamadas()).toContain("send-push-notification");
+    expect(llamadas()).not.toContain("send-ticket-email");
+  });
+
+  it("no envía el correo de respuesta si está desactivado", async () => {
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: true, envio_respuesta: false, envio_cierre: true },
+      error: null,
+    });
+
+    await notificationService.notifyCommentAdded(
+      "t1",
+      "TCK-1",
+      "autor-1",
+      "Técnico",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+      "Comentario",
+    );
+
+    expect(llamadas()).not.toContain("send-ticket-email");
+    // El push al autor del ticket no depende del correo.
+    expect(llamadas()).toContain("send-push-notification");
+  });
+
+  it("no envía el correo de cierre si está desactivado", async () => {
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: true, envio_respuesta: true, envio_cierre: false },
+      error: null,
+    });
+
+    await notificationService.notifyTicketClosed(
+      "t1",
+      "TCK-1",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+      "Cierre",
+    );
+
+    expect(llamadas()).not.toContain("send-ticket-email");
+  });
+
+  it("desactivar una categoría no afecta a las otras", async () => {
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: false, envio_respuesta: true, envio_cierre: true },
+      error: null,
+    });
+
+    await notificationService.notifyCommentAdded(
+      "t1",
+      "TCK-1",
+      "autor-1",
+      "Técnico",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+      "Comentario",
+    );
+
+    expect(llamadas()).toContain("send-ticket-email");
+  });
+
+  it("envía el correo si la configuración no se puede leer (fail-open)", async () => {
+    emailSettingsSelect.mockResolvedValue({ data: null, error: { message: "sin tabla" } });
+
+    await notificationService.notifyTicketCreated(
+      "t1",
+      "TCK-1",
+      "autor-1",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+    );
+
+    expect(llamadas()).toContain("send-ticket-email");
   });
 });
