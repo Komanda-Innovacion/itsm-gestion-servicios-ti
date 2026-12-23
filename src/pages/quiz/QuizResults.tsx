@@ -310,7 +310,7 @@ function KahootHeroStrip({
           >
             <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex items-start justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wider opacity-90">
+              <p className="text-xs font-semiboldr opacity-90">
                 {tile.label}
               </p>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">

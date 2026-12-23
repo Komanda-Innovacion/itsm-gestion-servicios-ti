@@ -332,7 +332,7 @@ export default function NewsletterDetail() {
               <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
             <p className="text-2xl font-bold">{stats?.totalSent || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Enviados</p>
+            <p className="text-xs text-muted-foreground">Enviados</p>
           </CardContent>
         </Card>
 
@@ -342,7 +342,7 @@ export default function NewsletterDetail() {
               <Eye className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <p className="text-2xl font-bold">{stats?.totalOpened || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Aperturas</p>
+            <p className="text-xs text-muted-foreground">Aperturas</p>
           </CardContent>
         </Card>
 
@@ -352,7 +352,7 @@ export default function NewsletterDetail() {
               <TrendingUp className="h-5 w-5 text-violet-600 dark:text-violet-400" />
             </div>
             <p className="text-2xl font-bold">{openRate.toFixed(1)}%</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Tasa</p>
+            <p className="text-xs text-muted-foreground">Tasa</p>
           </CardContent>
         </Card>
 
@@ -362,7 +362,7 @@ export default function NewsletterDetail() {
               <MessageSquare className="h-5 w-5 text-orange-600 dark:text-orange-400" />
             </div>
             <p className="text-2xl font-bold">{stats?.feedbackCount || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Feedback</p>
+            <p className="text-xs text-muted-foreground">Feedback</p>
           </CardContent>
         </Card>
 
@@ -372,7 +372,7 @@ export default function NewsletterDetail() {
               <Ticket className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
             </div>
             <p className="text-2xl font-bold">{stats?.ticketsAvoided || 0}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Evitados</p>
+            <p className="text-xs text-muted-foreground">Evitados</p>
           </CardContent>
         </Card>
 
@@ -382,7 +382,7 @@ export default function NewsletterDetail() {
               <Star className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             </div>
             <p className="text-2xl font-bold">{stats?.avgRating?.toFixed(1) || "-"}</p>
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">Rating</p>
+            <p className="text-xs text-muted-foreground">Rating</p>
           </CardContent>
         </Card>
       </div>

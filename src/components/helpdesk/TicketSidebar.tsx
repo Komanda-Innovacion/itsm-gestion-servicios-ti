@@ -341,7 +341,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
       <CardContent className="p-0 divide-y">
         {/* Details Section */}
         <div className="p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+          <h3 className="text-sm font-semibold text-muted-foreground">
             Detalles
           </h3>
 
@@ -603,7 +603,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
           {/* B2B: Policy & Calculated Priority */}
           {(ticket.policy_tier_snapshot || ticket.calculated_priority) && (
             <div className="border-t pt-3 space-y-3">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Póliza / SLA</h4>
+              <h4 className="text-xs font-semibold text-muted-foreground">Póliza / SLA</h4>
               
               {/* Policy Badge */}
               {ticket.policy_plans && (

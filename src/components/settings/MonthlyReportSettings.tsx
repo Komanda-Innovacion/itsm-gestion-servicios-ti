@@ -350,7 +350,7 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
     <div className="space-y-4">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             {g.title}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -365,7 +365,7 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
       ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             Semanas del mes (creados · resueltos)
           </p>
           <div className="space-y-1">
@@ -383,7 +383,7 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
           </div>
         </div>
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             Tendencia 6 meses (creados · resueltos)
           </p>
           <div className="space-y-1">

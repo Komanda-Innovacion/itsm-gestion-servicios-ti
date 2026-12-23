@@ -120,7 +120,7 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
           </p>
         ) : (
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
               {entries.length} {entries.length === 1 ? "administrador" : "administradores"}
             </p>
             <ul className="max-h-[40vh] space-y-2 overflow-y-auto pr-1">

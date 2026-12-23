@@ -151,7 +151,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
         {/* Cumplimiento contra la SLA de la póliza asignada a cada cliente */}
         {!!slaByPolicy.length && (
           <div className="pt-3 border-t space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               Por póliza
             </p>
             {slaByPolicy.map((grupo) => (
@@ -175,7 +175,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
 
         {!!slaByClient.length && (
           <div className="pt-3 border-t space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               Por cliente
             </p>
             {slaByClient.slice(0, 6).map((grupo) => (

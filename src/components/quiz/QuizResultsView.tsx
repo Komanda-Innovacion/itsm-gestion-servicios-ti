@@ -26,7 +26,7 @@ export const QuizResultsView: React.FC<QuizResultsViewProps> = ({
       <Card className="overflow-hidden">
         <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-8 text-center text-white">
           <Award className="mx-auto mb-2 h-10 w-10" />
-          <p className="text-sm uppercase tracking-wide opacity-90">
+          <p className="text-sm opacity-90">
             {isTrivia ? "Tu puntaje" : "¡Respuestas enviadas!"}
           </p>
           {isTrivia && <p className="text-5xl font-extrabold tabular-nums">{result.score}</p>}

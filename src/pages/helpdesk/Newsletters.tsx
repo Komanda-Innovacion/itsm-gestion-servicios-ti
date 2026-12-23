@@ -147,7 +147,7 @@ export default function Newsletters() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-medium text-muted-foreground">
                   Total
                 </p>
                 <p className="text-2xl md:text-3xl font-bold mt-1">{stats.total}</p>
@@ -163,7 +163,7 @@ export default function Newsletters() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-medium text-muted-foreground">
                   Borradores
                 </p>
                 <p className="text-2xl md:text-3xl font-bold mt-1">{stats.draft}</p>
@@ -179,7 +179,7 @@ export default function Newsletters() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-medium text-muted-foreground">
                   Enviados
                 </p>
                 <p className="text-2xl md:text-3xl font-bold mt-1">{stats.sent}</p>
@@ -195,7 +195,7 @@ export default function Newsletters() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-medium text-muted-foreground">
                   Destinatarios
                 </p>
                 <p className="text-2xl md:text-3xl font-bold mt-1">
@@ -213,7 +213,7 @@ export default function Newsletters() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-medium text-muted-foreground">
                   Tasa Apertura
                 </p>
                 <div className="flex items-baseline gap-1 mt-1">

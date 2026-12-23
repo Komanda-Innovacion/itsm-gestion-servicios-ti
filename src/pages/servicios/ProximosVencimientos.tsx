@@ -178,7 +178,7 @@ const ProximosVencimientos: React.FC = () => {
                         <span className="text-base font-semibold leading-none tabular-nums">
                           {fecha ? format(new Date(`${fecha}T12:00:00`), "d") : "—"}
                         </span>
-                        <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                        <span className="mt-0.5 text-[10px] text-muted-foreground">
                           {fecha ? format(new Date(`${fecha}T12:00:00`), "MMM", { locale: es }) : ""}
                         </span>
                       </span>

@@ -719,7 +719,7 @@ function PreviewGrid({ preview }: { preview: WeeklySummaryStats }) {
     <div className="space-y-4">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             {g.title}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

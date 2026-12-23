@@ -172,7 +172,7 @@ export const QuizImportDialog: React.FC<QuizImportDialogProps> = ({
               </div>
 
               <div className="rounded-xl border bg-muted/30 p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Formatos soportados
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">

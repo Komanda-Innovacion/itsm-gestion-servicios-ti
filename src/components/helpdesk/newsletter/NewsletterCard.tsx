@@ -182,21 +182,21 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
                 <Users className="h-4 w-4 text-blue-500" />
               </div>
               <p className="text-lg font-bold">{newsletter.recipients_count}</p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Enviados</p>
+              <p className="text-[10px] text-muted-foreground">Enviados</p>
             </div>
             <div className="bg-muted/40 rounded-lg p-3 text-center group/stat hover:bg-muted/60 transition-colors">
               <div className="flex items-center justify-center mb-1">
                 <Eye className="h-4 w-4 text-emerald-500" />
               </div>
               <p className="text-lg font-bold">{newsletter.open_count}</p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Aperturas</p>
+              <p className="text-[10px] text-muted-foreground">Aperturas</p>
             </div>
             <div className="bg-muted/40 rounded-lg p-3 text-center group/stat hover:bg-muted/60 transition-colors">
               <div className="flex items-center justify-center mb-1">
                 <TrendingUp className="h-4 w-4 text-violet-500" />
               </div>
               <p className="text-lg font-bold">{openRate}%</p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Tasa</p>
+              <p className="text-[10px] text-muted-foreground">Tasa</p>
             </div>
           </div>
 

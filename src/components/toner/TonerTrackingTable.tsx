@@ -95,25 +95,25 @@ const TonerTrackingTable: React.FC<TonerTrackingTableProps> = ({
         <table className="w-full">
           <thead>
             <tr className="border-b bg-muted/30">
-              <th className="h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="h-11 px-4 text-left text-xs font-medium text-muted-foreground">
                 Tóner
               </th>
-              <th className="h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden sm:table-cell">
+              <th className="h-11 px-4 text-left text-xs font-medium text-muted-foreground hidden sm:table-cell">
                 Unidad
               </th>
-              <th className="h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="h-11 px-4 text-left text-xs font-medium text-muted-foreground">
                 Estado
               </th>
-              <th className="h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden md:table-cell">
+              <th className="h-11 px-4 text-left text-xs font-medium text-muted-foreground hidden md:table-cell">
                 Instalación
               </th>
-              <th className="h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
+              <th className="h-11 px-4 text-left text-xs font-medium text-muted-foreground hidden lg:table-cell">
                 Rendimiento
               </th>
-              <th className="h-11 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden md:table-cell">
+              <th className="h-11 px-4 text-left text-xs font-medium text-muted-foreground hidden md:table-cell">
                 Costo
               </th>
-              <th className="h-11 px-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <th className="h-11 px-4 text-right text-xs font-medium text-muted-foreground">
                 Acciones
               </th>
             </tr>
