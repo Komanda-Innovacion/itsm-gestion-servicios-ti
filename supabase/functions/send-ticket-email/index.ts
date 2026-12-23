@@ -9,6 +9,7 @@ import {
   renderTicketClosedEmail,
   renderTicketCreatedEmail,
 } from "../_shared/ticket-email.ts";
+import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -58,6 +59,12 @@ const handler = async (req: Request): Promise<Response> => {
     let subject = "";
     let html = "";
 
+    // Nombre de la organización configurado en la plataforma. Se lee aquí
+    // (servidor) y no lo manda el cliente: así todos los correos —
+    // incluidos los que dispara el webhook de recepción — salen con el
+    // nombre vigente, sin que el frontend tenga que passerselo.
+    const organizacion = await leerNombreOrganizacion();
+
     // Todas las plantillas viven en _shared/ticket-email.ts (mismo look que la
     // confirmación de correo entrante). Los enlaces apuntan al Portal de
     // Sistemas: la vista de personal (/helpdesk/tickets/:id) no es accesible
@@ -70,6 +77,7 @@ const handler = async (req: Request): Promise<Response> => {
           ticketNumber: emailData.ticketNumber,
           ticketId: emailData.ticketId,
           ticketTitle: emailData.ticketTitle,
+          organizacion,
         });
         break;
 
@@ -83,6 +91,7 @@ const handler = async (req: Request): Promise<Response> => {
           commenterName: emailData.commenterName,
           message: emailData.message || "Ver el comentario completo en el ticket.",
           attachments: emailData.attachments,
+          organizacion,
         });
         break;
 
@@ -94,6 +103,7 @@ const handler = async (req: Request): Promise<Response> => {
           ticketId: emailData.ticketId,
           ticketTitle: emailData.ticketTitle,
           newStatus: emailData.newStatus,
+          organizacion,
         });
         break;
 
@@ -105,6 +115,7 @@ const handler = async (req: Request): Promise<Response> => {
           ticketId: emailData.ticketId,
           ticketTitle: emailData.ticketTitle,
           assignedTo: emailData.assignedTo,
+          organizacion,
         });
         break;
 
@@ -121,6 +132,7 @@ const handler = async (req: Request): Promise<Response> => {
           closingComment: emailData.closingComment,
           attachments: emailData.attachments,
           surveyUrl,
+          organizacion,
         });
         break;
       }

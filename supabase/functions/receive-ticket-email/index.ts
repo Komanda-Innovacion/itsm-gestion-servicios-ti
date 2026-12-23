@@ -7,6 +7,7 @@ import {
 } from "../_shared/cloudinary-upload.ts";
 import { slimTicketHtml } from "../_shared/slim-html.ts";
 import { renderTicketReceivedEmail } from "../_shared/ticket-email.ts";
+import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -1338,6 +1339,10 @@ serve(async (req) => {
     // Send confirmation email to sender
     if (resendApiKey && normalizedFromEmail) {
       try {
+        // Nombre de la organización configurada en la plataforma. Se resuelve
+        // aquí y no lo manda el cliente: este webhook no tiene sesión de
+        // usuario, así que el nombre debe salir de la configuración.
+        const organizacion = await leerNombreOrganizacion();
         const emailResponse = await fetchWithTimeout("https://api.resend.com/emails", {
           method: "POST",
           headers: {
@@ -1359,6 +1364,7 @@ serve(async (req) => {
               categoryName,
               priority,
               receivedAt: newTicket.created_at,
+              organizacion,
             }),
             ...(confirmFiles.length > 0 ? { attachments: confirmFiles } : {}),
           }),

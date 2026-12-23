@@ -16,6 +16,11 @@ import {
   renderTicketAssignedEmail,
   renderTicketClosedEmail,
 } from "../supabase/functions/_shared/ticket-email.ts";
+import {
+  NOMBRE_ORGANIZACION_POR_DEFECTO,
+  nombreOrganizacion,
+  normalizarNombreOrganizacion,
+} from "../supabase/functions/_shared/organizacion.ts";
 
 const base = {
   clientName: "Ana Martínez",
@@ -138,5 +143,90 @@ describe("plantillas de correo de tickets", () => {
     expect(cerrado).toContain(esc(surveyUrl));
     expect(cerrado).toContain("Calificar atención");
     expect(estado).not.toContain("Calificar atención");
+  });
+});
+
+describe("identidad organizacional en las plantillas de tickets", () => {
+  const organizacion = "Grupo Elektra";
+
+  /** Las seis variantes con la organización configurada. */
+  function documentosConOrganizacion() {
+    const comun = { ...base, organizacion };
+    return [
+      renderTicketReceivedEmail({
+        ...comun,
+        subject: "Falla en impresora",
+        categoryName: "Soporte técnico",
+        priority: "alta",
+        receivedAt: "2026-10-23T09:31:00Z",
+      }),
+      renderTicketCreatedEmail({ ...comun }),
+      renderCommentAddedEmail({ ...comun, commenterName: "Luis Pérez", message: "<p>Revisado.</p>" }),
+      renderStatusChangedEmail({ ...comun, newStatus: "en_proceso" }),
+      renderTicketAssignedEmail({ ...comun, assignedTo: "Luis Pérez" }),
+      renderTicketClosedEmail({
+        ...comun,
+        closingComment: "<p>Resuelto.</p>",
+        surveyUrl,
+        closedAt: "2026-10-23T15:05:00Z",
+      }),
+    ];
+  }
+
+  it("muestra el nombre configurado en el encabezado y el pie de todas las variantes", () => {
+    for (const html of documentosConOrganizacion()) {
+      // Encabezado (versalitas) y pie (negrita).
+      expect(html).toContain(`${esc(organizacion)} · Soporte`);
+      expect(html).toContain(`<strong style="color:#475569;">${esc(organizacion)}</strong>`);
+    }
+  });
+
+  it("ya no imprime el literal de relleno cuando hay nombre configurado", () => {
+    for (const html of documentosConOrganizacion()) {
+      expect(html).not.toContain(NOMBRE_ORGANIZACION_POR_DEFECTO);
+    }
+  });
+
+  it("cae al nombre por defecto si la organización no está configurada", () => {
+    // Sin `organizacion` (o con valores vacíos) se conserva el texto anterior.
+    for (const html of [
+      renderTicketReceivedEmail({ ...base, subject: "Falla" }),
+      renderTicketCreatedEmail({ ...base }),
+      renderCommentAddedEmail({ ...base, message: "<p>Revisado.</p>" }),
+      renderStatusChangedEmail({ ...base, newStatus: "en_proceso" }),
+      renderTicketAssignedEmail({ ...base, assignedTo: "Luis Pérez" }),
+      renderTicketClosedEmail({ ...base, surveyUrl }),
+    ]) {
+      expect(html).toContain(`${esc(NOMBRE_ORGANIZACION_POR_DEFECTO)} · Soporte`);
+      expect(html).toContain(`<strong style="color:#475569;">${esc(NOMBRE_ORGANIZACION_POR_DEFECTO)}</strong>`);
+    }
+  });
+
+  it("escapa el nombre de la organización en el HTML generado", () => {
+    const html = renderTicketCreatedEmail({
+      ...base,
+      organizacion: 'Acme "S.A." <script>',
+    });
+
+    expect(html).not.toContain("<script");
+    expect(html).toContain("&quot;S.A.&quot;");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("normaliza el nombre: recorta, colapsa espacios y limita la longitud", () => {
+    expect(normalizarNombreOrganizacion("  Grupo   Elektra  ")).toBe("Grupo Elektra");
+    expect(normalizarNombreOrganizacion("Grupo   Elektra")).toBe("Grupo Elektra");
+    // Saltos de línea y tabuladores se colapsan en un solo espacio.
+    expect(normalizarNombreOrganizacion("Grupo\n\tElectra")).toBe("Grupo Electra");
+    expect(normalizarNombreOrganizacion("")).toBe(NOMBRE_ORGANIZACION_POR_DEFECTO);
+    expect(normalizarNombreOrganizacion(null)).toBe(NOMBRE_ORGANIZACION_POR_DEFECTO);
+    expect(normalizarNombreOrganizacion("   ")).toBe(NOMBRE_ORGANIZACION_POR_DEFECTO);
+    expect(normalizarNombreOrganizacion("a".repeat(250))).toHaveLength(100);
+  });
+
+  it("usa el nombre por defecto cuando no se pasa ninguno explícito", () => {
+    expect(nombreOrganizacion()).toBe(NOMBRE_ORGANIZACION_POR_DEFECTO);
+    expect(nombreOrganizacion("   ")).toBe(NOMBRE_ORGANIZACION_POR_DEFECTO);
+    expect(nombreOrganizacion("Grupo Elektra")).toBe("Grupo Elektra");
   });
 });
