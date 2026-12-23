@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ticket, TicketPriority, TicketCategory, HelpdeskClient } from "@/types/helpdesk";
+import { Ticket, TicketPriority, TicketCategory, HelpdeskClient, Contact } from "@/types/helpdesk";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import { es } from "date-fns/locale";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { helpdeskClientService } from "@/services/helpdeskClientService";
+import { contactService } from "@/services/contactService";
 import { ticketService } from "@/services/ticketService";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -74,11 +75,26 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
     queryFn: helpdeskClientService.fetchClients,
   });
 
+  const { data: contacts = [] } = useQuery({
+    queryKey: ["contacts"],
+    queryFn: () => contactService.fetchAll(),
+  });
+
   const filteredClients = clients.filter(
     (client: HelpdeskClient) =>
       client.full_name.toLowerCase().includes(clientSearch.toLowerCase()) ||
       client.email.toLowerCase().includes(clientSearch.toLowerCase()),
   );
+
+  const filteredContacts = (contacts as Contact[]).filter((c) => {
+    const q = clientSearch.toLowerCase();
+    return (
+      (c.full_name || "").toLowerCase().includes(q) ||
+      (c.email || "").toLowerCase().includes(q) ||
+      (c.phone || "").toLowerCase().includes(q) ||
+      (c.accounts?.commercial_name || "").toLowerCase().includes(q)
+    );
+  });
 
   const handlePriorityChange = async (newPriority: TicketPriority) => {
     if (newPriority === ticket.priority) {
@@ -141,6 +157,25 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
     }
   };
 
+  const handleContactChange = async (newContactId: string) => {
+    if (newContactId === ticket.contact_id) {
+      setClientOpen(false);
+      return;
+    }
+    setUpdating(true);
+    try {
+      await ticketService.updateTicket(ticket.id, { contact_id: newContactId });
+      toast.success("Contacto actualizado");
+      onTicketUpdated();
+    } catch (error) {
+      toast.error("Error al actualizar el contacto");
+    } finally {
+      setUpdating(false);
+      setClientOpen(false);
+      setClientSearch("");
+    }
+  };
+
   const openCreateClientDialog = () => {
     setNewClientForm({
       full_name: ticket.sender_name || "",
@@ -175,12 +210,16 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
     }
   };
 
-  const clientDisplayName =
+  const contactDisplayName =
+    ticket.contacts?.full_name ||
     ticket.helpdesk_clients?.full_name ||
     (hasExternalSender ? ticket.sender_name || ticket.sender_email : null) ||
-    "Sin cliente asignado";
-  const clientDisplayEmail =
-    ticket.helpdesk_clients?.email || (hasExternalSender ? ticket.sender_email : null);
+    "Sin contacto asignado";
+  const contactDisplayEmail =
+    ticket.contacts?.email ||
+    ticket.helpdesk_clients?.email ||
+    (hasExternalSender ? ticket.sender_email : null);
+  const contactAccountName = ticket.contacts?.accounts?.commercial_name || null;
 
   return (
     <Card>
@@ -191,7 +230,7 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm">
             <User className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium">Cliente:</span>
+            <span className="font-medium">Contacto:</span>
           </div>
           <div className="pl-6">
             <Popover
@@ -207,13 +246,19 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
                   disabled={updating}
                 >
                   <div>
-                    <p className={ticket.helpdesk_clients ? "" : "text-muted-foreground italic"}>
-                      {clientDisplayName}
+                    <p className={(ticket.contacts || ticket.helpdesk_clients) ? "" : "text-muted-foreground italic"}>
+                      {contactDisplayName}
                     </p>
-                    {clientDisplayEmail && (
+                    {contactDisplayEmail && (
                       <div className="flex items-center gap-1 text-sm text-muted-foreground">
                         <Mail className="h-3 w-3" />
-                        <span>{clientDisplayEmail}</span>
+                        <span>{contactDisplayEmail}</span>
+                      </div>
+                    )}
+                    {contactAccountName && (
+                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                        <Building className="h-3 w-3" />
+                        <span>{contactAccountName}</span>
                       </div>
                     )}
                     {hasExternalSender && (
@@ -231,30 +276,47 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
                   <div className="relative">
                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar cliente..."
+                      placeholder="Buscar contacto o cliente..."
                       value={clientSearch}
                       onChange={(e) => setClientSearch(e.target.value)}
                       className="pl-8"
                     />
                   </div>
                   <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
-                    {filteredClients.length === 0 ? (
+                    {filteredContacts.length > 0 && (
+                      <p className="text-xs font-medium text-muted-foreground px-2 pt-1">Contactos</p>
+                    )}
+                    {filteredContacts.map((contact: Contact) => (
+                      <button
+                        key={`c-${contact.id}`}
+                        onClick={() => handleContactChange(contact.id)}
+                        className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
+                          ticket.contact_id === contact.id ? "bg-accent" : ""
+                        }`}
+                      >
+                        <span className="font-medium">{contact.full_name}</span>
+                        <span className="text-xs text-muted-foreground">{[contact.email, contact.accounts?.commercial_name].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    ))}
+                    {filteredClients.length > 0 && (
+                      <p className="text-xs font-medium text-muted-foreground px-2 pt-1">Clientes (legado)</p>
+                    )}
+                    {filteredClients.map((client: HelpdeskClient) => (
+                      <button
+                        key={`h-${client.id}`}
+                        onClick={() => handleClientChange(client.id)}
+                        className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
+                          ticket.client_id === client.id ? "bg-accent" : ""
+                        }`}
+                      >
+                        <span className="font-medium">{client.full_name}</span>
+                        <span className="text-xs text-muted-foreground">{client.email}</span>
+                      </button>
+                    ))}
+                    {filteredContacts.length === 0 && filteredClients.length === 0 && (
                       <p className="text-sm text-muted-foreground text-center py-2">
-                        No se encontraron clientes
+                        No se encontraron contactos
                       </p>
-                    ) : (
-                      filteredClients.map((client: HelpdeskClient) => (
-                        <button
-                          key={client.id}
-                          onClick={() => handleClientChange(client.id)}
-                          className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
-                            ticket.client_id === client.id ? "bg-accent" : ""
-                          }`}
-                        >
-                          <span className="font-medium">{client.full_name}</span>
-                          <span className="text-xs text-muted-foreground">{client.email}</span>
-                        </button>
-                      ))
                     )}
                   </div>
                 </div>

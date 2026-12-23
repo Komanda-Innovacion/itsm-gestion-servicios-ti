@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { ticketService } from "@/services/ticketService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { contactService } from "@/services/b2b";
@@ -269,7 +268,7 @@ export function CreateTicketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Crear Nuevo Ticket</DialogTitle>
           <DialogDescription>
@@ -277,7 +276,7 @@ export function CreateTicketDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 pr-4">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-4">
           <div className="space-y-4 pb-4">
             <div className="space-y-2">
               <Label htmlFor="title">Título *</Label>
@@ -598,7 +597,7 @@ export function CreateTicketDialog({
               />
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>

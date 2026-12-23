@@ -706,7 +706,7 @@ serve(async (req) => {
     // Skip emails from the system's own sender address (to avoid creating tickets from notifications)
     const systemEmails = (
       Deno.env.get("SYSTEM_EMAILS") ||
-      "soporte@ejemplo.com,noreply@ejemplo.com,no-reply@ejemplo.com"
+      "soporte@komanda.mx,noreply@komanda.mx,no-reply@komanda.mx"
     ).split(",");
     const senderEmail = fromEmail.toLowerCase();
     const isFromSystem = systemEmails.some((email) => senderEmail.includes(email));
@@ -1345,9 +1345,12 @@ serve(async (req) => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: `Soporte la organización <${Deno.env.get("FROM_EMAIL") || "soporte@ejemplo.com"}>`,
+            from: `Soporte Komanda <${Deno.env.get("FROM_EMAIL") || "soporte@komanda.mx"}>`,
             to: [normalizedFromEmail],
             subject: `Ticket ${ticketNumber} recibido | ${subject}`,
+            // Reply-To → Resend Inbound: la respuesta del cliente vuelve al
+            // pipeline y se hila al ticket (mismo criterio que send-ticket-email).
+            reply_to: Deno.env.get("REPLY_TO_EMAIL") || "soporte@inbound.komanda.mx",
             html: renderTicketReceivedEmail({
               clientName,
               ticketNumber,

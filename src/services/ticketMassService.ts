@@ -51,7 +51,7 @@ export const ticketMassService = {
             client_id: clientId,
             assigned_to: request.assigned_to || null,
             created_by: user.id,
-            status: "nuevo",
+            status: request.assigned_to ? "abierto" : "nuevo",
           })
           .select("id, ticket_number, title")
           .single();

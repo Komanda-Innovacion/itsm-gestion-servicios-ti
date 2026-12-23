@@ -67,7 +67,8 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name, username")
-        .eq("role", "admin")
+        .in("role", ["admin", "tecnico", "owner"])
+        .eq("is_active", true)
         .order("full_name");
       if (error) throw error;
       return data || [];
@@ -153,7 +154,7 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className="min-w-[200px] sm:w-[300px]">Ticket</TableHead>
-          <TableHead className="hidden md:table-cell">Cliente</TableHead>
+          <TableHead className="hidden md:table-cell">Contacto</TableHead>
           <TableHead>Estado</TableHead>
           <TableHead className="hidden sm:table-cell">Prioridad</TableHead>
           <TableHead className="hidden lg:table-cell">Categoría</TableHead>
@@ -190,7 +191,8 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                 <div className="flex items-center gap-2">
                   <Avatar className="h-7 w-7">
                     <AvatarFallback className="text-xs bg-muted">
-                      {ticket.helpdesk_clients?.full_name?.charAt(0) ||
+                      {ticket.contacts?.full_name?.charAt(0) ||
+                        ticket.helpdesk_clients?.full_name?.charAt(0) ||
                         ticket.sender_name?.charAt(0) ||
                         ticket.sender_email?.charAt(0) ||
                         "?"}
@@ -199,15 +201,18 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                   <span
                     className="text-sm truncate max-w-[120px] cursor-help"
                     title={
-                      ticket.helpdesk_clients?.full_name
-                        ? ticket.helpdesk_clients.email
-                        : ticket.sender_email || "Sin cliente"
+                      ticket.contacts?.full_name
+                        ? [ticket.contacts.email, ticket.contacts.accounts?.commercial_name].filter(Boolean).join(" · ")
+                        : ticket.helpdesk_clients?.full_name
+                          ? ticket.helpdesk_clients.email
+                          : ticket.sender_email || "Sin contacto"
                     }
                   >
-                    {ticket.helpdesk_clients?.full_name ||
+                    {ticket.contacts?.full_name ||
+                      ticket.helpdesk_clients?.full_name ||
                       ticket.sender_name ||
                       ticket.sender_email ||
-                      "Sin cliente"}
+                      "Sin contacto"}
                   </span>
                 </div>
               </TableCell>

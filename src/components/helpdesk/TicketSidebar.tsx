@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Ticket, TicketPriority, TicketCategory, HelpdeskClient, CalculatedPriority, formatSLADueAt } from "@/types/helpdesk";
+import { Ticket, TicketPriority, TicketCategory, HelpdeskClient, Contact, CalculatedPriority, formatSLADueAt } from "@/types/helpdesk";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { helpdeskClientService } from "@/services/helpdeskClientService";
+import { contactService } from "@/services/contactService";
 import { ticketService } from "@/services/ticketService";
 import { ticketTaskService, TicketTask } from "@/services/ticketTaskService";
 import { fetchActiveAssetsForTicket } from "@/services/assetService";
@@ -88,6 +89,11 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
     queryFn: helpdeskClientService.fetchClients,
   });
 
+  const { data: contacts = [] } = useQuery({
+    queryKey: ["contacts"],
+    queryFn: () => contactService.fetchAll(),
+  });
+
   const { data: tasks = [], isLoading: tasksLoading } = useQuery({
     queryKey: ["ticket-tasks", ticket.id],
     queryFn: () => ticketTaskService.fetchTasks(ticket.id),
@@ -129,6 +135,16 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
       client.full_name.toLowerCase().includes(clientSearch.toLowerCase()) ||
       client.email.toLowerCase().includes(clientSearch.toLowerCase()),
   );
+
+  const filteredContacts = (contacts as Contact[]).filter((c) => {
+    const q = clientSearch.toLowerCase();
+    return (
+      (c.full_name || "").toLowerCase().includes(q) ||
+      (c.email || "").toLowerCase().includes(q) ||
+      (c.phone || "").toLowerCase().includes(q) ||
+      (c.accounts?.commercial_name || "").toLowerCase().includes(q)
+    );
+  });
 
   // Check if category requires asset
   const categoryRequiresAsset = ticket.ticket_categories?.requires_asset !== false;
@@ -255,6 +271,25 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
     }
   };
 
+  const handleContactChange = async (newContactId: string) => {
+    if (newContactId === ticket.contact_id) {
+      setClientOpen(false);
+      return;
+    }
+    setUpdating(true);
+    try {
+      await ticketService.updateTicket(ticket.id, { contact_id: newContactId });
+      toast.success("Contacto actualizado");
+      onTicketUpdated();
+    } catch {
+      toast.error("Error al actualizar el contacto");
+    } finally {
+      setUpdating(false);
+      setClientOpen(false);
+      setClientSearch("");
+    }
+  };
+
   const handleAssetChange = async (newAssetId: string | null) => {
     const assetIdToSave = newAssetId === "none" ? null : newAssetId;
     if (assetIdToSave === ticket.asset_id) {
@@ -310,11 +345,11 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
             Detalles
           </h3>
 
-          {/* Client */}
+          {/* Contacto / Cliente */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
               <User className="h-4 w-4" />
-              <span>Cliente</span>
+              <span>Contacto</span>
             </div>
             <Popover
               open={clientOpen}
@@ -329,7 +364,8 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   disabled={updating}
                 >
                   <span className="truncate">
-                    {ticket.helpdesk_clients?.full_name ||
+                    {ticket.contacts?.full_name ||
+                      ticket.helpdesk_clients?.full_name ||
                       ticket.sender_name ||
                       ticket.sender_email ||
                       "Sin asignar"}
@@ -346,30 +382,41 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   <div className="relative">
                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar cliente..."
+                      placeholder="Buscar contacto..."
                       value={clientSearch}
                       onChange={(e) => setClientSearch(e.target.value)}
                       className="pl-8"
                     />
                   </div>
                   <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
-                    {filteredClients.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-2">
-                        No encontrado
-                      </p>
-                    ) : (
-                      filteredClients.map((client: HelpdeskClient) => (
-                        <button
-                          key={client.id}
-                          onClick={() => handleClientChange(client.id)}
-                          className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
-                            ticket.client_id === client.id ? "bg-accent" : ""
-                          }`}
-                        >
-                          <span className="font-medium">{client.full_name}</span>
-                          <span className="text-xs text-muted-foreground">{client.email}</span>
-                        </button>
-                      ))
+                    {filteredContacts.length > 0 && <p className="text-xs font-medium text-muted-foreground px-2 pt-1">Contactos</p>}
+                    {filteredContacts.map((contact: Contact) => (
+                      <button
+                        key={`c-${contact.id}`}
+                        onClick={() => handleContactChange(contact.id)}
+                        className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
+                          ticket.contact_id === contact.id ? "bg-accent" : ""
+                        }`}
+                      >
+                        <span className="font-medium">{contact.full_name}</span>
+                        <span className="text-xs text-muted-foreground">{[contact.email, contact.accounts?.commercial_name].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    ))}
+                    {filteredClients.length > 0 && <p className="text-xs font-medium text-muted-foreground px-2 pt-1">Clientes (legado)</p>}
+                    {filteredClients.map((client: HelpdeskClient) => (
+                      <button
+                        key={`h-${client.id}`}
+                        onClick={() => handleClientChange(client.id)}
+                        className={`flex flex-col items-start px-2 py-1.5 rounded text-sm hover:bg-accent transition-colors text-left ${
+                          ticket.client_id === client.id ? "bg-accent" : ""
+                        }`}
+                      >
+                        <span className="font-medium">{client.full_name}</span>
+                        <span className="text-xs text-muted-foreground">{client.email}</span>
+                      </button>
+                    ))}
+                    {filteredContacts.length === 0 && filteredClients.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-2">No encontrado</p>
                     )}
                   </div>
                 </div>
