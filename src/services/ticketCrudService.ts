@@ -233,10 +233,19 @@ export const ticketCrudService = {
     let calculatedFields: Partial<Ticket> = {};
     if (ticketData.branch_id && ticketData.incident_severity) {
       try {
-        calculatedFields = await ticketPriorityService.calculateForTicketCreation(
+        const calculados = await ticketPriorityService.calculateForTicketCreation(
           ticketData.branch_id,
           ticketData.incident_severity
         );
+        // Solo se copian las columnas reales de `tickets`: `policy_name` viene
+        // en el cálculo para mostrarse en la UI, pero no es una columna; si se
+        // esparce en el INSERT, PostgREST responde 400 (PGRST204).
+        calculatedFields = {
+          calculated_priority: calculados.calculated_priority,
+          sla_due_at: calculados.sla_due_at,
+          requires_admin_clearance: calculados.requires_admin_clearance,
+          policy_tier_snapshot: calculados.policy_tier_snapshot,
+        };
       } catch (err) {
         console.warn("No se pudo calcular prioridad automática:", err);
       }

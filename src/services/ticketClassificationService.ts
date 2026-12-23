@@ -120,7 +120,17 @@ interface TicketCategory {
   keywords: string[] | null;
 }
 
+/**
+ * Banderas de sesión: si el entorno aún no tiene la tabla de correcciones
+ * (404/PGRST205) o la Edge Function rechaza el acceso (401/403/404), no se
+ * insiste en cada tecla; se sigue directo al fallback por keywords.
+ */
+let correccionesNoDisponibles = false;
+let clasificacionIaNoDisponible = false;
+
 async function fetchFewShotExamples(): Promise<string> {
+  if (correccionesNoDisponibles) return "";
+
   try {
     const { data: corrections, error } = await supabase
       .from("ticket_category_corrections")
@@ -135,7 +145,11 @@ async function fetchFewShotExamples(): Promise<string> {
       .order("fecha_correccion", { ascending: false })
       .limit(5);
 
-    if (error || !corrections || corrections.length === 0) return "";
+    if (error) {
+      if ((error as { code?: string }).code === "PGRST205") correccionesNoDisponibles = true;
+      return "";
+    }
+    if (!corrections || corrections.length === 0) return "";
 
     const ids = new Set<string>();
     corrections.forEach((c: any) => {
@@ -167,6 +181,10 @@ export async function classifyTicketWithAI(
   title: string,
   description: string,
 ): Promise<CategorySuggestion | null> {
+  if (clasificacionIaNoDisponible) {
+    return classifyTicketByKeywordsSimple(title, description);
+  }
+
   try {
     // 1. Obtener categorías desde la BD (sin filtro active porque la columna no existe)
     const { data: categories, error } = await supabase
@@ -226,6 +244,10 @@ IMPORTANTE:
     );
 
     if (fnError) {
+      const status = (fnError as { context?: { status?: number } }).context?.status;
+      if (status === 401 || status === 403 || status === 404) {
+        clasificacionIaNoDisponible = true;
+      }
       throw new Error(`Classification API error: ${fnError.message}`);
     }
 
