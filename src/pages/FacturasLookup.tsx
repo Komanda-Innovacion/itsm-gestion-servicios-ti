@@ -321,11 +321,11 @@ const FacturasLookup: React.FC = () => {
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="type-page-title flex items-center gap-2">
             <FileText className="h-6 w-6" />
-            Control de Facturas
+            Control de facturas
           </h1>
-          <p className="text-muted-foreground">
+          <p className="type-meta mt-1">
             Trazabilidad de facturas desde TI hacia Administración
           </p>
         </div>
