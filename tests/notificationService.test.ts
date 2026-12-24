@@ -276,6 +276,27 @@ describe("notificationService · Web Push", () => {
     expect(llamadas()).toContain("send-ticket-email");
   });
 
+  it("envía el cierre como correo de cierre, no como cambio de estado", async () => {
+    await notificationService.notifyStatusChange(
+      "t1",
+      "TCK-1",
+      "autor-1",
+      "cerrado",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+      "tecnico-1",
+    );
+
+    const emailCall = invoke.mock.calls.find(([nombre, opciones]) =>
+      nombre === "send-ticket-email" &&
+      (opciones as { body?: { type?: string } })?.body?.type,
+    );
+    expect(emailCall?.[1]).toMatchObject({
+      body: { type: "ticket_closed", ticketNumber: "TCK-1" },
+    });
+  });
+
   it("en modo masivo (skipEmail) empuja a administradores pero no envía correo", async () => {
     await notificationService.notifyTicketCreated(
       "t1",

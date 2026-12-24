@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { ticketService } from "@/services/ticketService";
 import { ticketAttachmentService } from "@/services/ticketAttachmentService";
 import { ticketHistoryService } from "@/services/ticketHistoryService";
-import { notificationService } from "@/services/notificationService";
 import { nowUTC, formatInTimezone } from "@/config/timezone";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -182,23 +181,11 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
             closed_at: nowUTC(),
           },
           false,
+          {
+            closingComment: text,
+            attachments: uploadedAttachments.length > 0 ? uploadedAttachments : undefined,
+          },
         ); // Don't auto-assign on close
-
-        // Send closing email with comment and attachments to client (or external sender if no client)
-        const closingEmail = ticket?.helpdesk_clients?.email || ticket?.sender_email;
-        const closingName = ticket?.helpdesk_clients?.full_name || ticket?.sender_name || "";
-        if (!internal) {
-          await notificationService.notifyTicketClosed(
-            ticketId,
-            ticket.ticket_number,
-            closingEmail,
-            closingName,
-            ticket.title,
-            text,
-            uploadedAttachments.length > 0 ? uploadedAttachments : undefined,
-            ticket.created_by,
-          );
-        }
       }
 
       return {

@@ -317,15 +317,16 @@ export const notificationService = {
       );
     }
     if (clientEmail) {
+      const esCierre = newStatus === "cerrado";
       tasks.push(
         sendEmail({
-          type: "status_changed",
+          type: esCierre ? "ticket_closed" : "status_changed",
           to: clientEmail,
           clientName: clientName || "",
           ticketNumber: ticketNumber,
           ticketTitle: ticketTitle,
           ticketId: ticketId,
-          newStatus: newStatus,
+          ...(esCierre ? { closingComment: "" } : { newStatus }),
         }),
       );
     }

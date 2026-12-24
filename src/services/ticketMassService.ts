@@ -79,10 +79,20 @@ export const ticketMassService = {
         );
 
         if (request.assigned_to) {
+          const { data: assignedUser } = (await supabase
+            .from("profiles" as any)
+            .select("full_name")
+            .eq("id", request.assigned_to)
+            .single()) as any;
+
           await notificationService.notifyTicketAssigned(
             ticket.id,
             ticket.ticket_number,
             request.assigned_to,
+            clientData.email,
+            clientData.full_name,
+            ticket.title,
+            assignedUser?.full_name || "Un técnico",
           );
         }
 

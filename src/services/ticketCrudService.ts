@@ -323,17 +323,35 @@ export const ticketCrudService = {
     }
 
     if (ticketData.assigned_to) {
+      const { data: assignedUser } = (await supabase
+        .from("profiles" as any)
+        .select("full_name")
+        .eq("id", ticketData.assigned_to)
+        .single()) as any;
+
       await notificationService.notifyTicketAssigned(
         ticket.id,
         ticket.ticket_number,
         ticketData.assigned_to,
+        contactEmail || undefined,
+        contactName || undefined,
+        ticket.title,
+        assignedUser?.full_name || "Un técnico",
       );
     }
 
     return ticket;
   },
 
-  async updateTicket(ticketId: string, updates: Partial<Ticket>, autoAssign: boolean = true) {
+  async updateTicket(
+    ticketId: string,
+    updates: Partial<Ticket>,
+    autoAssign: boolean = true,
+    notificationOptions?: {
+      closingComment?: string;
+      attachments?: { filename: string; url: string }[];
+    },
+  ) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -543,16 +561,29 @@ export const ticketCrudService = {
 
       if (updates.status && updates.status !== currentTicket.status) {
         if (currentTicket.created_by) {
-          await notificationService.notifyStatusChange(
-            ticket.id,
-            ticket.ticket_number,
-            currentTicket.created_by,
-            updates.status,
-            recipientEmail,
-            recipientName || undefined,
-            ticket.title,
-            currentTicket.assigned_to,
-          );
+          if (updates.status === "cerrado") {
+            await notificationService.notifyTicketClosed(
+              ticket.id,
+              ticket.ticket_number,
+              recipientEmail,
+              recipientName || undefined,
+              ticket.title,
+              notificationOptions?.closingComment || "",
+              notificationOptions?.attachments,
+              currentTicket.created_by,
+            );
+          } else {
+            await notificationService.notifyStatusChange(
+              ticket.id,
+              ticket.ticket_number,
+              currentTicket.created_by,
+              updates.status,
+              recipientEmail,
+              recipientName || undefined,
+              ticket.title,
+              currentTicket.assigned_to,
+            );
+          }
         }
       }
 
