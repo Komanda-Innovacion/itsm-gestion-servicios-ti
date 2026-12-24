@@ -362,17 +362,25 @@ export const ticketCrudService = {
         *, 
         created_by, 
         assigned_to,
+        contact_id,
         sender_email,
         sender_name,
+        contacts(email, full_name),
         helpdesk_clients(email, full_name)
       `)
       .eq("id", ticketId)
       .single()) as any;
 
     const recipientEmail =
-      currentTicket?.helpdesk_clients?.email || currentTicket?.sender_email || null;
+      currentTicket?.contacts?.email ||
+      currentTicket?.helpdesk_clients?.email ||
+      currentTicket?.sender_email ||
+      null;
     const recipientName =
-      currentTicket?.helpdesk_clients?.full_name || currentTicket?.sender_name || null;
+      currentTicket?.contacts?.full_name ||
+      currentTicket?.helpdesk_clients?.full_name ||
+      currentTicket?.sender_name ||
+      null;
 
     if (autoAssign && updates.status && updates.status !== currentTicket?.status && user?.id) {
       if (currentTicket?.assigned_to !== user.id) {
