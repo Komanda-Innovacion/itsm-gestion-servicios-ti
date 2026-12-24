@@ -568,30 +568,31 @@ export const ticketCrudService = {
       }
 
       if (updates.status && updates.status !== currentTicket.status) {
-        if (currentTicket.created_by) {
-          if (updates.status === "cerrado") {
-            await notificationService.notifyTicketClosed(
-              ticket.id,
-              ticket.ticket_number,
-              recipientEmail,
-              recipientName || undefined,
-              ticket.title,
-              notificationOptions?.closingComment || "",
-              notificationOptions?.attachments,
-              currentTicket.created_by,
-            );
-          } else {
-            await notificationService.notifyStatusChange(
-              ticket.id,
-              ticket.ticket_number,
-              currentTicket.created_by,
-              updates.status,
-              recipientEmail,
-              recipientName || undefined,
-              ticket.title,
-              currentTicket.assigned_to,
-            );
-          }
+        if (updates.status === "cerrado") {
+          // El correo de cierre depende del destinatario, no de que el ticket
+          // tenga un usuario creador (los tickets recibidos por correo pueden
+          // tener un actor de sistema o no tener `created_by`).
+          await notificationService.notifyTicketClosed(
+            ticket.id,
+            ticket.ticket_number,
+            recipientEmail,
+            recipientName || undefined,
+            ticket.title,
+            notificationOptions?.closingComment || "",
+            notificationOptions?.attachments,
+            currentTicket.created_by,
+          );
+        } else if (currentTicket.created_by) {
+          await notificationService.notifyStatusChange(
+            ticket.id,
+            ticket.ticket_number,
+            currentTicket.created_by,
+            updates.status,
+            recipientEmail,
+            recipientName || undefined,
+            ticket.title,
+            currentTicket.assigned_to,
+          );
         }
       }
 
