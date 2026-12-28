@@ -665,7 +665,7 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
     `${stats.ticketsCreated} · ${stats.ticketsResolved}`,
     `<span style="color:${THEME.SECOND};">Creados y resueltos por semana del mes</span>`,
     weeksInner,
-  ) : ""}${sections.tickets !== false ? card(    THEME.CYAN,
+  ) : ""}${sections.kpis !== false ? card(    THEME.CYAN,
     "Tendencia · últimos 6 meses",
     `${trendRows[trendRows.length - 1].created} · ${trendRows[trendRows.length - 1].resolved}`,
     `<span style="color:${THEME.SECOND};">Creados y resueltos por mes</span>`,
@@ -679,12 +679,12 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
       ${legendRow(THEME.RED, "Vencidos", String(stats.maintenance.overdue))}
       ${legendRow(THEME.CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
-  ) : ""}${sections.toner !== false ? card(    THEME.GREEN,
+  ) : ""}${(sections.toner !== false || sections.purchases !== false) ? card(    THEME.GREEN,
     "Tóner, compras e inventario",
-    fmtMoney(stats.purchases.total + stats.toner.cost),
+    fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
     deltaLine(
-      Math.round(stats.purchases.total + stats.toner.cost),
-      Math.round(stats.prev.purchTotal + stats.prev.tonerCost),
+      Math.round((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
+      Math.round((sections.purchases !== false ? stats.prev.purchTotal : 0) + (sections.toner !== false ? stats.prev.tonerCost : 0)),
       "$ de inversión",
       false,
       MOMLBL,
