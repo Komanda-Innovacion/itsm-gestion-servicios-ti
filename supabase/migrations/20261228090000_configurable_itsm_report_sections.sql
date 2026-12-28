@@ -52,12 +52,12 @@ LANGUAGE sql
 SECURITY DEFINER
 STABLE
 SET search_path = public
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id = user_id AND p.role IN ('admin', 'owner')
   );
-$;
+$$;
 
 -- Solo owner/admin pueden leer o modificar las preferencias de contenido.
 DROP POLICY IF EXISTS "Authenticated can manage weekly summary settings" ON public.weekly_summary_settings;
@@ -71,11 +71,5 @@ DROP POLICY IF EXISTS "Authenticated can manage monthly report settings" ON publ
 CREATE POLICY "Admins can manage monthly report settings"
   ON public.monthly_report_settings
   FOR ALL
-  USING (EXISTS (
-    SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'owner')
-  ))
-  WITH CHECK (EXISTS (
-    SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'owner')
-  ));
+  USING (public.is_report_settings_admin(auth.uid()))
+  WITH CHECK (public.is_report_settings_admin(auth.uid()));
