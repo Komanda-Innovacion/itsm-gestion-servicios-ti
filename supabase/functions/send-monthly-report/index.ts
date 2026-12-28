@@ -520,7 +520,7 @@ const handler = async (req: Request): Promise<Response> => {
     const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
 
     // ---------- Contenido ----------
-    const verdict = (() => {
+    const verdict = sections.tickets === false ? "Reporte mensual de operación ITSM." : (() => {
       const c = stats.ticketsCreated;
       const r = stats.ticketsResolved;
       if (c === 0 && r === 0) return "Mes sin movimiento en helpdesk. El backlog se mantiene.";
@@ -530,12 +530,12 @@ const handler = async (req: Request): Promise<Response> => {
       return `Se ${c === 1 ? "creó" : "crearon"} ${plural(c, "ticket", "tickets")} y se ${r === 1 ? "resolvió" : "resolvieron"} ${plural(r, "ticket", "tickets")} — ${estado} con un backlog de ${stats.backlog}.`;
     })();
 
-    const preheader =
-      `${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}` +
-      (mttrHours !== null ? ` · MTTR ${mttrHours} h` : "") +
-      (stats.maintenance.overdue > 0
-        ? ` · ${stats.maintenance.overdue} mantenimientos vencidos`
-        : "");
+    const preheader = [
+      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}`, ...(mttrHours !== null ? [`MTTR ${mttrHours} h`] : [])] : []),
+      ...(sections.maintenance !== false && stats.maintenance.overdue > 0 ? [`${stats.maintenance.overdue} mantenimientos vencidos`] : []),
+      ...(sections.toner !== false ? [`${stats.toner.changes} cambios de tóner`] : []),
+      ...(sections.purchases !== false ? [`${stats.purchases.count} compras`] : []),
+    ].join(" · ") || "Reporte mensual ITSM";
 
     const resolvedRate = pct(stats.ticketsResolved, stats.ticketsCreated);
     const backlogDelta = stats.backlog - stats.backlogStart;
@@ -592,17 +592,17 @@ const handler = async (req: Request): Promise<Response> => {
     const schedRate = pct(stats.maintenance.completed, stats.maintenance.scheduled);
 
     const attention: string[] = [];
-    if (stats.maintenance.overdue > 0)
+    if (sections.maintenance !== false && stats.maintenance.overdue > 0)
       attention.push(
         `<b>${stats.maintenance.overdue} mantenimientos vencidos</b> requieren reprogramación.`,
       );
-    if (stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
+    if (sections.tickets !== false && stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
       attention.push(
         `Los resueltos (${stats.ticketsResolved}) quedaron por debajo de los creados (${stats.ticketsCreated}).`,
       );
     }
-    if (backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
-    if (stats.ticketsResolved > 0 && stats.surveyCount === 0)
+    if (sections.tickets !== false && backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
+    if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("No hubo encuestas de satisfacción este mes.");
 
     const weeksInner = `
