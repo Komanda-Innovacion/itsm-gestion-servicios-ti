@@ -183,9 +183,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Config: si está deshabilitado, el cron no envía (manual con force sí).
     const { data: settings } = await supabase
       .from("monthly_report_settings")
-      .select("enabled")
+      .select("enabled, sections")
       .eq("id", 1)
       .single();
+    const sections = (settings as { sections?: Record<string, boolean> } | null)?.sections ?? {};
     const enabled = (settings as { enabled?: boolean } | null)?.enabled !== false;
     if (!enabled && !body.preview && !(isManual && body.force)) {
       return new Response(
@@ -640,8 +641,7 @@ const handler = async (req: Request): Promise<Response> => {
     const bodyInner = `
 ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabel}`, verdict)}
 <tr><td>
-  ${card(
-    THEME.VIOLET,
+  ${sections.tickets !== false ? card(    THEME.VIOLET,
     "Tickets del mes",
     String(stats.ticketsCreated),
     deltaLine(stats.ticketsCreated, stats.prev.ticketsCreated, "tickets", false, MOMLBL),
@@ -655,30 +655,22 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
     ${catBars}
     <div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px 0;">Por prioridad</div>
     <div>${priorityLine}</div>`,
-  )}
-  ${card(
-    THEME.CYAN,
+  ) : ""}${sections.client_activity !== false ? card(    THEME.CYAN,
     "Actividad diaria · " + stats.monthLabel.split(" ")[0],
     String(stats.ticketsCreated),
     `<span style="color:${THEME.SECOND};">Tickets creados por día durante el mes</span>`,
     dotMatrix(grid, gridMax, gridWeekLabels),
-  )}
-  ${card(
-    THEME.MAGENTA,
+  ) : ""}${sections.tickets !== false ? card(    THEME.MAGENTA,
     "Desglose semanal",
     `${stats.ticketsCreated} · ${stats.ticketsResolved}`,
     `<span style="color:${THEME.SECOND};">Creados y resueltos por semana del mes</span>`,
     weeksInner,
-  )}
-  ${card(
-    THEME.CYAN,
+  ) : ""}${sections.tickets !== false ? card(    THEME.CYAN,
     "Tendencia · últimos 6 meses",
     `${trendRows[trendRows.length - 1].created} · ${trendRows[trendRows.length - 1].resolved}`,
     `<span style="color:${THEME.SECOND};">Creados y resueltos por mes</span>`,
     trendInner,
-  )}
-  ${card(
-    THEME.TEAL,
+  ) : ""}${sections.maintenance !== false ? card(    THEME.TEAL,
     "Mantenimiento",
     String(maintCount),
     deltaLine(maintCount, stats.prev.maintenance, "mantenimientos", true, MOMLBL),
@@ -687,9 +679,7 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
       ${legendRow(THEME.RED, "Vencidos", String(stats.maintenance.overdue))}
       ${legendRow(THEME.CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
-  )}
-  ${card(
-    THEME.GREEN,
+  ) : ""}${sections.toner !== false ? card(    THEME.GREEN,
     "Tóner, compras e inventario",
     fmtMoney(stats.purchases.total + stats.toner.cost),
     deltaLine(
@@ -704,8 +694,7 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
       ${legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`)}
       ${legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
     </table>`,
-  )}
-  ${attentionBox(attention)}
+  ) : ""}  ${attentionBox(attention)}
   ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas")}
   <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.</p>
 </td></tr>`;
