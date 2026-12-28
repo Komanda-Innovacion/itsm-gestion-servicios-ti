@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 import {
   THEME,
   esc,
@@ -517,6 +518,7 @@ const handler = async (req: Request): Promise<Response> => {
     };
 
     const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
+    const organizacion = await leerNombreOrganizacion();
 
     // ---------- Contenido ----------
     const verdict = (() => {
@@ -638,7 +640,7 @@ const handler = async (req: Request): Promise<Response> => {
     <p style="font-size:11px;color:${THEME.FAINT};margin:6px 0 0 0;">Barra = tickets creados · a la derecha: creados · resueltos. El mes en cian es el reportado.</p>`;
 
     const bodyInner = `
-${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabel}`, verdict)}
+${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.monthLabel}`, verdict)}
 <tr><td>
   ${card(
     THEME.VIOLET,
