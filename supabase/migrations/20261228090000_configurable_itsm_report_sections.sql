@@ -45,15 +45,26 @@ COMMENT ON COLUMN public.weekly_summary_settings.sections IS
 COMMENT ON COLUMN public.monthly_report_settings.sections IS
   'Preferencias de secciones incluidas en el reporte mensual ITSM.';
 
+-- Evita consultar profiles directamente desde una policy (RLS recursiva).
+CREATE OR REPLACE FUNCTION public.is_report_settings_admin(user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = user_id AND p.role IN ('admin', 'owner')
+  );
+$;
+
 -- Solo owner/admin pueden leer o modificar las preferencias de contenido.
 DROP POLICY IF EXISTS "Authenticated can manage weekly summary settings" ON public.weekly_summary_settings;
 CREATE POLICY "Admins can manage weekly summary settings"
   ON public.weekly_summary_settings
   FOR ALL
-  USING (EXISTS (
-    SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'owner')
-  ))
+  USING (public.is_report_settings_admin(auth.uid()))
   WITH CHECK (EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id = auth.uid() AND p.role IN ('admin', 'owner')
