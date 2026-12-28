@@ -1016,7 +1016,7 @@ const handler = async (req: Request): Promise<Response> => {
       ${sections.purchases !== false ? legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
       ${sections.purchases !== false ? legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
-  ) : ""}  ) : ""}  ${
+  ) : ""}  ${
     attention.length
       ? `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">

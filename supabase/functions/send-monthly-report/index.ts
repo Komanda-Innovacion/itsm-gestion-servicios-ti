@@ -938,7 +938,7 @@ ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.month
       ${sections.purchases !== false ? legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
       ${sections.purchases !== false ? legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
-  ) : ""}  ) : ""}  ${attentionBox(attention)}
+  ) : ""}  ${attentionBox(attention)}
   ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas")}
   <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.</p>
 </td></tr>`;
