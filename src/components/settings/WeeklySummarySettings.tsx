@@ -340,6 +340,7 @@ export const WeeklySummarySettings: React.FC = () => {
       </Card>
 
       <ReportSectionSelector
+        hiddenKeys={["kpis"]}
         sections={settings?.sections ?? {}}
         disabled={loadingSettings || sectionsMutation.isPending}
         onChange={(next) => sectionsMutation.mutate(next)}
