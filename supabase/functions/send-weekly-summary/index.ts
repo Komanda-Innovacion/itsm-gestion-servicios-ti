@@ -160,9 +160,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Config: si está deshabilitado, el cron no envía (manual con force sí).
     const { data: settings } = await supabase
       .from("weekly_summary_settings")
-      .select("enabled")
+      .select("enabled, sections")
       .eq("id", 1)
       .single();
+    const sections = (settings as { sections?: Record<string, boolean> } | null)?.sections ?? {};
     const enabled = (settings as { enabled?: boolean } | null)?.enabled !== false;
     if (!enabled && !body.preview && !(isManual && body.force)) {
       return new Response(
@@ -488,7 +489,7 @@ const handler = async (req: Request): Promise<Response> => {
       n === 1 ? `1 ${one}` : `${n} ${many}`;
     const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
-    const verdict = (() => {
+    const verdict = sections.tickets === false ? "Resumen semanal de operación ITSM." : (() => {
       const c = stats.ticketsCreated;
       const r = stats.ticketsResolved;
       if (c === 0 && r === 0) return "Semana sin movimiento en helpdesk. El backlog se mantiene.";
@@ -497,12 +498,12 @@ const handler = async (req: Request): Promise<Response> => {
       return `Se ${c === 1 ? "creó" : "crearon"} ${plural(c, "ticket", "tickets")} y se ${r === 1 ? "resolvió" : "resolvieron"} ${plural(r, "ticket", "tickets")} — ${estado} con un backlog de ${stats.backlog}.`;
     })();
 
-    const preheader =
-      `${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}` +
-      (mttrHours !== null ? ` · MTTR ${mttrHours} h` : "") +
-      (stats.maintenance.overdue > 0
-        ? ` · ${stats.maintenance.overdue} mantenimientos vencidos`
-        : "");
+    const preheader = [
+      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}`, ...(mttrHours !== null ? [`MTTR ${mttrHours} h`] : [])] : []),
+      ...(sections.maintenance !== false && stats.maintenance.overdue > 0 ? [`${stats.maintenance.overdue} mantenimientos vencidos`] : []),
+      ...(sections.toner !== false ? [`${stats.toner.changes} cambios de tóner`] : []),
+      ...(sections.purchases !== false ? [`${stats.purchases.count} compras`] : []),
+    ].join(" · ") || "Resumen semanal ITSM";
 
     /** "▲ 5 más / ▼ 3 menos en comparación con la semana pasada" */
     const deltaLine = (cur: number, prev: number, unit: string, goodWhenUp: boolean) => {
@@ -640,15 +641,13 @@ const handler = async (req: Request): Promise<Response> => {
       return `${d} ${meses[m - 1]}`;
     };
     const curMov =
-      stats.ticketsCreated +
-      stats.ticketsResolved +
-      stats.maintenance.executed +
-      stats.toner.changes;
+      (sections.tickets !== false ? stats.ticketsCreated + stats.ticketsResolved : 0) +
+      (sections.maintenance !== false ? stats.maintenance.executed : 0) +
+      (sections.toner !== false ? stats.toner.changes : 0);
     const prevMov =
-      stats.prev.ticketsCreated +
-      stats.prev.ticketsResolved +
-      stats.prev.maintenance +
-      stats.prev.tonerChanges;
+      (sections.tickets !== false ? stats.prev.ticketsCreated + stats.prev.ticketsResolved : 0) +
+      (sections.maintenance !== false ? stats.prev.maintenance : 0) +
+      (sections.toner !== false ? stats.prev.tonerChanges : 0);
 
     // Matriz de actividad: 4 semanas × 7 días (tamaño del punto = tickets del día)
     const dayHeads = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
@@ -675,16 +674,16 @@ const handler = async (req: Request): Promise<Response> => {
       <p style="font-size:11px;color:${FAINT};margin:6px 0 0 0;">El tamaño del punto indica los tickets creados ese día.</p>`;
 
     const attention: string[] = [];
-    if (stats.maintenance.overdue > 0)
+    if (sections.maintenance !== false && stats.maintenance.overdue > 0)
       attention.push(
         `<b>${stats.maintenance.overdue} mantenimientos vencidos</b> requieren reprogramación.`,
       );
-    if (stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
+    if (sections.tickets !== false && stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
       attention.push(
         `Los resueltos (${stats.ticketsResolved}) quedaron por debajo de los creados (${stats.ticketsCreated}).`,
       );
     }
-    if (stats.ticketsResolved > 0 && stats.surveyCount === 0)
+    if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("No hubo encuestas de satisfacción esta semana.");
 
     const html = `<!DOCTYPE html>
@@ -713,8 +712,7 @@ const handler = async (req: Request): Promise<Response> => {
   <p style="margin:8px 0 0 0;font-size:14px;line-height:1.55;color:${SECOND};">${esc(verdict)}</p>
 </td></tr>
 <tr><td>
-  ${card(
-    VIOLET,
+  ${sections.tickets !== false ? card(    VIOLET,
     "Tickets de la semana",
     String(stats.ticketsCreated),
     deltaLine(stats.ticketsCreated, stats.prev.ticketsCreated, "tickets", false),
@@ -729,30 +727,19 @@ const handler = async (req: Request): Promise<Response> => {
     ${catBars}
     <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px 0;">Por prioridad</div>
     <div>${priorityLine}</div>`,
-  )}
-  ${card(
-    CYAN,
+  ) : ""}${sections.client_activity !== false ? card(    CYAN,
     "Actividad diaria · últimas 4 semanas",
     String(stats.ticketsCreated + stats.prev.ticketsCreated),
     `<span style="color:${SECOND};">Tickets creados por día, esta semana y las 3 anteriores</span>`,
     gridTable,
-  )}
-  ${card(
-    MAGENTA,
+  ) : ""}${(sections.tickets !== false || sections.maintenance !== false || sections.toner !== false) ? card(    MAGENTA,
     "Semana actual vs pasada",
     String(curMov),
     `<span style="color:${SECOND};">${curMov} movimientos esta semana · ${prevMov} la pasada (${sdm(stats.prev.weekStart)}–${sdm(stats.prev.weekEnd)})</span>`,
-    `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:4px 0 0 0;">Tickets creados</div>
-    ${cmpBars(stats.prev.ticketsCreated, stats.ticketsCreated, MAGENTA, (n) => String(n))}
-    <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Tickets resueltos</div>
-    ${cmpBars(stats.prev.ticketsResolved, stats.ticketsResolved, MAGENTA, (n) => String(n))}
-    <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Mantenimientos ejecutados</div>
-    ${cmpBars(stats.prev.maintenance, stats.maintenance.executed, TEAL, (n) => String(n))}
-    <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>
-    ${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}`,
-  )}
-  ${card(
-    TEAL,
+    `${sections.tickets !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:4px 0 0 0;">Tickets creados</div>${cmpBars(stats.prev.ticketsCreated, stats.ticketsCreated, MAGENTA, (n) => String(n))}<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Tickets resueltos</div>${cmpBars(stats.prev.ticketsResolved, stats.ticketsResolved, MAGENTA, (n) => String(n))}` : ""}
+    ${sections.maintenance !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Mantenimientos ejecutados</div>${cmpBars(stats.prev.maintenance, stats.maintenance.executed, TEAL, (n) => String(n))}` : ""}
+    ${sections.toner !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}` : ""}`
+  ) : ""}${sections.maintenance !== false ? card(    TEAL,
     "Mantenimiento",
     String(maintCount),
     deltaLine(maintCount, stats.prev.maintenance, "mantenimientos", true),
@@ -761,19 +748,16 @@ const handler = async (req: Request): Promise<Response> => {
       ${legendRow(RED, "Vencidos", String(stats.maintenance.overdue))}
       ${legendRow(CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
-  )}
-  ${card(
-    GREEN,
+  ) : ""}${(sections.toner !== false || sections.purchases !== false) ? card(    GREEN,
     "Tóner, compras e inventario",
-    fmtMoney(stats.purchases.total + stats.toner.cost),
+    fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
     `<span style="color:${SECOND};">Inversión total de la semana (compras + tóner)</span>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`)}
-      ${legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`)}
-      ${legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
+      ${sections.toner !== false ? legendRow(AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`) : ""}
+      ${sections.purchases !== false ? legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
+      ${sections.purchases !== false ? legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
-  )}
-  ${
+  ) : ""}  ${
     attention.length
       ? `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
@@ -806,11 +790,10 @@ const handler = async (req: Request): Promise<Response> => {
       `RESUMEN SEMANAL ITSM · ${formatDayMonth(range.weekStart)} al ${formatDayMonth(range.weekEnd)}`,
       verdict,
       ``,
-      `TICKETS: ${stats.ticketsCreated} creados (semana pasada: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved}) · backlog ${stats.backlog} (casos aún abiertos${backlogDelta === 0 ? "; sin cambios" : backlogDelta > 0 ? `; +${backlogDelta} vs pasada` : `; ${Math.abs(backlogDelta)} menos vs pasada`}) · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`} (tiempo prom. de solución) · Satisfacción ${avgRating === null ? "sin encuestas" : `${avgRating}/5 (${ratings.length}, calificación de usuarios de 1 a 5)`}`,
-      ...topCategories.map((c) => `  - ${c.name}: ${c.count}`),
-      `MANTENIMIENTO: ${maintCount} ejecutados (antes: ${stats.prev.maintenance}) · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`,
-      `TÓNER: ${tonerCount} cambios (antes: ${stats.prev.tonerChanges}) · ${fmtMoney(stats.toner.cost)} (antes: ${fmtMoney(stats.prev.tonerCost)})`,
-      `COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} (antes: ${fmtMoney(stats.prev.purchTotal)}) · ${stats.assetsNew} altas de inventario`,
+      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados (semana pasada: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved}) · backlog ${stats.backlog} · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`)] : []),
+      ...(sections.maintenance !== false ? [`MANTENIMIENTO: ${maintCount} ejecutados · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`] : []),
+      ...(sections.toner !== false ? [`TÓNER: ${tonerCount} cambios · ${fmtMoney(stats.toner.cost)}`] : []),
+      ...(sections.purchases !== false ? [`COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} · ${stats.assetsNew} altas de inventario`] : []),
       ...(attention.length
         ? [``, `REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${a.replace(/<[^>]+>/g, "")}`)]
         : []),

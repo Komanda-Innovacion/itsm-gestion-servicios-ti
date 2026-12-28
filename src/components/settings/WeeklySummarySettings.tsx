@@ -74,6 +74,7 @@ import {
   updateWeeklySummarySettings,
   type RecipientReportMode,
   type WeeklySummaryStats,
+  type ReportSections,
 } from "@/services/weeklySummaryService";
 import {
   Select,
@@ -85,6 +86,8 @@ import {
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { ReportSectionSelector } from "@/components/settings/ReportSectionSelector";
+import { updateWeeklySummarySections } from "@/services/weeklySummaryService";
 
 const recipientSchema = z.object({
   email: z.string().email({ message: "Email inválido" }),
@@ -152,6 +155,15 @@ export const WeeklySummarySettings: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["weeklySummarySettings"] });
       toast({ description: "Configuración actualizada." });
+    },
+    onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
+  });
+
+  const sectionsMutation = useMutation({
+    mutationFn: updateWeeklySummarySections,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["weeklySummarySettings"] });
+      toast({ description: "Contenido del resumen semanal actualizado." });
     },
     onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
   });
@@ -326,6 +338,13 @@ export const WeeklySummarySettings: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <ReportSectionSelector
+        hiddenKeys={["kpis"]}
+        sections={settings?.sections ?? {}}
+        disabled={loadingSettings || sectionsMutation.isPending}
+        onChange={(next) => sectionsMutation.mutate(next)}
+      />
 
       {/* Reporte mensual (misma audiencia que el semanal) */}
       <MonthlyReportSettings />
@@ -660,7 +679,7 @@ export const WeeklySummarySettings: React.FC = () => {
                 : ""}
             </DialogDescription>
           </DialogHeader>
-          {preview && <PreviewGrid preview={preview} />}
+          {preview && <PreviewGrid preview={preview} sections={settings?.sections ?? {}} /> }
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cerrar</Button>
@@ -682,7 +701,7 @@ export const WeeklySummarySettings: React.FC = () => {
   );
 };
 
-function PreviewGrid({ preview }: { preview: WeeklySummaryStats }) {
+function PreviewGrid({ preview, sections }: { preview: WeeklySummaryStats; sections: ReportSections }) {
   const resolutionRate =
     preview.ticketsCreated > 0
       ? Math.round((preview.ticketsResolved / preview.ticketsCreated) * 100)
@@ -690,7 +709,7 @@ function PreviewGrid({ preview }: { preview: WeeklySummaryStats }) {
   const groups: { title: string; items: { label: string; value: string }[] }[] = [
     {
       title: "Help Desk",
-      items: [
+      items: sections.tickets !== false ? [
         { label: "Creados", value: String(preview.ticketsCreated) },
         { label: "Resueltos", value: String(preview.ticketsResolved) },
         { label: "Backlog", value: String(preview.backlog) },
@@ -701,23 +720,23 @@ function PreviewGrid({ preview }: { preview: WeeklySummaryStats }) {
           value:
             preview.avgRating === null ? "—" : `${preview.avgRating}/5 (${preview.surveyCount})`,
         },
-      ],
+      ] : [],
     },
     {
       title: "Operación",
       items: [
-        { label: "Mant. ejecutados", value: String(preview.maintenance.executed) },
-        { label: "Cambios tóner", value: String(preview.toner.changes) },
-        {
+        ...(sections.maintenance !== false ? [{ label: "Mant. ejecutados", value: String(preview.maintenance.executed) }] : []),
+        ...(sections.toner !== false ? [{ label: "Cambios tóner", value: String(preview.toner.changes) }] : []),
+        ...(sections.purchases !== false ? [{
           label: "Compras",
           value: `${preview.purchases.count} (${preview.purchases.total ?? "—"})`,
-        },
+        }] : []),
       ],
     },
   ];
   return (
     <div className="space-y-4">
-      {groups.map((g) => (
+      {groups.filter((g) => g.items.length > 0).map((g) => (
         <div key={g.title}>
           <p className="mb-2 text-xs font-medium text-muted-foreground">
             {g.title}

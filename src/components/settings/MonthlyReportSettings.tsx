@@ -46,6 +46,8 @@ import {
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { ReportSectionSelector } from "@/components/settings/ReportSectionSelector";
+import { updateMonthlyReportSections } from "@/services/monthlyReportService";
 
 const formatMonth = (monthStart: string) => {
   try {
@@ -94,6 +96,15 @@ export const MonthlyReportSettings: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["monthlyReportSettings"] });
       toast({ description: "Configuración mensual actualizada." });
+    },
+    onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
+  });
+
+  const sectionsMutation = useMutation({
+    mutationFn: updateMonthlyReportSections,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["monthlyReportSettings"] });
+      toast({ description: "Contenido del reporte mensual actualizado." });
     },
     onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
   });
@@ -211,6 +222,12 @@ export const MonthlyReportSettings: React.FC = () => {
         </CardContent>
       </Card>
 
+      <ReportSectionSelector
+        sections={settings?.sections ?? {}}
+        disabled={loadingSettings || sectionsMutation.isPending}
+        onChange={(next) => sectionsMutation.mutate(next)}
+      />
+
       <Card className="border-muted">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -289,7 +306,7 @@ export const MonthlyReportSettings: React.FC = () => {
               {preview ? `${preview.monthLabel} · no se envió ningún correo.` : ""}
             </DialogDescription>
           </DialogHeader>
-          {preview && <MonthlyPreviewGrid preview={preview} />}
+          {preview && <MonthlyPreviewGrid preview={preview} sections={settings?.sections ?? {}} />}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cerrar</Button>
@@ -311,44 +328,30 @@ export const MonthlyReportSettings: React.FC = () => {
   );
 };
 
-function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
+function MonthlyPreviewGrid({ preview, sections }: { preview: MonthlyReportStats; sections: Record<string, boolean> }) {
   const resolutionRate =
     preview.ticketsCreated > 0
       ? Math.round((preview.ticketsResolved / preview.ticketsCreated) * 100)
       : 0;
   const backlogDelta = preview.backlog - preview.backlogStart;
   const groups: { title: string; items: { label: string; value: string }[] }[] = [
-    {
-      title: "Help Desk",
-      items: [
-        { label: "Creados", value: String(preview.ticketsCreated) },
-        { label: "Resueltos", value: String(preview.ticketsResolved) },
-        {
-          label: "Backlog fin de mes",
-          value: `${preview.backlog} (${backlogDelta > 0 ? "+" : ""}${backlogDelta})`,
-        },
-        { label: "Resolución", value: `${resolutionRate}%` },
-        { label: "MTTR", value: preview.mttrHours === null ? "—" : `${preview.mttrHours} h` },
-        {
-          label: "Satisfacción",
-          value:
-            preview.avgRating === null ? "—" : `${preview.avgRating}/5 (${preview.surveyCount})`,
-        },
-      ],
-    },
-    {
-      title: "Operación",
-      items: [
-        { label: "Mant. ejecutados", value: String(preview.maintenance.executed) },
-        { label: "Cambios tóner", value: String(preview.toner.changes) },
-        { label: "Compras", value: String(preview.purchases.count) },
-        { label: "Altas inventario", value: String(preview.assetsNew) },
-      ],
-    },
+    { title: "Help Desk", items: sections.tickets !== false ? [
+      { label: "Creados", value: String(preview.ticketsCreated) },
+      { label: "Resueltos", value: String(preview.ticketsResolved) },
+      { label: "Backlog fin de mes", value: `${preview.backlog} (${backlogDelta > 0 ? "+" : ""}${backlogDelta})` },
+      { label: "Resolución", value: `${resolutionRate}%` },
+      { label: "MTTR", value: preview.mttrHours === null ? "—" : `${preview.mttrHours} h` },
+      { label: "Satisfacción", value: preview.avgRating === null ? "—" : `${preview.avgRating}/5 (${preview.surveyCount})` },
+    ] : [] },
+    { title: "Operación", items: [
+      ...(sections.maintenance !== false ? [{ label: "Mant. ejecutados", value: String(preview.maintenance.executed) }] : []),
+      ...(sections.toner !== false ? [{ label: "Cambios tóner", value: String(preview.toner.changes) }] : []),
+      ...(sections.purchases !== false ? [{ label: "Compras", value: String(preview.purchases.count) }, { label: "Altas inventario", value: String(preview.assetsNew) }] : []),
+    ] },
   ];
   return (
     <div className="space-y-4">
-      {groups.map((g) => (
+      {groups.filter((g) => g.items.length > 0).map((g) => (
         <div key={g.title}>
           <p className="mb-2 text-xs font-medium text-muted-foreground">
             {g.title}
@@ -363,8 +366,8 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
           </div>
         </div>
       ))}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
+      {(sections.tickets !== false || sections.kpis !== false) && <div className="grid gap-4 sm:grid-cols-2">
+        {sections.tickets !== false && <div>
           <p className="mb-2 text-xs font-medium text-muted-foreground">
             Semanas del mes (creados · resueltos)
           </p>
@@ -381,8 +384,8 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
               </div>
             ))}
           </div>
-        </div>
-        <div>
+        </div>}
+        {sections.kpis !== false && <div>
           <p className="mb-2 text-xs font-medium text-muted-foreground">
             Tendencia 6 meses (creados · resueltos)
           </p>
@@ -404,8 +407,8 @@ function MonthlyPreviewGrid({ preview }: { preview: MonthlyReportStats }) {
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </div>}
+      </div>}
     </div>
   );
 }

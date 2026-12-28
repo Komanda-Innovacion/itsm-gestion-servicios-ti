@@ -184,9 +184,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Config: si está deshabilitado, el cron no envía (manual con force sí).
     const { data: settings } = await supabase
       .from("monthly_report_settings")
-      .select("enabled")
+      .select("enabled, sections")
       .eq("id", 1)
       .single();
+    const sections = (settings as { sections?: Record<string, boolean> } | null)?.sections ?? {};
     const enabled = (settings as { enabled?: boolean } | null)?.enabled !== false;
     if (!enabled && !body.preview && !(isManual && body.force)) {
       return new Response(
@@ -521,7 +522,7 @@ const handler = async (req: Request): Promise<Response> => {
     const organizacion = await leerNombreOrganizacion();
 
     // ---------- Contenido ----------
-    const verdict = (() => {
+    const verdict = sections.tickets === false ? "Reporte mensual de operación ITSM." : (() => {
       const c = stats.ticketsCreated;
       const r = stats.ticketsResolved;
       if (c === 0 && r === 0) return "Mes sin movimiento en helpdesk. El backlog se mantiene.";
@@ -531,12 +532,12 @@ const handler = async (req: Request): Promise<Response> => {
       return `Se ${c === 1 ? "creó" : "crearon"} ${plural(c, "ticket", "tickets")} y se ${r === 1 ? "resolvió" : "resolvieron"} ${plural(r, "ticket", "tickets")} — ${estado} con un backlog de ${stats.backlog}.`;
     })();
 
-    const preheader =
-      `${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}` +
-      (mttrHours !== null ? ` · MTTR ${mttrHours} h` : "") +
-      (stats.maintenance.overdue > 0
-        ? ` · ${stats.maintenance.overdue} mantenimientos vencidos`
-        : "");
+    const preheader = [
+      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}`, ...(mttrHours !== null ? [`MTTR ${mttrHours} h`] : [])] : []),
+      ...(sections.maintenance !== false && stats.maintenance.overdue > 0 ? [`${stats.maintenance.overdue} mantenimientos vencidos`] : []),
+      ...(sections.toner !== false ? [`${stats.toner.changes} cambios de tóner`] : []),
+      ...(sections.purchases !== false ? [`${stats.purchases.count} compras`] : []),
+    ].join(" · ") || "Reporte mensual ITSM";
 
     const resolvedRate = pct(stats.ticketsResolved, stats.ticketsCreated);
     const backlogDelta = stats.backlog - stats.backlogStart;
@@ -593,17 +594,17 @@ const handler = async (req: Request): Promise<Response> => {
     const schedRate = pct(stats.maintenance.completed, stats.maintenance.scheduled);
 
     const attention: string[] = [];
-    if (stats.maintenance.overdue > 0)
+    if (sections.maintenance !== false && stats.maintenance.overdue > 0)
       attention.push(
         `<b>${stats.maintenance.overdue} mantenimientos vencidos</b> requieren reprogramación.`,
       );
-    if (stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
+    if (sections.tickets !== false && stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
       attention.push(
         `Los resueltos (${stats.ticketsResolved}) quedaron por debajo de los creados (${stats.ticketsCreated}).`,
       );
     }
-    if (backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
-    if (stats.ticketsResolved > 0 && stats.surveyCount === 0)
+    if (sections.tickets !== false && backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
+    if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("No hubo encuestas de satisfacción este mes.");
 
     const weeksInner = `
@@ -642,8 +643,7 @@ const handler = async (req: Request): Promise<Response> => {
     const bodyInner = `
 ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.monthLabel}`, verdict)}
 <tr><td>
-  ${card(
-    THEME.VIOLET,
+  ${sections.tickets !== false ? card(    THEME.VIOLET,
     "Tickets del mes",
     String(stats.ticketsCreated),
     deltaLine(stats.ticketsCreated, stats.prev.ticketsCreated, "tickets", false, MOMLBL),
@@ -657,30 +657,22 @@ ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.month
     ${catBars}
     <div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px 0;">Por prioridad</div>
     <div>${priorityLine}</div>`,
-  )}
-  ${card(
-    THEME.CYAN,
+  ) : ""}${sections.client_activity !== false ? card(    THEME.CYAN,
     "Actividad diaria · " + stats.monthLabel.split(" ")[0],
     String(stats.ticketsCreated),
     `<span style="color:${THEME.SECOND};">Tickets creados por día durante el mes</span>`,
     dotMatrix(grid, gridMax, gridWeekLabels),
-  )}
-  ${card(
-    THEME.MAGENTA,
+  ) : ""}${sections.tickets !== false ? card(    THEME.MAGENTA,
     "Desglose semanal",
     `${stats.ticketsCreated} · ${stats.ticketsResolved}`,
     `<span style="color:${THEME.SECOND};">Creados y resueltos por semana del mes</span>`,
     weeksInner,
-  )}
-  ${card(
-    THEME.CYAN,
+  ) : ""}${sections.kpis !== false ? card(    THEME.CYAN,
     "Tendencia · últimos 6 meses",
     `${trendRows[trendRows.length - 1].created} · ${trendRows[trendRows.length - 1].resolved}`,
     `<span style="color:${THEME.SECOND};">Creados y resueltos por mes</span>`,
     trendInner,
-  )}
-  ${card(
-    THEME.TEAL,
+  ) : ""}${sections.maintenance !== false ? card(    THEME.TEAL,
     "Mantenimiento",
     String(maintCount),
     deltaLine(maintCount, stats.prev.maintenance, "mantenimientos", true, MOMLBL),
@@ -689,25 +681,22 @@ ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.month
       ${legendRow(THEME.RED, "Vencidos", String(stats.maintenance.overdue))}
       ${legendRow(THEME.CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
-  )}
-  ${card(
-    THEME.GREEN,
+  ) : ""}${(sections.toner !== false || sections.purchases !== false) ? card(    THEME.GREEN,
     "Tóner, compras e inventario",
-    fmtMoney(stats.purchases.total + stats.toner.cost),
+    fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
     deltaLine(
-      Math.round(stats.purchases.total + stats.toner.cost),
-      Math.round(stats.prev.purchTotal + stats.prev.tonerCost),
+      Math.round((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
+      Math.round((sections.purchases !== false ? stats.prev.purchTotal : 0) + (sections.toner !== false ? stats.prev.tonerCost : 0)),
       "$ de inversión",
       false,
       MOMLBL,
     ),
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`)}
-      ${legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`)}
-      ${legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
+      ${sections.toner !== false ? legendRow(THEME.AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`) : ""}
+      ${sections.purchases !== false ? legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
+      ${sections.purchases !== false ? legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
-  )}
-  ${attentionBox(attention)}
+  ) : ""}  ${attentionBox(attention)}
   ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas")}
   <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.</p>
 </td></tr>`;
@@ -718,17 +707,12 @@ ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.month
       `REPORTE MENSUAL ITSM · ${stats.monthLabel}`,
       verdict,
       ``,
-      `TICKETS: ${stats.ticketsCreated} creados (mes pasado: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved}) · backlog ${stats.backlog} (inicio del mes: ${stats.backlogStart}${backlogDelta === 0 ? "; sin cambios" : backlogDelta > 0 ? `; +${backlogDelta}` : `; ${Math.abs(backlogDelta)} menos`}) · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`} (tiempo prom. de solución) · Satisfacción ${avgRating === null ? "sin encuestas" : `${avgRating}/5 (${ratings.length}, calificación de usuarios de 1 a 5)`}`,
-      ...topCategories.map((c) => `  - ${c.name}: ${c.count}`),
-      `SEMANAS DEL MES (creados · resueltos):`,
-      ...weeks.map((w) => `  - Del ${w.label}: ${w.created} · ${w.resolved}`),
-      `TENDENCIA 6 MESES (creados · resueltos):`,
-      ...trendRows.map(
-        (r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`,
-      ),
-      `MANTENIMIENTO: ${maintCount} ejecutados (antes: ${stats.prev.maintenance}) · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`,
-      `TÓNER: ${tonerCount} cambios (antes: ${stats.prev.tonerChanges}) · ${fmtMoney(stats.toner.cost)} (antes: ${fmtMoney(stats.prev.tonerCost)})`,
-      `COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} (antes: ${fmtMoney(stats.prev.purchTotal)}) · ${stats.assetsNew} altas de inventario`,
+      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog} · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`)] : []),
+      ...(sections.tickets !== false ? [`SEMANAS DEL MES (creados · resueltos):`, ...weeks.map((w) => `  - Del ${w.label}: ${w.created} · ${w.resolved}`)] : []),
+      ...(sections.kpis !== false ? [`TENDENCIA 6 MESES:`, ...trendRows.map((r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`)] : []),
+      ...(sections.maintenance !== false ? [`MANTENIMIENTO: ${maintCount} ejecutados · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`] : []),
+      ...(sections.toner !== false ? [`TÓNER: ${tonerCount} cambios · ${fmtMoney(stats.toner.cost)}`] : []),
+      ...(sections.purchases !== false ? [`COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} · ${stats.assetsNew} altas de inventario`] : []),
       ...(attention.length
         ? [``, `REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${a.replace(/<[^>]+>/g, "")}`)]
         : []),

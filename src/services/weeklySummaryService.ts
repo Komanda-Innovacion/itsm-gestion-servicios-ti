@@ -6,8 +6,18 @@ import { supabase } from "@/integrations/supabase/client";
 // oxlint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => supabase as any;
 
+export type ReportSections = Record<string, boolean>;
+
+export const DEFAULT_REPORT_SECTIONS: ReportSections = {
+  executive_summary: true, kpis: true, tickets: true, backlog: true,
+  sla: true, response_times: true, priority_distribution: true, client_activity: true,
+  aging: true, recurring_incidents: true, maintenance: true, toner: true,
+  purchases: true, csat: true, agreements: true,
+};
+
 export interface WeeklySummarySettings {
   enabled: boolean;
+  sections: ReportSections;
 }
 
 export interface WeeklySummaryRecipient {
@@ -70,15 +80,21 @@ export interface WeeklySummaryStats {
 export const fetchWeeklySummarySettings = async (): Promise<WeeklySummarySettings> => {
   const { data, error } = await db()
     .from("weekly_summary_settings")
-    .select("enabled")
+    .select("enabled, sections")
     .eq("id", 1)
     .single();
   if (error) throw error;
-  return { enabled: (data as { enabled: boolean }).enabled !== false };
+  const row = data as { enabled: boolean; sections?: ReportSections | null };
+  return { enabled: row.enabled !== false, sections: { ...DEFAULT_REPORT_SECTIONS, ...(row.sections ?? {}) } };
 };
 
 export const updateWeeklySummarySettings = async (enabled: boolean): Promise<void> => {
   const { error } = await db().from("weekly_summary_settings").update({ enabled }).eq("id", 1);
+  if (error) throw error;
+};
+
+export const updateWeeklySummarySections = async (sections: ReportSections): Promise<void> => {
+  const { error } = await db().from("weekly_summary_settings").update({ sections }).eq("id", 1);
   if (error) throw error;
 };
 
