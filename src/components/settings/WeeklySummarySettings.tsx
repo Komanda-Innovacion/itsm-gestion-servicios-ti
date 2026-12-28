@@ -85,6 +85,8 @@ import {
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { ReportSectionSelector } from "@/components/settings/ReportSectionSelector";
+import { updateWeeklySummarySections } from "@/services/weeklySummaryService";
 
 const recipientSchema = z.object({
   email: z.string().email({ message: "Email inválido" }),
@@ -152,6 +154,15 @@ export const WeeklySummarySettings: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["weeklySummarySettings"] });
       toast({ description: "Configuración actualizada." });
+    },
+    onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
+  });
+
+  const sectionsMutation = useMutation({
+    mutationFn: updateWeeklySummarySections,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["weeklySummarySettings"] });
+      toast({ description: "Contenido del resumen semanal actualizado." });
     },
     onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
   });
@@ -326,6 +337,12 @@ export const WeeklySummarySettings: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <ReportSectionSelector
+        sections={settings?.sections ?? {}}
+        disabled={loadingSettings || sectionsMutation.isPending}
+        onChange={(next) => sectionsMutation.mutate(next)}
+      />
 
       {/* Reporte mensual (misma audiencia que el semanal) */}
       <MonthlyReportSettings />
