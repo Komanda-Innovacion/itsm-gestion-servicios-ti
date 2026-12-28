@@ -117,21 +117,22 @@ describe("report-metrics", () => {
     expect(recurring.groups.some((g) => g.kind === "title" && g.label.includes("falla impresora piso") && g.count === 2)).toBe(true);
   });
 
-  it("prioriza cuenta y sucursal al agrupar actividad por cliente", () => {
+  it("indica persona y entre paréntesis cuenta / sucursal al agrupar actividad por cliente", () => {
     const lookup: ClientLookup = {
       branchName: new Map([["b1", "Sucursal Norte"]]),
       branchAccountName: new Map([["b1", "Acme"]]),
       clientName: new Map([["c1", "Juan Pérez"]]),
-      contactName: new Map(),
+      contactName: new Map([["k1", "Vanessa Munguía"]]),
+      contactAccountName: new Map([["k1", "Acme"]]),
     };
     const tickets: TicketLike[] = [
-      { id: "1", branch_id: "b1", client_id: "c1" },
-      { id: "2", branch_id: "b1", client_id: "c1" },
+      { id: "1", branch_id: "b1", contact_id: "k1", client_id: "c1" },
+      { id: "2", branch_id: "b1", contact_id: "k1", client_id: "c1" },
       { id: "3", client_id: "c1" },
       { id: "4", sender_name: "Remitente" },
     ];
     const clients = calcularActividadClientes(tickets, lookup);
-    expect(clients.top[0]).toEqual({ name: "Acme", count: 2 });
+    expect(clients.top[0]).toEqual({ name: "Vanessa Munguía (Acme / Sucursal Norte)", count: 2 });
     expect(clients.totalClients).toBe(3);
   });
 });

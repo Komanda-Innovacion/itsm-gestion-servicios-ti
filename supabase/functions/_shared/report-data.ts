@@ -114,6 +114,7 @@ export async function fetchClientLookup(
   const branchAccountName = new Map<string, string>();
   const clientName = new Map<string, string>();
   const contactName = new Map<string, string>();
+  const contactAccountName = new Map<string, string>();
   const accountName = new Map<string, string>();
 
   const [branchesRes, clientsRes, contactsRes, accountsRes] = await Promise.all([
@@ -141,12 +142,13 @@ export async function fetchClientLookup(
     if (row.full_name) clientName.set(row.id, row.full_name);
   }
   for (const row of (contactsRes.data ?? []) as Array<{ id: string; full_name: string | null; account_id: string | null }>) {
-    const cuenta = row.account_id ? accountName.get(row.account_id) : null;
     const nombre = row.full_name?.trim();
-    if (nombre || cuenta) contactName.set(row.id, [nombre, cuenta].filter(Boolean).join(" · "));
+    if (nombre) contactName.set(row.id, nombre);
+    const cuenta = row.account_id ? accountName.get(row.account_id) : null;
+    if (cuenta) contactAccountName.set(row.id, cuenta);
   }
 
-  return { branchName, branchAccountName, clientName, contactName };
+  return { branchName, branchAccountName, clientName, contactName, contactAccountName };
 }
 
 export async function fetchAssetLabels(

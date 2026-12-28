@@ -112,6 +112,7 @@ export interface ClientLookup {
   branchAccountName: Map<string, string>;
   clientName: Map<string, string>;
   contactName: Map<string, string>;
+  contactAccountName: Map<string, string>;
 }
 
 const MINUTO_MS = 60_000;
@@ -298,23 +299,27 @@ export function calcularVencidosYAntiguedad(
   };
 }
 
-/** Resuelve el nombre de cliente de un ticket con la misma prioridad que Estadísticas. */
+/**
+ * Etiqueta de cliente para reportes: persona solicitante y, entre paréntesis,
+ * cuenta / sucursal cuando existen. Si no hay persona, usa cuenta / sucursal.
+ */
 export function nombreClienteDeTicket(ticket: TicketLike, lookup: ClientLookup): string {
-  if (ticket.branch_id) {
-    const cuenta = lookup.branchAccountName.get(ticket.branch_id);
-    if (cuenta) return cuenta;
-    const sucursal = lookup.branchName.get(ticket.branch_id);
-    if (sucursal) return sucursal;
-  }
-  if (ticket.contact_id) {
-    const contacto = lookup.contactName.get(ticket.contact_id);
-    if (contacto) return contacto;
-  }
-  if (ticket.client_id) {
-    const cliente = lookup.clientName.get(ticket.client_id);
-    if (cliente) return cliente;
-  }
-  return ticket.sender_name?.trim() || ticket.sender_email?.trim() || "Sin cliente";
+  const persona =
+    (ticket.contact_id ? lookup.contactName.get(ticket.contact_id) : undefined) ||
+    (ticket.client_id ? lookup.clientName.get(ticket.client_id) : undefined) ||
+    ticket.sender_name?.trim() ||
+    ticket.sender_email?.trim() ||
+    "";
+
+  const sucursal = ticket.branch_id ? lookup.branchName.get(ticket.branch_id) : undefined;
+  const cuenta =
+    (ticket.branch_id ? lookup.branchAccountName.get(ticket.branch_id) : undefined) ||
+    (ticket.contact_id ? lookup.contactAccountName.get(ticket.contact_id) : undefined);
+  const detalle = [cuenta, sucursal].filter(Boolean).join(" / ");
+
+  if (persona) return detalle ? `${persona} (${detalle})` : persona;
+  if (detalle) return detalle;
+  return "Sin cliente";
 }
 
 export function calcularActividadClientes(
