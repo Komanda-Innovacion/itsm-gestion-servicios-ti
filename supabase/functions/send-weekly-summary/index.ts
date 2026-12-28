@@ -487,7 +487,7 @@ const handler = async (req: Request): Promise<Response> => {
       n === 1 ? `1 ${one}` : `${n} ${many}`;
     const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
-    const verdict = (() => {
+    const verdict = sections.tickets === false ? "Resumen semanal de operación ITSM." : (() => {
       const c = stats.ticketsCreated;
       const r = stats.ticketsResolved;
       if (c === 0 && r === 0) return "Semana sin movimiento en helpdesk. El backlog se mantiene.";
@@ -496,12 +496,12 @@ const handler = async (req: Request): Promise<Response> => {
       return `Se ${c === 1 ? "creó" : "crearon"} ${plural(c, "ticket", "tickets")} y se ${r === 1 ? "resolvió" : "resolvieron"} ${plural(r, "ticket", "tickets")} — ${estado} con un backlog de ${stats.backlog}.`;
     })();
 
-    const preheader =
-      `${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}` +
-      (mttrHours !== null ? ` · MTTR ${mttrHours} h` : "") +
-      (stats.maintenance.overdue > 0
-        ? ` · ${stats.maintenance.overdue} mantenimientos vencidos`
-        : "");
+    const preheader = [
+      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}`, ...(mttrHours !== null ? [`MTTR ${mttrHours} h`] : [])] : []),
+      ...(sections.maintenance !== false && stats.maintenance.overdue > 0 ? [`${stats.maintenance.overdue} mantenimientos vencidos`] : []),
+      ...(sections.toner !== false ? [`${stats.toner.changes} cambios de tóner`] : []),
+      ...(sections.purchases !== false ? [`${stats.purchases.count} compras`] : []),
+    ].join(" · ") || "Resumen semanal ITSM";
 
     /** "▲ 5 más / ▼ 3 menos en comparación con la semana pasada" */
     const deltaLine = (cur: number, prev: number, unit: string, goodWhenUp: boolean) => {
@@ -639,15 +639,13 @@ const handler = async (req: Request): Promise<Response> => {
       return `${d} ${meses[m - 1]}`;
     };
     const curMov =
-      stats.ticketsCreated +
-      stats.ticketsResolved +
-      stats.maintenance.executed +
-      stats.toner.changes;
+      (sections.tickets !== false ? stats.ticketsCreated + stats.ticketsResolved : 0) +
+      (sections.maintenance !== false ? stats.maintenance.executed : 0) +
+      (sections.toner !== false ? stats.toner.changes : 0);
     const prevMov =
-      stats.prev.ticketsCreated +
-      stats.prev.ticketsResolved +
-      stats.prev.maintenance +
-      stats.prev.tonerChanges;
+      (sections.tickets !== false ? stats.prev.ticketsCreated + stats.prev.ticketsResolved : 0) +
+      (sections.maintenance !== false ? stats.prev.maintenance : 0) +
+      (sections.toner !== false ? stats.prev.tonerChanges : 0);
 
     // Matriz de actividad: 4 semanas × 7 días (tamaño del punto = tickets del día)
     const dayHeads = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
@@ -674,16 +672,16 @@ const handler = async (req: Request): Promise<Response> => {
       <p style="font-size:11px;color:${FAINT};margin:6px 0 0 0;">El tamaño del punto indica los tickets creados ese día.</p>`;
 
     const attention: string[] = [];
-    if (stats.maintenance.overdue > 0)
+    if (sections.maintenance !== false && stats.maintenance.overdue > 0)
       attention.push(
         `<b>${stats.maintenance.overdue} mantenimientos vencidos</b> requieren reprogramación.`,
       );
-    if (stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
+    if (sections.tickets !== false && stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
       attention.push(
         `Los resueltos (${stats.ticketsResolved}) quedaron por debajo de los creados (${stats.ticketsCreated}).`,
       );
     }
-    if (stats.ticketsResolved > 0 && stats.surveyCount === 0)
+    if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("No hubo encuestas de satisfacción esta semana.");
 
     const html = `<!DOCTYPE html>
