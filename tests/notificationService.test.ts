@@ -160,6 +160,33 @@ describe("notificationService · Web Push", () => {
       userId: "tecnico-1",
       title: "🎫 Ticket asignado: TCK-1",
     });
+    expect(llamadas()).not.toContain("send-ticket-email");
+  });
+
+  it("envía el correo de asignación aunque falten nombre del contacto y del técnico", async () => {
+    await notificationService.notifyTicketAssigned(
+      "t1",
+      "TCK-1",
+      "tecnico-1",
+      "cliente@ejemplo.com",
+      undefined,
+      "Falla la impresora",
+      undefined,
+    );
+
+    const emailCall = invoke.mock.calls.find(
+      ([nombre]) => nombre === "send-ticket-email",
+    );
+    expect(emailCall?.[1]).toMatchObject({
+      body: {
+        type: "ticket_assigned",
+        to: "cliente@ejemplo.com",
+        clientName: "",
+        ticketNumber: "TCK-1",
+        ticketTitle: "Falla la impresora",
+        assignedTo: "Un técnico",
+      },
+    });
   });
 
   it("notifica el cambio de estado al técnico sin correo de cliente", async () => {

@@ -262,16 +262,19 @@ export const notificationService = {
       data: { ticketId, ticketNumber },
     });
 
+    // El correo al cliente depende solo de que exista un destinatario y un
+    // título: el nombre del contacto y el del técnico son opcionales (la
+    // plantilla ya muestra un saludo genérico y "Soporte técnico" si faltan).
     const emailPromise =
-      clientEmail && clientName && ticketTitle && assignedToName
+      clientEmail && ticketTitle
         ? sendEmail({
             type: "ticket_assigned",
             to: clientEmail,
-            clientName: clientName,
+            clientName: clientName || "",
             ticketNumber: ticketNumber,
             ticketTitle: ticketTitle,
             ticketId: ticketId,
-            assignedTo: assignedToName,
+            assignedTo: assignedToName || "Un técnico",
           })
         : Promise.resolve();
 

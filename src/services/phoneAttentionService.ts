@@ -8,6 +8,7 @@ import {
   TicketPhoneAttention,
 } from "@/types/helpdesk";
 import { buildIlikeOrFilter, sanitizeSearchTerm } from "@/lib/postgrestSearch";
+import { notificationService } from "./notificationService";
 
 /** Técnico asignable (admin/owner/tecnico activo). */
 export interface TecnicoAsignable {
@@ -85,6 +86,39 @@ export const phoneAttentionService = {
     if (error) throw error;
 
     const row = Array.isArray(result) ? result[0] : result;
+
+    // La RPC crea el ticket ya con `assigned_to`, pero no dispara el correo de
+    // asignación: se notifica aquí al contacto (y push al técnico) sin hacer
+    // fallar el alta si la notificación no se puede completar.
+    if (data.assigned_to) {
+      try {
+        const [{ data: contacto }, { data: tecnico }] = await Promise.all([
+          supabase
+            .from("contacts")
+            .select("email, full_name")
+            .eq("id", data.contact_id)
+            .single(),
+          supabase
+            .from("profiles")
+            .select("full_name, username")
+            .eq("id", data.assigned_to)
+            .single(),
+        ]);
+
+        await notificationService.notifyTicketAssigned(
+          row.ticket_id,
+          row.ticket_number,
+          data.assigned_to,
+          (contacto as any)?.email || undefined,
+          (contacto as any)?.full_name || undefined,
+          data.title,
+          (tecnico as any)?.full_name || (tecnico as any)?.username || "Un técnico",
+        );
+      } catch (notifyError) {
+        console.error("No se pudo notificar la asignación del ticket telefónico:", notifyError);
+      }
+    }
+
     return {
       ticket_id: row.ticket_id,
       ticket_number: row.ticket_number,

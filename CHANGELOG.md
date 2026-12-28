@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.32] - 2026-12-28
+
+### Security
+
+- fix(seguridad): cerrar el bypass de validación de adjuntos (P0.8 ETAPA 3.4)
+  - La política `storage.objects` que admitía cualquier objeto en el bucket
+    `ticket-attachments` queda eliminada: la escritura directa por un usuario
+    autenticado (staff o cliente del portal) se rechaza por RLS.
+  - Nueva Edge Function `upload-ticket-attachment` (`verify_jwt = true`): valida
+    identidad contra Auth, resuelve la autorización sobre el ticket con
+    `portal_can_view_ticket` usando el JWT del propio usuario, comprueba la
+    existencia del ticket y aplica la política de adjuntos **antes** de
+    cualquier operación privilegiada. Construye la ruta del objeto en el
+    servidor (UUID) y borra el archivo si el registro de metadatos falla.
+  - `create-portal-ticket` y `receive-ticket-email` pasan a validar los
+    adjuntos con la política compartida (el webhook de correo no validaba
+    nada).
+  - La política de adjuntos pasa a tener una fuente única
+    (`supabase/functions/_shared/attachment-policy.ts`) con perfiles web y de
+    correo entrante; se endurece la firma de PDF (offset 0) y la de office
+    legado.
+  - `ticket_attachments.file_path` queda restringido a una forma canónica y el
+    bucket pasa a tener tope de 20 MB.
+  - Evidencia: bypass reproducido y cerrado en PostgreSQL aislado
+    (`scripts/test-adjuntos-aislado.sh`); suite Vitest 479/481.
+
+### Chore
+
+- chore: bump to v3.32
+
+## [v3.31] - 2026-12-27
+
+### Chore
+
+- chore: bump to v3.31
+
 ## [v3.29] - 2026-12-24
 
 

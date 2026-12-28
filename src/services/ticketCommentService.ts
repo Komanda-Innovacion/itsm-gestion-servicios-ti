@@ -43,15 +43,27 @@ export const ticketCommentService = {
         assigned_to,
         closed_at,
         updated_at,
+        contact_id,
         sender_email,
         sender_name,
+        contacts(email, full_name),
         helpdesk_clients(email, full_name)
       `)
       .eq("id", ticketId)
       .single()) as any;
 
-    const recipientEmail = ticket?.helpdesk_clients?.email || ticket?.sender_email || null;
-    const recipientName = ticket?.helpdesk_clients?.full_name || ticket?.sender_name || null;
+    // Mismo orden de resolución que en `updateTicket`: contacto B2B, cliente
+    // legacy y, por último, el remitente original del correo entrante.
+    const recipientEmail =
+      ticket?.contacts?.email ||
+      ticket?.helpdesk_clients?.email ||
+      ticket?.sender_email ||
+      null;
+    const recipientName =
+      ticket?.contacts?.full_name ||
+      ticket?.helpdesk_clients?.full_name ||
+      ticket?.sender_name ||
+      null;
 
     const { data: profile } = (await supabase
       .from("profiles" as any)

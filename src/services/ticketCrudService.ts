@@ -271,6 +271,11 @@ export const ticketCrudService = {
         .single()) as any;
       contactEmail = clientData?.email || null;
       contactName = clientData?.full_name || null;
+    } else if (ticketData.sender_email) {
+      // Tickets sin contacto/cliente registrado (por ejemplo, remitentes
+      // externos): el correo de notificación va al remitente original.
+      contactEmail = ticketData.sender_email;
+      contactName = ticketData.sender_name || null;
     }
 
     const status = ticketData.assigned_to ? "abierto" : "nuevo";
@@ -311,13 +316,13 @@ export const ticketCrudService = {
       },
     });
 
-    if (user?.id && contactEmail && contactName) {
+    if (user?.id && contactEmail) {
       await notificationService.notifyTicketCreated(
         ticket.id,
         ticket.ticket_number,
         user.id,
         contactEmail,
-        contactName,
+        contactName || "",
         ticket.title,
       );
     }
