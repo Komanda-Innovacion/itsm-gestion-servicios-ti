@@ -5,8 +5,18 @@ import { supabase } from "@/integrations/supabase/client";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = () => supabase as any;
 
+export type ReportSections = Record<string, boolean>;
+
+export const DEFAULT_REPORT_SECTIONS: ReportSections = {
+  executive_summary: true, kpis: true, tickets: true, backlog: true,
+  sla: true, response_times: true, priority_distribution: true, client_activity: true,
+  aging: true, recurring_incidents: true, maintenance: true, toner: true,
+  purchases: true, csat: true, agreements: true,
+};
+
 export interface MonthlyReportSettings {
   enabled: boolean;
+  sections: ReportSections;
 }
 
 export interface MonthlyReportLog {
@@ -71,6 +81,11 @@ export const fetchMonthlyReportSettings = async (): Promise<MonthlyReportSetting
 
 export const updateMonthlyReportSettings = async (enabled: boolean): Promise<void> => {
   const { error } = await db().from("monthly_report_settings").update({ enabled }).eq("id", 1);
+  if (error) throw error;
+};
+
+export const updateMonthlyReportSections = async (sections: ReportSections): Promise<void> => {
+  const { error } = await db().from("monthly_report_settings").update({ sections }).eq("id", 1);
   if (error) throw error;
 };
 
