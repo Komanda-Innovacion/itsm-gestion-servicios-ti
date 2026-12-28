@@ -6,6 +6,11 @@ import {
   optimizedImageUrl,
 } from "../_shared/cloudinary-upload.ts";
 import { slimTicketHtml } from "../_shared/slim-html.ts";
+import {
+  buildAttachmentStoragePath,
+  INBOUND_MAIL_ATTACHMENT_POLICY,
+  validateAttachmentBytes,
+} from "../_shared/attachment-policy.ts";
 import { renderTicketReceivedEmail } from "../_shared/ticket-email.ts";
 import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 import {
@@ -13,6 +18,7 @@ import {
   estaHabilitadoEnvioCorreo,
   type ConfiguracionCorreosTicket,
 } from "../_shared/ticket-email-settings.ts";
+import { verifyResendWebhookSignature } from "../_shared/resend-webhook.ts";
 
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -619,8 +625,31 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
-    // Parse the inbound email from Resend webhook
-    const webhookPayload = await req.json();
+    // Read the raw body BEFORE any JSON parsing for signature verification
+    const rawBody = await req.text();
+
+    // Verify Resend webhook signature (Svix HMAC-SHA-256)
+    const webhookSecret = Deno.env.get("RESEND_WEBHOOK_SECRET");
+    if (!webhookSecret) {
+      // Si no hay secret configurado, rechazar todo cerrado (401)
+      return new Response(JSON.stringify({ error: "Webhook signature verification disabled: no RESEND_WEBHOOK_SECRET configured" }), {
+        status: 401,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
+
+    const headers = new Headers(req.headers);
+    const signatureValid = await verifyResendWebhookSignature(rawBody, headers, webhookSecret);
+    if (!signatureValid) {
+      // Firma inválida o headers incompletos: rechazar cerrado (401)
+      return new Response(JSON.stringify({ error: "Invalid webhook signature" }), {
+        status: 401,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
+
+    // Parse the inbound email from Resend webhook (after signature verification)
+    const webhookPayload = JSON.parse(rawBody);
     console.log("Received inbound email:", JSON.stringify(webhookPayload, null, 2));
 
     // Resend webhook structure: { created_at, data: { ... }, type }
@@ -670,6 +699,43 @@ serve(async (req) => {
         console.log(`Email ${emailId} already processed, skipping duplicate`);
         return new Response(
           JSON.stringify({ success: true, message: "Duplicate email, already processed" }),
+          {
+            status: 200,
+            headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+          },
+        );
+      }
+    }
+
+    // ----- Fase F6: identidad canónica del mensaje y reclamación (channel=resend) -----
+    // Identidad: si hay Message-ID en las cabeceras se usa ese; si no, y hay email_id,
+    // se usa "resend:<email_id>". Esto permite detectar duplicados cross-canal (IMAP
+    // y Resend sobre el mismo Message-ID) mediante inbound_message_claims.
+    const messageIdHeader =
+      emailData.headers &&
+      (emailData.headers["message-id"] ||
+        emailData.headers["Message-ID"] ||
+        null);
+    const inboundClaimId = messageIdHeader
+      ? String(messageIdHeader).toLowerCase()
+      : emailId
+      ? `resend:${emailId}`
+      : null;
+
+    if (inboundClaimId) {
+      const { data: claimResult_raw } = await supabase.rpc("claim_inbound_message", {
+        p_message_id: inboundClaimId,
+        p_channel: "resend",
+        p_stale_seconds: 900,
+      });
+      let claimResult = claimResult_raw;
+      if (Array.isArray(claimResult)) claimResult = claimResult[0];
+      if (claimResult && !claimResult.claimed) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: "Duplicate inbound message",
+          }),
           {
             status: 200,
             headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
@@ -1140,6 +1206,16 @@ serve(async (req) => {
       console.error("Error registrando historial creado:", histError);
     }
 
+    // ----- Fase F6: completar reclamación del mensaje -----
+    // Si el mensaje fue reclamado por Resend, marcarlo como procesado con el ticket_id
+    if (inboundClaimId) {
+      await supabase.rpc("complete_inbound_message", {
+        p_message_id: inboundClaimId,
+        p_channel: "resend",
+        p_ticket_id: newTicket.id,
+      });
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -1244,7 +1320,30 @@ serve(async (req) => {
             continue;
           }
 
-          const filePath = `tickets/${newTicket.id}/${Date.now()}-${sanitizedFileName}`;
+          // Política compartida con la ruta IMAP (perfil de correo entrante):
+          // MIME, tamaño, extensión y firma del contenido. Esta vía no
+          // validaba nada, de modo que un ejecutable enviado por correo
+          // entraba al bucket tal cual.
+          const veredicto = validateAttachmentBytes(
+            fileName,
+            contentType,
+            binaryContent,
+            INBOUND_MAIL_ATTACHMENT_POLICY,
+          );
+          if (!veredicto.ok) {
+            console.warn(
+              `[receive-ticket-email] Adjunto bloqueado por política: ${fileName} (${veredicto.code})`,
+            );
+            continue;
+          }
+
+          // Ruta construida por el servidor (UUID): el remitente no controla
+          // la clave del objeto.
+          const filePath = buildAttachmentStoragePath(
+            newTicket.id,
+            crypto.randomUUID(),
+            fileName,
+          );
 
           // Destino preferido: Cloudinary. Fallback: Supabase Storage (comportamiento anterior).
           let backend: "supabase" | "cloudinary" = "supabase";
