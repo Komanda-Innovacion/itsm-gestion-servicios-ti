@@ -12,9 +12,10 @@ const SECTION_OPTIONS: Array<{ key: string; label: string; description: string }
   { key: "purchases", label: "Compras e inventario", description: "Compras y altas de activos." },
 ];
 
-export function ReportSectionSelector({ sections, disabled, onChange }: {
+export function ReportSectionSelector({ sections, disabled, hiddenKeys = [], onChange }: {
   sections: ReportSections;
   disabled?: boolean;
+  hiddenKeys?: string[];
   onChange: (next: ReportSections) => void;
 }) {
   return (
@@ -24,7 +25,7 @@ export function ReportSectionSelector({ sections, disabled, onChange }: {
         <CardDescription>Activa las secciones que deben aparecer en este reporte. Esta configuración es independiente del otro periodo.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">
-        {SECTION_OPTIONS.map((item) => (
+        {SECTION_OPTIONS.filter((item) => !hiddenKeys.includes(item.key)).map((item) => (
           <div key={item.key} className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <div className="min-w-0">
               <p className="text-sm font-medium">{item.label}</p>
