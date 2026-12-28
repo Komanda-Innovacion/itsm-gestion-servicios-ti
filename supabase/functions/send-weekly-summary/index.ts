@@ -732,7 +732,7 @@ const handler = async (req: Request): Promise<Response> => {
     String(stats.ticketsCreated + stats.prev.ticketsCreated),
     `<span style="color:${SECOND};">Tickets creados por día, esta semana y las 3 anteriores</span>`,
     gridTable,
-  ) : ""}${sections.tickets !== false ? card(    MAGENTA,
+  ) : ""}${(sections.tickets !== false || sections.maintenance !== false || sections.toner !== false) ? card(    MAGENTA,
     "Semana actual vs pasada",
     String(curMov),
     `<span style="color:${SECOND};">${curMov} movimientos esta semana · ${prevMov} la pasada (${sdm(stats.prev.weekStart)}–${sdm(stats.prev.weekEnd)})</span>`,
@@ -741,9 +741,9 @@ const handler = async (req: Request): Promise<Response> => {
     <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Tickets resueltos</div>
     ${cmpBars(stats.prev.ticketsResolved, stats.ticketsResolved, MAGENTA, (n) => String(n))}
     <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Mantenimientos ejecutados</div>
-    ${cmpBars(stats.prev.maintenance, stats.maintenance.executed, TEAL, (n) => String(n))}
+    ${sections.maintenance !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Mantenimientos ejecutados</div>${cmpBars(stats.prev.maintenance, stats.maintenance.executed, TEAL, (n) => String(n))}` : ""}
     <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>
-    ${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}`,
+    ${sections.toner !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}` : ""}`,
   ) : ""}${sections.maintenance !== false ? card(    TEAL,
     "Mantenimiento",
     String(maintCount),
@@ -753,14 +753,14 @@ const handler = async (req: Request): Promise<Response> => {
       ${legendRow(RED, "Vencidos", String(stats.maintenance.overdue))}
       ${legendRow(CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
-  ) : ""}${sections.toner !== false ? card(    GREEN,
+  ) : ""}${(sections.toner !== false || sections.purchases !== false) ? card(    GREEN,
     "Tóner, compras e inventario",
-    fmtMoney(stats.purchases.total + stats.toner.cost),
+    fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
     `<span style="color:${SECOND};">Inversión total de la semana (compras + tóner)</span>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
       ${sections.toner !== false ? legendRow(AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`) : ""}
       ${sections.purchases !== false ? legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
-      ${legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
+      ${sections.purchases !== false ? legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
   ) : ""}  ${
     attention.length
