@@ -3,6 +3,21 @@ import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 import {
+  calcularActividadClientes,
+  calcularIncidenciasRecurrentes,
+  calcularPrimeraRespuesta,
+  calcularVencidosYAntiguedad,
+  evaluarSlaPeriodo,
+  fmtHoras,
+  type TicketLike,
+} from "../_shared/report-metrics.ts";
+import {
+  fetchAssetLabels,
+  fetchClientLookup,
+  fetchFirstResponseByTicket,
+  fetchSlaContext,
+} from "../_shared/report-data.ts";
+import {
   THEME,
   esc,
   fmtMoney,
@@ -205,7 +220,7 @@ const handler = async (req: Request): Promise<Response> => {
     const created: Array<Record<string, string | null>> = await fetchAll(
       supabase
         .from("tickets")
-        .select("id,ticket_number,title,status,priority,category_id,assigned_to,created_at,closed_at")
+        .select("id,ticket_number,title,status,priority,category_id,assigned_to,created_at,closed_at,client_id,branch_id,contact_id,asset_id,sla_due_at,policy_tier_snapshot,merged_into,sender_name,sender_email")
         .gte("created_at", startISO)
         .lt("created_at", endExclusiveISO),
     );
@@ -218,10 +233,12 @@ const handler = async (req: Request): Promise<Response> => {
         .lt("closed_at", endExclusiveISO),
     );
 
-    const { count: backlog } = await supabase
-      .from("tickets")
-      .select("id", { count: "exact", head: true })
-      .neq("status", "cerrado");
+    const openTickets = await fetchAll<TicketLike>(
+      supabase
+        .from("tickets")
+        .select("id,ticket_number,title,status,priority,category_id,assigned_to,created_at,closed_at,client_id,branch_id,contact_id,asset_id,sla_due_at,policy_tier_snapshot,sender_name,sender_email")
+        .neq("status", "cerrado"),
+    );
     // Backlog al INICIO del mes: creados antes del mes y aún abiertos entonces
     const { count: backlogStart } = await supabase
       .from("tickets")
@@ -474,14 +491,39 @@ const handler = async (req: Request): Promise<Response> => {
     const gridMax = Math.max(1, ...grid.flat());
     const gridWeekLabels = weeks.map((w) => w.label);
 
+    const ticketRows = created as unknown as TicketLike[];
+    const [firstResponseByTicket, slaContext, clientLookup] = await Promise.all([
+      fetchFirstResponseByTicket(supabase, ticketRows.map((t) => t.id)),
+      fetchSlaContext(supabase),
+      fetchClientLookup(supabase, [...ticketRows, ...openTickets]),
+    ]);
+    const assetLabels = await fetchAssetLabels(supabase, ticketRows);
+    const firstResponse = calcularPrimeraRespuesta(ticketRows, firstResponseByTicket);
+    const sla = evaluarSlaPeriodo(
+      ticketRows,
+      firstResponseByTicket,
+      slaContext.planes,
+      slaContext.polizas,
+    );
+    const { overdue, aging } = calcularVencidosYAntiguedad(openTickets);
+    const recurring = calcularIncidenciasRecurrentes(ticketRows, assetLabels);
+    const clients = calcularActividadClientes(ticketRows, clientLookup);
+
     const stats = {
       monthStart: range.monthStart,
       monthEnd: range.monthEnd,
       monthLabel: formatMonthYear(range.monthStart),
       ticketsCreated: created.length,
       ticketsResolved: (closedTickets ?? []).length,
-      backlog: backlog ?? 0,
+      backlog: openTickets.length,
       backlogStart: backlogStart ?? 0,
+      firstResponseHours: firstResponse.averageHours,
+      firstResponseCount: firstResponse.count,
+      sla,
+      overdue,
+      aging,
+      recurring,
+      clients,
       mttrHours,
       avgRating,
       surveyCount: ratings.length,
@@ -533,7 +575,9 @@ const handler = async (req: Request): Promise<Response> => {
     })();
 
     const preheader = [
-      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog}`, ...(mttrHours !== null ? [`MTTR ${mttrHours} h`] : [])] : []),
+      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos`] : []),
+      ...(sections.backlog !== false ? [`backlog ${stats.backlog}`] : []),
+      ...(sections.overdue !== false && stats.overdue.count > 0 ? [`${stats.overdue.count} tickets vencidos`] : []),
       ...(sections.maintenance !== false && stats.maintenance.overdue > 0 ? [`${stats.maintenance.overdue} mantenimientos vencidos`] : []),
       ...(sections.toner !== false ? [`${stats.toner.changes} cambios de tóner`] : []),
       ...(sections.purchases !== false ? [`${stats.purchases.count} compras`] : []),
@@ -593,7 +637,143 @@ const handler = async (req: Request): Promise<Response> => {
 
     const schedRate = pct(stats.maintenance.completed, stats.maintenance.scheduled);
 
+    const fmtRate = (rate: number | null) => (rate === null ? "—" : `${rate}%`);
+    const slaRespRate = fmtRate(stats.sla.response.rate);
+    const slaResRate = fmtRate(stats.sla.resolution.rate);
+    const firstResponseLabel = fmtHoras(stats.firstResponseHours);
+    const priorityLabel = (key: string) => priorityOrder.find(([k]) => k === key)?.[1] ?? key;
+    const priorityColor = (key: string) => priorityOrder.find(([k]) => k === key)?.[2] ?? THEME.SECOND;
+
+    const clientBars = stats.clients.top.length
+      ? (() => {
+          const max = Math.max(1, ...stats.clients.top.map((c) => c.count));
+          return stats.clients.top
+            .map(
+              (c) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0;"><tr>
+          <td width="42%" style="font-size:12px;color:${THEME.SECOND};padding-right:8px;">${esc(c.name)}</td>
+          <td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+            <td width="${pct(c.count, max)}%" bgcolor="${THEME.CYAN}" style="font-size:0;line-height:8px;border-radius:4px;">&nbsp;</td>
+            <td style="font-size:0;line-height:0;">&nbsp;</td>
+          </tr></table></td>
+          <td width="30" align="right" style="font-size:12px;font-weight:700;color:${THEME.WHITE};padding-left:8px;">${c.count}</td>
+        </tr></table>`,
+            )
+            .join("");
+        })()
+      : `<p style="font-size:13px;color:${THEME.FAINT};">Sin actividad de clientes este mes.</p>`;
+
+    const overdueByPriorityRows = Object.entries(stats.overdue.byPriority)
+      .sort((a, b) => b[1] - a[1])
+      .map(([key, count], idx, arr) =>
+        legendRow(priorityColor(key), esc(priorityLabel(key)), String(count), idx === arr.length - 1),
+      )
+      .join("") || `<tr><td style="font-size:13px;color:${THEME.FAINT};padding:6px 0;">Sin tickets vencidos por SLA.</td></tr>`;
+    const overdueOldestRows = stats.overdue.oldest
+      .map((t, idx) =>
+        legendRow(
+          THEME.RED,
+          `${esc(t.ticketNumber)} · ${esc(t.title)}`,
+          `${t.daysOverdue} d`,
+          idx === stats.overdue.oldest.length - 1,
+          `Prioridad ${esc(priorityLabel(t.priority))}`,
+        ),
+      )
+      .join("");
+    const agingRows = stats.aging.buckets
+      .map((b, idx) =>
+        legendRow(
+          idx >= 4 ? THEME.RED : THEME.CYAN,
+          b.label,
+          String(b.count),
+          idx === stats.aging.buckets.length - 1,
+        ),
+      )
+      .join("");
+    const agingOldestRows = stats.aging.oldest
+      .map((t, idx) =>
+        legendRow(
+          THEME.AMBER,
+          `${esc(t.ticketNumber)} · ${esc(t.title)}`,
+          `${t.daysOpen} d`,
+          idx === stats.aging.oldest.length - 1,
+          `Prioridad ${esc(priorityLabel(t.priority))}`,
+        ),
+      )
+      .join("");
+    const recurringRows = stats.recurring.groups.slice(0, 5).length
+      ? stats.recurring.groups
+          .slice(0, 5)
+          .map((g, idx, arr) =>
+            legendRow(
+              g.kind === "asset" ? THEME.AMBER : THEME.VIOLET,
+              `${g.kind === "asset" ? "Equipo" : "Título"}: ${esc(g.label)}`,
+              `${g.count}${g.open > 0 ? ` · ${g.open} abierto${g.open === 1 ? "" : "s"}` : ""}`,
+              idx === arr.length - 1,
+            ),
+          )
+          .join("")
+      : `<tr><td style="font-size:13px;color:${THEME.FAINT};padding:6px 0;">Sin incidencias recurrentes en el mes.</td></tr>`;
+
+    const execBullets: string[] = [];
+    if (sections.tickets !== false || sections.backlog !== false)
+      execBullets.push(
+        `<li>Tickets: <b>${stats.ticketsCreated}</b> creados · <b>${stats.ticketsResolved}</b> resueltos (${resolvedRate}%).</li>`,
+      );
+    if (sections.backlog !== false)
+      execBullets.push(
+        `<li>Backlog: <b>${stats.backlog}</b> (${backlogDelta > 0 ? `+${backlogDelta}` : backlogDelta} vs inicio).</li>`,
+      );
+    if (sections.sla !== false)
+      execBullets.push(
+        `<li>SLA: respuesta <b>${slaRespRate}</b> · resolución <b>${slaResRate}</b>.</li>`,
+      );
+    if (sections.response_times !== false)
+      execBullets.push(
+        `<li>Primera respuesta: <b>${firstResponseLabel}</b> · MTTR: <b>${mttrHours === null ? "—" : `${mttrHours} h`}</b>.</li>`,
+      );
+    if (sections.overdue !== false)
+      execBullets.push(`<li>Tickets vencidos: <b>${stats.overdue.count}</b>.</li>`);
+    if (sections.aging !== false)
+      execBullets.push(
+        `<li>Antigüedad promedio de pendientes: <b>${stats.aging.averageDays === null ? "—" : `${stats.aging.averageDays} días`}</b>.</li>`,
+      );
+    if (sections.recurring_incidents !== false)
+      execBullets.push(
+        `<li>Incidencias recurrentes: <b>${stats.recurring.totalGroups}</b> grupo${stats.recurring.totalGroups === 1 ? "" : "s"}.</li>`,
+      );
+    if (sections.client_activity !== false && stats.clients.top[0])
+      execBullets.push(
+        `<li>Cliente con más actividad: <b>${esc(stats.clients.top[0].name)}</b> (${stats.clients.top[0].count}).</li>`,
+      );
+    if (sections.maintenance !== false)
+      execBullets.push(
+        `<li>Mantenimiento: <b>${maintCount}</b> ejecutados · <b>${stats.maintenance.overdue}</b> vencidos.</li>`,
+      );
+    if (sections.toner !== false || sections.purchases !== false)
+      execBullets.push(
+        `<li>Inversión (tóner + compras): <b>${fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0))}</b>.</li>`,
+      );
+
+    const kpiRows = [
+      legendRow(THEME.VIOLET, "Tasa de resolución", `${resolvedRate}%`),
+      legendRow(THEME.CYAN, "SLA primera respuesta", slaRespRate),
+      legendRow(THEME.TEAL, "SLA resolución", slaResRate),
+      legendRow(THEME.AMBER, "Primera respuesta (MTTA)", firstResponseLabel),
+      legendRow(THEME.MAGENTA, "Tiempo de resolución (MTTR)", mttrHours === null ? "—" : `${mttrHours} h`),
+      legendRow(
+        THEME.GREEN,
+        "Satisfacción",
+        avgRating === null ? "sin encuestas" : `${avgRating}/5 · ${ratings.length}`,
+        true,
+      ),
+    ].join("");
+
     const attention: string[] = [];
+    if (sections.overdue !== false && stats.overdue.count > 0)
+      attention.push(
+        `<b>${stats.overdue.count} ticket${stats.overdue.count === 1 ? "" : "s"} vencido${stats.overdue.count === 1 ? "" : "s"}</b> por SLA requieren atención.`,
+      );
     if (sections.maintenance !== false && stats.maintenance.overdue > 0)
       attention.push(
         `<b>${stats.maintenance.overdue} mantenimientos vencidos</b> requieren reprogramación.`,
@@ -603,7 +783,7 @@ const handler = async (req: Request): Promise<Response> => {
         `Los resueltos (${stats.ticketsResolved}) quedaron por debajo de los creados (${stats.ticketsCreated}).`,
       );
     }
-    if (sections.tickets !== false && backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
+    if (sections.backlog !== false && backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
     if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("No hubo encuestas de satisfacción este mes.");
 
@@ -643,21 +823,83 @@ const handler = async (req: Request): Promise<Response> => {
     const bodyInner = `
 ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.monthLabel}`, verdict)}
 <tr><td>
-  ${sections.tickets !== false ? card(    THEME.VIOLET,
-    "Tickets del mes",
+  ${sections.executive_summary !== false ? card(THEME.VIOLET,
+    "Resumen ejecutivo",
+    `${resolvedRate}%`,
+    `<span style="color:${THEME.SECOND};">Tasa de resolución del mes · vista rápida de la operación</span>`,
+    `<ul style="margin:6px 0 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:#c9ccd1;">${execBullets.map((b) => b.replace("<li>", '<li style="margin:2px 0;">')).join("")}</ul>`,
+  ) : ""}${sections.kpis !== false ? card(THEME.CYAN,
+    "KPI principales",
+    `${resolvedRate}%`,
+    `<span style="color:${THEME.SECOND};">Tasa de resolución · indicadores de desempeño</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${kpiRows}</table>`,
+  ) : ""}${sections.tickets !== false ? card(    THEME.VIOLET,
+    "Tickets creados y resueltos",
     String(stats.ticketsCreated),
     deltaLine(stats.ticketsCreated, stats.prev.ticketsCreated, "tickets", false, MOMLBL),
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
       ${legendRow(THEME.VIOLET, "Resueltos", `${stats.ticketsResolved} · ${resolvedRate}%`, false, "Casos cerrados durante el mes")}
-      ${legendRow("#4a4f57", "Backlog fin de mes", `${stats.backlog} · ${backlogDeltaHtml}`, false, "Casos abiertos; el delta es contra el inicio del mes")}
-      ${legendRow(THEME.CYAN, "MTTR", mttrHours === null ? "—" : `${mttrHours} h`, false, "Tiempo promedio de solución, desde el reporte hasta el cierre")}
-      ${legendRow(THEME.AMBER, "Satisfacción", avgRating === null ? "sin encuestas" : `${avgRating}/5 · ${ratings.length}`, true, "Calificación promedio de los usuarios, de 1 a 5")}
-    </table>
-    <div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:14px 0 2px 0;">Por categoría</div>
+      ${legendRow(THEME.PAST, "Creados vs mes pasado", `${stats.ticketsCreated} vs ${stats.prev.ticketsCreated}`, true)}
+    </table>`,
+  ) : ""}${sections.backlog !== false ? card(THEME.PAST,
+    "Movimiento del backlog",
+    String(stats.backlog),
+    backlogDelta === 0
+      ? `<span style="color:${THEME.FAINT};">Sin cambios vs inicio del mes</span>`
+      : `<span style="color:${backlogDelta > 0 ? THEME.RED : THEME.GREEN};font-weight:700;">${backlogDelta > 0 ? "▲" : "▼"} ${Math.abs(backlogDelta)}</span> <span style="color:${THEME.SECOND};">vs inicio del mes</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
+      ${legendRow(THEME.PAST, "Backlog al inicio", String(stats.backlogStart))}
+      ${legendRow(THEME.VIOLET, "Tickets creados", String(stats.ticketsCreated))}
+      ${legendRow(THEME.CYAN, "Tickets resueltos", String(stats.ticketsResolved))}
+      ${legendRow(backlogDelta > 0 ? THEME.RED : THEME.GREEN, "Variación neta", `${backlogDelta > 0 ? "+" : ""}${backlogDelta}`, true)}
+    </table>`,
+  ) : ""}${sections.sla !== false ? card(THEME.TEAL,
+    "Cumplimiento de SLA",
+    slaRespRate,
+    `<span style="color:${THEME.SECOND};">Primera respuesta · resolución ${slaResRate}</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
+      ${legendRow(THEME.TEAL, "Respuesta", `${stats.sla.response.cumplidos}/${stats.sla.response.medibles} · ${slaRespRate}`, false, "Tickets con primera respuesta dentro de su SLA")}
+      ${legendRow(THEME.CYAN, "Resolución", `${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles} · ${slaResRate}`, false, "Tickets cerrados dentro de su SLA")}
+      ${legendRow(THEME.PAST, "Tickets sin póliza", String(stats.sla.sinPoliza), true, "No medibles contra SLA")}
+    </table>`,
+  ) : ""}${sections.response_times !== false ? card(THEME.AMBER,
+    "Primera respuesta y MTTR",
+    firstResponseLabel,
+    `<span style="color:${THEME.SECOND};">Primera respuesta promedio · ${stats.firstResponseCount} ticket${stats.firstResponseCount === 1 ? "" : "s"} con respuesta</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
+      ${legendRow(THEME.AMBER, "Primera respuesta (MTTA)", firstResponseLabel)}
+      ${legendRow(THEME.MAGENTA, "Tiempo de resolución (MTTR)", mttrHours === null ? "—" : `${mttrHours} h`)}
+      ${legendRow(THEME.PAST, "Tickets resueltos", String(stats.ticketsResolved), true)}
+    </table>`,
+  ) : ""}${sections.priority_distribution !== false ? card(THEME.VIOLET,
+    "Prioridad y categoría",
+    String(topCategories[0]?.count ?? 0),
+    `<span style="color:${THEME.SECOND};">Categoría principal: ${esc(topCategories[0]?.name ?? "—")}</span>`,
+    `<div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:14px 0 2px 0;">Por categoría</div>
     ${catBars}
     <div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px 0;">Por prioridad</div>
     <div>${priorityLine}</div>`,
-  ) : ""}${sections.client_activity !== false ? card(    THEME.CYAN,
+  ) : ""}${sections.client_activity !== false ? card(THEME.CYAN,
+    "Actividad por cliente",
+    String(stats.clients.totalClients),
+    `<span style="color:${THEME.SECOND};">Clientes con tickets en el mes · top 5 por demanda</span>`,
+    clientBars,
+  ) : ""}${sections.overdue !== false ? card(THEME.RED,
+    "Tickets vencidos",
+    String(stats.overdue.count),
+    `<span style="color:${THEME.SECOND};">Tickets abiertos con SLA vencido</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${overdueByPriorityRows}${overdueOldestRows}</table>`,
+  ) : ""}${sections.aging !== false ? card(THEME.AMBER,
+    "Antigüedad de pendientes",
+    stats.aging.averageDays === null ? "—" : `${stats.aging.averageDays} d`,
+    `<span style="color:${THEME.SECOND};">Antigüedad promedio de tickets abiertos</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${agingRows}${agingOldestRows}</table>`,
+  ) : ""}${sections.recurring_incidents !== false ? card(THEME.VIOLET,
+    "Incidencias recurrentes",
+    String(stats.recurring.totalGroups),
+    `<span style="color:${THEME.SECOND};">Grupos con 2 o más incidencias en el mes</span>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${recurringRows}</table>`,
+  ) : ""}${sections.daily_activity !== false ? card(    THEME.CYAN,
     "Actividad diaria · " + stats.monthLabel.split(" ")[0],
     String(stats.ticketsCreated),
     `<span style="color:${THEME.SECOND};">Tickets creados por día durante el mes</span>`,
@@ -696,7 +938,7 @@ ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.month
       ${sections.purchases !== false ? legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
       ${sections.purchases !== false ? legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
-  ) : ""}  ${attentionBox(attention)}
+  ) : ""}  ) : ""}  ${attentionBox(attention)}
   ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas")}
   <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.</p>
 </td></tr>`;
@@ -707,7 +949,17 @@ ${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.month
       `REPORTE MENSUAL ITSM · ${stats.monthLabel}`,
       verdict,
       ``,
-      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog} · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`)] : []),
+      ...(sections.executive_summary !== false ? [`RESUMEN:`, ...execBullets.map((b) => `  - ${b.replace(/<[^>]+>/g, "").replace(/^\s*/, "")}`)] : []),
+      ...(sections.kpis !== false ? [`KPI PRINCIPALES:`, `  - Tasa de resolución: ${resolvedRate}% · SLA respuesta: ${slaRespRate} · SLA resolución: ${slaResRate} · MTTA: ${firstResponseLabel} · MTTR: ${mttrHours === null ? "—" : `${mttrHours} h`}`] : []),
+      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados (mes pasado: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved})`] : []),
+      ...(sections.backlog !== false ? [`BACKLOG: ${stats.backlog} actual · inicio ${stats.backlogStart} · variación ${backlogDelta > 0 ? "+" : ""}${backlogDelta}`] : []),
+      ...(sections.sla !== false ? [`SLA: respuesta ${stats.sla.response.cumplidos}/${stats.sla.response.medibles} (${slaRespRate}) · resolución ${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles} (${slaResRate}) · sin póliza ${stats.sla.sinPoliza}`] : []),
+      ...(sections.response_times !== false ? [`PRIMERA RESPUESTA Y MTTR: ${firstResponseLabel} (${stats.firstResponseCount} tickets) · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`] : []),
+      ...(sections.priority_distribution !== false ? [`PRIORIDAD Y CATEGORÍA:`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`), `  - Prioridades: ${Object.entries(stats.byPriority).map(([k, v]) => `${priorityLabel(k)} ${v}`).join(" · ") || "—"}`] : []),
+      ...(sections.client_activity !== false ? [`ACTIVIDAD POR CLIENTE: ${stats.clients.top.map((c) => `${c.name} ${c.count}`).join(" · ") || "sin actividad"}`] : []),
+      ...(sections.overdue !== false ? [`TICKETS VENCIDOS: ${stats.overdue.count}`, ...stats.overdue.oldest.map((t) => `  - ${t.ticketNumber} · ${t.title} · ${t.daysOverdue} d vencido`)] : []),
+      ...(sections.aging !== false ? [`ANTIGÜEDAD DE PENDIENTES: promedio ${stats.aging.averageDays === null ? "—" : `${stats.aging.averageDays} días`} · ${stats.aging.buckets.map((b) => `${b.label}: ${b.count}`).join(" · ")}`] : []),
+      ...(sections.recurring_incidents !== false ? [`INCIDENCIAS RECURRENTES: ${stats.recurring.totalGroups} grupo(s)`, ...stats.recurring.groups.slice(0, 5).map((g) => `  - ${g.kind === "asset" ? "Equipo" : "Título"}: ${g.label} (${g.count}${g.open > 0 ? `, ${g.open} abierto(s)` : ""})`)] : []),
       ...(sections.tickets !== false ? [`SEMANAS DEL MES (creados · resueltos):`, ...weeks.map((w) => `  - Del ${w.label}: ${w.created} · ${w.resolved}`)] : []),
       ...(sections.kpis !== false ? [`TENDENCIA 6 MESES:`, ...trendRows.map((r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`)] : []),
       ...(sections.maintenance !== false ? [`MANTENIMIENTO: ${maintCount} ejecutados · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`] : []),

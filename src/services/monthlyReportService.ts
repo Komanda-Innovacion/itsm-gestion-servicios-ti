@@ -1,4 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
+import type {
+  AgingMetrics,
+  ClientActivityMetrics,
+  OverdueMetrics,
+  RecurringMetrics,
+  SlaSummary,
+} from "@/types/emailReports";
 
 // Nota: las tablas monthly_report_* se acceden vía `any` (mismo patrón que
 // weeklySummaryService) para no tocar los tipos generados de Supabase.
@@ -10,8 +17,8 @@ export type ReportSections = Record<string, boolean>;
 export const DEFAULT_REPORT_SECTIONS: ReportSections = {
   executive_summary: true, kpis: true, tickets: true, backlog: true,
   sla: true, response_times: true, priority_distribution: true, client_activity: true,
-  aging: true, recurring_incidents: true, maintenance: true, toner: true,
-  purchases: true, csat: true, agreements: true,
+  overdue: true, aging: true, recurring_incidents: true, daily_activity: true,
+  maintenance: true, toner: true, purchases: true, csat: true, agreements: true,
 };
 
 export interface MonthlyReportSettings {
@@ -44,6 +51,13 @@ export interface MonthlyReportStats {
   surveyCount: number;
   topCategories: Array<{ name: string; count: number }>;
   byPriority: Record<string, number>;
+  firstResponseHours: number | null;
+  firstResponseCount: number;
+  sla: SlaSummary;
+  overdue: OverdueMetrics;
+  aging: AgingMetrics;
+  recurring: RecurringMetrics;
+  clients: ClientActivityMetrics;
   weeklyBreakdown: Array<{ label: string; created: number; resolved: number }>;
   trend: Array<{ ym: string; created: number; resolved: number }>;
   maintenance: {

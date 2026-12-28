@@ -334,83 +334,241 @@ function MonthlyPreviewGrid({ preview, sections }: { preview: MonthlyReportStats
       ? Math.round((preview.ticketsResolved / preview.ticketsCreated) * 100)
       : 0;
   const backlogDelta = preview.backlog - preview.backlogStart;
-  const groups: { title: string; items: { label: string; value: string }[] }[] = [
-    { title: "Help Desk", items: sections.tickets !== false ? [
-      { label: "Creados", value: String(preview.ticketsCreated) },
-      { label: "Resueltos", value: String(preview.ticketsResolved) },
-      { label: "Backlog fin de mes", value: `${preview.backlog} (${backlogDelta > 0 ? "+" : ""}${backlogDelta})` },
-      { label: "Resolución", value: `${resolutionRate}%` },
-      { label: "MTTR", value: preview.mttrHours === null ? "—" : `${preview.mttrHours} h` },
-      { label: "Satisfacción", value: preview.avgRating === null ? "—" : `${preview.avgRating}/5 (${preview.surveyCount})` },
-    ] : [] },
-    { title: "Operación", items: [
-      ...(sections.maintenance !== false ? [{ label: "Mant. ejecutados", value: String(preview.maintenance.executed) }] : []),
-      ...(sections.toner !== false ? [{ label: "Cambios tóner", value: String(preview.toner.changes) }] : []),
-      ...(sections.purchases !== false ? [{ label: "Compras", value: String(preview.purchases.count) }, { label: "Altas inventario", value: String(preview.assetsNew) }] : []),
-    ] },
-  ];
+  const fmtRate = (rate: number | null) => (rate === null ? "—" : `${rate}%`);
+  const fmtHours = (value: number | null) => {
+    if (value === null) return "—";
+    return value < 1 ? `${Math.round(value * 60)} min` : `${value} h`;
+  };
+  const slaResp = fmtRate(preview.sla.response.rate);
+  const slaRes = fmtRate(preview.sla.resolution.rate);
+  const firstResponse = fmtHours(preview.firstResponseHours);
+  const groups: { title: string; items: { label: string; value: string }[] }[] = [];
+
+  if (sections.executive_summary !== false) {
+    groups.push({
+      title: "Resumen ejecutivo",
+      items: [
+        { label: "Tickets creados", value: String(preview.ticketsCreated) },
+        { label: "Tasa de resolución", value: `${resolutionRate}%` },
+        { label: "Backlog fin de mes", value: String(preview.backlog) },
+        { label: "SLA respuesta", value: slaResp },
+        { label: "Primera respuesta", value: firstResponse },
+        { label: "Tickets vencidos", value: String(preview.overdue.count) },
+      ],
+    });
+  }
+  if (sections.kpis !== false) {
+    groups.push({
+      title: "KPI principales",
+      items: [
+        { label: "Tasa de resolución", value: `${resolutionRate}%` },
+        { label: "SLA respuesta", value: slaResp },
+        { label: "SLA resolución", value: slaRes },
+        { label: "Primera respuesta (MTTA)", value: firstResponse },
+        { label: "MTTR", value: fmtHours(preview.mttrHours) },
+        {
+          label: "Satisfacción",
+          value: preview.avgRating === null ? "—" : `${preview.avgRating}/5 (${preview.surveyCount})`,
+        },
+      ],
+    });
+  }
+  if (sections.tickets !== false) {
+    groups.push({
+      title: "Tickets creados/resueltos",
+      items: [
+        { label: "Creados", value: String(preview.ticketsCreated) },
+        { label: "Resueltos", value: String(preview.ticketsResolved) },
+        { label: "Tasa de resolución", value: `${resolutionRate}%` },
+      ],
+    });
+  }
+  if (sections.backlog !== false) {
+    groups.push({
+      title: "Movimiento del backlog",
+      items: [
+        { label: "Backlog inicial", value: String(preview.backlogStart) },
+        { label: "Backlog fin de mes", value: String(preview.backlog) },
+        { label: "Variación neta", value: `${backlogDelta > 0 ? "+" : ""}${backlogDelta}` },
+      ],
+    });
+  }
+  if (sections.sla !== false) {
+    groups.push({
+      title: "SLA",
+      items: [
+        { label: "Cumplimiento respuesta", value: slaResp },
+        { label: "Cumplimiento resolución", value: slaRes },
+        {
+          label: "Medibles respuesta",
+          value: `${preview.sla.response.cumplidos}/${preview.sla.response.medibles}`,
+        },
+        {
+          label: "Medibles resolución",
+          value: `${preview.sla.resolution.cumplidos}/${preview.sla.resolution.medibles}`,
+        },
+        { label: "Sin póliza", value: String(preview.sla.sinPoliza) },
+      ],
+    });
+  }
+  if (sections.response_times !== false) {
+    groups.push({
+      title: "Primera respuesta y MTTR",
+      items: [
+        { label: "Primera respuesta (MTTA)", value: firstResponse },
+        { label: "Tickets con respuesta", value: String(preview.firstResponseCount) },
+        { label: "MTTR", value: fmtHours(preview.mttrHours) },
+        { label: "Tickets resueltos", value: String(preview.ticketsResolved) },
+      ],
+    });
+  }
+  if (sections.priority_distribution !== false) {
+    groups.push({
+      title: "Prioridad y categoría",
+      items: [
+        {
+          label: "Categoría principal",
+          value: preview.topCategories[0]
+            ? `${preview.topCategories[0].name} (${preview.topCategories[0].count})`
+            : "—",
+        },
+        ...Object.entries(preview.byPriority).map(([priority, count]) => ({
+          label: `Prioridad ${priority}`,
+          value: String(count),
+        })),
+      ],
+    });
+  }
+  if (sections.client_activity !== false) {
+    groups.push({
+      title: "Actividad por cliente",
+      items: preview.clients.top.length
+        ? preview.clients.top.map((c) => ({ label: c.name, value: String(c.count) }))
+        : [{ label: "Sin actividad", value: "0" }],
+    });
+  }
+  if (sections.overdue !== false) {
+    groups.push({
+      title: "Tickets vencidos",
+      items: [
+        { label: "Total vencidos", value: String(preview.overdue.count) },
+        ...preview.overdue.oldest.map((t) => ({
+          label: `${t.ticketNumber} · ${t.title}`,
+          value: `${t.daysOverdue} d`,
+        })),
+      ],
+    });
+  }
+  if (sections.aging !== false) {
+    groups.push({
+      title: "Antigüedad de pendientes",
+      items: [
+        {
+          label: "Antigüedad promedio",
+          value: preview.aging.averageDays === null ? "—" : `${preview.aging.averageDays} días`,
+        },
+        ...preview.aging.buckets.map((b) => ({ label: b.label, value: String(b.count) })),
+      ],
+    });
+  }
+  if (sections.recurring_incidents !== false) {
+    groups.push({
+      title: "Incidencias recurrentes",
+      items: preview.recurring.groups.length
+        ? preview.recurring.groups.slice(0, 5).map((g) => ({
+            label: `${g.kind === "asset" ? "Equipo" : "Título"}: ${g.label}`,
+            value: `${g.count}${g.open > 0 ? ` (${g.open} abiertos)` : ""}`,
+          }))
+        : [{ label: "Sin incidencias recurrentes", value: "0" }],
+    });
+  }
+  if (sections.maintenance !== false || sections.toner !== false || sections.purchases !== false) {
+    groups.push({
+      title: "Operación",
+      items: [
+        ...(sections.maintenance !== false
+          ? [{ label: "Mant. ejecutados", value: String(preview.maintenance.executed) }]
+          : []),
+        ...(sections.toner !== false
+          ? [{ label: "Cambios tóner", value: String(preview.toner.changes) }]
+          : []),
+        ...(sections.purchases !== false
+          ? [
+              { label: "Compras", value: String(preview.purchases.count) },
+              { label: "Altas inventario", value: String(preview.assetsNew) },
+            ]
+          : []),
+      ],
+    });
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
       {groups.filter((g) => g.items.length > 0).map((g) => (
         <div key={g.title}>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            {g.title}
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">{g.title}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {g.items.map((i) => (
-              <div key={i.label} className="rounded-lg border bg-muted/20 p-3">
-                <p className="type-meta">{i.label}</p>
+              <div key={`${g.title}-${i.label}`} className="rounded-lg border bg-muted/20 p-3">
+                <p className="type-meta break-words">{i.label}</p>
                 <p className="text-lg font-bold tabular-nums">{i.value}</p>
               </div>
             ))}
           </div>
         </div>
       ))}
-      {(sections.tickets !== false || sections.kpis !== false) && <div className="grid gap-4 sm:grid-cols-2">
-        {sections.tickets !== false && <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Semanas del mes (creados · resueltos)
-          </p>
-          <div className="space-y-1">
-            {preview.weeklyBreakdown.map((w) => (
-              <div
-                key={w.label}
-                className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-1.5 text-sm"
-              >
-                <span className="capitalize text-muted-foreground">Del {w.label}</span>
-                <span className="font-bold tabular-nums">
-                  {w.created} · {w.resolved}
-                </span>
+      {(sections.tickets !== false || sections.kpis !== false) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {sections.tickets !== false && (
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                Semanas del mes (creados · resueltos)
+              </p>
+              <div className="space-y-1">
+                {preview.weeklyBreakdown.map((w) => (
+                  <div
+                    key={w.label}
+                    className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-1.5 text-sm"
+                  >
+                    <span className="capitalize text-muted-foreground">Del {w.label}</span>
+                    <span className="font-bold tabular-nums">
+                      {w.created} · {w.resolved}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>}
-        {sections.kpis !== false && <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Tendencia 6 meses (creados · resueltos)
-          </p>
-          <div className="space-y-1">
-            {preview.trend.map((t, i) => (
-              <div
-                key={t.ym}
-                className={cn(
-                  "flex items-center justify-between rounded-lg border px-3 py-1.5 text-sm",
-                  i === preview.trend.length - 1 ? "border-primary/40 bg-primary/5" : "bg-muted/20",
-                )}
-              >
-                <span className="text-muted-foreground">
-                  {monthShort(t.ym)} {t.ym.slice(0, 4)}
-                </span>
-                <span className="font-bold tabular-nums">
-                  {t.created} · {t.resolved}
-                </span>
+            </div>
+          )}
+          {sections.kpis !== false && (
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                Tendencia 6 meses (creados · resueltos)
+              </p>
+              <div className="space-y-1">
+                {preview.trend.map((t, i) => (
+                  <div
+                    key={t.ym}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg border px-3 py-1.5 text-sm",
+                      i === preview.trend.length - 1
+                        ? "border-primary/40 bg-primary/5"
+                        : "bg-muted/20",
+                    )}
+                  >
+                    <span className="text-muted-foreground">
+                      {monthShort(t.ym)} {t.ym.slice(0, 4)}
+                    </span>
+                    <span className="font-bold tabular-nums">
+                      {t.created} · {t.resolved}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>}
-      </div>}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
-
 export default MonthlyReportSettings;

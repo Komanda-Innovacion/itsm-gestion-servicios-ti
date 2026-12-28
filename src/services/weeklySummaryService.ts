@@ -1,4 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
+import type {
+  AgingMetrics,
+  ClientActivityMetrics,
+  OverdueMetrics,
+  RecurringMetrics,
+  SlaSummary,
+} from "@/types/emailReports";
 
 // Nota: las tablas weekly_summary_* se acceden vía `any` (igual que
 // factura_email_destinatarios en Settings.tsx) para no tocar los tipos
@@ -11,8 +18,8 @@ export type ReportSections = Record<string, boolean>;
 export const DEFAULT_REPORT_SECTIONS: ReportSections = {
   executive_summary: true, kpis: true, tickets: true, backlog: true,
   sla: true, response_times: true, priority_distribution: true, client_activity: true,
-  aging: true, recurring_incidents: true, maintenance: true, toner: true,
-  purchases: true, csat: true, agreements: true,
+  overdue: true, aging: true, recurring_incidents: true, daily_activity: true,
+  maintenance: true, toner: true, purchases: true, csat: true, agreements: true,
 };
 
 export interface WeeklySummarySettings {
@@ -59,12 +66,20 @@ export interface WeeklySummaryStats {
   ticketsCreated: number;
   ticketsResolved: number;
   backlog: number;
+  backlogStart: number;
   mttrHours: number | null;
   avgRating: number | null;
   surveyCount: number;
   topCategories: Array<{ name: string; count: number }>;
   byPriority: Record<string, number>;
   byStatus: Record<string, number>;
+  firstResponseHours: number | null;
+  firstResponseCount: number;
+  sla: SlaSummary;
+  overdue: OverdueMetrics;
+  aging: AgingMetrics;
+  recurring: RecurringMetrics;
+  clients: ClientActivityMetrics;
   maintenance: {
     executed: number;
     avgDurationMin: number | null;
