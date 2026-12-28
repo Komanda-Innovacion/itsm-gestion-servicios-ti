@@ -795,11 +795,10 @@ const handler = async (req: Request): Promise<Response> => {
       `RESUMEN SEMANAL ITSM · ${formatDayMonth(range.weekStart)} al ${formatDayMonth(range.weekEnd)}`,
       verdict,
       ``,
-      `TICKETS: ${stats.ticketsCreated} creados (semana pasada: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved}) · backlog ${stats.backlog} (casos aún abiertos${backlogDelta === 0 ? "; sin cambios" : backlogDelta > 0 ? `; +${backlogDelta} vs pasada` : `; ${Math.abs(backlogDelta)} menos vs pasada`}) · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`} (tiempo prom. de solución) · Satisfacción ${avgRating === null ? "sin encuestas" : `${avgRating}/5 (${ratings.length}, calificación de usuarios de 1 a 5)`}`,
-      ...topCategories.map((c) => `  - ${c.name}: ${c.count}`),
-      `MANTENIMIENTO: ${maintCount} ejecutados (antes: ${stats.prev.maintenance}) · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`,
-      `TÓNER: ${tonerCount} cambios (antes: ${stats.prev.tonerChanges}) · ${fmtMoney(stats.toner.cost)} (antes: ${fmtMoney(stats.prev.tonerCost)})`,
-      `COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} (antes: ${fmtMoney(stats.prev.purchTotal)}) · ${stats.assetsNew} altas de inventario`,
+      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados (semana pasada: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved}) · backlog ${stats.backlog} · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`)] : []),
+      ...(sections.maintenance !== false ? [`MANTENIMIENTO: ${maintCount} ejecutados · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`] : []),
+      ...(sections.toner !== false ? [`TÓNER: ${tonerCount} cambios · ${fmtMoney(stats.toner.cost)}`] : []),
+      ...(sections.purchases !== false ? [`COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} · ${stats.assetsNew} altas de inventario`] : []),
       ...(attention.length
         ? [``, `REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${a.replace(/<[^>]+>/g, "")}`)]
         : []),
