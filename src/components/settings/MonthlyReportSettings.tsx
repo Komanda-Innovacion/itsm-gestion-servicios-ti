@@ -46,6 +46,8 @@ import {
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { ReportSectionSelector } from "@/components/settings/ReportSectionSelector";
+import { updateMonthlyReportSections } from "@/services/monthlyReportService";
 
 const formatMonth = (monthStart: string) => {
   try {
@@ -94,6 +96,15 @@ export const MonthlyReportSettings: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["monthlyReportSettings"] });
       toast({ description: "Configuración mensual actualizada." });
+    },
+    onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
+  });
+
+  const sectionsMutation = useMutation({
+    mutationFn: updateMonthlyReportSections,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["monthlyReportSettings"] });
+      toast({ description: "Contenido del reporte mensual actualizado." });
     },
     onError: (e: Error) => toast({ variant: "destructive", description: `Error: ${e.message}` }),
   });
@@ -210,6 +221,12 @@ export const MonthlyReportSettings: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <ReportSectionSelector
+        sections={settings?.sections ?? {}}
+        disabled={loadingSettings || sectionsMutation.isPending}
+        onChange={(next) => sectionsMutation.mutate(next)}
+      />
 
       <Card className="border-muted">
         <CardHeader className="pb-3">
