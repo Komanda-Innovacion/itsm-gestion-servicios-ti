@@ -758,8 +758,8 @@ const handler = async (req: Request): Promise<Response> => {
     fmtMoney(stats.purchases.total + stats.toner.cost),
     `<span style="color:${SECOND};">Inversión total de la semana (compras + tóner)</span>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`)}
-      ${legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`)}
+      ${sections.toner !== false ? legendRow(AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`) : ""}
+      ${sections.purchases !== false ? legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
       ${legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
     </table>`,
   ) : ""}  ${
