@@ -736,14 +736,9 @@ const handler = async (req: Request): Promise<Response> => {
     "Semana actual vs pasada",
     String(curMov),
     `<span style="color:${SECOND};">${curMov} movimientos esta semana · ${prevMov} la pasada (${sdm(stats.prev.weekStart)}–${sdm(stats.prev.weekEnd)})</span>`,
-    `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:4px 0 0 0;">Tickets creados</div>
-    ${cmpBars(stats.prev.ticketsCreated, stats.ticketsCreated, MAGENTA, (n) => String(n))}
-    <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Tickets resueltos</div>
-    ${cmpBars(stats.prev.ticketsResolved, stats.ticketsResolved, MAGENTA, (n) => String(n))}
-    <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Mantenimientos ejecutados</div>
+    `${sections.tickets !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:4px 0 0 0;">Tickets creados</div>${cmpBars(stats.prev.ticketsCreated, stats.ticketsCreated, MAGENTA, (n) => String(n))}<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Tickets resueltos</div>${cmpBars(stats.prev.ticketsResolved, stats.ticketsResolved, MAGENTA, (n) => String(n))}` : ""}
     ${sections.maintenance !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Mantenimientos ejecutados</div>${cmpBars(stats.prev.maintenance, stats.maintenance.executed, TEAL, (n) => String(n))}` : ""}
-    <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>
-    ${sections.toner !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}` : ""}`,
+    ${sections.toner !== false ? `<div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}` : ""}`
   ) : ""}${sections.maintenance !== false ? card(    TEAL,
     "Mantenimiento",
     String(maintCount),
