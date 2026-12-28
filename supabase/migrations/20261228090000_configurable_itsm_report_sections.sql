@@ -65,10 +65,7 @@ CREATE POLICY "Admins can manage weekly summary settings"
   ON public.weekly_summary_settings
   FOR ALL
   USING (public.is_report_settings_admin(auth.uid()))
-  WITH CHECK (EXISTS (
-    SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'owner')
-  ));
+  WITH CHECK (public.is_report_settings_admin(auth.uid()));
 
 DROP POLICY IF EXISTS "Authenticated can manage monthly report settings" ON public.monthly_report_settings;
 CREATE POLICY "Admins can manage monthly report settings"
