@@ -65,7 +65,8 @@ export const fetchMonthlyReportSettings = async (): Promise<MonthlyReportSetting
     .eq("id", 1)
     .single();
   if (error) throw error;
-  const row = data as { enabled: boolean; sections?: ReportSections | null };\n  return { enabled: row.enabled !== false, sections: { ...DEFAULT_REPORT_SECTIONS, ...(row.sections ?? {}) } };
+  const row = data as { enabled: boolean; sections?: ReportSections | null };
+  return { enabled: row.enabled !== false, sections: { ...DEFAULT_REPORT_SECTIONS, ...(row.sections ?? {}) } };
 };
 
 export const updateMonthlyReportSettings = async (enabled: boolean): Promise<void> => {
