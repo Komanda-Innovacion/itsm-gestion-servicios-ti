@@ -159,9 +159,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Config: si está deshabilitado, el cron no envía (manual con force sí).
     const { data: settings } = await supabase
       .from("weekly_summary_settings")
-      .select("enabled")
+      .select("enabled, sections")
       .eq("id", 1)
       .single();
+    const sections = (settings as { sections?: Record<string, boolean> } | null)?.sections ?? {};
     const enabled = (settings as { enabled?: boolean } | null)?.enabled !== false;
     if (!enabled && !body.preview && !(isManual && body.force)) {
       return new Response(
@@ -711,8 +712,7 @@ const handler = async (req: Request): Promise<Response> => {
   <p style="margin:8px 0 0 0;font-size:14px;line-height:1.55;color:${SECOND};">${esc(verdict)}</p>
 </td></tr>
 <tr><td>
-  ${card(
-    VIOLET,
+  ${sections.tickets !== false ? card(    VIOLET,
     "Tickets de la semana",
     String(stats.ticketsCreated),
     deltaLine(stats.ticketsCreated, stats.prev.ticketsCreated, "tickets", false),
@@ -727,16 +727,12 @@ const handler = async (req: Request): Promise<Response> => {
     ${catBars}
     <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px 0;">Por prioridad</div>
     <div>${priorityLine}</div>`,
-  )}
-  ${card(
-    CYAN,
+  ) : ""}${sections.client_activity !== false ? card(    CYAN,
     "Actividad diaria · últimas 4 semanas",
     String(stats.ticketsCreated + stats.prev.ticketsCreated),
     `<span style="color:${SECOND};">Tickets creados por día, esta semana y las 3 anteriores</span>`,
     gridTable,
-  )}
-  ${card(
-    MAGENTA,
+  ) : ""}${sections.tickets !== false ? card(    MAGENTA,
     "Semana actual vs pasada",
     String(curMov),
     `<span style="color:${SECOND};">${curMov} movimientos esta semana · ${prevMov} la pasada (${sdm(stats.prev.weekStart)}–${sdm(stats.prev.weekEnd)})</span>`,
@@ -748,9 +744,7 @@ const handler = async (req: Request): Promise<Response> => {
     ${cmpBars(stats.prev.maintenance, stats.maintenance.executed, TEAL, (n) => String(n))}
     <div style="font-size:11px;color:${FAINT};text-transform:uppercase;letter-spacing:.6px;margin:10px 0 0 0;">Cambios de tóner</div>
     ${cmpBars(stats.prev.tonerChanges, stats.toner.changes, AMBER, (n) => String(n))}`,
-  )}
-  ${card(
-    TEAL,
+  ) : ""}${sections.maintenance !== false ? card(    TEAL,
     "Mantenimiento",
     String(maintCount),
     deltaLine(maintCount, stats.prev.maintenance, "mantenimientos", true),
@@ -759,9 +753,7 @@ const handler = async (req: Request): Promise<Response> => {
       ${legendRow(RED, "Vencidos", String(stats.maintenance.overdue))}
       ${legendRow(CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
-  )}
-  ${card(
-    GREEN,
+  ) : ""}${sections.toner !== false ? card(    GREEN,
     "Tóner, compras e inventario",
     fmtMoney(stats.purchases.total + stats.toner.cost),
     `<span style="color:${SECOND};">Inversión total de la semana (compras + tóner)</span>`,
@@ -770,8 +762,7 @@ const handler = async (req: Request): Promise<Response> => {
       ${legendRow(GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`)}
       ${legendRow(VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
     </table>`,
-  )}
-  ${
+  ) : ""}  ${
     attention.length
       ? `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
