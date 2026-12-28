@@ -690,9 +690,9 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
       MOMLBL,
     ),
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`)}
-      ${legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`)}
-      ${legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true)}
+      ${sections.toner !== false ? legendRow(THEME.AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`) : ""}
+      ${sections.purchases !== false ? legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
+      ${sections.purchases !== false ? legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
     </table>`,
   ) : ""}  ${attentionBox(attention)}
   ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas")}
