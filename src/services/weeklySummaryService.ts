@@ -70,7 +70,7 @@ export interface WeeklySummaryStats {
 export const fetchWeeklySummarySettings = async (): Promise<WeeklySummarySettings> => {
   const { data, error } = await db()
     .from("weekly_summary_settings")
-    .select("enabled")
+    .select("enabled, sections")
     .eq("id", 1)
     .single();
   if (error) throw error;
