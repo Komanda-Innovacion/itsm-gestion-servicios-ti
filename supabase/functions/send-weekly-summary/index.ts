@@ -905,7 +905,7 @@ const handler = async (req: Request): Promise<Response> => {
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;">
 <tr><td style="padding:6px 6px 16px 6px;">
-  <div style="font-size:12px;color:${VIOLET};letter-spacing:1.4px;text-transform:uppercase;font-weight:700;">${esc(organizacion)} · ITSM</div>
+  <div style="font-size:14px;color:${VIOLET};letter-spacing:1.4px;text-transform:uppercase;font-weight:700;">${esc(organizacion)} · ITSM</div>
   <h1 class="h1" style="margin:6px 0 4px 0;font-size:24px;line-height:1.25;color:${WHITE};font-weight:700;">Resumen semanal · ${formatDayMonth(range.weekStart)} al ${formatDayMonth(range.weekEnd)}</h1>
   <p style="margin:8px 0 0 0;font-size:14px;line-height:1.55;color:${SECOND};">${esc(verdict)}</p>
 </td></tr>

@@ -235,7 +235,7 @@ export function ctaButton(href: string, label: string, bg = "#3b82f6"): string {
 export function reportHeader(kicker: string, title: string, verdictText: string): string {
   return `
 <tr><td style="padding:6px 6px 16px 6px;">
-  <div style="font-size:12px;color:${THEME.VIOLET};letter-spacing:1.4px;text-transform:uppercase;font-weight:700;">${esc(kicker)}</div>
+  <div style="font-size:14px;color:${THEME.VIOLET};letter-spacing:1.4px;text-transform:uppercase;font-weight:700;">${esc(kicker)}</div>
   <h1 class="h1" style="margin:6px 0 4px 0;font-size:24px;line-height:1.25;color:${THEME.WHITE};font-weight:700;">${esc(title)}</h1>
   <p style="margin:8px 0 0 0;font-size:14px;line-height:1.55;color:${THEME.SECOND};">${esc(verdictText)}</p>
 </td></tr>`;
