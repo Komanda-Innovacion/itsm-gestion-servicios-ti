@@ -61,7 +61,7 @@ export interface MonthlyReportStats {
 export const fetchMonthlyReportSettings = async (): Promise<MonthlyReportSettings> => {
   const { data, error } = await db()
     .from("monthly_report_settings")
-    .select("enabled")
+    .select("enabled, sections")
     .eq("id", 1)
     .single();
   if (error) throw error;
