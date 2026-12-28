@@ -705,17 +705,12 @@ ${reportHeader("la organización · ITSM", `Reporte mensual · ${stats.monthLabe
       `REPORTE MENSUAL ITSM · ${stats.monthLabel}`,
       verdict,
       ``,
-      `TICKETS: ${stats.ticketsCreated} creados (mes pasado: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved}) · backlog ${stats.backlog} (inicio del mes: ${stats.backlogStart}${backlogDelta === 0 ? "; sin cambios" : backlogDelta > 0 ? `; +${backlogDelta}` : `; ${Math.abs(backlogDelta)} menos`}) · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`} (tiempo prom. de solución) · Satisfacción ${avgRating === null ? "sin encuestas" : `${avgRating}/5 (${ratings.length}, calificación de usuarios de 1 a 5)`}`,
-      ...topCategories.map((c) => `  - ${c.name}: ${c.count}`),
-      `SEMANAS DEL MES (creados · resueltos):`,
-      ...weeks.map((w) => `  - Del ${w.label}: ${w.created} · ${w.resolved}`),
-      `TENDENCIA 6 MESES (creados · resueltos):`,
-      ...trendRows.map(
-        (r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`,
-      ),
-      `MANTENIMIENTO: ${maintCount} ejecutados (antes: ${stats.prev.maintenance}) · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`,
-      `TÓNER: ${tonerCount} cambios (antes: ${stats.prev.tonerChanges}) · ${fmtMoney(stats.toner.cost)} (antes: ${fmtMoney(stats.prev.tonerCost)})`,
-      `COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} (antes: ${fmtMoney(stats.prev.purchTotal)}) · ${stats.assetsNew} altas de inventario`,
+      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos · backlog ${stats.backlog} · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`)] : []),
+      ...(sections.tickets !== false ? [`SEMANAS DEL MES (creados · resueltos):`, ...weeks.map((w) => `  - Del ${w.label}: ${w.created} · ${w.resolved}`)] : []),
+      ...(sections.kpis !== false ? [`TENDENCIA 6 MESES:`, ...trendRows.map((r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`)] : []),
+      ...(sections.maintenance !== false ? [`MANTENIMIENTO: ${maintCount} ejecutados · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`] : []),
+      ...(sections.toner !== false ? [`TÓNER: ${tonerCount} cambios · ${fmtMoney(stats.toner.cost)}`] : []),
+      ...(sections.purchases !== false ? [`COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} · ${stats.assetsNew} altas de inventario`] : []),
       ...(attention.length
         ? [``, `REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${a.replace(/<[^>]+>/g, "")}`)]
         : []),
