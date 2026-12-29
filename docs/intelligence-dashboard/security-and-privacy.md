@@ -34,9 +34,13 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   RLS del llamador se aplican además de los filtros explícitos.
 - El timeline exige `portal_is_support_staff()` aunque la RLS ya bloquee al
   cliente.
-- Clasificación de experiencia: `admin/owner/tecnico` = `agent`; `read_only`
-  (Portal) = `customer`; `auditor` y roles inesperados = `unknown` (excluidos);
-  mensajes internos/de sistema también se excluyen.
+- Clasificación de experiencia: `admin/owner/tecnico` = `agent`; `auditor` y
+  roles inesperados = `unknown` (excluidos); `read_only` no es `customer` por
+  defecto: solo se clasifica como `customer` si la identidad del autor
+  (`auth.users.email`/JWT/username-email) coincide con el cliente del ticket o
+  su `sender_email` (misma condición de pertenencia que el Portal). Un
+  `read_only` interno o de otro cliente queda `unknown` (sin job ni métricas de
+  cliente). Mensajes internos/de sistema también se excluyen.
 
 ## Edge Functions
 

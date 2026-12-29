@@ -244,6 +244,20 @@ describe("redacción y construcción de prompt", () => {
     expect(salida).not.toContain("<p>");
   });
 
+  it("documenta el límite conocido: nombres propios y direcciones en texto libre no se redactan por patrón", () => {
+    const entrada =
+      "Juan Pérez vive en Calle Reforma 123, Col. Centro, CDMX. Correo juan.perez@cliente.mx, teléfono +52 55 1234 5678.";
+    const salida = redactarContenidoParaIA(entrada);
+    // Límite documentado: el cuerpo técnico puede conservar nombres/domicilios
+    // escritos por el cliente; el título, metadatos y el copiloto los omiten.
+    expect(salida).toContain("Juan Pérez");
+    expect(salida).toContain("Calle Reforma 123");
+    expect(salida).not.toContain("juan.perez@cliente.mx");
+    expect(salida).not.toContain("1234 5678");
+    expect(salida).toContain("[correo]");
+    expect(salida).toContain("[teléfono]");
+  });
+
   it("trunca contenido demasiado largo", () => {
     const salida = redactarContenidoParaIA("x".repeat(100), 30);
     expect(salida.length).toBeLessThanOrEqual(60);

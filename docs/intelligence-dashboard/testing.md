@@ -4,10 +4,10 @@
 
 ```bash
 npx vitest run tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts
-# 4 archivos, 55 pruebas pasaron.
+# 4 archivos, 56 pruebas pasaron (incluye prueba de regresión read_only y límite de redacción).
 
 npx vitest run
-# 570 pasaron, 2 fallos preexistentes ajenos al cambio:
+# 571 pasaron, 2 fallos preexistentes ajenos al cambio:
 # tests/ticketEmailTemplates.test.ts (URL base) y tests/transferService.test.ts (orden).
 
 npm run build
@@ -29,7 +29,7 @@ docker run --rm -v "$PWD":/work -w /work denoland/deno:latest \
 # Pruebas de integración SQL en PostgreSQL 16 efímero (sin producción):
 # - migración aplicada con ON_ERROR_STOP=1 (exit 0);
 # - permisos EXECUTE/search_path de funciones internas;
-# - clasificación de roles (incluido auditor), RLS por rol, filtros de alertas;
+# - clasificación de roles (incluido auditor y read_only interno vs portal por identidad/contexto), RLS por rol, filtros de alertas;
 # - actualización de alertas por columnas, activación/desactivación admin, cola/reintentos/dead-letter.
 # Resultado: AUDIT_FIX_SQL_OK y AUDIT_FIX_SQL2_OK.
 ```

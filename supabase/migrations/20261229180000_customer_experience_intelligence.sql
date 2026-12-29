@@ -281,6 +281,7 @@ DECLARE
   v_email text := public.extraer_email_correo_entrante(p_comment);
   v_message_id text := public.extraer_email_id_comentario(p_comment);
   v_match boolean := false;
+  v_autor_email text;
 BEGIN
   IF COALESCE(p_is_internal, false) THEN
     IF p_user_id IS NULL THEN
@@ -296,8 +297,35 @@ BEGIN
     IF v_rol IN ('admin', 'owner', 'tecnico') THEN
       RETURN QUERY SELECT 'agent'::text, 'ticket_comment'::text, v_message_id;
     ELSIF v_rol = 'read_only' THEN
-      -- Perfil no staff que puede comentar por RLS: cliente del Portal.
-      RETURN QUERY SELECT 'customer'::text, 'ticket_comment'::text, v_message_id;
+      -- `read_only` es un rol interno (no implica cliente). Solo se clasifica
+      -- como customer si la identidad del autor (email en auth.users / JWT /
+      -- username-email de profile) coincide con el cliente del ticket o con
+      -- su remitente de correo. Si no hay coincidencia, se excluye (unknown).
+      SELECT lower(btrim(COALESCE(
+        (SELECT u.email FROM auth.users u WHERE u.id = p_user_id),
+        CASE WHEN p_user_id = auth.uid() THEN auth.jwt() ->> 'email' ELSE NULL END,
+        (SELECT p.username FROM public.profiles p
+          WHERE p.id = p_user_id AND position('@' in COALESCE(p.username, '')) > 1)
+      ))) INTO v_autor_email;
+
+      IF v_autor_email IS NOT NULL AND v_autor_email <> '' THEN
+        SELECT EXISTS (
+          SELECT 1
+          FROM public.tickets t
+          LEFT JOIN public.helpdesk_clients hc ON hc.id = t.client_id
+          WHERE t.id = p_ticket_id
+            AND (
+              lower(btrim(COALESCE(hc.email, ''))) = v_autor_email
+              OR lower(btrim(COALESCE(t.sender_email, ''))) = v_autor_email
+            )
+        ) INTO v_match;
+      END IF;
+
+      IF v_match THEN
+        RETURN QUERY SELECT 'customer'::text, 'ticket_comment'::text, v_message_id;
+      ELSE
+        RETURN QUERY SELECT 'unknown'::text, 'ticket_comment'::text, v_message_id;
+      END IF;
     ELSE
       -- Auditor (solo lectura) o cualquier rol inesperado: no es voz del
       -- cliente ni respuesta operativa de agente; se excluye del análisis.
@@ -348,6 +376,8 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_rol text;
+  v_autor_email text;
+  v_match boolean := false;
 BEGIN
   -- Correo entrante real: el contenido es del remitente externo.
   IF p_ticket.channel::text = 'email'
@@ -356,14 +386,34 @@ BEGIN
   END IF;
 
   -- Ticket creado por un usuario: staff = borrador/no es voz auténtica del
-  -- cliente; usuario no staff (Portal) = solicitud del cliente.
+  -- cliente. `read_only` solo es cliente si su identidad coincide con el
+  -- cliente del ticket o con su remitente; un read_only interno no se cuenta.
   IF p_ticket.created_by IS NOT NULL THEN
     SELECT p.role::text INTO v_rol FROM public.profiles p WHERE p.id = p_ticket.created_by;
     IF v_rol = 'read_only' THEN
-      -- Cliente del Portal de Soporte.
-      RETURN 'customer';
+      SELECT lower(btrim(COALESCE(
+        (SELECT u.email FROM auth.users u WHERE u.id = p_ticket.created_by),
+        CASE WHEN p_ticket.created_by = auth.uid() THEN auth.jwt() ->> 'email' ELSE NULL END,
+        (SELECT p.username FROM public.profiles p
+          WHERE p.id = p_ticket.created_by AND position('@' in COALESCE(p.username, '')) > 1)
+      ))) INTO v_autor_email;
+
+      IF v_autor_email IS NOT NULL AND v_autor_email <> '' THEN
+        SELECT (
+          EXISTS (
+            SELECT 1 FROM public.helpdesk_clients hc
+            WHERE hc.id = p_ticket.client_id
+              AND lower(btrim(COALESCE(hc.email, ''))) = v_autor_email
+          )
+          OR lower(btrim(COALESCE(p_ticket.sender_email, ''))) = v_autor_email
+        ) INTO v_match;
+      END IF;
+
+      IF v_match THEN
+        RETURN 'customer';
+      END IF;
     END IF;
-    -- Staff (incluido auditor) o rol desconocido: no es voz del cliente.
+    -- Staff (incluido auditor), read_only interno o rol desconocido.
     RETURN 'unknown';
   END IF;
 

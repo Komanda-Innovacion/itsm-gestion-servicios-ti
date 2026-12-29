@@ -367,11 +367,11 @@ Sin embargo, **la migración no es apta para producción en su estado actual**. 
 #### M-02 — Clasificación de `auditor`
 - **Hallazgo original:** comentario público de `auditor` se clasificaba como `customer`; descripción creada por auditor también podía caer como `customer`.
 - **Causa identificada:** rama `ELSE customer` para cualquier rol distinto de admin/owner/tecnico.
-- **Corrección implementada:** `admin/owner/tecnico` → `agent`; `read_only` → `customer`; `auditor`/roles inesperados → `unknown` (sin job); descripción: solo `read_only` → `customer`, staff/desconocido → `unknown`.
-- **Pruebas realizadas:** SQL efímero insertó comentarios de cada rol y verificó `speaker_role`/`processing_status`/ausencia de job para auditor/desconocido/interno/sistema.
-- **Resultado:** corregido y verificado localmente.
-- **Riesgos residuales:** si en el futuro se agrega un rol de portal distinto de `read_only`, deberá actualizarse el mapeo explícito.
-- **Validaciones pendientes:** confirmar en producción que los perfiles de clientes del portal usan `read_only` (consulta de solo lectura autorizada).
+- **Corrección implementada (actualizada en sección 13):** `admin/owner/tecnico` → `agent`; `auditor`/roles inesperados → `unknown` (sin job); `read_only` ya no se clasifica como cliente por defecto: solo es `customer` si identidad (email en `auth.users`/JWT/`username`) y contexto del ticket (`helpdesk_clients.email` o `sender_email`) coinciden con el cliente; si no, queda `unknown`. Descripción de ticket: misma regla de identidad/contexto para `created_by`.
+- **Pruebas realizadas:** SQL efímero insertó comentarios de cada rol (incluido `read_only` interno y `read_only` del portal, además de otro cliente) y verificó `speaker_role`/`processing_status`/ausencia de job.
+- **Resultado:** corregido y verificado localmente en PostgreSQL 16 efímero (ver sección 13).
+- **Riesgos residuales:** `read_only` depende de que la identidad/email coincida; una cuenta interna con el mismo email que un cliente del ticket sería tratada como cliente (misma condición de pertenencia que usa el Portal). Si el email no está en `auth.users` se usa JWT/username-email como respaldo; si no coincide queda `unknown` (conservador).
+- **Validaciones pendientes:** validar con JWT reales y perfiles reales en staging (sección 13).
 
 #### M-03 — Ventana de lock y recuperación
 - **Hallazgo original:** recuperación de trabajos `processing` a los 5 min mientras el peor caso de un lote/proveedor podía superarlos.
@@ -430,8 +430,8 @@ Sin embargo, **la migración no es apta para producción en su estado actual**. 
 
 | Prueba | Comando/entorno | Resultado |
 | --- | --- | --- |
-| Unitarias de experiencia/proveedores/portal/JWT | `npx vitest run tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts` | 4 archivos, **55 pruebas pasaron** |
-| Suite unitaria completa | `npx vitest run` | **570 pasaron, 2 fallos preexistentes** en archivos no tocados (`tests/ticketEmailTemplates.test.ts`, `tests/transferService.test.ts`) |
+| Unitarias de experiencia/proveedores/portal/JWT | `npx vitest run tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts` | 4 archivos, **56 pruebas pasaron** (incluye regresión `read_only` y límite de redacción) |
+| Suite unitaria completa | `npx vitest run` | **571 pasaron, 2 fallos preexistentes** en archivos no tocados (`tests/ticketEmailTemplates.test.ts`, `tests/transferService.test.ts`) |
 | Build producción | `npm run build` | **exitoso** |
 | TypeScript | `npx tsc -p tsconfig.app.json --noEmit` | 0 errores en archivos tocados; persisten errores de tipos preexistentes en otros módulos |
 | Lint | `npm run lint` | Sin errores nuevos en archivos tocados; persisten 2 errores preexistentes en `src/pages/AuditDashboard.tsx` y 1 warning preexistente en `src/services/ai/configService.ts:41` |
@@ -458,3 +458,88 @@ Sin embargo, **la migración no es apta para producción en su estado actual**. 
 # **APTO CON OBSERVACIONES**
 
 Las correcciones de código cubren los hallazgos críticos y altos, los medios y las observaciones de bajas seleccionadas; las pruebas locales (unitarias, Deno, build, migración/RLS/permisos/cola en PostgreSQL 16 efímero) pasaron. **No se autoriza despliegue ni migración a producción**: quedan pendientes las validaciones en Supabase staging/hosting con JWT reales, `pg_cron`/`pg_net` reales y la verificación de estado/deriva de producción. Se espera autorización explícita del usuario para cualquier paso productivo.
+
+---
+
+# 13. Validación controlada posterior — corrección `read_only` y estado de staging
+
+**Fecha:** 2026-12-29
+**Rama:** `feature/komanda-intelligence-dashboard`
+**Alcance:** corrección de clasificación `read_only` y ejecución de pruebas locales; **no se ejecutaron pruebas contra un proyecto Supabase de staging remoto** porque no se confirmó proyecto staging, credenciales dedicadas ni respaldo verificable (ver 13.2). No se realizaron cambios en producción, no se ejecutó `supabase db reset` ni `db push`, no se desplegaron Edge Functions ni se fusionó nada.
+
+## 13.1 Corrección de clasificación para `read_only`
+
+- **Problema original:** el mapeo `read_only → customer` trataba a cualquier usuario interno con ese rol como cliente, contaminando sentimiento/cobertura y alertas.
+- **Causa:** la clasificación dependía solo de `profiles.role` y no de la identidad/procedencia del autor ni del contexto del ticket.
+- **Corrección implementada** en `supabase/migrations/20261229180000_customer_experience_intelligence.sql`:
+  - `clasificar_comentario_interaccion`: `admin/owner/tecnico` → `agent`; `auditor`/roles inesperados → `unknown`; `read_only` solo → `customer` si el email del autor (`auth.users.email`, con fallback a JWT cuando `p_user_id = auth.uid()` y a `profiles.username` si contiene `@`) coincide con `helpdesk_clients.email` del ticket o con `tickets.sender_email`. Si no hay coincidencia → `unknown` (skipped, sin job).
+  - `clasificar_descripcion_ticket`: misma regla de identidad/contexto para `created_by` con rol `read_only`; si no coincide → `unknown`.
+  - `is_internal = true` sigue produciendo `internal` (o `system` si `user_id` es null), sin job; correos entrantes sin `user_id` mantienen identificación por remitente verificado.
+  - Documentado en `security-and-privacy.md`.
+- **Pruebas añadidas/actualizadas:**
+  - SQL de integración en PostgreSQL 16 efímero: comentario de `read_only` interno → `unknown/skipped` sin job; comentario de `read_only` del portal con email coincidente → `customer/pending`; comentario de `read_only` de otro cliente en ticket ajeno → `unknown/skipped`; auditor → `unknown/skipped`; `system`/`internal` → `skipped`; descripción creada por `read_only` interno → `unknown/skipped`; descripción creada por `read_only` del portal → `customer/pending`; `customer_experience_overview` no cuenta los `unknown` como elegibles de cliente.
+  - `tests/customerExperience.test.ts`: prueba de regresión del límite de redacción (nombres/domicilios en texto libre) y pruebas existentes de prompt/contexto sin PII.
+- **Resultado:** corrección aplicada y verificada localmente (SQL `AUDIT_FIX_SQL_OK`, `AUDIT_FIX_SQL2_OK`; migración aplicada con `ON_ERROR_STOP=1`).
+
+## 13.2 Puerta previa a staging (comprobaciones antes de ejecutar)
+
+| Comprobación previa | Resultado | Evidencia / motivo |
+| --- | --- | --- |
+| Project-ref de staging confirmado | **NO CONFIRMADO** | No hay project-ref de staging en el repositorio ni en el entorno (sin `VITE_SUPABASE_URL`/`SUPABASE_URL` de staging, `supabase/.temp` solo contiene `cli-latest`). No se consultó la API remota de proyectos para no usar credenciales de producción. |
+| Independencia respecto a producción (`rpcivoqkuwwkyfmqprcz`) | **NO VERIFICABLE** | No hay credenciales/proyecto staging que inspeccionar; no se usó ninguna credencial de producción. |
+| Respaldos de staging recuperables | **NO VERIFICADO** | No se proporcionó destino/credencial de respaldo de staging ni evidencia de restauración. |
+| Rama IMAP intacta | **VERIFICADO (sin cambios por esta fase)** | Worktree `t3-ebf63ba5-669b82241fa51bd3` conserva su rama y cambios locales propios; esta fase no escribió en ella. |
+| Credenciales de producción no utilizadas | **VERIFICADO** | No se ejecutaron comandos remotos ni `supabase db push/reset`; solo lectura/edición local. |
+| Stack local ajeno no modificado | **VERIFICADO** | Existe un stack `komanda-local-validation` asociado a `/tmp/opencode/komanda-local-validation` y al worktree IMAP; no se tocó para no contaminar la rama IMAP. |
+
+> **Decisión de control:** al no cumplirse las comprobaciones previas de staging, **no se ejecutaron pruebas en Supabase staging/hosting**. Se continuó únicamente con pruebas locales reproducibles en PostgreSQL 16 efímero y unitarias. Para ejecutar la fase staging se requiere: (1) project-ref de staging distinto de `rpcivoqkuwwkyfmqprcz`; (2) credenciales dedicadas de staging (no producción); (3) confirmación de respaldo de staging y prueba de restauración; (4) autorización explícita para desplegar la migración y Edge Functions en staging.
+
+## 13.3 Pruebas de seguridad y operativas
+
+### Ejecutadas localmente (PostgreSQL 16 efímero y Vitest)
+
+| Prueba realizada | Entorno | Rol utilizado | Resultado esperado | Resultado obtenido | Evidencia | Incidencias | Riesgos residuales |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Aplicación de migración completa | PostgreSQL 16 Docker efímero, stub de esquema | postgres (owner) | Aplicar sin errores y crear objetos/privilegios | **PASS** (exit 0) | `psql -v ON_ERROR_STOP=1 -f migration`; salida `CREATE FUNCTION/GRANT/NOTIFY` | Stub no idéntico a esquema real | Requiere aplicar en staging real con esquema restaurado |
+| Clasificación `read_only` interno / portal / auditor / system / internal | PostgreSQL 16 efímero con `auth.users`, triggers y clasificador | postgres en fixtures; `authenticated` en RLS | Interno y auditor fuera de métricas; portal identificado por email/contexto; system/internal excluidos | **PASS** | `AUDIT_FIX_SQL_OK`; 2 filas `unknown/skipped` sin job; portal `customer/pending` | Solo stub local | Validar con identidades/JWT reales en staging |
+| RLS y aislamiento de tablas/vista/feed/timeline | PostgreSQL 16 efímero, `SET ROLE authenticated`, `request.jwt.claims` simulado | admin, owner, tecnico, auditor, read_only interno, portal, anon | Staff lee; portal y read_only 0 filas; anon bloqueado | **PASS local** | `AUDIT_FIX_SQL_OK`; conteos 0 para portal/read_only; staff >0 | No es PostgREST/JWT real de Supabase | Repetir con JWT reales en staging |
+| Permisos `EXECUTE` en funciones protegidas y `SECURITY DEFINER` | PostgreSQL 16 efímero | anon, authenticated, service_role | Internas revocadas; cola solo service_role; search_path endurecido | **PASS local** | `has_function_privilege=false` anon/auth en funciones internas; `insufficient_privilege` al intentar ejecutar; `proconfig` con `pg_catalog, public` | Gateway PostgREST no probado | Verificar privilegios efectivos y `verify_jwt` desplegados en staging |
+| Update de alertas por columnas y eventos de auditoría | PostgreSQL 16 efímero | auditor, tecnico | Auditor no actualiza; tecnico solo columnas de seguimiento; eventos status/assigned | **PASS** | `AUDIT_FIX_SQL_OK`; `insufficient_privilege` en `evidence`/`ticket_id`; 2 eventos | Sin prueba PostgREST real | Validar en staging con JWT reales |
+| Activación/desactivación de IA y comportamiento deshabilitada | PostgreSQL 16 efímero + Vitest | admin/owner, no-admin, anon | Default false; RPC solo admin; sin `pg_cron` informa motivo; con false no encola | **PASS local** | `AUDIT_FIX_SQL_OK`; `ia_experiencia_habilitado=false` inicial; `cron_programado=false`, `pg_cron no disponible`; ticket deshabilitado `skipped` sin job; Vitest config false/true | Sin `pg_cron`/`pg_net` reales | Programar/desprogramar en staging y monitorear `cron.job` |
+| Cola, reintentos, `dead_letter`, recuperación e idempotencia de esquema | PostgreSQL 16 efímero | service_role / postgres | Claim atómico, lock 15 min, backoff, dead-letter a 4 intentos, liberar, completar | **PASS local** | `AUDIT_FIX_SQL2_OK`; lock 10 min no recupera / 16 min recupera attempts=2; dead-letter y eventos | Sin concurrencia real de dos instancias Edge | Probar concurrencia con Edge Functions y `pg_cron` en staging |
+| Redacción de PII y contexto del copiloto | Vitest | N/A (funciones puras) | Sin título/nombres/UUIDs/evidencia/texto libre en contexto; correos/teléfonos/RFC/CURP redactados | **PASS 36 pruebas experiencia/proveedores; 56 selección ampliada** | `npx vitest run ...`; pruebas de prompt/contexto/redacción | Proveedor real no invocado | Ver payload real en staging con proveedor de pruebas |
+| `verify_jwt` y ausencia de service_role en frontend | Revisión local + parser TOML + grep | N/A | Ambas funciones `verify_jwt=true`; sin service_role en frontend de inteligencia | **PASS estático** | `tomllib` confirma `True`; grep sin coincidencias | Config desplegada no verificada | Confirmar en staging con `functions list`/config remota |
+| No efecto en correo/tickets/SLA/clasificación operativa | Git diff local | N/A | Sin cambios en `receive-ticket-email`, `poll-imap-tickets`, `classify-ticket`, prioridad/SLA | **PASS estático** | `git diff --name-only main --` no muestra esos archivos | No prueba funcional E2E en staging | Ejecutar regresión de correo/tickets/SLA en staging |
+
+### Bloqueadas / no ejecutadas por falta de staging confirmado
+
+| Prueba solicitada | Entorno | Rol utilizado | Resultado esperado | Resultado obtenido | Evidencia / motivo | Incidencias | Riesgos residuales |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PostgREST/Edge Functions con JWT reales (admin, owner, tecnico, auditor, read_only, portal, anon) | Supabase staging | Todos | Matriz RLS/RPC/EXECUTE correcta | **NO EJECUTADO** | Sin project-ref staging, credenciales dedicadas ni autorización de despliegue; no se usaron credenciales de producción | Bloqueo de staging | Aislamiento real no validado en hosting |
+| `verify_jwt=true` en funciones desplegadas y ausencia de credenciales en respuestas | Supabase staging | admin/staff/anon | 401/403 correctos; sin service_role en cliente | **NO EJECUTADO** | No hay funciones desplegadas en staging | Bloqueo de staging | Debe confirmarse antes de producción |
+| Activación/desactivación E2E y cron real (`pg_cron`/`pg_net`) | Supabase staging | admin/owner | RPC programa/desprograma `cron.job`; job ejecuta Edge Function | **NO EJECUTADO** | No hay staging con `pg_cron`/`pg_net` confirmado | Bloqueo de staging | Riesgo de configuración de cron no verificada |
+| Procesamiento E2E de interacciones, errores de proveedor, fallback y dead-letter desde Edge Function | Supabase staging | service_role backend | Procesa, reintenta, aísla fallos y no afecta correo/tickets | **NO EJECUTADO** | Sin staging ni claves de proveedor de pruebas | Bloqueo de staging | Flujo Edge real no validado |
+| Dashboard, copiloto y filtros en navegador | Supabase staging + frontend | admin/tecnico/auditor/read_only/portal | Widgets, timelines, filtros y copiloto correctos; sin datos para no autorizados | **NO EJECUTADO** | Sin entorno staging desplegado | Bloqueo de staging | Validación visual/E2E pendiente |
+| Regresión funcional de recepción de correo, alta/reapertura de tickets y SLA | Supabase staging | admin/tecnico/portal | Sin cambios de comportamiento | **NO EJECUTADO** | Sin staging; solo verificación estática de diff | Bloqueo de staging | Impacto de triggers síncronos no medido con carga real |
+| Payload real a proveedor IA (privacidad) | Supabase staging + proveedor de pruebas | service_role backend | Sin PII no autorizada en payload | **NO EJECUTADO** | Sin staging/proveedor de pruebas | Bloqueo de staging | Depende de política de datos |
+
+## 13.4 Privacidad: riesgo residual de nombres y direcciones en texto libre
+
+- **Prueba realizada:** `redactarContenidoParaIA` sobre el mensaje `"Juan Pérez vive en Calle Reforma 123, Col. Centro, CDMX. Correo juan.perez@cliente.mx, teléfono +52 55 1234 5678."` (Vitest).
+- **Resultado observado:** la salida conserva `"Juan Pérez"` y `"Calle Reforma 123"`; sí enmascara el correo (`[correo]`) y el teléfono (`[teléfono]`). Por tanto, si el cliente escribe nombres propios o domicilios en el cuerpo del mensaje, esos fragmentos **sí llegan al proveedor IA** dentro del contenido redactado.
+- **Mitigaciones existentes:** el título del ticket no se envía; el copiloto no recibe texto libre de clientes/tickets/alertas, ni nombres, ni UUIDs, ni evidencia cruda; los metadatos de cliente/contacto/agente/sucursal se excluyen; RFC/CURP, correos, teléfonos, tokens, HTML y hashes largos se enmascaran.
+- **Limitación documentada:** la redacción es determinista por patrones; no hay reconocimiento de entidades nombradas (NER) ni redacción de direcciones. El cuerpo técnico se conserva porque contiene la descripción del problema. Antes de habilitar en producción debe aprobarse esta política con el proveedor IA o añadir una capa de NER/seudonimización si se exige eliminar nombres/domicilios.
+- **Evidencia:** prueba unitaria nueva en `tests/customerExperience.test.ts` (`documenta el límite conocido: nombres propios y direcciones en texto libre no se redactan por patrón`) y `docs/intelligence-dashboard/security-and-privacy.md`.
+
+## 13.5 Estado de las pruebas y del dictamen
+
+- **Corrección `read_only`:** implementada y verificada localmente; no hay cambios en producción.
+- **Pruebas unitarias/selección:** **56/56** pasaron en `tests/customerExperience.test.ts`, `_shared/ai-proveedores.test.ts`, `tests/portal.test.ts`, `tests/jwtRole.test.ts`; suite completa **571 pasaron / 2 fallos preexistentes** (`ticketEmailTemplates.test.ts`, `transferService.test.ts`).
+- **Build:** `npm run build` exitoso. **Lint:** solo 2 errores preexistentes en `AuditDashboard.tsx` y 1 warning preexistente en `configService.ts:41`. **Typecheck:** sin errores en archivos tocados.
+- **Staging:** **no ejecutado** por falta de confirmación de project-ref/credenciales/respaldo/autorización de despliegue; no se usó producción ni la rama IMAP.
+
+### Dictamen actualizado
+
+# **APTO CON OBSERVACIONES**
+
+La corrección de `read_only` y las pruebas locales de seguridad/operación pasan; el sistema **no está autorizado para producción** y la validación en staging queda **pendiente/bloqueada** hasta que se proporcione y confirme un proyecto Supabase staging independiente (project-ref distinto de `rpcivoqkuwwkyfmqprcz`), credenciales dedicadas de staging, respaldo recuperable y autorización explícita para desplegar allí la migración y las Edge Functions.
