@@ -649,6 +649,26 @@ export const ticketCrudService = {
       .eq("id", ticketId)
       .single()) as any;
 
+    // H-05: recuperar adjuntos antes de borrar sus filas para eliminar también
+    // los objetos del backend (Storage o Cloudinary) y no dejar huérfanos.
+    const { data: attachments } = (await supabase
+      .from("ticket_attachments" as any)
+      .select("file_path, storage_backend")
+      .eq("ticket_id", ticketId)) as {
+      data: Array<{ file_path: string; storage_backend: string | null }> | null;
+    };
+
+    const storagePaths: string[] = [];
+    const cloudinaryIds: string[] = [];
+    for (const att of attachments ?? []) {
+      if (!att?.file_path) continue;
+      if (att.storage_backend === "cloudinary") {
+        cloudinaryIds.push(att.file_path);
+      } else {
+        storagePaths.push(att.file_path);
+      }
+    }
+
     // Delete related records first, with error handling
     const { error: commentsError } = await supabase
       .from("ticket_comments")
@@ -684,6 +704,31 @@ export const ticketCrudService = {
     const { error } = await supabase.from("tickets").delete().eq("id", ticketId);
 
     if (error) throw error;
+
+    // H-05: borrado best-effort de los objetos después de borrar las filas del
+    // ticket. Si falla, se registra pero no se revierte el borrado ya hecho.
+    for (let i = 0; i < storagePaths.length; i += 100) {
+      const chunk = storagePaths.slice(i, i + 100);
+      const { error: removeError } = await supabase.storage
+        .from("ticket-attachments")
+        .remove(chunk);
+      if (removeError) {
+        console.error("Error eliminando objetos de Storage del ticket:", removeError);
+      }
+    }
+    for (const publicId of cloudinaryIds) {
+      try {
+        const { error: cloudError } = await supabase.functions.invoke(
+          "delete-cloudinary-asset",
+          { body: { public_id: publicId, resource_type: "auto" } },
+        );
+        if (cloudError) {
+          console.error("Error eliminando asset de Cloudinary del ticket:", cloudError);
+        }
+      } catch (cloudErr) {
+        console.error("Error eliminando asset de Cloudinary del ticket:", cloudErr);
+      }
+    }
 
     await auditLog.delete(
       "helpdesk",
