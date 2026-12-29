@@ -121,23 +121,18 @@ export class ProfileRepository {
   }
 
   private async determineRole(userId: string, email: string): Promise<string> {
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
 
-      if (error && error.code !== "PGRST116") {
-        throw error;
-      }
-
-      if (data?.role) {
-        return data.role;
-      }
-    } catch (error) {
-      // No crear perfiles con rol de respaldo si la consulta existente falló.
+    if (error && error.code !== "PGRST116") {
       throw error;
+    }
+
+    if (data?.role) {
+      return data.role;
     }
 
     const isAdminEmail = ADMIN_EMAILS.includes(email.toLowerCase());

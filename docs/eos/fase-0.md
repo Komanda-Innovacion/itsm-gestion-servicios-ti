@@ -143,6 +143,13 @@ Registradas en `decisiones.md`:
 - [x] Sin cambios en tablas, servicios, rutas, menú ni código de la aplicación.
 - [x] Sin modificar tickets, acuerdos ni minutas.
 
+## Verificación de la Fase 0
+
+| Comando | Resultado | Notas |
+| ------- | --------- | ----- |
+| `npm run lint` | ✅ Pasa (exit 0) | Se corrigió un error previo `no-useless-catch` en `src/repositories/ProfileRepository.ts` (se eliminó un `try/catch` que solo relanzaba el error). El resto son warnings existentes. |
+| `npm run build` | ✅ Pasa (exit 0) | Genera `dist/` y el service worker PWA sin errores. |
+
 ## Traspaso a Fase 1 — Scorecard
 
 La siguiente sesión debe:
