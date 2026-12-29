@@ -67,9 +67,10 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.send-audit-alert]
-# Alerta de auditoría por correo: desplegada en el proyecto canónico con
-# `verify_jwt = true`. Ojo: la función no valida rol internamente; el
-# control actual es el JWT del gateway.
+# Alerta de auditoría por correo/Slack. `verify_jwt = true` valida la firma en
+# el gateway y la función autoriza internamente al llamador (sesión válida o
+# service_role) con `_shared/edge-auth.ts`. Lee el evento y la configuración
+# con service_role para no exponer el webhook ni confiar en el navegador.
 verify_jwt = true
 
 [functions.send-meeting-email]

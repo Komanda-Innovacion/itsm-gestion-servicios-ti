@@ -24,7 +24,12 @@ export type AuditAction =
   | "TRANSFER_CANCELLED"
   | "REVEAL"
   | "COPY"
-  | "SHARE";
+  | "SHARE"
+  | "IMAP_SYNC"
+  | "IMAP_SYNC_FAILED"
+  | "IMAP_CONNECTIVITY_TEST"
+  | "IMAP_MESSAGE_ERROR"
+  | "IMAP_MESSAGE_REJECTED";
 
 export type AuditSeverity = "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
@@ -39,7 +44,11 @@ export type AuditModule =
   | "configuration"
   | "auth"
   | "system"
-  | "password_vault";
+  | "password_vault"
+  | "imap"
+  | "usuarios";
+
+export type AuditOutcome = "success" | "failure";
 
 export interface AuditLogEntry {
   id: number;
@@ -54,7 +63,7 @@ export interface AuditLogEntry {
   action: AuditAction;
   module: AuditModule;
   entity_type: string;
-  entity_id: number | null;
+  entity_id: string | null;
   entity_description: string | null;
   field_name: string | null;
   old_value: string | null;
@@ -64,24 +73,24 @@ export interface AuditLogEntry {
   is_sensitive: boolean;
   correlation_id: string | null;
   application_version: string | null;
-  additional_data: Record<string, any> | null;
+  additional_data: Record<string, unknown> | null;
 }
 
 export interface AuditEventInput {
   action: AuditAction;
   module: AuditModule;
   entity_type: string;
-  entity_id?: number | null;
+  entity_id?: string | number | null;
   entity_description?: string | null;
   field_name?: string | null;
-  old_value?: any;
-  new_value?: any;
+  old_value?: unknown;
+  new_value?: unknown;
   change_reason?: string | null;
   severity?: AuditSeverity;
   is_sensitive?: boolean;
   correlation_id?: string | null;
   application_version?: string;
-  additional_data?: Record<string, any>;
+  additional_data?: Record<string, unknown>;
 }
 
 export interface AuditSearchFilters {
@@ -89,12 +98,15 @@ export interface AuditSearchFilters {
   end_date?: string;
   user_id?: number;
   username?: string;
+  role?: string;
   action?: AuditAction;
   module?: AuditModule;
   entity_type?: string;
-  entity_id?: number;
+  entity_id?: string;
   severity?: AuditSeverity;
   correlation_id?: string;
+  search?: string;
+  outcome?: AuditOutcome;
 }
 
 export interface AuditConfig {
@@ -107,9 +119,10 @@ export interface AuditConfig {
   alert_email: string | null;
   enable_real_time: boolean;
   sensitive_fields: string[];
-  slack_webhook_url: string | null;
+  /** El webhook solo lo lee la Edge Function con service_role. */
+  slack_webhook_url?: string | null;
   updated_at: string | null;
-  updated_by: number | null;
+  updated_by: string | null;
 }
 
 export interface AuditMetrics {
@@ -118,4 +131,58 @@ export interface AuditMetrics {
   top_users: Array<{ username: string; count: number }>;
   module_distribution: Array<{ module: string; count: number }>;
   severity_distribution: Array<{ severity: AuditSeverity; count: number }>;
+}
+
+export type ImapRunStatus = "running" | "ok" | "partial" | "error" | "cold";
+
+export interface ImapRun {
+  id: string;
+  started_at: string;
+  finished_at: string | null;
+  status: ImapRunStatus;
+  mailbox: string;
+  uidvalidity: number | null;
+  from_uid: number | null;
+  to_uid: number | null;
+  uidnext_observed: number | null;
+  messages_found: number;
+  messages_processed: number;
+  tickets_created: number;
+  comments_created: number;
+  skipped: number;
+  errors: number;
+  attachments_processed: number;
+  duration_ms: number | null;
+  error_message: string | null;
+}
+
+export interface ImapCursor {
+  mailbox: string;
+  host: string;
+  port: number;
+  username: string;
+  uidvalidity: number | null;
+  last_processed_uid: number;
+  is_initialized: boolean;
+  uidnext_observed: number | null;
+  last_examined_at: string | null;
+  last_success_at: string | null;
+  consecutive_errors: number;
+  last_error: string | null;
+  last_error_at: string | null;
+  updated_at: string;
+}
+
+export interface AuditImapJob {
+  jobname: string;
+  schedule: string;
+  active: boolean;
+}
+
+export interface AuditImapStatus {
+  cursor: ImapCursor | null;
+  runs: ImapRun[];
+  job: AuditImapJob | null;
+  last_cron_run: Record<string, unknown> | null;
+  server_time: string;
 }

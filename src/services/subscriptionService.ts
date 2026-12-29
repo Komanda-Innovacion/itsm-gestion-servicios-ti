@@ -425,12 +425,6 @@ export const createProveedor = async (
     .single();
   if (error) throw error;
   const creado = data as unknown as ProveedorSuscripcion;
-  await auditLog.create(
-    MODULO,
-    "provider",
-    creado.id,
-    `Nuevo proveedor de servicios: ${creado.nombre}`,
-  );
   return creado;
 };
 
@@ -440,14 +434,12 @@ export const updateProveedor = async (
 ): Promise<void> => {
   const { error } = await supabase.from("subscription_providers").update(cambios).eq("id", id);
   if (error) throw error;
-  await auditLog.update(MODULO, "provider", id, {}, cambios as unknown as Record<string, unknown>);
 };
 
-export const deleteProveedor = async (id: string, nombre: string): Promise<void> => {
+export const deleteProveedor = async (id: string, _nombre: string): Promise<void> => {
   // Eliminación con referencia conservada: las suscripciones quedan sin proveedor (SET NULL).
   const { error } = await supabase.from("subscription_providers").delete().eq("id", id);
   if (error) throw error;
-  await auditLog.delete(MODULO, "provider", id, `Proveedor eliminado: ${nombre}`);
 };
 
 export const fetchCategorias = async (soloActivas = false) => {
@@ -491,7 +483,6 @@ export const createCategoria = async (
     .single();
   if (error) throw error;
   const creada = data as unknown as CategoriaSuscripcion;
-  await auditLog.create(MODULO, "category", creada.id, `Nueva categoría: ${creada.nombre}`);
   return creada;
 };
 
@@ -501,11 +492,9 @@ export const updateCategoria = async (
 ): Promise<void> => {
   const { error } = await supabase.from("subscription_categories").update(cambios).eq("id", id);
   if (error) throw error;
-  await auditLog.update(MODULO, "category", id, {}, cambios as unknown as Record<string, unknown>);
 };
 
-export const deleteCategoria = async (id: string, nombre: string): Promise<void> => {
+export const deleteCategoria = async (id: string, _nombre: string): Promise<void> => {
   const { error } = await supabase.from("subscription_categories").delete().eq("id", id);
   if (error) throw error;
-  await auditLog.delete(MODULO, "category", id, `Categoría eliminada: ${nombre}`);
 };

@@ -3,7 +3,6 @@
  * plantillas y settings (canal Slack, canales email/Slack, eventos).
  */
 import { supabase } from "@/integrations/supabase/client";
-import { auditLog } from "@/utils/auditHelper";
 import type {
   ConfigNotificaciones,
   Destinatario,
@@ -11,8 +10,6 @@ import type {
   ReglaNotificacion,
   Remitente,
 } from "@/types/subscription";
-
-const MODULO = "servicios";
 
 // ---------------------------------------------------------------------------
 // Reglas de notificación
@@ -37,7 +34,6 @@ export const createRegla = async (
     .single();
   if (error) throw error;
   const creada = data as unknown as ReglaNotificacion;
-  await auditLog.create(MODULO, "notification_rule", creada.id, `Regla creada: ${creada.nombre}`);
   return creada;
 };
 
@@ -50,13 +46,6 @@ export const updateRegla = async (
     .update(cambios)
     .eq("id", id);
   if (error) throw error;
-  await auditLog.update(
-    MODULO,
-    "notification_rule",
-    id,
-    {},
-    cambios as unknown as Record<string, unknown>,
-  );
 };
 
 export const deleteRegla = async (id: string, nombre: string): Promise<void> => {
@@ -64,7 +53,6 @@ export const deleteRegla = async (id: string, nombre: string): Promise<void> => 
   // (ON DELETE SET NULL), preservando la integridad histórica.
   const { error } = await supabase.from("subscription_notification_rules").delete().eq("id", id);
   if (error) throw error;
-  await auditLog.delete(MODULO, "notification_rule", id, `Regla eliminada: ${nombre}`);
 };
 
 // ---------------------------------------------------------------------------
@@ -88,12 +76,6 @@ export const createDestinatario = async (valores: Partial<Destinatario>): Promis
     .single();
   if (error) throw error;
   const creado = data as unknown as Destinatario;
-  await auditLog.create(
-    MODULO,
-    "notification_recipient",
-    creado.id,
-    `Destinatario creado: ${creado.nombre}`,
-  );
   return creado;
 };
 
@@ -103,20 +85,12 @@ export const updateDestinatario = async (
 ): Promise<void> => {
   const { error } = await supabase.from("subscription_recipients").update(cambios).eq("id", id);
   if (error) throw error;
-  await auditLog.update(
-    MODULO,
-    "notification_recipient",
-    id,
-    {},
-    cambios as unknown as Record<string, unknown>,
-  );
 };
 
 export const deleteDestinatario = async (id: string, nombre: string): Promise<void> => {
   // Los logs históricos guardan el correo completo, no dependen del catálogo.
   const { error } = await supabase.from("subscription_recipients").delete().eq("id", id);
   if (error) throw error;
-  await auditLog.delete(MODULO, "notification_recipient", id, `Destinatario eliminado: ${nombre}`);
 };
 
 // ---------------------------------------------------------------------------
@@ -137,31 +111,17 @@ export const createRemitente = async (valores: Partial<Remitente>): Promise<Remi
     .single();
   if (error) throw error;
   const creado = data as unknown as Remitente;
-  await auditLog.create(
-    MODULO,
-    "notification_sender",
-    creado.id,
-    `Remitente creado: ${creado.direccion}`,
-  );
   return creado;
 };
 
 export const updateRemitente = async (id: string, cambios: Partial<Remitente>): Promise<void> => {
   const { error } = await supabase.from("subscription_senders").update(cambios).eq("id", id);
   if (error) throw error;
-  await auditLog.update(
-    MODULO,
-    "notification_sender",
-    id,
-    {},
-    cambios as unknown as Record<string, unknown>,
-  );
 };
 
 export const deleteRemitente = async (id: string, direccion: string): Promise<void> => {
   const { error } = await supabase.from("subscription_senders").delete().eq("id", id);
   if (error) throw error;
-  await auditLog.delete(MODULO, "notification_sender", id, `Remitente eliminado: ${direccion}`);
 };
 
 // ---------------------------------------------------------------------------
@@ -187,14 +147,6 @@ export const upsertPlantilla = async (
     .single();
   if (error) throw error;
   const plantilla = data as unknown as PlantillaNotificacion;
-  await auditLog.update(
-    MODULO,
-    "notification_template",
-    plantilla.evento as unknown as string,
-    {},
-    valores as unknown as Record<string, unknown>,
-    `Plantilla actualizada (${plantilla.evento}/${plantilla.canal})`,
-  );
   return plantilla;
 };
 
@@ -205,12 +157,6 @@ export const deletePlantilla = async (id: string): Promise<void> => {
     .delete()
     .eq("id", id);
   if (error) throw error;
-  await auditLog.delete(
-    MODULO,
-    "notification_template",
-    id,
-    "Plantilla eliminada (se usará la predeterminada)",
-  );
 };
 
 // ---------------------------------------------------------------------------
@@ -242,12 +188,4 @@ export const updateConfig = async (
     .update({ ...cambios, actualizado_por: actualizadoPor })
     .eq("id", 1);
   if (error) throw error;
-  await auditLog.update(
-    MODULO,
-    "settings",
-    "1",
-    {},
-    cambios as unknown as Record<string, unknown>,
-    "Configuración de servicios actualizada",
-  );
 };

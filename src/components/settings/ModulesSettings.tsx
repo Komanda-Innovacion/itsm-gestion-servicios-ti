@@ -27,7 +27,6 @@ import {
 } from "@/config/modules";
 import { MODULE_SETTINGS_QUERY_KEY } from "@/hooks/useModules";
 import { moduleSettingsService } from "@/services/moduleSettingsService";
-import { auditLog } from "@/utils/auditHelper";
 
 /**
  * Configuración → Módulos. Solo visible para admin/owner (pestaña gateada
@@ -63,14 +62,6 @@ export function ModulesSettings() {
       } else {
         toast.success(`Módulo ${definicion?.nombre} deshabilitado para todos los usuarios.`);
       }
-      void auditLog.update(
-        "configuration",
-        "module_settings",
-        variables.clave,
-        { habilitado: !variables.habilitado },
-        { habilitado: variables.habilitado },
-        `Módulo ${variables.habilitado ? "habilitado" : "deshabilitado"} desde Configuración: ${definicion?.nombre}`,
-      );
     },
     onError: () => {
       toast.error(

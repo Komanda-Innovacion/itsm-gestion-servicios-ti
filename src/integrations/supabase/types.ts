@@ -1008,7 +1008,7 @@ export type Database = {
           slack_webhook_url: string | null
           track_reads: boolean | null
           updated_at: string | null
-          updated_by: number | null
+          updated_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1023,7 +1023,7 @@ export type Database = {
           slack_webhook_url?: string | null
           track_reads?: boolean | null
           updated_at?: string | null
-          updated_by?: number | null
+          updated_by?: string | null
         }
         Update: {
           alert_email?: string | null
@@ -1037,7 +1037,7 @@ export type Database = {
           slack_webhook_url?: string | null
           track_reads?: boolean | null
           updated_at?: string | null
-          updated_by?: number | null
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -1049,7 +1049,7 @@ export type Database = {
           change_reason: string | null
           correlation_id: string | null
           entity_description: string | null
-          entity_id: number | null
+          entity_id: string | null
           entity_type: string
           field_name: string | null
           id: number
@@ -1075,7 +1075,7 @@ export type Database = {
           change_reason?: string | null
           correlation_id?: string | null
           entity_description?: string | null
-          entity_id?: number | null
+          entity_id?: string | null
           entity_type: string
           field_name?: string | null
           id?: number
@@ -1100,7 +1100,7 @@ export type Database = {
           change_reason?: string | null
           correlation_id?: string | null
           entity_description?: string | null
-          entity_id?: number | null
+          entity_id?: string | null
           entity_type?: string
           field_name?: string | null
           id?: number
@@ -1128,7 +1128,7 @@ export type Database = {
           change_reason: string | null
           correlation_id: string | null
           entity_description: string | null
-          entity_id: number | null
+          entity_id: string | null
           entity_type: string
           field_name: string | null
           id: number
@@ -1154,7 +1154,7 @@ export type Database = {
           change_reason?: string | null
           correlation_id?: string | null
           entity_description?: string | null
-          entity_id?: number | null
+          entity_id?: string | null
           entity_type: string
           field_name?: string | null
           id?: number
@@ -1179,7 +1179,7 @@ export type Database = {
           change_reason?: string | null
           correlation_id?: string | null
           entity_description?: string | null
-          entity_id?: number | null
+          entity_id?: string | null
           entity_type?: string
           field_name?: string | null
           id?: number
@@ -7300,6 +7300,18 @@ export type Database = {
           keywords_agregadas: number
           total_keywords: number
         }[]
+      }
+      log_audit_event: {
+        Args: { p_event: Json }
+        Returns: Json
+      }
+      obtener_auditoria_imap: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      update_audit_config: {
+        Args: { p_changes: Json }
+        Returns: Json
       }
       archive_old_audit_logs: {
         Args: Record<PropertyKey, never>
