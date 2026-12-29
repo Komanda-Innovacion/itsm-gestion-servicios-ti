@@ -130,6 +130,7 @@ const AppSidebar: React.FC = () => {
   const [acuerdosOpen, setAcuerdosOpen] = useState(
     location.pathname.startsWith("/gestion/acuerdos"),
   );
+  const [eosOpen, setEosOpen] = useState(location.pathname.startsWith("/gestion/eos"));
   const [reportesOpen, setReportesOpen] = useState(location.pathname.startsWith("/reportes"));
 
   // Main menu items (without submenus)
@@ -424,6 +425,7 @@ const AppSidebar: React.FC = () => {
   const mostrarGestion =
     estaHabilitado("minutas") ||
     estaHabilitado("acuerdos") ||
+    estaHabilitado("eos") ||
     estaHabilitado("reportes") ||
     estaHabilitado("trivias");
 
@@ -1042,6 +1044,57 @@ const AppSidebar: React.FC = () => {
                         </div>
                       </CollapsibleContent>
                     </Collapsible>
+                    )}
+
+                    {/* EOS group */}
+                    {estaHabilitado("eos") && (
+                      <Collapsible open={eosOpen} onOpenChange={setEosOpen}>
+                        <SidebarMenuSub>
+                          <SidebarMenuSubItem>
+                            <CollapsibleTrigger asChild>
+                              <SidebarMenuSubButton asChild className="font-semibold">
+                                <NavLink to="/gestion/eos/scorecard" onClick={handleNavClick}>
+                                  <Target className="h-4 w-4 shrink-0" />
+                                  <span className="min-w-0 flex-1 truncate">EOS</span>
+                                  <ChevronDown
+                                    className={`ml-auto h-3 w-3 shrink-0 transition-transform ${eosOpen ? "rotate-180" : ""}`}
+                                  />
+                                </NavLink>
+                              </SidebarMenuSubButton>
+                            </CollapsibleTrigger>
+                          </SidebarMenuSubItem>
+                        </SidebarMenuSub>
+                        <CollapsibleContent>
+                          <div className="ml-3.5">
+                            <SidebarMenuSub>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/scorecard" onClick={handleNavClick}>
+                                    <BarChart3 className="h-4 w-4 shrink-0" />
+                                    <span>Scorecard</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/rocks" onClick={handleNavClick}>
+                                    <ClipboardList className="h-4 w-4 shrink-0" />
+                                    <span>Rocks</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/vto" onClick={handleNavClick}>
+                                    <FileText className="h-4 w-4 shrink-0" />
+                                    <span>V/TO</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            </SidebarMenuSub>
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
                     )}
 
                     {/* Reportes de Actividad group */}

@@ -1,0 +1,131 @@
+export type EosRockEstado =
+  | "no_iniciado"
+  | "en_proceso"
+  | "en_riesgo"
+  | "completado"
+  | "cancelado";
+
+export type EosMetricaDireccion = "mayor_mejor" | "menor_mejor";
+
+export type EosIssueEstado =
+  | "abierto"
+  | "en_analisis"
+  | "en_discusion"
+  | "resuelto"
+  | "descartado";
+
+export type EosIssuePrioridad = "baja" | "media" | "alta" | "critica";
+
+export interface EosPerfil {
+  id: string;
+  full_name: string | null;
+  username: string;
+  role?: string;
+}
+
+export interface EstrategiaMercado {
+  mercado_objetivo: string;
+  diferenciadores: string[];
+  proceso_probado: string;
+  garantia: string;
+}
+
+export interface EosVto {
+  id: string;
+  version: number;
+  vigente: boolean;
+  valores_centrales: string;
+  enfoque_central: string;
+  meta_10_anios: string;
+  estrategia_mercado: EstrategiaMercado;
+  imagen_3_anios: string;
+  plan_1_anio: string;
+  rocks_trimestre: string;
+  issues_lista: string;
+  aprobado_por: string | null;
+  aprobado_en: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EosAcuerdoResumen {
+  id: string;
+  folio: string;
+  titulo: string;
+  porcentaje_avance: number | null;
+  estado: string;
+}
+
+export interface EosRock {
+  id: string;
+  titulo: string;
+  descripcion: string | null;
+  trimestre: string;
+  owner_id: string | null;
+  fecha_limite: string | null;
+  estado: EosRockEstado;
+  porcentaje_avance: number;
+  acuerdo_id: string | null;
+  motivo_incumplimiento: string | null;
+  motivo_cancelacion: string | null;
+  fecha_completado: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  owner?: EosPerfil | null;
+  acuerdo?: EosAcuerdoResumen | null;
+}
+
+export interface EosMetrica {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  unidad: string | null;
+  meta: number | null;
+  direccion: EosMetricaDireccion;
+  owner_id: string | null;
+  orden: number;
+  activo: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  owner?: EosPerfil | null;
+}
+
+export interface EosValorSemana {
+  id: string;
+  metrica_id: string;
+  semana_inicio: string;
+  meta: number | null;
+  valor: number | null;
+  nota: string | null;
+  registrado_por: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EosIssue {
+  id: string;
+  titulo: string;
+  descripcion: string | null;
+  prioridad: EosIssuePrioridad;
+  estado: EosIssueEstado;
+  owner_id: string | null;
+  metrica_id: string | null;
+  acuerdo_id: string | null;
+  ticket_id: string | null;
+  meeting_id: string | null;
+  fecha_identificacion: string | null;
+  fecha_resolucion: string | null;
+  resolucion: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EosTendencia {
+  sentido: "sube" | "baja" | "igual" | "sin_datos";
+  favorable: boolean | null;
+  diferencia: number | null;
+}

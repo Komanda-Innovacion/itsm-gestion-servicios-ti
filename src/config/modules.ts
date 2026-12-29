@@ -16,6 +16,7 @@ import {
   Settings,
   ShoppingCart,
   Sparkles,
+  Target,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export type ClaveModulo =
   | "asistente-ia"
   | "minutas"
   | "acuerdos"
+  | "eos"
   | "reportes"
   | "trivias"
   | "servicios"
@@ -167,6 +169,14 @@ export const MODULOS: readonly DefinicionModulo[] = [
     icono: Handshake,
     esNucleo: false,
     prefijos: ["/gestion/acuerdos"],
+  },
+  {
+    clave: "eos",
+    nombre: "EOS / Traction",
+    descripcion: "V/TO, Rocks, Scorecard e Issues para la disciplina operativa.",
+    icono: Target,
+    esNucleo: false,
+    prefijos: ["/gestion/eos"],
   },
   {
     clave: "reportes",

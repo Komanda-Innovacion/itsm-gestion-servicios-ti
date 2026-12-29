@@ -1,0 +1,238 @@
+import { formatInTimezone } from "@/config/timezone";
+import type {
+  EosMetricaDireccion,
+  EosRockEstado,
+  EosIssueEstado,
+  EosIssuePrioridad,
+  EosTendencia,
+} from "@/types/eos";
+
+export const ESTADOS_ROCK: readonly EosRockEstado[] = [
+  "no_iniciado",
+  "en_proceso",
+  "en_riesgo",
+  "completado",
+  "cancelado",
+];
+
+export const ETIQUETAS_ESTADO_ROCK: Record<EosRockEstado, string> = {
+  no_iniciado: "No iniciado",
+  en_proceso: "En proceso",
+  en_riesgo: "En riesgo",
+  completado: "Completado",
+  cancelado: "Cancelado",
+};
+
+export const DIRECCIONES_METRICA: readonly EosMetricaDireccion[] = [
+  "mayor_mejor",
+  "menor_mejor",
+];
+
+export const ETIQUETAS_DIRECCION: Record<EosMetricaDireccion, string> = {
+  mayor_mejor: "Mayor es mejor",
+  menor_mejor: "Menor es mejor",
+};
+
+export const ESTADOS_ISSUE: readonly EosIssueEstado[] = [
+  "abierto",
+  "en_analisis",
+  "en_discusion",
+  "resuelto",
+  "descartado",
+];
+
+export const ETIQUETAS_ESTADO_ISSUE: Record<EosIssueEstado, string> = {
+  abierto: "Abierto",
+  en_analisis: "En análisis",
+  en_discusion: "En discusión",
+  resuelto: "Resuelto",
+  descartado: "Descartado",
+};
+
+export const PRIORIDADES_ISSUE: readonly EosIssuePrioridad[] = [
+  "baja",
+  "media",
+  "alta",
+  "critica",
+];
+
+export const ETIQUETAS_PRIORIDAD_ISSUE: Record<EosIssuePrioridad, string> = {
+  baja: "Baja",
+  media: "Media",
+  alta: "Alta",
+  critica: "Crítica",
+};
+
+const RE_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+function parsearFechaUTC(fecha: string | Date): Date {
+  if (fecha instanceof Date) {
+    if (Number.isNaN(fecha.getTime())) throw new Error("Fecha inválida");
+    return new Date(
+      Date.UTC(fecha.getUTCFullYear(), fecha.getUTCMonth(), fecha.getUTCDate()),
+    );
+  }
+  const valor = fecha.trim();
+  const soloFecha = valor.length >= 10 ? valor.slice(0, 10) : valor;
+  if (RE_FECHA_ISO.test(soloFecha)) {
+    const [anio, mes, dia] = soloFecha.split("-").map(Number);
+    const d = new Date(Date.UTC(anio, mes - 1, dia));
+    if (
+      d.getUTCFullYear() === anio &&
+      d.getUTCMonth() === mes - 1 &&
+      d.getUTCDate() === dia
+    ) {
+      return d;
+    }
+    throw new Error("Fecha inválida");
+  }
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) throw new Error("Fecha inválida");
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}
+
+export function formatearFechaISO(fecha: Date): string {
+  const anio = fecha.getUTCFullYear();
+  const mes = String(fecha.getUTCMonth() + 1).padStart(2, "0");
+  const dia = String(fecha.getUTCDate()).padStart(2, "0");
+  return `${anio}-${mes}-${dia}`;
+}
+
+/**
+ * Normaliza cualquier fecha a la clave canónica de semana EOS: el lunes de
+ * esa semana en UTC con formato YYYY-MM-DD.
+ */
+export function lunesDeSemana(fecha: string | Date): string {
+  const base = parsearFechaUTC(fecha);
+  const diaSemana = base.getUTCDay();
+  const desplazamiento = diaSemana === 0 ? -6 : 1 - diaSemana;
+  base.setUTCDate(base.getUTCDate() + desplazamiento);
+  return formatearFechaISO(base);
+}
+
+export function domingoDeSemana(fecha: string | Date): string {
+  return sumarDias(lunesDeSemana(fecha), 6);
+}
+
+export function sumarDias(fecha: string | Date, dias: number): string {
+  const base = parsearFechaUTC(fecha);
+  base.setUTCDate(base.getUTCDate() + dias);
+  return formatearFechaISO(base);
+}
+
+export function trimestreDeFecha(fecha: string | Date): string {
+  const base = parsearFechaUTC(fecha);
+  const anio = base.getUTCFullYear();
+  const trimestre = Math.floor(base.getUTCMonth() / 3) + 1;
+  return `${anio}-Q${trimestre}`;
+}
+
+export function trimestreActual(fecha: string | Date = new Date()): string {
+  return trimestreDeFecha(fecha);
+}
+
+export function opcionesTrimestre(centro: string = trimestreActual()): string[] {
+  const [anioTexto, trimestreTexto] = centro.split("-Q");
+  const anioBase = Number(anioTexto);
+  const trimestreBase = Number(trimestreTexto);
+  if (!Number.isFinite(anioBase) || !Number.isFinite(trimestreBase)) {
+    return [centro];
+  }
+  const indiceBase = anioBase * 4 + (trimestreBase - 1);
+  const opciones: string[] = [];
+  for (let i = -4; i <= 4; i += 1) {
+    const indice = indiceBase + i;
+    const anio = Math.floor(indice / 4);
+    const trimestre = (indice % 4) + 1;
+    opciones.push(`${anio}-Q${trimestre}`);
+  }
+  return opciones;
+}
+
+export type EstadoSemaforo = "verde" | "rojo" | "sin_datos";
+
+/**
+ * Determina el semáforo de una métrica según su dirección, meta y valor real.
+ * Sin meta o sin captura no se puede evaluar: devuelve "sin_datos".
+ */
+export function evaluarEstado(
+  direccion: EosMetricaDireccion,
+  meta: number | null | undefined,
+  real: number | null | undefined,
+): EstadoSemaforo {
+  if (meta === null || meta === undefined || real === null || real === undefined) {
+    return "sin_datos";
+  }
+  if (!Number.isFinite(meta) || !Number.isFinite(real)) return "sin_datos";
+  const cumple = direccion === "menor_mejor" ? real <= meta : real >= meta;
+  return cumple ? "verde" : "rojo";
+}
+
+export function calcularTendencia(
+  direccion: EosMetricaDireccion,
+  actual: number | null | undefined,
+  anterior: number | null | undefined,
+): EosTendencia {
+  if (
+    actual === null ||
+    actual === undefined ||
+    anterior === null ||
+    anterior === undefined ||
+    !Number.isFinite(actual) ||
+    !Number.isFinite(anterior)
+  ) {
+    return { sentido: "sin_datos", favorable: null, diferencia: null };
+  }
+  const diferencia = actual - anterior;
+  if (diferencia === 0) {
+    return { sentido: "igual", favorable: null, diferencia: 0 };
+  }
+  const sube = diferencia > 0;
+  const favorable = direccion === "menor_mejor" ? !sube : sube;
+  return {
+    sentido: sube ? "sube" : "baja",
+    favorable,
+    diferencia,
+  };
+}
+
+export function formatearNumero(valor: number | null | undefined): string {
+  if (valor === null || valor === undefined || !Number.isFinite(valor)) return "—";
+  return new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 }).format(valor);
+}
+
+export function formatearFechaCorta(fecha: string | null | undefined): string {
+  if (!fecha) return "—";
+  try {
+    const base = parsearFechaUTC(fecha);
+    return new Intl.DateTimeFormat("es-MX", {
+      timeZone: "UTC",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(base);
+  } catch {
+    return fecha;
+  }
+}
+
+export function formatearFechaHora(fecha: string | null | undefined): string {
+  if (!fecha) return "—";
+  const d = new Date(fecha);
+  if (Number.isNaN(d.getTime())) return fecha;
+  return formatInTimezone(d, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function escaparCsv(valor: string | number | null | undefined): string {
+  const texto = valor === null || valor === undefined ? "" : String(valor);
+  if (/[",\r\n]/.test(texto)) {
+    return `"${texto.replace(/"/g, '""')}"`;
+  }
+  return texto;
+}
