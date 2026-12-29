@@ -8,7 +8,7 @@ actualizarse al cerrar cada fase y en cada sesión relevante.
 | Fase | Nombre                         | Estado      | Documento        | Migraciones | Rutas / UI | Pruebas | Fecha de cierre |
 | ---- | ------------------------------ | ----------- | ---------------- | ----------- | ---------- | ------- | --------------- |
 | 0    | Descubrimiento y documentación | ✅ Completada | `fase-0.md`      | Ninguna     | Ninguna    | N/A     | 2026-12-28      |
-| 1    | Scorecard                      | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
+| 1    | Núcleo: V/TO, Rocks y Scorecard | ✅ Completada | `fase-1.md` | `20261229000000_eos_fase_1.sql` (aplicada) | `/gestion/eos/*` | `tests/eos.test.ts` | 2026-12-28 |
 | 2    | Rocks                          | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
 | 3    | Issues y To-Dos                | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
 | 4    | Sesiones L10                   | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
@@ -23,6 +23,7 @@ Estados sugeridos: `⏳ Pendiente`, `🚧 En curso`, `✅ Completada`, `⏸️ P
 | Fecha      | Fase | Rama               | Resumen                                                                 | Archivos principales |
 | ---------- | ---- | ------------------ | ----------------------------------------------------------------------- | -------------------- |
 | 2026-12-28 | 0    | `feat/eos-fase-0`  | Descubrimiento del repo, plan maestro, modelo de datos propuesto y decisiones. Sin cambios de código. | `docs/eos/*`         |
+| 2026-12-28 | 1    | `feat/eos-fase-1`  | Implementación del núcleo EOS: V/TO versionado, Rocks, Scorecard semanal, Issues y módulo configurable `eos`. Migración aplicada a producción. | `src/pages/eos/*`, `src/components/eos/*`, `src/services/eos*`, `src/schemas/eosSchema.ts`, `supabase/migrations/20261229000000_eos_fase_1.sql` |
 
 ## Cómo cerrar una fase
 

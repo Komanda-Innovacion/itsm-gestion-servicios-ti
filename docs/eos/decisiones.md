@@ -125,6 +125,22 @@ se marca `Reemplazada por D-NNN` y se agrega una nueva.
 - **Consecuencias**: una fase no se marca como completada en
   `registro-fases.md` si falta su documento o sus evidencias de verificación.
 
+## D-010 — Alcance de la Fase 1 ampliado a V/TO, Rocks y Scorecard
+
+- **Fecha**: 2026-12-28
+- **Estado**: Aceptada
+- **Contexto**: la Fase 1 debía entregar el núcleo operativo EOS y el prompt
+  pidió V/TO versionado, Rocks con vínculo a acuerdos y Scorecard semanal en una
+  sola entrega, además del diálogo de Issues desde métricas en rojo.
+- **Decisión**: agrupar en una migración (`20261229000000_eos_fase_1.sql`) las
+  tablas `eos_vto`, `eos_rocks`, `eos_scorecard_metricas`,
+  `eos_scorecard_semanas` y `eos_issues`. Usar `owner_id` para responsables,
+  `direccion` (`mayor_mejor`/`menor_mejor`) en métricas, `meta` y `valor` por
+  semana, y aprobar V/TO insertando una versión nueva que desactiva la anterior.
+- **Consecuencias**: las fases posteriores reutilizan estas tablas; la
+  migración `20261229000000_eos_fase_1.sql` quedó aplicada en producción el
+  2026-12-28.
+
 ---
 
 ## Plantilla para nuevas decisiones

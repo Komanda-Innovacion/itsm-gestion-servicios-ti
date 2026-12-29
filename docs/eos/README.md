@@ -8,16 +8,16 @@ y conocer **qué se decidió, qué existe y qué falta en cada fase**.
 
 | Dato                         | Valor                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
-| **Fase en curso**            | Fase 0 — Descubrimiento y documentación                     |
-| **Estado de la fase**        | ✅ Completada (solo documentación)                          |
-| **Rama**                     | `feat/eos-fase-0`                                           |
-| **Migraciones aplicadas**    | Ninguna (la Fase 0 no crea ni modifica tablas)              |
-| **Rutas / código nuevos**    | Ninguno                                                     |
-| **Próxima fase**             | Fase 1 — Scorecard (ver `plan-maestro.md` y `fase-0.md`)    |
+| **Fase en curso**            | Fase 1 — Núcleo: V/TO, Rocks y Scorecard                    |
+| **Estado de la fase**        | ✅ Completada                                               |
+| **Rama**                     | `feat/eos-fase-1`                                           |
+| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql` (aplicada 2026-12-28)        |
+| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/vto` y servicios/componentes EOS |
+| **Próxima fase**             | Fases posteriores del plan maestro (ver `plan-maestro.md`)  |
 
-> La Fase 0 **no** implementa el módulo todavía. No hay migraciones, servicios,
-> páginas ni cambios en `App.tsx` o `AppSidebar.tsx`. Todo lo propuesto en
-> `modelo-datos.md` es una propuesta sujeta a validación al abrir la Fase 1.
+> La Fase 1 implementa V/TO, Rocks, Scorecard e Issues base en código y su
+> migración `20261229000000_eos_fase_1.sql` ya está aplicada en el proyecto
+> `rpcivoqkuwwkyfmqprcz`.
 
 ## Cómo consultar el resultado de las fases
 

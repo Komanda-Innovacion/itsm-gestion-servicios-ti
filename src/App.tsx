@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -67,6 +67,9 @@ const AcuerdosExecutive = lazy(() => import("./pages/acuerdos/AcuerdosExecutive"
 const AcuerdosCumplimientoMinutas = lazy(
   () => import("./pages/acuerdos/AcuerdosCumplimientoMinutas"),
 );
+const EosVtoPage = lazy(() => import("./pages/eos/EosVtoPage"));
+const EosRocksPage = lazy(() => import("./pages/eos/EosRocksPage"));
+const EosScorecardPage = lazy(() => import("./pages/eos/EosScorecardPage"));
 const AssetDetail = lazy(() => import("./pages/assets/AssetDetail"));
 const TransferList = lazy(() => import("./pages/transfers/TransferList"));
 const NewTransfer = lazy(() => import("./pages/transfers/NewTransfer"));
@@ -202,6 +205,13 @@ const App = () => {
                         path="/gestion/acuerdos/cumplimiento-minutas"
                         element={<AcuerdosCumplimientoMinutas />}
                       />
+                      <Route
+                        path="/gestion/eos"
+                        element={<Navigate to="/gestion/eos/scorecard" replace />}
+                      />
+                      <Route path="/gestion/eos/scorecard" element={<EosScorecardPage />} />
+                      <Route path="/gestion/eos/rocks" element={<EosRocksPage />} />
+                      <Route path="/gestion/eos/vto" element={<EosVtoPage />} />
                       {/* Gestión de servicios: consulta para todos los roles */}
                       <Route path="/servicios" element={<ServiciosDashboard />} />
                       <Route path="/servicios/suscripciones" element={<Suscripciones />} />
