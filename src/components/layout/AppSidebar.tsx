@@ -40,6 +40,7 @@ import {
   Activity,
   Sparkles,
   CreditCard,
+  AlertCircle,
 } from "lucide-react";
 import {
   Sidebar,
@@ -438,7 +439,7 @@ const AppSidebar: React.FC = () => {
           </div>
           <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
             <span className="truncate text-lg font-semibold tracking-tight">{platformIdentity?.nombre_organizacion?.trim() || "Gestión tecnológica"}</span>
-            <span className="text-xs text-muted-foreground">Gestión TI V3.35</span>
+            <span className="text-xs text-muted-foreground">Gestión TI V3.36</span>
           </div>
         </div>
       </SidebarHeader>
@@ -1080,6 +1081,22 @@ const AppSidebar: React.FC = () => {
                                   <NavLink to="/gestion/eos/rocks" onClick={handleNavClick}>
                                     <ClipboardList className="h-4 w-4 shrink-0" />
                                     <span>Rocks</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/issues" onClick={handleNavClick}>
+                                    <AlertCircle className="h-4 w-4 shrink-0" />
+                                    <span>Issues</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/l10" onClick={handleNavClick}>
+                                    <Calendar className="h-4 w-4 shrink-0" />
+                                    <span>L10</span>
                                   </NavLink>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>

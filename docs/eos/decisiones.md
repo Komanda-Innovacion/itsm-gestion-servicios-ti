@@ -141,6 +141,23 @@ se marca `Reemplazada por D-NNN` y se agrega una nueva.
   migración `20261229000000_eos_fase_1.sql` quedó aplicada en producción el
   2026-12-28.
 
+## D-011 — Fase 2: plantilla L10 y flujo IDS sobre `eos_issues`
+
+- **Fecha**: 2026-12-28
+- **Estado**: Aceptada
+- **Contexto**: la Fase 1 creó `eos_issues` sin `causa_raiz` y con
+  `en_discusion` en el `CHECK` de estado; la plantilla de minutas existente ya
+  usa `meeting_templates.default_agenda` como jsonb de bloques con título y
+  duración.
+- **Decisión**: sembrar `L10 (EOS)` en `meeting_templates` con 7 bloques y
+  agregar una migración nueva que suma `causa_raiz` y permite `en_resolucion`
+  en `eos_issues` (conservando `en_discusion` por compatibilidad). Reutilizar
+  `meeting_minutes`/`meeting_action_items` para la sesión L10 y sus To-Dos, y
+  `acuerdoService` para «Convertir en acuerdo».
+- **Consecuencias**: el flujo IDS queda abierto → en_analisis → en_resolucion →
+  resuelto; no se modifican servicios existentes de minutas/acuerdos/tickets y
+  los helpers nuevos viven en `src/services/eosService.ts`.
+
 ---
 
 ## Plantilla para nuevas decisiones

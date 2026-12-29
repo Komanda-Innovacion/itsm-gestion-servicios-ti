@@ -11,6 +11,7 @@ export type EosIssueEstado =
   | "abierto"
   | "en_analisis"
   | "en_discusion"
+  | "en_resolucion"
   | "resuelto"
   | "descartado";
 
@@ -118,6 +119,7 @@ export interface EosIssue {
   meeting_id: string | null;
   fecha_identificacion: string | null;
   fecha_resolucion: string | null;
+  causa_raiz: string | null;
   resolucion: string | null;
   created_by: string | null;
   created_at: string;

@@ -17,6 +17,7 @@ export const ESTADOS_ISSUE_SCHEMA = [
   "abierto",
   "en_analisis",
   "en_discusion",
+  "en_resolucion",
   "resuelto",
   "descartado",
 ] as const;
@@ -122,6 +123,30 @@ export const issueSchema = z.object({
 });
 
 export type IssueFormValues = z.infer<typeof issueSchema>;
+
+export const issueEdicionSchema = z.object({
+  titulo: z.string().trim().min(1, "El título es requerido").max(300, "Máximo 300 caracteres"),
+  descripcion: z.string().trim().max(4000, "Máximo 4000 caracteres").nullable().optional(),
+  prioridad: z.enum(PRIORIDADES_ISSUE_SCHEMA),
+  owner_id: z.string().nullable().optional(),
+});
+
+export type IssueEdicionFormValues = z.infer<typeof issueEdicionSchema>;
+
+export const resolucionIssueSchema = z.object({
+  causa_raiz: z
+    .string()
+    .trim()
+    .min(1, "La causa raíz es requerida")
+    .max(4000, "Máximo 4000 caracteres"),
+  resolucion: z
+    .string()
+    .trim()
+    .min(1, "La resolución es requerida")
+    .max(4000, "Máximo 4000 caracteres"),
+});
+
+export type ResolucionIssueFormValues = z.infer<typeof resolucionIssueSchema>;
 
 export const capturaSemanaFilaSchema = z.object({
   metrica_id: z.string().min(1),
