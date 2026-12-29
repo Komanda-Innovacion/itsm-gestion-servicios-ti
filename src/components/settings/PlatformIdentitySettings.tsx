@@ -18,7 +18,7 @@ export function PlatformIdentitySettings() {
   });
   const [organizacion, setOrganizacion] = useState("");
   const [frase, setFrase] = useState("");
-  const [tema, setTema] = useState<TemaPlataforma>("light");
+  const [tema, setTema] = useState<TemaPlataforma>("system");
   const [previsualizacion, setPrevisualizacion] = useState<Partial<Record<TemaPlataforma, string>>>({});
   const [logosPendientes, setLogosPendientes] = useState<Partial<Record<TemaPlataforma, string>>>({});
   const [subiendo, setSubiendo] = useState<TemaPlataforma | null>(null);
@@ -26,7 +26,7 @@ export function PlatformIdentitySettings() {
   useEffect(() => {
     setOrganizacion(identidad?.nombre_organizacion ?? "");
     setFrase(identidad?.frase_institucional ?? "");
-    setTema(identidad?.tema_predeterminado ?? "light");
+    setTema(identidad?.tema_predeterminado ?? "system");
   }, [identidad]);
 
   const guardar = useMutation({
@@ -104,7 +104,7 @@ export function PlatformIdentitySettings() {
           </div>
           <div className="space-y-2"><Label htmlFor="nombre-organizacion">Nombre de la organización</Label><Input id="nombre-organizacion" maxLength={100} value={organizacion} onChange={(evento) => setOrganizacion(evento.target.value)} placeholder="Nombre de la organización" /></div>
           <div className="space-y-2"><Label htmlFor="frase-institucional">Frase institucional <span className="font-normal text-muted-foreground">(opcional)</span></Label><Textarea id="frase-institucional" maxLength={180} value={frase} onChange={(evento) => setFrase(evento.target.value)} placeholder="Tecnología conectada. Operaciones bajo control." rows={2} /></div>
-          <div className="space-y-2"><Label>Tema predeterminado de la instalación</Label><Select value={tema} onValueChange={(valor: TemaPlataforma) => setTema(valor)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="light">Claro</SelectItem><SelectItem value="dark">Oscuro</SelectItem></SelectContent></Select></div>
+          <div className="space-y-2"><Label>Tema predeterminado de la instalación</Label><Select value={tema} onValueChange={(valor: TemaPlataforma) => setTema(valor)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="system">Tema del sistema</SelectItem><SelectItem value="light">Claro</SelectItem><SelectItem value="dark">Oscuro</SelectItem></SelectContent></Select></div>
           <div className="grid gap-4 md:grid-cols-2">
             {(["light", "dark"] as const).map((variante) => (
               <div key={variante} className="space-y-3 rounded-lg border p-4">

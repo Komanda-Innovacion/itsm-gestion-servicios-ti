@@ -7,7 +7,7 @@ export const IDENTIDAD_PRODUCTO = {
   nombreComercial: "Gestión de Servicios de TI",
 } as const;
 
-export type TemaPlataforma = "light" | "dark";
+export type TemaPlataforma = "light" | "dark" | "system";
 
 export interface IdentidadPlataforma {
   id: boolean;
