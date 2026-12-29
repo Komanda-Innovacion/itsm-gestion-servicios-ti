@@ -148,7 +148,72 @@ describe("ticketCommentService · auto-asignación", () => {
       "externo@ejemplo.com",
       "Remitente",
       "Solicitud por correo",
-      "Un técnico",
+      "tecnico",
     );
+  });
+
+  it("envía el correo de comentario en ticket creado por correo (created_by null)", async () => {
+    single
+      .mockResolvedValueOnce({
+        data: {
+          ticket_number: "TCK-000002",
+          title: "Ayuda con un folio",
+          status: "abierto",
+          created_by: null,
+          assigned_to: "tecnico-1",
+          closed_at: null,
+          updated_at: null,
+          contact_id: "contacto-1",
+          sender_email: "cliente@ejemplo.com",
+          sender_name: "Plantería",
+          contacts: { email: "cliente@ejemplo.com", full_name: "Plantería Vivero" },
+          helpdesk_clients: null,
+        },
+      })
+      .mockResolvedValueOnce({
+        data: { full_name: "Edgar Avalos", username: "edgar", role: "owner" },
+      });
+
+    await ticketCommentService.addComment("t2", "Buenas tardes, ¿a qué día corresponde?", false);
+
+    expect(notifyCommentAdded).toHaveBeenCalledWith(
+      "t2",
+      "TCK-000002",
+      undefined,
+      "Edgar Avalos",
+      "cliente@ejemplo.com",
+      "Plantería Vivero",
+      "Ayuda con un folio",
+      "Buenas tardes, ¿a qué día corresponde?",
+      undefined,
+      "tecnico-1",
+    );
+  });
+
+  it("no envía correo cuando el propio autor del ticket comenta en el portal", async () => {
+    single
+      .mockResolvedValueOnce({
+        data: {
+          ticket_number: "TCK-11",
+          title: "Solicitud del portal",
+          status: "abierto",
+          created_by: "tecnico-1",
+          assigned_to: "tecnico-1",
+          closed_at: null,
+          updated_at: null,
+          contact_id: null,
+          sender_email: null,
+          sender_name: null,
+          contacts: null,
+          helpdesk_clients: { email: "cliente@ejemplo.com", full_name: "Cliente" },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: { full_name: "Cliente", username: "cliente", role: "cliente" },
+      });
+
+    await ticketCommentService.addComment("t3", "Agrego información", false);
+
+    expect(notifyCommentAdded).not.toHaveBeenCalled();
   });
 });

@@ -232,6 +232,33 @@ describe("notificationService · Web Push", () => {
     expect(llamadas()).not.toContain("send-ticket-email");
   });
 
+  it("envía el correo de comentario aunque el ticket no tenga autor-usuario (correo entrante)", async () => {
+    await notificationService.notifyCommentAdded(
+      "t1",
+      "TCK-000002",
+      undefined,
+      "Edgar Avalos",
+      "cliente@ejemplo.com",
+      "Plantería",
+      "Título",
+      "Buenas tardes",
+      undefined,
+      "autor-1",
+    );
+
+    expect(llamadas()).toContain("send-ticket-email");
+    expect(llamadas()).not.toContain("send-push-notification");
+    expect(insert).not.toHaveBeenCalled();
+    const llamadaEmail = invoke.mock.calls.find(([nombre]) => nombre === "send-ticket-email");
+    expect(llamadaEmail?.[1]).toMatchObject({
+      body: {
+        type: "comment_added",
+        to: "cliente@ejemplo.com",
+        actorUserId: "autor-1",
+      },
+    });
+  });
+
   it("convierte el HTML del comentario en texto plano para el push", async () => {
     await notificationService.notifyCommentAdded(
       "t1",

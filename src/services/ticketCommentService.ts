@@ -186,22 +186,28 @@ export const ticketCommentService = {
           recipientEmail,
           recipientName || undefined,
           ticket.title,
-          profile?.full_name || "Un técnico",
+          profile?.full_name || profile?.username || "Un técnico",
         );
       }
     }
 
-    if (!isInternal && ticket?.created_by && user?.id !== ticket.created_by) {
+    // Un ticket creado por correo entrante no tiene `created_by` (nace sin
+    // usuario en el sistema), así que exigir `ticket.created_by` dejaba sin
+    // correo a los comentarios en todos esos tickets. Solo se omite el aviso
+    // cuando el propio autor del ticket (portal) comenta, o si es nota interna.
+    const esAutorDelTicket = Boolean(ticket?.created_by && user?.id === ticket.created_by);
+    if (!isInternal && !esAutorDelTicket) {
       await notificationService.notifyCommentAdded(
         ticketId,
         ticket.ticket_number,
-        ticket.created_by,
-        profile?.full_name || "Un usuario",
+        ticket.created_by ?? undefined,
+        profile?.full_name || profile?.username || "Un usuario",
         recipientEmail,
         recipientName || undefined,
         ticket.title,
         comment,
         attachments,
+        user?.id,
       );
     }
 

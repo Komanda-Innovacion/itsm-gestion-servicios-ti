@@ -275,6 +275,7 @@ export const notificationService = {
             ticketTitle: ticketTitle,
             ticketId: ticketId,
             assignedTo: assignedToName || "Un técnico",
+            assignedToUserId: assignedTo,
           })
         : Promise.resolve();
 
@@ -290,6 +291,7 @@ export const notificationService = {
     clientName: string | undefined,
     ticketTitle: string,
     assignedToUserId?: string,
+    actorUserId?: string,
   ) {
     await this.createNotification(
       ticketId,
@@ -329,6 +331,7 @@ export const notificationService = {
           ticketNumber: ticketNumber,
           ticketTitle: ticketTitle,
           ticketId: ticketId,
+          actorUserId,
           ...(esCierre ? { closingComment: "" } : { newStatus }),
         }),
       );
@@ -339,31 +342,39 @@ export const notificationService = {
   async notifyCommentAdded(
     ticketId: string,
     ticketNumber: string,
-    userId: string,
+    userId: string | undefined,
     commenterName: string,
     clientEmail: string | undefined,
     clientName: string | undefined,
     ticketTitle: string,
     commentText: string,
     attachments?: { filename: string; url: string }[],
+    commenterUserId?: string,
   ) {
-    await this.createNotification(
-      ticketId,
-      userId,
-      "comment_added",
-      `${commenterName} ha añadido un comentario`,
-      { ticket_number: ticketNumber, commenter: commenterName },
-    );
+    // En tickets creados por correo no hay autor-usuario en el sistema
+    // (`created_by` es null): el correo al contacto sale igual, sin notificación
+    // ni push para un usuario inexistente.
+    if (userId) {
+      await this.createNotification(
+        ticketId,
+        userId,
+        "comment_added",
+        `${commenterName} ha añadido un comentario`,
+        { ticket_number: ticketNumber, commenter: commenterName },
+      );
+    }
 
     // Push al autor del ticket y email en paralelo
     const tasks: Promise<unknown>[] = [];
     const resumen = textoPlano(commentText).slice(0, 120);
-    tasks.push(sendPushNotification({
-      userId,
-      title: `💬 Nuevo comentario: ${ticketNumber}`,
-      body: resumen ? `${commenterName}: ${resumen}` : `${commenterName} comentó el ticket`,
-      data: { ticketId, ticketNumber, type: "ticket_comment_added" },
-    }));
+    if (userId) {
+      tasks.push(sendPushNotification({
+        userId,
+        title: `💬 Nuevo comentario: ${ticketNumber}`,
+        body: resumen ? `${commenterName}: ${resumen}` : `${commenterName} comentó el ticket`,
+        data: { ticketId, ticketNumber, type: "ticket_comment_added" },
+      }));
+    }
     if (clientEmail) {
       tasks.push(sendEmail({
         type: "comment_added",
@@ -373,6 +384,7 @@ export const notificationService = {
         ticketTitle: ticketTitle,
         ticketId: ticketId,
         commenterName: commenterName,
+        actorUserId: commenterUserId,
         message: commentText,
         attachments: attachments,
       }));
@@ -428,6 +440,7 @@ export const notificationService = {
         ticketId: ticketId,
         closingComment: closingComment,
         attachments: attachments,
+        actorUserId: user?.id,
       }));
     }
     await Promise.allSettled(tasks);
