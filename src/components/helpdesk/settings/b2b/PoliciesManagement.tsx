@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Shield, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, Shield, AlertTriangle, CheckCircle, XCircle, CalendarDays, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -211,6 +214,19 @@ export function PoliciesManagement() {
     return new Date(policy.end_date) < new Date();
   };
 
+  const selectedPlan = policyPlans?.find((p) => p.id === formData.policy_plan_id);
+  const canSubmit =
+    !!formData.branch_id &&
+    !!formData.policy_plan_id &&
+    !!formData.start_date &&
+    !createMutation.isPending;
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+    createMutation.mutate();
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
@@ -374,151 +390,234 @@ export function PoliciesManagement() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>{editingPolicy ? "Editar Póliza" : "Nueva Póliza"}</DialogTitle>
+        <DialogContent className="flex max-h-[90dvh] max-w-xl flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b px-6 py-4 pr-12">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Shield className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <DialogTitle>{editingPolicy ? "Editar Póliza" : "Nueva Póliza"}</DialogTitle>
+                <DialogDescription className="mt-1">
+                  {editingPolicy
+                    ? "Actualiza el plan, la vigencia o el estado de la póliza."
+                    : "Asigna una póliza con su plan SLA y vigencia a una sucursal."}
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="space-y-4 overflow-y-auto pr-4 flex-1">
-            <div>
-              <Label htmlFor="policy-branch">Sucursal *</Label>
-              <Select
-                value={formData.branch_id}
-                onValueChange={(value) => setFormData({ ...formData, branch_id: value })}
-                disabled={!!editingPolicy}
-              >
-                <SelectTrigger id="policy-branch">
-                  <SelectValue placeholder="Seleccionar sucursal" />
-                </SelectTrigger>
-                <SelectContent>
-                  {branches?.map((branch) => (
-                    <SelectItem key={branch.id} value={branch.id}>
-                      {branch.name} ({branch.accounts?.commercial_name})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="policy-plan">Plan de Póliza *</Label>
-              <Select
-                value={formData.policy_plan_id}
-                onValueChange={(value) => setFormData({ ...formData, policy_plan_id: value })}
-              >
-                <SelectTrigger id="policy-plan">
-                  <SelectValue placeholder="Seleccionar plan" />
-                </SelectTrigger>
-                <SelectContent>
-                  {policyPlans?.map((plan) => (
-                    <SelectItem key={plan.id} value={plan.id}>
-                      <div className="flex items-center gap-2">
+
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              <div className="space-y-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Asignación
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="policy-branch">
+                    Sucursal <span className="text-destructive">*</span>
+                  </Label>
+                  <Select
+                    value={formData.branch_id}
+                    onValueChange={(value) => setFormData({ ...formData, branch_id: value })}
+                    disabled={!!editingPolicy}
+                  >
+                    <SelectTrigger id="policy-branch">
+                      <SelectValue placeholder="Seleccionar sucursal" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {branches?.map((branch) => (
+                        <SelectItem key={branch.id} value={branch.id}>
+                          {branch.name} ({branch.accounts?.commercial_name})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="policy-plan">
+                    Plan de Póliza <span className="text-destructive">*</span>
+                  </Label>
+                  <Select
+                    value={formData.policy_plan_id}
+                    onValueChange={(value) => setFormData({ ...formData, policy_plan_id: value })}
+                  >
+                    <SelectTrigger id="policy-plan">
+                      <SelectValue placeholder="Seleccionar plan" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {policyPlans?.map((plan) => (
+                        <SelectItem key={plan.id} value={plan.id}>
+                          <span className="flex items-center gap-2">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: plan.color_hex }}
+                            />
+                            <span>{plan.name}</span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedPlan && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                         <span
-                          className="h-3 w-3 rounded-full"
-                          style={{ backgroundColor: plan.color_hex }}
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: selectedPlan.color_hex }}
                         />
-                        <span>{plan.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          SLA: {plan.sla_response_minutes} min | Peso: {plan.priority_weight}
+                        {selectedPlan.name}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        SLA de respuesta:{" "}
+                        <span className="font-medium text-foreground">
+                          {selectedPlan.sla_response_minutes} min
                         </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <Label htmlFor="policy-start">Fecha Inicio *</Label>
-                <Input
-                  id="policy-start"
-                  type="date"
-                  value={formData.start_date}
-                  onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                  required
-                />
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Peso de prioridad:{" "}
+                        <span className="font-medium text-foreground">
+                          {selectedPlan.priority_weight}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div>
-                <Label htmlFor="policy-end">Fecha Fin</Label>
-                <Input
-                  id="policy-end"
-                  type="date"
-                  value={formData.end_date}
-                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                  placeholder="Opcional (indefinida si vacío)"
-                />
+
+              <div className="space-y-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  Vigencia y estado
+                </p>
+                <div className="grid items-start gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="policy-start">
+                      Fecha Inicio <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="policy-start"
+                      type="date"
+                      value={formData.start_date}
+                      onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="policy-end">Fecha Fin</Label>
+                    <Input
+                      id="policy-end"
+                      type="date"
+                      value={formData.end_date}
+                      onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Déjala vacía si la póliza es indefinida.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid items-start gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="policy-status">Estado</Label>
+                    <Select
+                      value={formData.status}
+                      onValueChange={(value) =>
+                        setFormData({
+                          ...formData,
+                          status: value as "active" | "expired" | "pending_renewal",
+                        })
+                      }
+                    >
+                      <SelectTrigger id="policy-status">
+                        <SelectValue placeholder="Seleccionar" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending_renewal">
+                          <span className="flex items-center gap-2">
+                            <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                            Por Renovar
+                          </span>
+                        </SelectItem>
+                        <SelectItem value="active">
+                          <span className="flex items-center gap-2">
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                            Activa
+                          </span>
+                        </SelectItem>
+                        <SelectItem value="expired">
+                          <span className="flex items-center gap-2">
+                            <XCircle className="h-4 w-4 text-red-500" />
+                            Vencida
+                          </span>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 rounded-md border bg-muted/30 p-3">
+                    <div className="min-w-0 space-y-1">
+                      <Label
+                        htmlFor="policy-auto-renew"
+                        className="flex cursor-pointer items-center gap-1.5"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5 text-muted-foreground" />
+                        Renovación automática
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Renueva la póliza al llegar su fecha de fin.
+                      </p>
+                    </div>
+                    <Switch
+                      id="policy-auto-renew"
+                      checked={formData.auto_renew}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, auto_renew: checked })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Referencias
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="policy-contract">Referencia de Contrato</Label>
+                  <Input
+                    id="policy-contract"
+                    value={formData.contract_reference}
+                    onChange={(e) => setFormData({ ...formData, contract_reference: e.target.value })}
+                    placeholder="Nº contrato, orden de compra, etc."
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="policy-notes">Notas</Label>
+                  <Textarea
+                    id="policy-notes"
+                    rows={2}
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Notas internas..."
+                  />
+                </div>
               </div>
             </div>
-            <div>
-              <Label htmlFor="policy-status">Estado</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as any })}
-              >
-                <SelectTrigger id="policy-status">
-                  <SelectValue placeholder="Seleccionar" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="pending_renewal">
-                    <span className="flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                      Por Renovar
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="active">
-                    <span className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-green-500" />
-                      Activa
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="expired">
-                    <span className="flex items-center gap-2">
-                      <XCircle className="h-4 w-4 text-red-500" />
-                      Vencida
-                    </span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                id="policy-auto-renew"
-                type="checkbox"
-                checked={formData.auto_renew}
-                onChange={(e) => setFormData({ ...formData, auto_renew: e.target.checked })}
-              />
-              <Label htmlFor="policy-auto-renew" className="cursor-pointer">
-                Renovación automática
-              </Label>
-            </div>
-            <div>
-              <Label htmlFor="policy-contract">Referencia de Contrato</Label>
-              <Input
-                id="policy-contract"
-                value={formData.contract_reference}
-                onChange={(e) => setFormData({ ...formData, contract_reference: e.target.value })}
-                placeholder="Nº contrato, orden de compra, etc."
-              />
-            </div>
-            <div>
-              <Label htmlFor="policy-notes">Notas</Label>
-              <Input
-                id="policy-notes"
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Notas internas..."
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={handleCloseDialog}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={() => createMutation.mutate()}
-              disabled={!formData.branch_id || !formData.policy_plan_id || !formData.start_date}
-            >
-              {editingPolicy ? "Actualizar" : "Crear"}
-            </Button>
-          </DialogFooter>
+
+            <DialogFooter className="border-t px-6 py-4 gap-2 sm:gap-2">
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={!canSubmit}>
+                {createMutation.isPending
+                  ? "Guardando..."
+                  : editingPolicy
+                    ? "Actualizar"
+                    : "Crear"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
