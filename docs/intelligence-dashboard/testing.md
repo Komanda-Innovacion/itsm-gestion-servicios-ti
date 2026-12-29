@@ -38,6 +38,23 @@ Pendiente en Supabase hosting/staging con JWT reales, `verify_jwt` desplegado,
 `pg_cron`/`pg_net` reales y proveedor IA real. No se declara prueba real de
 producción.
 
+## Pruebas pendientes de staging (no ejecutadas)
+
+La lista de requisitos y el procedimiento están en:
+
+- `staging-requirements.md`: proyecto independiente, credenciales dedicadas,
+  separación, respaldo/restauración verificable, proveedor IA de pruebas,
+  `pg_cron`/`pg_net` y data fixtures.
+- `staging-deployment-runbook.md`: 10 pasos con criterios de éxito y reversión,
+  incluida la matriz JWT/RLS real, cron/procesamiento, Dashboard/copiloto y
+  regresión de correo/tickets/SLA.
+
+**Estado:** ninguno de esos pasos se ejecutó en esta fase; el staging sigue
+bloqueado hasta recibir project-ref confirmado, credenciales dedicadas,
+respaldo restaurable y autorización explícita. La propuesta de seudonimización
+de nombres y direcciones (`privacy-pseudonymization-proposal.md`) tampoco está
+implementada ni probada todavía.
+
 ## Cobertura unitaria nueva (`tests/customerExperience.test.ts`)
 
 ### Validación y clasificación del análisis
@@ -140,3 +157,7 @@ Añadir a `docs/portal_rls_test.sql` o un nuevo `docs/intelligence_rls_test.sql`
 con transacciones locales usando `set local role authenticated` y
 `request.jwt.claims` para cliente, read_only, tecnico, auditor, admin y owner.
 No ejecutar contra producción sin autorización.
+
+Para staging, usar JWT reales emitidos por Auth de staging y la matriz del paso
+7 de `staging-deployment-runbook.md`; no usar el `service_role` ni el project-ref
+`rpcivoqkuwwkyfmqprcz`.

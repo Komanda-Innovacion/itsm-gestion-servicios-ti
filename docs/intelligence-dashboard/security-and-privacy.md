@@ -129,6 +129,36 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   auditoría integral) no se desactivan.
 - El backfill histórico es manual y solo admin/owner.
 
+## Seudonimización de nombres y direcciones (propuesta, no implementada)
+
+El límite confirmado en la sección anterior está evaluado en
+`privacy-pseudonymization-proposal.md`. Resumen de la propuesta, **sin cambios
+de código todavía**:
+
+- **Objetivo:** sustituir nombres propios y direcciones del texto libre por
+  marcadores consistentes dentro de cada análisis (`[NOMBRE_1]`,
+  `[DIRECCION_1]`, …), manteniendo el contexto técnico y sin enviar el texto
+  original a ningún detector externo.
+- **Alternativas evaluadas:** patrones/heurísticas ampliadas; NER local embebido
+  en la Edge Function; servicio privado de seudonimización autohospedado;
+  diccionario de entidades conocidas del ticket; no enviar texto libre; y
+  confiar solo en el proveedor (descartado como control primario).
+- **Recomendación sujeta a aprobación:** híbrido de redacción determinista
+  actual + NER en servicio privado autohospedado (o NER local si no se aprueba
+  infraestructura) + diccionario acotado de nombres conocidos del ticket.
+- **Comportamiento incierto:** fail-closed; si el detector falla o no puede
+  garantizar cobertura no se llama al proveedor; los candidatos dudosos se
+  enmascaran de forma conservadora y se registra solo el conteo, nunca el texto.
+- **Logs:** prohibido registrar contenido original, texto seudonimizado,
+  correspondencia de marcadores o payload del proveedor.
+- **Riesgo residual:** los falsos negativos de NER (apodos, direcciones sin
+  palabra clave, terceros, otros datos sensibles) no desaparecen; requieren
+  corpus de evaluación, umbrales y aceptación explícita de política de datos.
+- **Decisiones pendientes:** alternativa, alcance en copiloto, política ante
+  duda, evidencia con marcadores/rehidratación, versionado y política de datos.
+  Hasta que se apruebe e implemente, se mantiene el comportamiento actual
+  (nombres y direcciones en texto libre no se redactan).
+
 ## Riesgos residuales
 
 - La clasificación de remitente por coincidencia de correo puede fallar si el
@@ -144,7 +174,9 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   automático (pendiente operativo).
 - La redacción de texto libre no detecta nombres propios ni direcciones; se
   documenta como riesgo residual aceptado solo con revisión de la política de
-  tratamiento de datos.
+  tratamiento de datos. La propuesta de seudonimización que lo aborda está en
+  `privacy-pseudonymization-proposal.md` y **aún no está implementada**; no
+  debe habilitarse producción sin decisión expresa sobre este riesgo.
 - Las métricas históricas solo cubren interacciones capturadas desde la
   activación del módulo; el dashboard muestra `data_quality` y advierte cuando
   el periodo consultado precede a la captura.

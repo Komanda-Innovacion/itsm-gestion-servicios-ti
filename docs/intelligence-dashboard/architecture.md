@@ -59,7 +59,10 @@ quedó persistido.
   - sin `user_id` → `system`.
 - Comentario público con `user_id`:
   - rol `admin`/`owner`/`tecnico` → `agent`;
-  - cualquier otro usuario autenticado que puede comentar por RLS → `customer`.
+  - `auditor` o rol inesperado → `unknown` (excluido);
+  - `read_only` → `customer` solo si su identidad (`auth.users.email`/JWT/username-email)
+    coincide con el cliente del ticket o su `sender_email`; en caso contrario
+    → `unknown` (excluido). No se asume que `read_only` sea cliente.
 - Comentario con `user_id = null`: solo se clasifica `customer` si el correo
   extraído del prefijo coincide con `tickets.sender_email`, el correo del
   cliente legacy o del contacto B2B. Si no coincide → `unknown`.
@@ -67,8 +70,10 @@ quedó persistido.
   automática`, `[endpoint:`) → `system`.
 - Descripción inicial:
   - ticket con `channel = 'email'` y `sender_email` → `customer`;
-  - ticket creado por usuario no staff (Portal) → `customer`;
-  - ticket creado por staff o sin identificación → `unknown`.
+  - ticket creado por `read_only` solo si su identidad/email coincide con el
+    cliente del ticket o su `sender_email` → `customer`;
+  - ticket creado por staff, `auditor`, `read_only` interno/sin coincidencia o
+    sin identificación → `unknown`.
 
 Solo `customer` y `agent` se analizan. `system`, `internal` y `unknown` se
 registran con estado `skipped` y nunca entran en sentimiento ni calidad
@@ -106,7 +111,7 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
   análisis anterior queda en histórico por `content_hash`.
 - **Reintentos:** máximo 4 por defecto, backoff exponencial acotado (30 s a
   1 h), timeout por proveedor y estado terminal `dead_letter`; recuperación de
-  trabajos bloqueados > 5 min en el claim.
+  trabajos bloqueados > 15 min en el claim.
 - **Fallback:** proveedor de respaldo explícito en configuración; no se hereda
   silenciosamente.
 - **Sin datos ficticios:** todas las métricas salen de SQL/RPC sobre tablas

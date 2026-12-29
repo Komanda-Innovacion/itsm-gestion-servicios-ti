@@ -543,3 +543,94 @@ Las correcciones de código cubren los hallazgos críticos y altos, los medios y
 # **APTO CON OBSERVACIONES**
 
 La corrección de `read_only` y las pruebas locales de seguridad/operación pasan; el sistema **no está autorizado para producción** y la validación en staging queda **pendiente/bloqueada** hasta que se proporcione y confirme un proyecto Supabase staging independiente (project-ref distinto de `rpcivoqkuwwkyfmqprcz`), credenciales dedicadas de staging, respaldo recuperable y autorización explícita para desplegar allí la migración y las Edge Functions.
+
+---
+
+# 14. Preparación de staging y propuesta de privacidad (sin operaciones remotas)
+
+**Fecha:** 2026-12-29
+**Rama:** `feature/komanda-intelligence-dashboard` (commit base `3750195`)
+**Alcance:** documentación preparatoria únicamente. **No se ejecutaron comandos
+remotos**, no se aplicaron migraciones, no se desplegaron Edge Functions, no se
+crearon ni modificaron secretos, no se tocó producción, no se modificó la rama
+IMAP y no se hizo merge ni PR.
+
+## 14.1 Documentos creados/actualizados
+
+| Documento | Contenido |
+| --- | --- |
+| `privacy-pseudonymization-proposal.md` (nuevo) | Evaluación de alternativas para seudonimizar nombres propios y direcciones en contenido enviado a proveedores IA; modelo de marcadores, impacto, falsos positivos/negativos, comportamiento ante detección incierta, riesgos, criterios de aceptación y decisiones pendientes. **No implementado** |
+| `staging-requirements.md` (nuevo) | Lista de requisitos del proyecto Supabase staging independiente: identidad, credenciales dedicadas, separación, respaldo/restauración verificable, proveedor IA de pruebas, `pg_cron`/`pg_net`/Vault, identidades/roles y evidencia. Todos los puntos remotos **PENDIENTES** |
+| `staging-deployment-runbook.md` (nuevo) | Procedimiento de 10 pasos con precondiciones, criterios de éxito, evidencias y reversión/STOP por paso, más criterios de cierre y riesgos. **No ejecutado** |
+| `security-and-privacy.md` | Resumen de la propuesta de seudonimización, estado no implementado y riesgo residual vigente |
+| `deployment.md` | Separación explícita entre procedimiento de producción (no autorizado) y runbook de staging; advertencia de no usar `rpcivoqkuwwkyfmqprcz` como staging |
+| `testing.md` | Pruebas pendientes de staging y enlace a requisitos/runbook; sin declarar pruebas remotas ejecutadas |
+| `architecture.md` | Corrección de la descripción de clasificación (`read_only` por identidad y `auditor` excluido) y de la recuperación de lock a 15 minutos |
+
+## 14.2 Propuesta de privacidad: estado y riesgos
+
+- **Problema vigente:** la redacción determinista actual no detecta nombres
+  propios ni direcciones en texto libre; la prueba unitaria lo demuestra y el
+  riesgo sigue abierto.
+- **Alternativas evaluadas:** patrones ampliados, NER local embebido, servicio
+  privado autohospedado de seudonimización, diccionario de entidades conocidas
+  del ticket, no enviar texto libre y confiar solo en el proveedor (descartada
+  como control primario).
+- **Recomendación propuesta:** híbrido de redacción actual + NER en servicio
+  privado autohospedado (o NER local si no se aprueba infraestructura) +
+  diccionario acotado opcional; marcadores consistentes por análisis; mapeo solo
+  en memoria; sin envío de original; fail-closed si el detector falla o no
+  garantiza cobertura; enmascaramiento conservador de candidatos dudosos; sin
+  contenido original en logs.
+- **Riesgos residuales:** falsos negativos de NER (apodos, errores, direcciones
+  sin palabra clave, terceros, otros datos sensibles fuera de alcance), falsos
+  positivos que degradan el análisis, latencia/costo y nueva dependencia
+  operativa si se elige servicio privado.
+- **Criterios de aceptación propuestos:** corpus sintético, ausencia de PII
+  original en payload simulado y logs, comportamiento fail-closed probado,
+  consistencia de marcadores, evidencia válida y métricas de precisión/recall
+  acordadas antes de implementar.
+- **Estado:** **no implementada**; requiere decisión del usuario sobre
+  alternativa, alcance, política ante duda, evidencia con marcadores,
+  versionado/migración y aceptación de política de datos.
+
+## 14.3 Staging: preparación y bloqueo actual
+
+- **Project-ref de staging:** no confirmado; los requisitos exigen que sea
+  distinto de `rpcivoqkuwwkyfmqprcz`, con URL y credenciales dedicadas.
+- **Respaldo:** requisito de snapshot/`pg_dump` con checksum y restauración
+  verificada en instancia desechable **antes** de aplicar la migración; todavía
+  no verificado porque no hay proyecto staging autorizado.
+- **`pg_cron`/`pg_net`/Vault:** se verifican en staging; si faltan, el bloqueo
+  de cron se documenta y no se declara validado.
+- **Proveedor IA de pruebas:** cuenta separada con límite de gasto, claves
+  aisladas y capacidad de simular fallo/fallback/timeout/respuesta inválida.
+- **Runbook de 10 pasos:** elaborado con criterios de éxito y reversión para
+  verificación de entorno, respaldo, estado de migraciones, migración,
+  despliegue de funciones, secretos, JWT/RLS, cron/procesamiento,
+  Dashboard/copiloto y regresión de correo/tickets/SLA.
+- **Estado de ejecución:** ninguno de los pasos fue ejecutado; no se usaron
+  credenciales de producción ni se consultó la API remota de Supabase.
+
+## 14.4 Criterios de aceptación para levantar el bloqueo de staging
+
+1. Confirmar project-ref de staging independiente y URL exclusiva.
+2. Disponer de credenciales dedicadas de staging fuera del repositorio.
+3. Tomar respaldo de staging y verificar restauración en instancia desechable.
+4. Verificar `pg_cron`/`pg_net`/Vault y configurar proveedor IA de pruebas con
+   límites.
+5. Ejecutar el runbook de staging con autorización explícita y obtener evidencia
+   sanitizada de los 10 pasos, sin incidentes altos/críticos abiertos.
+6. Decidir y documentar el tratamiento de la propuesta de seudonimización antes
+   de autorizar producción.
+7. Autorización humana explícita para cualquier paso posterior.
+
+## 14.5 Dictamen tras esta fase
+
+# **APTO CON OBSERVACIONES**
+
+La documentación de preparación de staging y la propuesta de privacidad están
+completas, pero **no se ejecutó validación remota ni se implementó la capa de
+seudonimización**. El sistema **sigue sin autorización para producción** y el
+staging permanece **bloqueado** hasta cumplir los requisitos, ejecutar el
+runbook con autorización y resolver la decisión de privacidad.

@@ -1,9 +1,24 @@
 # Despliegue
 
 > **No ejecutar en producción sin autorización explícita del usuario.**
-> Proyecto Supabase correcto: `rpcivoqkuwwkyfmqprcz`.
+> Proyecto Supabase correcto en producción: `rpcivoqkuwwkyfmqprcz`.
 
-## 1. Verificación previa
+## 0. Alcance y entornos (leer antes de ejecutar)
+
+Este documento describe el procedimiento de **producción** y **no está
+autorizado** mientras la validación en staging siga pendiente.
+
+- Para preparar y validar un proyecto Supabase independiente usar:
+  - `staging-requirements.md` (requisitos y puerta de entrada);
+  - `staging-deployment-runbook.md` (10 pasos, criterios de éxito y reversión).
+- **Nunca usar `rpcivoqkuwwkyfmqprcz` como staging** ni credenciales de
+  producción para pruebas.
+- El estado actual de la validación está en
+  `pre-deployment-security-audit.md` (secciones 12–14).
+- La propuesta de seudonimización de nombres y direcciones para proveedores IA
+  está en `privacy-pseudonymization-proposal.md` y **no está implementada**.
+
+## 1. Verificación previa (solo producción, tras autorización)
 
 ```bash
 git status --short
