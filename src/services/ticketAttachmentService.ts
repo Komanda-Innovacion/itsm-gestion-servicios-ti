@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { TicketAttachment } from "@/types/helpdesk";
-import { ticketHistoryService } from "./ticketHistoryService";
+import { validateAttachmentFile } from "./attachmentPolicy";
 
 export const ticketAttachmentService = {
   async fetchTicketAttachments(ticketId: string) {
@@ -14,33 +14,11 @@ export const ticketAttachmentService = {
     return data as any as TicketAttachment[];
   },
 
-  // Límite para adjuntos manuales de tickets (igual que facturas)
-  // Tipos: imágenes, pdf, office, texto y zip
+  // Adjuntos manuales de tickets: la carga pasa por la Edge Function
+  // `upload-ticket-attachment` (única vía de escritura permitida). La
+  // política de adjuntos se valida en el cliente (defensa en profundidad)
+  // y de nuevo en el servidor.
   async addAttachment(ticketId: string, file: File) {
-    const MAX_BYTES = 20 * 1024 * 1024;
-    const ALLOWED_TYPES = [
-      "image/png",
-      "image/jpeg",
-      "image/jpg",
-      "image/gif",
-      "image/webp",
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "application/vnd.ms-excel",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "text/plain",
-      "text/csv",
-      "application/zip",
-      "application/x-zip-compressed",
-    ];
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      throw new Error("Tipo de archivo no permitido");
-    }
-    if (file.size > MAX_BYTES) {
-      throw new Error("El archivo debe ser menor a 20MB");
-    }
-
     const CLD_ENABLED =
       typeof import.meta !== "undefined" &&
       (import.meta as any).env?.VITE_CLOUDINARY_ENABLED === "true";
@@ -48,104 +26,58 @@ export const ticketAttachmentService = {
     if (CLD_ENABLED && CLD_CLOUD) {
       return await this.addAttachmentCloudinary(ticketId, file);
     }
-
-    const sanitizedName = file.name
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .replace(/[^a-zA-Z0-9._-]/g, "_");
-    const fileName = `${Date.now()}-${sanitizedName}`;
-    const filePath = `tickets/${ticketId}/${fileName}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("ticket-attachments")
-      .upload(filePath, file);
-
-    if (uploadError) throw uploadError;
-
-    const { data, error } = await supabase
-      .from("ticket_attachments" as any)
-      .insert({
-        ticket_id: ticketId,
-        file_path: filePath,
-        file_name: file.name,
-        file_type: file.type,
-        file_size: file.size,
-        storage_backend: "supabase",
-        external_url: null,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    await ticketHistoryService.log({
-      ticketId,
-      accion: "adjunto",
-      detalle: `Adjunto: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`,
-      metadata: { canal: "web", file_name: file.name, file_size: file.size, backend: "supabase" },
-    });
-
-    return data as any as TicketAttachment;
+    return await this.invocarCargaAdjunto(ticketId, file, "supabase");
   },
 
-  // Subida firmada de adjuntos manuales a Cloudinary (itsm-images/tickets/<id>)
+  // Subida a Cloudinary: también pasa por la Edge Function
+  // `upload-ticket-attachment` con backend "cloudinary"; el navegador ya
+  // no sube al CDN de Cloudinary directamente.
   async addAttachmentCloudinary(ticketId: string, file: File) {
-    const folder = `itsm-images/tickets/${ticketId}`;
-    const { data: sig, error: sigError } = await supabase.functions.invoke(
-      "get-cloudinary-signature",
-      { body: { folder, filename: file.name } },
-    );
-    if (sigError || !sig?.signature || !sig?.public_id) {
-      throw new Error("No se pudo autorizar la subida a Cloudinary");
+    return await this.invocarCargaAdjunto(ticketId, file, "cloudinary");
+  },
+
+  // Invoca la Edge Function de subida. El FormData contiene exactamente
+  // ticket_id, backend y file (incluye nombre de archivo para validación
+  // del lado servidor). La ruta del objeto la construye el servidor.
+  async invocarCargaAdjunto(
+    ticketId: string,
+    file: File,
+    backend: "supabase" | "cloudinary",
+  ): Promise<TicketAttachment> {
+    // Defensa en profundidad: valida el adjunto con la política compartida
+    // antes de enviar nada al servidor.
+    const validation = await validateAttachmentFile(file);
+    if (!validation.ok) {
+      throw new Error(validation.message ?? "Archivo no válido");
     }
 
     const form = new FormData();
-    form.append("file", file);
-    form.append("api_key", sig.apiKey);
-    form.append("timestamp", String(sig.timestamp));
-    form.append("signature", sig.signature);
-    form.append("access_mode", sig.access_mode);
-    form.append("type", sig.type);
-    form.append("public_id", sig.public_id);
+    form.append("ticket_id", ticketId);
+    form.append("backend", backend);
+    // Incluye el nombre de archivo para validación de firma del contenido
+    // y para evitar rutas calculadas por el cliente.
+    form.append("file", file, file.name);
 
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`, {
-      method: "POST",
+    const { data, error } = await supabase.functions.invoke("upload-ticket-attachment", {
       body: form,
     });
-    if (!response.ok) {
-      throw new Error(`Error subiendo archivo a Cloudinary: ${response.status}`);
+
+    if (error) {
+      // mensaje del servidor para el usuario
+      const mensajeDelServidor = (error as any)?.message ?? "No se pudo subir el adjunto";
+      // registrar contexto del error (opcional: context.json() para logs)
+      // throw new Error(mensajeDelServidor);
+      throw new Error(mensajeDelServidor);
     }
-    const data = await response.json();
 
-    const { data: row, error } = await supabase
-      .from("ticket_attachments" as any)
-      .insert({
-        ticket_id: ticketId,
-        file_path: data.public_id,
-        file_name: file.name,
-        file_type: file.type,
-        file_size: data.bytes ?? file.size,
-        storage_backend: "cloudinary",
-        external_url: data.secure_url,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    await ticketHistoryService.log({
-      ticketId,
-      accion: "adjunto",
-      detalle: `Adjunto: ${file.name} (${((data.bytes ?? file.size) / 1024).toFixed(1)} KB)`,
-      metadata: {
-        canal: "web",
-        file_name: file.name,
-        file_size: data.bytes ?? file.size,
-        backend: "cloudinary",
-      },
-    });
-
-    return row as any as TicketAttachment;
+    const respuesta = data as {
+      attachment?: TicketAttachment | null;
+      error?: string;
+    } | null;
+    if (!respuesta || !respuesta.attachment) {
+      throw new Error(respuesta?.error ?? "No se pudo subir el adjunto");
+    }
+    return respuesta.attachment;
   },
 
   async getDownloadUrl(filePath: string): Promise<string> {
