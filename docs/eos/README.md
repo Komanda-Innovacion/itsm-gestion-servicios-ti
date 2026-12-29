@@ -8,16 +8,16 @@ y conocer **qué se decidió, qué existe y qué falta en cada fase**.
 
 | Dato                         | Valor                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
-| **Fase en curso**            | Fase 1 — Núcleo: V/TO, Rocks y Scorecard                    |
+| **Fase en curso**            | Fase 2 — Ritual: plantilla L10 e Issues                     |
 | **Estado de la fase**        | ✅ Completada                                               |
-| **Rama**                     | `feat/eos-fase-1`                                           |
-| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql` (aplicada 2026-12-28)        |
-| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/vto` y servicios/componentes EOS |
+| **Rama**                     | `feat/eos-fase-2`                                           |
+| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql` (aplicadas 2026-12-28) |
+| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/vto` y servicios/componentes EOS |
 | **Próxima fase**             | Fases posteriores del plan maestro (ver `plan-maestro.md`)  |
 
-> La Fase 1 implementa V/TO, Rocks, Scorecard e Issues base en código y su
-> migración `20261229000000_eos_fase_1.sql` ya está aplicada en el proyecto
-> `rpcivoqkuwwkyfmqprcz`.
+> La Fase 2 implementa la plantilla `L10 (EOS)`, la página de sesiones L10,
+> Issues List con flujo IDS y la extensión de `eos_issues`; sus migraciones ya
+> están aplicadas en el proyecto `rpcivoqkuwwkyfmqprcz`.
 
 ## Cómo consultar el resultado de las fases
 

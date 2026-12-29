@@ -37,6 +37,7 @@ export const ESTADOS_ISSUE: readonly EosIssueEstado[] = [
   "abierto",
   "en_analisis",
   "en_discusion",
+  "en_resolucion",
   "resuelto",
   "descartado",
 ];
@@ -45,8 +46,31 @@ export const ETIQUETAS_ESTADO_ISSUE: Record<EosIssueEstado, string> = {
   abierto: "Abierto",
   en_analisis: "En análisis",
   en_discusion: "En discusión",
+  en_resolucion: "En resolución",
   resuelto: "Resuelto",
   descartado: "Descartado",
+};
+
+/** Siguiente paso del flujo IDS (Identificar, Discutir, Resolver). */
+export const SIGUIENTE_ESTADO_IDS: Partial<Record<EosIssueEstado, EosIssueEstado>> = {
+  abierto: "en_analisis",
+  en_analisis: "en_resolucion",
+  en_discusion: "en_resolucion",
+  en_resolucion: "resuelto",
+};
+
+export const ETIQUETAS_ACCION_IDS: Partial<Record<EosIssueEstado, string>> = {
+  abierto: "Iniciar análisis",
+  en_analisis: "Pasar a resolución",
+  en_discusion: "Pasar a resolución",
+  en_resolucion: "Resolver",
+};
+
+export const ORDEN_PRIORIDAD_ISSUE: Record<EosIssuePrioridad, number> = {
+  critica: 0,
+  alta: 1,
+  media: 2,
+  baja: 3,
 };
 
 export const PRIORIDADES_ISSUE: readonly EosIssuePrioridad[] = [
@@ -117,6 +141,19 @@ export function domingoDeSemana(fecha: string | Date): string {
 export function sumarDias(fecha: string | Date, dias: number): string {
   const base = parsearFechaUTC(fecha);
   base.setUTCDate(base.getUTCDate() + dias);
+  return formatearFechaISO(base);
+}
+
+/**
+ * Devuelve la fecha ISO (UTC) de la próxima L10: hoy si es lunes; si no,
+ * el lunes siguiente (para un domingo es mañana lunes).
+ */
+export function proximaFechaISO(fecha: string | Date = new Date()): string {
+  const base = parsearFechaUTC(fecha);
+  const diaSemana = base.getUTCDay();
+  if (diaSemana === 1) return formatearFechaISO(base);
+  const desplazamiento = diaSemana === 0 ? 1 : 8 - diaSemana;
+  base.setUTCDate(base.getUTCDate() + desplazamiento);
   return formatearFechaISO(base);
 }
 

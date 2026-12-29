@@ -9,7 +9,7 @@ actualizarse al cerrar cada fase y en cada sesión relevante.
 | ---- | ------------------------------ | ----------- | ---------------- | ----------- | ---------- | ------- | --------------- |
 | 0    | Descubrimiento y documentación | ✅ Completada | `fase-0.md`      | Ninguna     | Ninguna    | N/A     | 2026-12-28      |
 | 1    | Núcleo: V/TO, Rocks y Scorecard | ✅ Completada | `fase-1.md` | `20261229000000_eos_fase_1.sql` (aplicada) | `/gestion/eos/*` | `tests/eos.test.ts` | 2026-12-28 |
-| 2    | Rocks                          | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
+| 2    | Ritual: plantilla L10 e Issues | ✅ Completada | `fase-2.md` | `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql` (aplicadas) | `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id` | `tests/eosFase2.test.ts` | 2026-12-28 |
 | 3    | Issues y To-Dos                | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
 | 4    | Sesiones L10                   | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
 | 5    | VTO y Accountability Chart     | ⏳ Pendiente | Por crear        | Por definir | Por definir | Por definir | —           |
@@ -24,6 +24,7 @@ Estados sugeridos: `⏳ Pendiente`, `🚧 En curso`, `✅ Completada`, `⏸️ P
 | ---------- | ---- | ------------------ | ----------------------------------------------------------------------- | -------------------- |
 | 2026-12-28 | 0    | `feat/eos-fase-0`  | Descubrimiento del repo, plan maestro, modelo de datos propuesto y decisiones. Sin cambios de código. | `docs/eos/*`         |
 | 2026-12-28 | 1    | `feat/eos-fase-1`  | Implementación del núcleo EOS: V/TO versionado, Rocks, Scorecard semanal, Issues y módulo configurable `eos`. Migración aplicada a producción. | `src/pages/eos/*`, `src/components/eos/*`, `src/services/eos*`, `src/schemas/eosSchema.ts`, `supabase/migrations/20261229000000_eos_fase_1.sql` |
+| 2026-12-28 | 2    | `feat/eos-fase-2`  | Plantilla L10 (EOS), Issues List con flujo IDS, conversión a acuerdo y vínculo a ticket; sesión L10 con cronómetro, Issues y To-Dos. Migraciones aplicadas a producción. | `src/pages/eos/EosL10Page.tsx`, `src/pages/eos/EosIssuesPage.tsx`, `src/components/eos/IssueList.tsx`, `src/components/eos/IssueEditDialog.tsx`, `src/services/eosService.ts`, `supabase/migrations/20261228000003_seed_l10_template.sql`, `supabase/migrations/20261229000001_eos_issues_ids_causa_raiz.sql` |
 
 ## Cómo cerrar una fase
 
