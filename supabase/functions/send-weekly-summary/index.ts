@@ -156,6 +156,10 @@ const handler = async (req: Request): Promise<Response> => {
       d.setUTCDate(d.getUTCDate() + 1);
       return `${toISODate(d)}T00:00:00`;
     })();
+    const eosTrimestre = (() => {
+      const d = new Date(range.weekStart + "T12:00:00Z");
+      return `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`;
+    })();
 
     // Config: si está deshabilitado, el cron no envía (manual con force sí).
     const { data: settings } = await supabase
@@ -189,6 +193,9 @@ const handler = async (req: Request): Promise<Response> => {
       { data: toners },
       { data: purch },
       { count: assetsNew },
+      { data: eosMetricas },
+      { data: eosValores },
+      { data: eosRocksRiesgo },
     ] = await Promise.all([
       supabase
         .from("tickets")
@@ -243,6 +250,21 @@ const handler = async (req: Request): Promise<Response> => {
         .select("id", { count: "exact", head: true })
         .gte("created_at", startISO)
         .lt("created_at", endExclusiveISO),
+      supabase
+        .from("eos_scorecard_metricas")
+        .select("id,nombre,unidad,meta,direccion,orden")
+        .eq("activo", true)
+        .eq("fuente", "auto")
+        .order("orden", { ascending: true }),
+      supabase
+        .from("eos_scorecard_semanas")
+        .select("metrica_id,valor,meta")
+        .eq("semana_inicio", range.weekStart),
+      supabase
+        .from("eos_rocks")
+        .select("id,titulo,trimestre,estado")
+        .eq("trimestre", eosTrimestre)
+        .eq("estado", "en_riesgo"),
     ]);
 
     const created = (tickets ?? []) as Array<Record<string, string | null>>;
@@ -423,6 +445,40 @@ const handler = async (req: Request): Promise<Response> => {
       return `${d} ${meses[m - 1]}`;
     });
 
+    const eosValoresMap = new Map(
+      ((eosValores ?? []) as Array<{ metrica_id: string; valor: number | null; meta: number | null }>).map(
+        (v) => [v.metrica_id, v],
+      ),
+    );
+    const eosMetricasResumen = (
+      (eosMetricas ?? []) as Array<{
+        id: string;
+        nombre: string;
+        unidad: string | null;
+        meta: number | null;
+        direccion: string;
+      }>
+    ).map((m) => {
+      const v = eosValoresMap.get(m.id);
+      const meta = v?.meta ?? m.meta ?? null;
+      const valor = v?.valor ?? null;
+      const enRojo =
+        meta !== null &&
+        valor !== null &&
+        (m.direccion === "menor_mejor" ? Number(valor) > Number(meta) : Number(valor) < Number(meta));
+      return { nombre: m.nombre, valor, meta, unidad: m.unidad, enRojo };
+    });
+    const eosRocksRiesgoList = ((eosRocksRiesgo ?? []) as Array<{ titulo: string }>).map(
+      (r) => r.titulo,
+    );
+    const eos = {
+      semana: range.weekStart,
+      trimestre: eosTrimestre,
+      metricas: eosMetricasResumen,
+      metricasEnRojo: eosMetricasResumen.filter((m) => m.enRojo).length,
+      rocksEnRiesgo: eosRocksRiesgoList,
+    };
+
     const stats = {
       weekStart: range.weekStart,
       weekEnd: range.weekEnd,
@@ -460,6 +516,7 @@ const handler = async (req: Request): Promise<Response> => {
       activityGrid: grid,
       activityGridMax: gridMax,
       activityGridWeeks: gridWeekLabels,
+      eos,
     };
 
     const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
@@ -686,6 +743,30 @@ const handler = async (req: Request): Promise<Response> => {
     }
     if (stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("No hubo encuestas de satisfacción esta semana.");
+    if (eos.metricasEnRojo > 0)
+      attention.push(
+        `<b>${eos.metricasEnRojo} métrica(s) automática(s)</b> del Scorecard EOS quedaron en rojo esta semana.`,
+      );
+    if (eos.rocksEnRiesgo.length > 0)
+      attention.push(
+        `<b>${eos.rocksEnRiesgo.length} Rock(s) en riesgo</b>: ${eos.rocksEnRiesgo.map(esc).join(", ")}.`,
+      );
+
+    const eosRows = eos.metricas.length
+      ? eos.metricas
+          .map((m) =>
+            legendRow(
+              m.enRojo ? RED : GREEN,
+              esc(m.nombre),
+              m.valor === null
+                ? "—"
+                : `${Math.round(Number(m.valor) * 100) / 100}${m.unidad ? ` ${esc(m.unidad)}` : ""}`,
+              false,
+              m.meta === null ? "Sin meta definida" : `Meta ${m.meta}`,
+            ),
+          )
+          .join("")
+      : `<p style="font-size:13px;color:${FAINT};">Sin métricas automáticas configuradas.</p>`;
 
     const html = `<!DOCTYPE html>
 <html lang="es">
@@ -762,6 +843,20 @@ const handler = async (req: Request): Promise<Response> => {
       ${legendRow(CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
     </table>`,
   )}
+  ${
+    eos.metricas.length || eos.rocksEnRiesgo.length
+      ? card(
+          VIOLET,
+          "Scorecard EOS",
+          String(eos.metricasEnRojo),
+          `<span style="color:${SECOND};">Métricas automáticas en rojo · ${eos.metricas.length} métricas · ${eos.rocksEnRiesgo.length} Rocks en riesgo</span>`,
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
+            ${eosRows}
+            ${legendRow(RED, "Rocks en riesgo", String(eos.rocksEnRiesgo.length), true)}
+          </table>`,
+        )
+      : ""
+  }
   ${card(
     GREEN,
     "Tóner, compras e inventario",
@@ -811,6 +906,7 @@ const handler = async (req: Request): Promise<Response> => {
       `MANTENIMIENTO: ${maintCount} ejecutados (antes: ${stats.prev.maintenance}) · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`,
       `TÓNER: ${tonerCount} cambios (antes: ${stats.prev.tonerChanges}) · ${fmtMoney(stats.toner.cost)} (antes: ${fmtMoney(stats.prev.tonerCost)})`,
       `COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} (antes: ${fmtMoney(stats.prev.purchTotal)}) · ${stats.assetsNew} altas de inventario`,
+      `EOS: ${eos.metricasEnRojo} métricas automáticas en rojo de ${eos.metricas.length} · ${eos.rocksEnRiesgo.length} Rocks en riesgo (${eos.trimestre})`,
       ...(attention.length
         ? [``, `REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${a.replace(/<[^>]+>/g, "")}`)]
         : []),

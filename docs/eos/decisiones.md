@@ -158,6 +158,27 @@ se marca `Reemplazada por D-NNN` y se agrega una nueva.
   resuelto; no se modifican servicios existentes de minutas/acuerdos/tickets y
   los helpers nuevos viven en `src/services/eosService.ts`.
 
+## D-012 — Fase 3: métricas automáticas sobre el Scorecard real y alertas EOS
+
+- **Fecha**: 2026-12-28
+- **Estado**: Aceptada
+- **Contexto**: el prompt de Fase 3 cita `eos_metricas_valor` y
+  `eos_metricas`, pero el repo ya implementó en Fase 1
+  `eos_scorecard_metricas` y `eos_scorecard_semanas`; además los estados reales
+  de Rock usan `completado` (no `hecho`).
+- **Decisión**: agregar con migración nueva `fuente` y `clave_automatica` a
+  `eos_scorecard_metricas`; calcular las 8 métricas con
+  `v_eos_metricas_auto(date)`; hacer upsert en `eos_scorecard_semanas` con
+  `eos_sync_metricas(date)`; crear `eos_alertas` con trigger en `eos_rocks`
+  para `en_riesgo`; enviar push con la Edge Function `send-eos-alerts` reusando
+  `send-push-notification`; y añadir el resumen EOS al correo de
+  `send-weekly-summary`.
+- **Consecuencias**: no se reescriben tablas existentes ni se tocan tablas de
+  tickets/minutas/acuerdos; las métricas automáticas se muestran con badge y
+  fecha de cálculo en el Scorecard, y el cron `eos-sync-metricas` corre lunes
+  08:00 UTC. La semilla deja `meta = NULL` para que el admin defina los
+  objetivos.
+
 ---
 
 ## Plantilla para nuevas decisiones

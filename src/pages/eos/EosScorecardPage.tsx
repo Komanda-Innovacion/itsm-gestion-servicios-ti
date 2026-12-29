@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Download, Loader2, Plus } from "lucide-react";
+import { ClipboardList, Download, Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import {
 import { MetricaDialog } from "@/components/eos/MetricaDialog";
 import { IssueDialog } from "@/components/eos/IssueDialog";
 import { eosScorecardService, upsertValoresSemana } from "@/services/eosScorecardService";
+import { eosAlertsService } from "@/services/eosAlertsService";
 import { listarPerfilesEos } from "@/services/eosCommon";
 import type { MetricaFormValues, IssueFormValues } from "@/schemas/eosSchema";
 import type { EosMetrica, EosValorSemana } from "@/types/eos";
@@ -147,6 +148,22 @@ export default function EosScorecardPage() {
     },
   });
 
+  const recalcularMutation = useMutation({
+    mutationFn: async () => {
+      const actualizadas = await eosScorecardService.recalcularMetricas(semana);
+      await eosAlertsService.enviarPendientes().catch(() => undefined);
+      return actualizadas;
+    },
+    onSuccess: (actualizadas) => {
+      queryClient.invalidateQueries({ queryKey: ["eos-scorecard-semanas"] });
+      queryClient.invalidateQueries({ queryKey: ["eos-alertas"] });
+      toast.success(`Métricas recalculadas (${actualizadas})`);
+    },
+    onError: (err: Error) => {
+      toast.error(`No se pudieron recalcular las métricas: ${err.message}`);
+    },
+  });
+
   const manejarCambioSemana = (valor: string) => {
     if (!valor) return;
     try {
@@ -255,6 +272,19 @@ export default function EosScorecardPage() {
           </Button>
           {isAdmin && (
             <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={recalcularMutation.isPending}
+                onClick={() => recalcularMutation.mutate()}
+              >
+                {recalcularMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                )}
+                Recalcular ahora
+              </Button>
               <Button
                 type="button"
                 variant="outline"

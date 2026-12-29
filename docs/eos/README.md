@@ -8,16 +8,18 @@ y conocer **qué se decidió, qué existe y qué falta en cada fase**.
 
 | Dato                         | Valor                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
-| **Fase en curso**            | Fase 2 — Ritual: plantilla L10 e Issues                     |
+| **Fase en curso**            | Fase 3 — Automatización: métricas y alertas                 |
 | **Estado de la fase**        | ✅ Completada                                               |
-| **Rama**                     | `feat/eos-fase-2`                                           |
-| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql` (aplicadas 2026-12-28) |
-| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/vto` y servicios/componentes EOS |
+| **Rama**                     | `feat/eos-fase-3`                                           |
+| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql`, `20261228000004_eos_metricas_auto.sql` (aplicadas 2026-12-28) |
+| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/vto`; servicios/componentes EOS y `src/services/eosAlertsService.ts` |
 | **Próxima fase**             | Fases posteriores del plan maestro (ver `plan-maestro.md`)  |
 
-> La Fase 2 implementa la plantilla `L10 (EOS)`, la página de sesiones L10,
-> Issues List con flujo IDS y la extensión de `eos_issues`; sus migraciones ya
-> están aplicadas en el proyecto `rpcivoqkuwwkyfmqprcz`.
+> La Fase 3 agrega métricas automáticas del Scorecard (`v_eos_metricas_auto`,
+> `eos_sync_metricas`), badge «Automática» y botón admin «Recalcular ahora»,
+> cron `eos-sync-metricas`, alertas en `eos_alertas` con push vía
+> `send-eos-alerts` y el bloque EOS en `send-weekly-summary`; la migración y
+> ambas Edge Functions quedaron aplicadas/desplegadas en `rpcivoqkuwwkyfmqprcz`.
 
 ## Cómo consultar el resultado de las fases
 

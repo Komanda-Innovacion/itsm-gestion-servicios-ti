@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { nowUTC } from "@/config/timezone";
 import { acuerdoService } from "@/services/acuerdoService";
+import { eosAlertsService } from "@/services/eosAlertsService";
 import type { EosAcuerdoResumen, EosPerfil, EosRock } from "@/types/eos";
 import type { RockFormValues } from "@/schemas/eosSchema";
 
@@ -148,6 +149,9 @@ export const eosRockService = {
         .single();
 
       if (error) throw error;
+      if (input.estado === "en_riesgo") {
+        await eosAlertsService.enviarPendientes().catch(() => undefined);
+      }
       return normalizarRock(data as Record<string, unknown>);
     } catch (error) {
       if (acuerdoId) {
@@ -172,6 +176,9 @@ export const eosRockService = {
       .eq("id", id);
 
     if (error) throw error;
+    if (input.estado === "en_riesgo") {
+      await eosAlertsService.enviarPendientes().catch(() => undefined);
+    }
   },
 
   async marcarHecho(id: string, motivoIncumplimiento?: string | null): Promise<void> {
