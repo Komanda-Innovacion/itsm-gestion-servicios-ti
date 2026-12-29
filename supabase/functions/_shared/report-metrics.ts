@@ -176,30 +176,38 @@ export function evaluarSlaPeriodo(
     }
     if (!ticket.created_at) continue;
     const creadaMs = Date.parse(ticket.created_at);
+    if (!Number.isFinite(creadaMs)) continue;
     const slaRespuestaMinutos = plan.slaRespuestaMinutos > 0 ? plan.slaRespuestaMinutos : null;
     const slaResolucionMinutos = plan.slaResolucionHoras > 0 ? plan.slaResolucionHoras * 60 : null;
 
-    const limiteRespuestaMs = ticket.sla_due_at
+    const limiteRespuestaBruto = ticket.sla_due_at
       ? Date.parse(ticket.sla_due_at)
       : slaRespuestaMinutos !== null
         ? creadaMs + slaRespuestaMinutos * MINUTO_MS
         : null;
+    const limiteRespuestaMs =
+      limiteRespuestaBruto !== null && Number.isFinite(limiteRespuestaBruto)
+        ? limiteRespuestaBruto
+        : null;
     const primeraRespuesta = primeraRespuestaPorTicket.get(ticket.id);
-    const medibleRespuesta = Boolean(primeraRespuesta) && limiteRespuestaMs !== null && Number.isFinite(limiteRespuestaMs);
+    const primeraRespuestaMs = primeraRespuesta ? Date.parse(primeraRespuesta) : NaN;
+    const medibleRespuesta =
+      Boolean(primeraRespuesta) && limiteRespuestaMs !== null && Number.isFinite(primeraRespuestaMs);
     respuesta.push({
       medible: medibleRespuesta,
-      cumple:
-        medibleRespuesta && primeraRespuesta
-          ? Date.parse(primeraRespuesta) <= (limiteRespuestaMs as number)
-          : null,
+      cumple: medibleRespuesta ? primeraRespuestaMs <= (limiteRespuestaMs as number) : null,
     });
 
-    const medibleResolucion = Boolean(ticket.closed_at) && slaResolucionMinutos !== null;
+    const cerradoMs = ticket.closed_at ? Date.parse(ticket.closed_at) : NaN;
+    const medibleResolucion =
+      (!ticket.status || ticket.status === "cerrado") &&
+      Number.isFinite(cerradoMs) &&
+      slaResolucionMinutos !== null;
     resolucion.push({
       medible: medibleResolucion,
       cumple:
-        medibleResolucion && ticket.closed_at
-          ? Date.parse(ticket.closed_at) - creadaMs <= (slaResolucionMinutos as number) * MINUTO_MS
+        medibleResolucion && Number.isFinite(cerradoMs)
+          ? cerradoMs - creadaMs <= (slaResolucionMinutos as number) * MINUTO_MS
           : null,
     });
   }

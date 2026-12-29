@@ -188,4 +188,38 @@ describe("SLA por póliza del cliente", () => {
     expect(global.respuesta.rate).toBeNull();
     expect(global.resolucion.rate).toBeNull();
   });
+
+  it("un ticket reabierto (no cerrado) no se mide en resolución aunque tenga closed_at", () => {
+    const evaluaciones = evaluarSlaTickets(
+      [
+        ticket({
+          id: "reabierto",
+          status: "abierto",
+          closed_at: "2026-01-01T02:00:00.000Z",
+          policy_tier_snapshot: "vip_24_7",
+        }),
+      ],
+      new Map([["reabierto", "2026-01-01T00:05:00.000Z"]]),
+      planes,
+    );
+    expect(evaluaciones.get("reabierto")?.medibleResolucion).toBe(false);
+    expect(evaluaciones.get("reabierto")?.cumpleResolucion).toBeNull();
+  });
+
+  it("fechas inválidas no producen cumplimientos falsos", () => {
+    const evaluaciones = evaluarSlaTickets(
+      [
+        ticket({
+          id: "mala",
+          created_at: "fecha-invalida",
+          sla_due_at: "también-invalida",
+          policy_tier_snapshot: "vip_24_7",
+        }),
+      ],
+      new Map([["mala", "2026-01-01T00:05:00.000Z"]]),
+      planes,
+    );
+    expect(evaluaciones.get("mala")?.medibleRespuesta).toBe(false);
+    expect(evaluaciones.get("mala")?.medibleResolucion).toBe(false);
+  });
 });

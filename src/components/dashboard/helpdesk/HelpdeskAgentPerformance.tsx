@@ -100,7 +100,7 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
                       T. Prom
                     </TableHead>
                     <TableHead className="text-center min-w-[80px] hidden sm:table-cell">
-                      SLA Resp.
+                      T. Resp.
                     </TableHead>
                     <TableHead className="text-right min-w-[80px] hidden sm:table-cell">
                       SLA Res.

@@ -440,7 +440,7 @@ const AppSidebar: React.FC = () => {
           </div>
           <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
             <span className="truncate text-lg font-semibold tracking-tight">{platformIdentity?.nombre_organizacion?.trim() || "Gestión tecnológica"}</span>
-            <span className="text-xs text-muted-foreground">Gestión TI V3.49</span>
+            <span className="text-xs text-muted-foreground">Gestión TI V3.50</span>
           </div>
         </div>
       </SidebarHeader>

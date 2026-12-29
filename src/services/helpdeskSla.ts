@@ -141,29 +141,43 @@ export function evaluarSlaTickets(
     }
 
     const creadaMs = Date.parse(ticket.created_at);
+    const creadaValida = Number.isFinite(creadaMs);
     const slaRespuestaMinutos = plan.slaRespuestaMinutos > 0 ? plan.slaRespuestaMinutos : null;
     const slaResolucionMinutos = plan.slaResolucionHoras > 0 ? plan.slaResolucionHoras * 60 : null;
 
     // Límite de respuesta: el ya persistido (`sla_due_at`, incluye casos
     // especiales de la RPC) o created_at + SLA del plan.
-    const limiteRespuestaMs = ticket.sla_due_at
+    const limiteRespuestaBruto = ticket.sla_due_at
       ? Date.parse(ticket.sla_due_at)
-      : slaRespuestaMinutos !== null
+      : creadaValida && slaRespuestaMinutos !== null
         ? creadaMs + slaRespuestaMinutos * MINUTO_MS
+        : null;
+    const limiteRespuestaMs =
+      limiteRespuestaBruto !== null && Number.isFinite(limiteRespuestaBruto)
+        ? limiteRespuestaBruto
         : null;
 
     const primeraRespuesta = primeraRespuestaPorTicket.get(ticket.id);
-    const medibleRespuesta = Boolean(primeraRespuesta) && limiteRespuestaMs !== null;
-    const cumpleRespuesta =
-      medibleRespuesta && primeraRespuesta
-        ? Date.parse(primeraRespuesta) <= limiteRespuestaMs!
-        : null;
+    const primeraRespuestaMs = primeraRespuesta ? Date.parse(primeraRespuesta) : NaN;
+    const medibleRespuesta =
+      Boolean(primeraRespuesta) &&
+      limiteRespuestaMs !== null &&
+      Number.isFinite(primeraRespuestaMs);
+    const cumpleRespuesta = medibleRespuesta
+      ? primeraRespuestaMs <= limiteRespuestaMs!
+      : null;
 
-    const medibleResolucion = Boolean(ticket.closed_at) && slaResolucionMinutos !== null;
-    const cumpleResolucion =
-      medibleResolucion && ticket.closed_at
-        ? Date.parse(ticket.closed_at) - creadaMs <= slaResolucionMinutos! * MINUTO_MS
-        : null;
+    // Solo un ticket cerrado con fecha de cierre válida permite medir
+    // resolución; un ticket reabierto (status distinto de cerrado) no.
+    const cerradoMs = ticket.closed_at ? Date.parse(ticket.closed_at) : NaN;
+    const medibleResolucion =
+      ticket.status === "cerrado" &&
+      Number.isFinite(cerradoMs) &&
+      creadaValida &&
+      slaResolucionMinutos !== null;
+    const cumpleResolucion = medibleResolucion
+      ? cerradoMs - creadaMs <= slaResolucionMinutos! * MINUTO_MS
+      : null;
 
     evaluaciones.set(ticket.id, {
       ticketId: ticket.id,

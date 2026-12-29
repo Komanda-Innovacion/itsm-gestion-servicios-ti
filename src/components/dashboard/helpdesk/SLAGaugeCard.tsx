@@ -6,12 +6,12 @@ import type { CumplimientoSla, DesgloseSla } from "@/services/helpdeskSla";
 
 interface SLAGaugeCardProps {
   slaCompliance: {
-    response: number;
-    resolution: number;
+    response: number | null;
+    resolution: number | null;
   };
   /** Cumplimiento por plan de póliza (cada ticket contra la SLA de su póliza). */
   slaByPolicy?: DesgloseSla[];
-  /** Cumplimiento por cliente y su póliza asignada. */
+  /** Cumplimiento por cuenta y su póliza asignada. */
   slaByClient?: DesgloseSla[];
   /** Tickets sin póliza resoluble, excluidos de las tasas. */
   slaSinPoliza?: number;
@@ -28,25 +28,29 @@ function textoUmbral(grupo: DesgloseSla): string {
   return partes.join(" / ");
 }
 
-function getGaugeColor(percentage: number) {
+function getGaugeColor(percentage: number | null) {
+  if (percentage === null) return "text-muted-foreground";
   if (percentage >= 90) return "text-emerald-600";
   if (percentage >= 70) return "text-amber-600";
   return "text-red-600";
 }
 
-function getGaugeBgColor(percentage: number) {
+function getGaugeBgColor(percentage: number | null) {
+  if (percentage === null) return "bg-muted-foreground/30";
   if (percentage >= 90) return "bg-emerald-600";
   if (percentage >= 70) return "bg-amber-600";
   return "bg-red-600";
 }
 
-function getStatusIcon(percentage: number) {
+function getStatusIcon(percentage: number | null) {
+  if (percentage === null) return <Clock className="h-5 w-5 text-muted-foreground" />;
   if (percentage >= 90) return <CheckCircle className="h-5 w-5 text-emerald-600" />;
   if (percentage >= 70) return <Clock className="h-5 w-5 text-amber-600" />;
   return <AlertCircle className="h-5 w-5 text-red-600" />;
 }
 
-function getStatusText(percentage: number) {
+function getStatusText(percentage: number | null) {
+  if (percentage === null) return "Sin datos";
   if (percentage >= 90) return "Excelente";
   if (percentage >= 70) return "Aceptable";
   if (percentage >= 50) return "En Riesgo";
@@ -59,7 +63,13 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
   slaByClient = [],
   slaSinPoliza = 0,
 }) => {
-  const { response = 0, resolution = 0 } = slaCompliance || {};
+  const response = slaCompliance?.response ?? null;
+  const resolution = slaCompliance?.resolution ?? null;
+  const valores = [response, resolution].filter((valor): valor is number => valor !== null);
+  const score =
+    valores.length > 0
+      ? Math.round(valores.reduce((suma, valor) => suma + valor, 0) / valores.length)
+      : null;
 
   return (
     <Card>
@@ -75,7 +85,9 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
               {getStatusIcon(response)}
               <span className="text-sm font-medium">Respuesta</span>
             </div>
-            <span className={cn("text-lg font-bold", getGaugeColor(response))}>{response}%</span>
+            <span className={cn("text-lg font-bold", getGaugeColor(response))}>
+              {response === null ? "—" : `${response}%`}
+            </span>
           </div>
           <div className="h-3 bg-muted rounded-full overflow-hidden">
             <div
@@ -83,7 +95,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
                 "h-full rounded-full transition-all duration-500",
                 getGaugeBgColor(response),
               )}
-              style={{ width: `${response}%` }}
+              style={{ width: `${response ?? 0}%` }}
             />
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -102,7 +114,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
               <span className="text-sm font-medium">Resolución</span>
             </div>
             <span className={cn("text-lg font-bold", getGaugeColor(resolution))}>
-              {resolution}%
+              {resolution === null ? "—" : `${resolution}%`}
             </span>
           </div>
           <div className="h-3 bg-muted rounded-full overflow-hidden">
@@ -111,7 +123,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
                 "h-full rounded-full transition-all duration-500",
                 getGaugeBgColor(resolution),
               )}
-              style={{ width: `${resolution}%` }}
+              style={{ width: `${resolution ?? 0}%` }}
             />
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -126,34 +138,27 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
         <div className="pt-3 border-t">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Score General</span>
-            <span
-              className={cn(
-                "text-lg font-bold",
-                getGaugeColor(Math.round((response + resolution) / 2)),
-              )}
-            >
-              {Math.round((response + resolution) / 2)}%
+            <span className={cn("text-lg font-bold", getGaugeColor(score))}>
+              {score === null ? "—" : `${score}%`}
             </span>
           </div>
           <div className="mt-2 flex gap-1">
             <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-              <div className="h-full bg-blue-500" style={{ width: `${response}%` }} />
+              <div className="h-full bg-blue-500" style={{ width: `${response ?? 0}%` }} />
             </div>
             <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden -ml-1">
               <div
                 className="h-full bg-emerald-500 rounded-full"
-                style={{ width: `${resolution}%` }}
+                style={{ width: `${resolution ?? 0}%` }}
               />
             </div>
           </div>
         </div>
 
-        {/* Cumplimiento contra la SLA de la póliza asignada a cada cliente */}
+        {/* Cumplimiento contra la SLA de la póliza asignada a cada cuenta */}
         {!!slaByPolicy.length && (
           <div className="pt-3 border-t space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              Por póliza
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">Por póliza</p>
             {slaByPolicy.map((grupo) => (
               <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
                 <span className="flex items-center gap-1.5 min-w-0">
@@ -175,23 +180,24 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
 
         {!!slaByClient.length && (
           <div className="pt-3 border-t space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              Por cliente
-            </p>
-            {slaByClient.slice(0, 6).map((grupo) => (
-              <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate">
-                  <span className="font-medium">{grupo.etiqueta}</span>
-                  {grupo.nombrePoliza && (
-                    <span className="text-muted-foreground"> · {grupo.nombrePoliza}</span>
-                  )}
-                </span>
-                <span className="tabular-nums shrink-0">
-                  Resp <strong>{textoTasa(grupo.respuesta)}</strong> · Resol{" "}
-                  <strong>{textoTasa(grupo.resolucion)}</strong>
-                </span>
-              </div>
-            ))}
+            <p className="text-xs font-medium text-muted-foreground">Por cuenta y póliza</p>
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {slaByClient.map((grupo) => (
+                <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{grupo.etiqueta}</span>
+                    <span className="block truncate text-muted-foreground">
+                      {grupo.nombrePoliza ?? "Sin póliza"}
+                      {textoUmbral(grupo) ? ` · ${textoUmbral(grupo)}` : ""}
+                    </span>
+                  </span>
+                  <span className="tabular-nums shrink-0 text-right">
+                    Resp <strong>{textoTasa(grupo.respuesta)}</strong> · Resol{" "}
+                    <strong>{textoTasa(grupo.resolucion)}</strong>
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

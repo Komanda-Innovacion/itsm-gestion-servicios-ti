@@ -12,6 +12,21 @@ export interface SlaContext {
   polizas: PolizaSucursal[];
 }
 
+const ROLES_QUE_RESPONDEN = new Set(["admin", "owner", "tecnico", "auditor"]);
+
+type FilaPrimeraRespuesta = {
+  ticket_id: string | null;
+  created_at: string | null;
+  user_id?: string | null;
+  is_internal?: boolean | null;
+  profiles?: { role?: string | null } | null;
+};
+
+/**
+ * Primera respuesta pública del personal de soporte por ticket.
+ * Excluye notas internas, respuestas automáticas y comentarios del cliente
+ * (correo entrante con user_id nulo o usuarios del portal con rol read_only).
+ */
 export async function fetchFirstResponseByTicket(
   supabase: SupabaseClient,
   ticketIds: readonly string[],
@@ -21,21 +36,35 @@ export async function fetchFirstResponseByTicket(
   if (ids.length === 0) return firstByTicket;
 
   const CHUNK = 100;
+  const PAGE = 1000;
   for (let i = 0; i < ids.length; i += CHUNK) {
     const chunk = ids.slice(i, i + CHUNK);
-    const { data, error } = await supabase
-      .from("ticket_comments")
-      .select("ticket_id, created_at")
-      .in("ticket_id", chunk)
-      .order("created_at", { ascending: true });
-    if (error) {
-      console.warn("[report-data] No se pudieron leer comentarios:", error.message);
-      continue;
-    }
-    for (const row of (data ?? []) as Array<{ ticket_id: string | null; created_at: string | null }>) {
-      if (row.ticket_id && row.created_at && !firstByTicket.has(row.ticket_id)) {
-        firstByTicket.set(row.ticket_id, row.created_at);
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from("ticket_comments")
+        .select(
+          "ticket_id, created_at, user_id, is_internal, profiles:user_id(role)",
+        )
+        .in("ticket_id", chunk)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) {
+        console.warn("[report-data] No se pudieron leer comentarios:", error.message);
+        break;
       }
+      const page = (data ?? []) as FilaPrimeraRespuesta[];
+      for (const row of page) {
+        if (!row.ticket_id || !row.created_at) continue;
+        if (row.is_internal === true || !row.user_id) continue;
+        const rol = row.profiles?.role?.trim().toLowerCase();
+        if (rol && !ROLES_QUE_RESPONDEN.has(rol)) continue;
+        const previa = firstByTicket.get(row.ticket_id);
+        if (!previa || Date.parse(row.created_at) < Date.parse(previa)) {
+          firstByTicket.set(row.ticket_id, row.created_at);
+        }
+      }
+      if (page.length < PAGE) break;
     }
   }
   return firstByTicket;

@@ -13,6 +13,7 @@ import {
   differenceInHours,
   parseISO,
   startOfDay,
+  endOfDay,
   startOfWeek,
   startOfMonth,
   format,
@@ -38,6 +39,10 @@ interface TicketWithDetails {
   profiles?: { full_name: string | null; username: string | null } | null;
   assigned_profile?: { full_name: string | null; username: string | null } | null;
   branches?: { name: string; accounts?: { commercial_name: string } | null } | null;
+  contacts?: {
+    full_name: string | null;
+    accounts?: { commercial_name: string | null } | null;
+  } | null;
   helpdesk_clients?: {
     full_name: string;
     business_units?: { name: string } | null;
@@ -48,6 +53,9 @@ interface TicketComment {
   id: string;
   ticket_id: string;
   created_at: string;
+  user_id?: string | null;
+  is_internal?: boolean | null;
+  profiles?: { role?: string | null } | null;
 }
 
 interface TicketReopen {
@@ -188,10 +196,10 @@ export interface HelpdeskAnalytics {
     totalSpent: number;
   }[];
 
-  // SLA Compliance
+  // SLA Compliance (null cuando no hay tickets medibles)
   slaCompliance: {
-    response: number;
-    resolution: number;
+    response: number | null;
+    resolution: number | null;
   };
 
   // Desgloses de cumplimiento contra la póliza de cada cliente
@@ -225,6 +233,8 @@ export interface HelpdeskAnalytics {
 // la póliza asignada a su cliente (`policy_plans` vía `policy_tier_snapshot`).
 // La evaluación vive en `./helpdeskSla`.
 
+const PAGE_SIZE = 1000;
+
 // Helper to calculate percentage change
 function calculateChange(current: number, previous: number): number | null {
   if (previous === 0) {
@@ -233,7 +243,63 @@ function calculateChange(current: number, previous: number): number | null {
   return Math.round(((current - previous) / previous) * 100);
 }
 
-// Fetch ticket comments in chunks to avoid URL length limits and silent failures.
+/** Variación porcentual entre dos tasas; null si algún periodo no tuvo medibles. */
+function calculateRateChange(current: number | null, previous: number | null): number | null {
+  if (current === null || previous === null) return null;
+  return calculateChange(current, previous);
+}
+
+/** Límites UTC del rango de fechas interpretado en la zona local del usuario. */
+function limitesRangoFechas(filters?: HelpdeskAnalyticsFilters): {
+  inicio: string | null;
+  fin: string | null;
+} {
+  const parse = (valor?: string) => (valor ? parseISO(valor) : null);
+  const desde = parse(filters?.startDate);
+  const hasta = parse(filters?.endDate);
+  return {
+    inicio: desde && !Number.isNaN(desde.getTime()) ? startOfDay(desde).toISOString() : null,
+    fin: hasta && !Number.isNaN(hasta.getTime()) ? endOfDay(hasta).toISOString() : null,
+  };
+}
+
+const ROLES_QUE_RESPONDEN = new Set(["admin", "owner", "tecnico", "auditor"]);
+
+/**
+ * Una respuesta de personal es un comentario público (no nota interna) hecho
+ * por un usuario de soporte. Los correos entrantes se guardan con user_id
+ * nulo y los clientes del portal tienen rol read_only: ninguno debe contar
+ * como primera respuesta del equipo.
+ */
+function esRespuestaDePersonal(comment: TicketComment): boolean {
+  if (comment.is_internal === true) return false;
+  if (!comment.user_id) return false;
+  const rol = comment.profiles?.role?.trim().toLowerCase();
+  if (rol) return ROLES_QUE_RESPONDEN.has(rol);
+  // Si el perfil no vino en el embed (RLS), no descartamos la respuesta:
+  // mejor medirla que vaciar el denominador de SLA.
+  return true;
+}
+
+/** Primer comentario de respuesta del personal por ticket. */
+function construirPrimerasRespuestas(
+  comments: readonly TicketComment[],
+): Map<string, string> {
+  const primeras = new Map<string, { ms: number; iso: string }>();
+  for (const comment of comments) {
+    if (!comment.ticket_id || !comment.created_at) continue;
+    if (!esRespuestaDePersonal(comment)) continue;
+    const ms = Date.parse(comment.created_at);
+    if (!Number.isFinite(ms)) continue;
+    const actual = primeras.get(comment.ticket_id);
+    if (!actual || ms < actual.ms) {
+      primeras.set(comment.ticket_id, { ms, iso: comment.created_at });
+    }
+  }
+  return new Map(Array.from(primeras.entries()).map(([id, valor]) => [id, valor.iso]));
+}
+
+// Fetch ticket comments in chunks/pages to avoid URL limits and the 1000-row cap.
 async function fetchTicketCommentsByTicketIds(ticketIds: string[]): Promise<TicketComment[]> {
   const CHUNK_SIZE = 100;
   const results: TicketComment[] = [];
@@ -241,18 +307,26 @@ async function fetchTicketCommentsByTicketIds(ticketIds: string[]): Promise<Tick
   for (let i = 0; i < ticketIds.length; i += CHUNK_SIZE) {
     const chunk = ticketIds.slice(i, i + CHUNK_SIZE);
 
-    const { data, error } = await supabase
-      .from("ticket_comments")
-      .select("id, ticket_id, created_at")
-      .in("ticket_id", chunk)
-      .order("created_at", { ascending: true });
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("ticket_comments")
+        .select(
+          "id, ticket_id, created_at, user_id, is_internal, profiles:user_id(role)",
+        )
+        .in("ticket_id", chunk)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
 
-    if (error) {
-      console.error("Error fetching ticket_comments chunk:", error);
-      throw error;
+      if (error) {
+        console.error("Error fetching ticket_comments chunk:", error);
+        throw error;
+      }
+
+      const page = (data || []) as unknown as TicketComment[];
+      results.push(...page);
+      if (page.length < PAGE_SIZE) break;
     }
-
-    results.push(...((data || []) as TicketComment[]));
   }
 
   return results;
@@ -261,7 +335,7 @@ async function fetchTicketCommentsByTicketIds(ticketIds: string[]): Promise<Tick
 // Fetch reopen events (accion='reapertura') filtered by reopen date (created_at).
 // Uses server-side date filters + pagination to avoid the 1000-row limit.
 async function fetchTicketReopens(startDate?: string, endDate?: string): Promise<TicketReopen[]> {
-  const PAGE_SIZE = 1000;
+  const { inicio, fin } = limitesRangoFechas({ startDate, endDate });
   const results: TicketReopen[] = [];
   let offset = 0;
 
@@ -271,13 +345,14 @@ async function fetchTicketReopens(startDate?: string, endDate?: string): Promise
       .select("ticket_id, created_at, actor_nombre, actor_tipo")
       .eq("accion", "reapertura")
       .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(offset, offset + PAGE_SIZE - 1);
 
-    if (startDate) {
-      query = query.gte("created_at", startDate);
+    if (inicio) {
+      query = query.gte("created_at", inicio);
     }
-    if (endDate) {
-      query = query.lte("created_at", `${endDate}T23:59:59.999Z`);
+    if (fin) {
+      query = query.lte("created_at", fin);
     }
 
     const { data, error } = await query;
@@ -410,9 +485,11 @@ function getPreviousPeriod(
 ): { prevStart: string; prevEnd: string } | null {
   if (!startDate || !endDate) return null;
 
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  const periodDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  const start = parseISO(startDate);
+  const end = parseISO(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  const periodDays =
+    Math.round((startOfDay(end).getTime() - startOfDay(start).getTime()) / 86_400_000) + 1;
 
   const prevEnd = new Date(start);
   prevEnd.setDate(prevEnd.getDate() - 1);
@@ -430,6 +507,7 @@ function getPreviousPeriod(
 function clienteDeTicket(ticket: TicketWithDetails): string {
   return (
     ticket.branches?.accounts?.commercial_name ||
+    ticket.contacts?.accounts?.commercial_name ||
     ticket.branches?.name ||
     ticket.helpdesk_clients?.business_units?.name ||
     ticket.helpdesk_clients?.full_name ||
@@ -472,23 +550,37 @@ async function obtenerPlanesSla(): Promise<Map<string, PlanSla>> {
 async function obtenerPolizasPorSucursal(branchIds: string[]): Promise<PolizaSucursal[]> {
   if (branchIds.length === 0) return [];
 
-  const { data, error } = await supabase
-    .from("service_policies")
-    .select(
-      "branch_id, start_date, end_date, policy_plans(code, name, color_hex, sla_response_minutes, sla_resolution_hours)",
-    )
-    .in("branch_id", branchIds);
-  if (error) {
-    console.error("Error fetching service policies:", error);
-    return [];
-  }
-
-  const filas = (data ?? []) as unknown as Array<{
+  type FilaPoliza = {
     branch_id: string;
     start_date: string;
     end_date: string | null;
     policy_plans: FilaPlanSla | null;
-  }>;
+  };
+  const filas: FilaPoliza[] = [];
+  const CHUNK_SIZE = 100;
+
+  for (let i = 0; i < branchIds.length; i += CHUNK_SIZE) {
+    const chunk = branchIds.slice(i, i + CHUNK_SIZE);
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("service_policies")
+        .select(
+          "branch_id, start_date, end_date, policy_plans(code, name, color_hex, sla_response_minutes, sla_resolution_hours)",
+        )
+        .in("branch_id", chunk)
+        .order("start_date", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) {
+        console.error("Error fetching service policies:", error);
+        return [];
+      }
+      const page = (data ?? []) as unknown as FilaPoliza[];
+      filas.push(...page);
+      if (page.length < PAGE_SIZE) break;
+    }
+  }
+
   return filas
     .filter((fila) => fila.policy_plans !== null)
     .map((fila) => ({
@@ -507,63 +599,96 @@ export async function calculateHelpdeskAnalytics(
   const weekStart = startOfWeek(now, { weekStartsOn: 1 });
   const monthStart = startOfMonth(now);
 
-  // Build query with date filters for optimized server-side filtering
-  let ticketsQuery = supabase
-    .from("tickets")
-    .select(`
-      id,
-      ticket_number,
-      title,
-      status,
-      priority,
-      category_id,
-      client_id,
-      assigned_to,
-      created_at,
-      updated_at,
-      closed_at,
-      branch_id,
-      policy_tier_snapshot,
-      sla_due_at,
-      branches (name, accounts (commercial_name)),
-      helpdesk_clients (full_name, business_units (name)),
-      ticket_categories (name, color),
-      profiles:created_by (full_name, username),
-      assigned_profile:assigned_to (full_name, username)
-    `)
-    .order("created_at", { ascending: false });
+  const { inicio, fin } = limitesRangoFechas(filters);
 
-  // Apply date filters if provided
-  if (filters?.startDate) {
-    ticketsQuery = ticketsQuery.gte("created_at", filters.startDate);
-  }
-  if (filters?.endDate) {
-    ticketsQuery = ticketsQuery.lte("created_at", `${filters.endDate}T23:59:59.999Z`);
+  // Fetch all tickets in range (PostgREST caps each response at 1000 rows).
+  const allTickets: TicketWithDetails[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let ticketsQuery = supabase
+      .from("tickets")
+      .select(`
+        id,
+        ticket_number,
+        title,
+        status,
+        priority,
+        category_id,
+        client_id,
+        assigned_to,
+        created_at,
+        updated_at,
+        closed_at,
+        branch_id,
+        policy_tier_snapshot,
+        sla_due_at,
+        branches (name, accounts (commercial_name)),
+        contacts (full_name, accounts (commercial_name)),
+        helpdesk_clients (full_name, business_units (name)),
+        ticket_categories (name, color),
+        profiles:created_by (full_name, username),
+        assigned_profile:assigned_to (full_name, username)
+      `)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+
+    if (inicio) {
+      ticketsQuery = ticketsQuery.gte("created_at", inicio);
+    }
+    if (fin) {
+      ticketsQuery = ticketsQuery.lte("created_at", fin);
+    }
+
+    const { data, error } = await ticketsQuery.range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      console.error("Error fetching tickets:", error);
+      throw error;
+    }
+    const page = (data || []) as unknown as TicketWithDetails[];
+    allTickets.push(...page);
+    if (page.length < PAGE_SIZE) break;
   }
 
   // Get previous period dates for trend comparison
   const previousPeriod = getPreviousPeriod(filters?.startDate, filters?.endDate);
 
   // Fetch previous period tickets if we have a date filter
-  let previousTickets: TicketWithDetails[] = [];
+  const previousTickets: TicketWithDetails[] = [];
   let previousComments: TicketComment[] = [];
   if (previousPeriod) {
-    const { data: prevData } = await supabase
-      .from("tickets")
-      .select(`
-        id,
-        status,
-        priority,
-        created_at,
-        closed_at,
-        branch_id,
-        policy_tier_snapshot,
-        sla_due_at
-      `)
-      .gte("created_at", previousPeriod.prevStart)
-      .lte("created_at", `${previousPeriod.prevEnd}T23:59:59.999Z`);
+    const rangoPrevio = limitesRangoFechas({
+      startDate: previousPeriod.prevStart,
+      endDate: previousPeriod.prevEnd,
+    });
+    for (let from = 0; ; from += PAGE_SIZE) {
+      let prevQuery = supabase
+        .from("tickets")
+        .select(`
+          id,
+          status,
+          priority,
+          created_at,
+          closed_at,
+          branch_id,
+          policy_tier_snapshot,
+          sla_due_at
+        `)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
+      if (rangoPrevio.inicio) prevQuery = prevQuery.gte("created_at", rangoPrevio.inicio);
+      if (rangoPrevio.fin) prevQuery = prevQuery.lte("created_at", rangoPrevio.fin);
 
-    previousTickets = (prevData || []) as unknown as TicketWithDetails[];
+      const { data: prevData, error: prevError } = await prevQuery.range(
+        from,
+        from + PAGE_SIZE - 1,
+      );
+      if (prevError) {
+        console.error("Error fetching previous period tickets:", prevError);
+        break;
+      }
+      const page = (prevData || []) as unknown as TicketWithDetails[];
+      previousTickets.push(...page);
+      if (page.length < PAGE_SIZE) break;
+    }
 
     // Fetch previous period comments for SLA calculations
     const prevTicketIds = previousTickets.map((t) => t.id);
@@ -571,15 +696,6 @@ export async function calculateHelpdeskAnalytics(
       previousComments = await fetchTicketCommentsByTicketIds(prevTicketIds);
     }
   }
-
-  const { data: tickets, error: ticketsError } = await ticketsQuery;
-
-  if (ticketsError) {
-    console.error("Error fetching tickets:", ticketsError);
-    throw ticketsError;
-  }
-
-  const allTickets = (tickets || []) as unknown as TicketWithDetails[];
 
   // Only fetch comments for tickets we have (optimized)
   const ticketIds = allTickets.map((t) => t.id);
@@ -589,13 +705,8 @@ export async function calculateHelpdeskAnalytics(
     allComments = await fetchTicketCommentsByTicketIds(ticketIds);
   }
 
-  // Group first comment by ticket for MTTA
-  const firstCommentByTicket = new Map<string, string>();
-  allComments.forEach((comment) => {
-    if (!firstCommentByTicket.has(comment.ticket_id)) {
-      firstCommentByTicket.set(comment.ticket_id, comment.created_at);
-    }
-  });
+  // Primera respuesta pública de personal por ticket (MTTA y SLA).
+  const firstCommentByTicket = construirPrimerasRespuestas(allComments);
 
   // Basic counts
   const totalTickets = allTickets.length;
@@ -655,13 +766,8 @@ export async function calculateHelpdeskAnalytics(
       ? Math.round(prevTotalResolutionMinutes / prevResolvedWithTime.length)
       : 0;
 
-  // Build previous period first comment map for MTTA and SLA
-  const prevFirstCommentByTicket = new Map<string, string>();
-  previousComments.forEach((comment) => {
-    if (!prevFirstCommentByTicket.has(comment.ticket_id)) {
-      prevFirstCommentByTicket.set(comment.ticket_id, comment.created_at);
-    }
-  });
+  // Primera respuesta pública del personal en el periodo anterior.
+  const prevFirstCommentByTicket = construirPrimerasRespuestas(previousComments);
 
   // Previous MTTA calculation
   let prevTotalResponseSeconds = 0;
@@ -765,11 +871,17 @@ export async function calculateHelpdeskAnalytics(
       previousValue: prevMttaSeconds,
     },
     slaResponseRate: {
-      change: calculateChange(slaResponseRate, prevSlaResponseRate),
+      change: calculateRateChange(
+        cumplimientoActual.respuesta.rate,
+        cumplimientoPrevio.respuesta.rate,
+      ),
       previousValue: prevSlaResponseRate,
     },
     slaResolutionRate: {
-      change: calculateChange(slaResolutionRate, prevSlaResolutionRate),
+      change: calculateRateChange(
+        cumplimientoActual.resolucion.rate,
+        cumplimientoPrevio.resolucion.rate,
+      ),
       previousValue: prevSlaResolutionRate,
     },
     reopenedTickets: {
@@ -986,12 +1098,10 @@ export async function calculateHelpdeskAnalytics(
     supplierRankings: await calculateSupplierRankings(filters),
 
     // BI Analytics - SLA Compliance (contra la póliza de cada ticket)
-    slaCompliance: calculateSLACompliance(
-      resolvedTickets,
-      firstCommentByTicket,
-      planesSla,
-      polizasSucursal,
-    ),
+    slaCompliance: {
+      response: cumplimientoActual.respuesta.rate,
+      resolution: cumplimientoActual.resolucion.rate,
+    },
     slaByPolicy,
     slaByClient,
     slaSinPoliza,
@@ -1416,22 +1526,6 @@ async function calculateSupplierRankings(filters?: HelpdeskAnalyticsFilters) {
     .slice(0, 10);
 }
 
-function calculateSLACompliance(
-  tickets: TicketWithDetails[],
-  allComments: Map<string, string>,
-  planesSla: ReadonlyMap<string, PlanSla>,
-  polizasSucursal: readonly PolizaSucursal[],
-) {
-  // Cada ticket contra la póliza de su cliente; los denominadores son solo
-  // los tickets medibles (con respuesta / resueltos con póliza).
-  const evaluaciones = evaluarSlaTickets(tickets, allComments, planesSla, polizasSucursal);
-  const cumplimiento = cumplimientoSla(evaluaciones.values());
-  return {
-    response: cumplimiento.respuesta.rate ?? 0,
-    resolution: cumplimiento.resolucion.rate ?? 0,
-  };
-}
-
 async function calculateInvestmentTreemap() {
   try {
     const oneYearAgo = format(subMonths(new Date(), 12), "yyyy-MM-dd");
@@ -1559,11 +1653,12 @@ async function calculateLikertSatisfaction(filters?: HelpdeskAnalyticsFilters) {
       .select("id, rating, ticket_id")
       .not("rating", "is", null);
 
-    if (filters?.startDate) {
-      query = query.gte("created_at", filters.startDate);
+    const { inicio, fin } = limitesRangoFechas(filters);
+    if (inicio) {
+      query = query.gte("created_at", inicio);
     }
-    if (filters?.endDate) {
-      query = query.lte("created_at", `${filters.endDate}T23:59:59.999Z`);
+    if (fin) {
+      query = query.lte("created_at", fin);
     }
 
     const { data: surveys, error } = await query;

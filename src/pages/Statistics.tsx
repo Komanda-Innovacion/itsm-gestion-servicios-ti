@@ -403,8 +403,9 @@ const Statistics: React.FC = () => {
     enabled: mostrarHelpdesk,
     staleTime: 1000 * 60 * 5, // 5 minutos - datos considerados frescos
     gcTime: 1000 * 60 * 30, // 30 minutos en caché
-    refetchOnMount: false, // No refetch automático al montar
-    refetchOnWindowFocus: false, // No refetch al cambiar de ventana
+    // Refrescar siempre al entrar para reflejar cambios recientes de pólizas/SLA.
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     placeholderData: (previousData) => previousData, // Mantener datos anteriores mientras carga
   });
 
@@ -934,7 +935,7 @@ const Statistics: React.FC = () => {
                     <HelpdeskFunnelCard data={helpdeskAnalytics?.funnelData || []} />
                     <SLAGaugeCard
                       slaCompliance={
-                        helpdeskAnalytics?.slaCompliance || { response: 0, resolution: 0 }
+                        helpdeskAnalytics?.slaCompliance || { response: null, resolution: null }
                       }
                       slaByPolicy={helpdeskAnalytics?.slaByPolicy || []}
                       slaByClient={helpdeskAnalytics?.slaByClient || []}

@@ -126,7 +126,7 @@ export function HelpdeskQualityKPIs({
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-bold text-green-500 tabular-nums">
-                  {slaMedibles && slaMedibles.respuesta === 0 ? "—" : `${slaResponseRate}%`}
+                  {slaMedibles?.respuesta === 0 ? "—" : `${slaResponseRate}%`}
                 </span>
                 <TrendIndicator
                   change={trends?.slaResponseRate.change ?? null}
@@ -153,7 +153,7 @@ export function HelpdeskQualityKPIs({
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-bold text-blue-500 tabular-nums">
-                  {slaMedibles && slaMedibles.resolucion === 0 ? "—" : `${slaResolutionRate}%`}
+                  {slaMedibles?.resolucion === 0 ? "—" : `${slaResolutionRate}%`}
                 </span>
                 <TrendIndicator
                   change={trends?.slaResolutionRate.change ?? null}
