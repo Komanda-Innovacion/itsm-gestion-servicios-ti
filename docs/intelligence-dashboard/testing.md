@@ -1,27 +1,30 @@
 # Pruebas
 
-## Ejecutadas tras la corrección de hallazgos (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
+## Ejecutadas tras Fase 2 de privacidad (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
 
 ```bash
-npx vitest run tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts
-# 4 archivos, 56 pruebas pasaron (incluye prueba de regresión read_only y límite de redacción).
+npx vitest run tests/sanitizacionIA.test.ts tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts
+# 5 archivos, 76 pruebas pasaron (incluye sanitización, fail-closed, proveedor simulado,
+# separación cliente/agente, read_only, proveedores IA, portal y JWT de selección).
 
 npx vitest run
-# 571 pasaron, 2 fallos preexistentes ajenos al cambio:
+# 591 pasaron, 2 fallos preexistentes ajenos al cambio (593 total):
 # tests/ticketEmailTemplates.test.ts (URL base) y tests/transferService.test.ts (orden).
 
 npm run build
 # Exitoso.
 
 npx tsc -p tsconfig.app.json --noEmit
-# 0 errores en archivos tocados; persisten errores preexistentes en otros módulos.
+# 0 errores en archivos tocados; persisten 128 errores preexistentes en otros módulos.
 
 npm run lint
 # Sin errores nuevos en archivos tocados; persisten 2 errores preexistentes en AuditDashboard.tsx
-# y 1 warning preexistente en src/services/ai/configService.ts:41 (no-explicit-any).
+# y warnings preexistentes (incluidos no-explicit-any en ai-proveedores.ts).
 
 docker run --rm -v "$PWD":/work -w /work denoland/deno:latest \
-  deno check supabase/functions/_shared/customer-experience.ts \
+  deno check supabase/functions/_shared/sanitizacion-ia.ts \
+  supabase/functions/_shared/customer-experience.ts \
+  supabase/functions/_shared/ai-proveedores.ts \
   supabase/functions/process-customer-interaction/index.ts \
   supabase/functions/intelligence-copilot/index.ts
 # exit 0.
@@ -51,9 +54,58 @@ La lista de requisitos y el procedimiento están en:
 
 **Estado:** ninguno de esos pasos se ejecutó en esta fase; el staging sigue
 bloqueado hasta recibir project-ref confirmado, credenciales dedicadas,
-respaldo restaurable y autorización explícita. La propuesta de seudonimización
-de nombres y direcciones (`privacy-pseudonymization-proposal.md`) tampoco está
-implementada ni probada todavía.
+respaldo restaurable y autorización explícita. La capa determinista de
+sanitización de Fase 2 está implementada y probada solo localmente (Vitest);
+la capa NER avanzada descrita como alternativa en
+`privacy-pseudonymization-proposal.md` no está implementada. Las pruebas con
+proveedor real, `pg_cron`/`pg_net`, JWT reales y RLS remota siguen pendientes
+de staging.
+
+## Cobertura de sanitización Fase 2 (`tests/sanitizacionIA.test.ts`)
+
+Pruebas unitarias y de integración de contrato con `fetch` simulado (todas con
+datos sintéticos):
+
+1. Correos estándar y ofuscados (`[at]`/`[dot]`).
+2. Teléfonos nacionales, internacionales, separadores y extensiones.
+3. Nombres y apellidos en saludos, presentaciones, honoríficos, diccionario y
+   partículas (`María de la Cruz Pérez`).
+4. Direcciones con vía/número/colonia/CP/ciudad.
+5. RFC y CURP.
+6. Firmas de correo (`--`, cierres y bloque de firma) sin cortar texto normal.
+7. Tokens, credenciales, JWT, claves privadas y URLs sensibles.
+8. Mensaje combinado con múltiples datos personales.
+9. Información técnica legítima preservada (`Windows Server`, VPN, `TCK-…`,
+   IP, fechas, rutas, `Active Directory`, `SQL Server`).
+10. Falsos positivos en saludos, marcas, productos, fechas y frases de riesgo.
+11. Fallos del sanitizador: entrada inválida, `maxChars` inválido, estructura
+    demasiado profunda y error `ErrorSanitizacionIA` sin contenido original.
+12. Reintentos/reprocesamiento y doble sanitización: salida idempotente y sin
+    original.
+13. Proveedor simulado (`llamadaChatIA` + `fetch` mock): el cuerpo HTTP no
+    contiene PII original para cliente ni para agente; tampoco el copiloto;
+    los errores HTTP del proveedor se devuelven sanitizados.
+14. Logs/errores: `sanitizarErrorParaRegistro` elimina PII antes de registrar.
+15. Separación cliente/agente: prompts distintos, rol preservado, atributos
+    incompatibles rechazados/limpiados y aviso de que el análisis del agente
+    es orientativo y no es evaluación laboral automática.
+16. Campos derivados (`intent`, `topics`, `evidence`, `recommendation`) se
+    re-sanitizan antes de persistir.
+17. Límites conocidos documentados (apodos, nombres poco comunes, direcciones
+    sin palabra clave).
+
+### Métricas de evaluación sintética local
+
+Corpus sintético de **59 casos sensibles (79 elementos etiquetados)** y
+**20 mensajes técnicos benignos**:
+
+- Elementos sensibles eliminados: **75/79 (94.9%)**.
+- Casos sensibles completos: **55/59 (93.2%)**.
+- Falsos positivos: **0/20 (0%)**.
+
+Los 4 falsos negativos conocidos son apodo (`Juanito`), nombre poco común sin
+contexto (`Brayan`/`brayan`) y dirección sin palabra clave (`Reforma 123`).
+No es anonimización completa; ver `privacy-pseudonymization-proposal.md`.
 
 ## Cobertura unitaria nueva (`tests/customerExperience.test.ts`)
 

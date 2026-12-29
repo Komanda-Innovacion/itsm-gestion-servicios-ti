@@ -29,7 +29,13 @@
  *
  * Sin APIs de Deno a nivel de módulo (lee el entorno perezosamente):
  * lo consumen las Edge Functions y los tests de Vitest.
+ *
+ * Privacidad: este adaptador no registra payloads ni claves. Los detalles de
+ * error del proveedor se sanitizan antes de devolverlos como motivo para que
+ * nunca arrastren datos personales a logs o a `last_error`.
  */
+
+import { sanitizarTextoParaIA } from "./sanitizacion-ia.ts";
 
 export type ProveedorIA = "openai" | "anthropic" | "openrouter";
 export type ProveedorEmbedding = "openai" | "openrouter";
@@ -488,6 +494,11 @@ function urlChat(cfg: ConfigProveedorResuelta): string {
 
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+function detalleErrorProveedorSeguro(texto: string, maxChars = 300): string {
+  const resultado = sanitizarTextoParaIA(texto, { maxChars });
+  return resultado.ok ? resultado.texto : "[detalle omitido]";
+}
+
 function textoDeContenidoCompatible(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
@@ -529,7 +540,7 @@ export async function llamadaChatIA(
       clearTimeout(temporizador);
 
       if (!respuesta.ok) {
-        const detalle = (await respuesta.text()).slice(0, 300);
+        const detalle = detalleErrorProveedorSeguro(await respuesta.text());
         const reintentable = [429, 500, 502, 503, 504].includes(respuesta.status);
         if (reintentable && intento < 2) {
           await dormir(respuesta.status === 429 ? 3000 : 1000);
@@ -600,7 +611,9 @@ export async function llamadaChatIA(
         razonFin: datos.choices?.[0]?.finish_reason ?? null,
       };
     } catch (error) {
-      const fallo = error instanceof Error ? error.message : String(error);
+      const fallo = detalleErrorProveedorSeguro(
+        error instanceof Error ? error.message : String(error),
+      );
       if (intento < 2) {
         await dormir(1000);
         continue;
@@ -730,7 +743,7 @@ export async function generarEmbeddingIA(
       body: JSON.stringify({ model: cfg.modelo, input: entrada }),
     });
     if (!respuesta.ok) {
-      const detalle = (await respuesta.text()).slice(0, 300);
+      const detalle = detalleErrorProveedorSeguro(await respuesta.text());
       throw new Error(`HTTP ${respuesta.status}: ${detalle}`);
     }
     const datos = (await respuesta.json()) as Record<string, any>;

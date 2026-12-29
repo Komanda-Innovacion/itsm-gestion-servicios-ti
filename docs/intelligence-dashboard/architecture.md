@@ -30,6 +30,7 @@ está habilitado.
 | Proveedores IA | `supabase/functions/_shared/ai-proveedores.ts`, `src/config/aiProveedores.ts`, `src/components/settings/AiProvidersSettings.tsx` | Adaptador único OpenAI/Anthropic/OpenRouter. Se añadió el ámbito `experiencia`. |
 | Auth Edge Functions | `supabase/functions/_shared/edge-auth.ts`, `app-role.ts`, `jwt-role.ts` | Validación de JWT/rol y rechazo de `anon`. |
 | Tickets/comentarios | `tickets`, `ticket_comments`, `ticket_history` | Fuente original; no se duplica contenido. |
+| Sanitización IA | `supabase/functions/_shared/sanitizacion-ia.ts` | Capa determinista compartida con marcadores consistentes, fail-closed y sin servicios externos; usada por análisis de experiencia y copiloto. |
 
 ## Flujos reales auditados
 
@@ -92,9 +93,12 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
                                   process-customer-interaction (Edge Function)
                                    ├─ claim atómico SKIP LOCKED
                                    ├─ lee contenido autorizado con service_role
-                                   ├─ redacta datos sensibles
+                                   ├─ sanitiza contenido/categoría fail-closed
+                                   │  (_shared/sanitizacion-ia.ts)
+                                   ├─ construir prompt solo con texto sanitizado
                                    ├─ resolverConfigExperiencia() → adaptador IA
                                    ├─ Zod + validación semántica + evidencia real
+                                   ├─ re-sanitiza campos derivados antes de persistir
                                    └─ RPC completar_customer_interaction_job
                                                    │
                          customer_sentiment_analyses + customer_experience_alerts
@@ -114,6 +118,15 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
   trabajos bloqueados > 15 min en el claim.
 - **Fallback:** proveedor de respaldo explícito en configuración; no se hereda
   silenciosamente.
+- **Privacidad:** antes de construir cualquier payload hacia el proveedor, el
+  contenido y la categoría pasan por `sanitizarTextoParaIA` (marcadores
+  `[NOMBRE]`, `[CORREO]`, `[TELEFONO]`, `[DIRECCION]`, `[IDENTIFICADOR]`,
+  `[DATO_SENSIBLE]`). Si el sanitizador falla o deja un residuo sensible
+  detectable, no se llama al proveedor: el trabajo queda terminal con
+  `excluido_por_privacidad:<codigo>` o el copiloto responde 422. El copiloto
+  además sanitiza recursivamente su contexto agregado. No hay tabla de
+  correspondencia ni persistencia del texto original. Ver
+  `privacy-pseudonymization-proposal.md` y `security-and-privacy.md`.
 - **Sin datos ficticios:** todas las métricas salen de SQL/RPC sobre tablas
   reales; el LLM solo analiza comunicaciones y redacta el copiloto sobre
   métricas deterministas.

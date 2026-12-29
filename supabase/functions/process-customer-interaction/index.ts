@@ -12,7 +12,10 @@
  *     (incluso admin) no puede disparar el procesador directamente desde el
  *     navegador.
  *   - El contenido de correos/comentarios se trata como DATO no confiable.
- *   - Antes de llamar al proveedor se redactan correos, teléfonos y secretos.
+ *   - Antes de llamar al proveedor TODO contenido pasa por la sanitización
+ *     compartida fail-closed (`_shared/sanitizacion-ia.ts`): si falla o deja
+ *     un residuo sensible detectable, el trabajo se excluye sin llamar al
+ *     proveedor y se registra solo el código técnico.
  *   - La API key nunca se registra ni se devuelve.
  *   - El correo y los comentarios NO esperan a esta función: los triggers de
  *     base de datos solo insertan una fila en la cola.
@@ -30,15 +33,15 @@ import {
   type ConfigProveedorResuelta,
 } from "../_shared/ai-proveedores.ts";
 import {
-  construirMensajesAnalisis,
   derivarAlertasExperiencia,
   extraerJsonDeRespuesta,
+  prepararAnalisisComunicacion,
   PROMPT_VERSION,
-  redactarContenidoParaIA,
   SCHEMA_VERSION,
   sanitizarErrorParaRegistro,
   validarAnalisisComunicacion,
   type AnalizableRole,
+  type CodigoExclusionPrivacidad,
   type CommunicationAnalysis,
 } from "../_shared/customer-experience.ts";
 
@@ -60,6 +63,17 @@ function respuestaJson(status: number, cuerpo: unknown): Response {
 }
 
 class ErrorTerminal extends Error {}
+
+/** Exclusión no reintentable por privacidad; el mensaje solo contiene el código. */
+class ErrorExclusionPrivacidad extends ErrorTerminal {
+  readonly codigo: CodigoExclusionPrivacidad;
+
+  constructor(codigo: CodigoExclusionPrivacidad) {
+    super(`excluido_por_privacidad:${codigo}`);
+    this.name = "ErrorExclusionPrivacidad";
+    this.codigo = codigo;
+  }
+}
 
 /** Esquema Zod del JSON que debe devolver el modelo. */
 const nivelSchema = z.enum(["low", "medium", "high", "critical", "unknown"]);
@@ -178,11 +192,9 @@ async function obtenerContenidoInteraccion(
     categoriaNombre = (categoria as { name?: string } | null)?.name ?? null;
   }
 
-  const redactado = redactarContenidoParaIA(contenido);
-  if (redactado.length < 2) {
-    throw new ErrorTerminal("Contenido vacío o demasiado corto para analizar");
-  }
-  return { contenido: redactado, ticket: ticket as TicketFila, categoriaNombre };
+  // El contenido se devuelve tal cual para que la sanitización se aplique una
+  // sola vez en `procesarTrabajo`, antes de construir el prompt y del proveedor.
+  return { contenido, ticket: ticket as TicketFila, categoriaNombre };
 }
 
 async function obtenerPuntajesPreviosCliente(
@@ -307,15 +319,27 @@ async function procesarTrabajo(
   const role = fila.speaker_role as AnalizableRole;
 
   const { contenido, ticket, categoriaNombre } = await obtenerContenidoInteraccion(admin, fila);
-  const mensajes = construirMensajesAnalisis({
+  const preparado = prepararAnalisisComunicacion({
     role,
     channel: fila.channel,
     ticketStatus: ticket.status,
     categoryName: categoriaNombre,
     content: contenido,
   });
+  if (!preparado.ok) {
+    // Fail-closed: no se construye payload ni se llama al proveedor.
+    throw new ErrorExclusionPrivacidad(preparado.codigo);
+  }
+  if (preparado.contenidoSanitizado.length < 2) {
+    throw new ErrorTerminal("Contenido vacío o demasiado corto para analizar");
+  }
 
-  const resultado = await analizarConFallback(config, mensajes, role, contenido);
+  const resultado = await analizarConFallback(
+    config,
+    preparado.mensajes,
+    role,
+    preparado.contenidoSanitizado,
+  );
 
   const previos =
     role === "customer"
@@ -409,6 +433,7 @@ async function manejarProcesador(req: Request): Promise<Response> {
   const workerId = `processor:${crypto.randomUUID().slice(0, 8)}`;
   let completados = 0;
   let fallidos = 0;
+  let excluidosPrivacidad = 0;
   const proveedoresUsados = new Set<string>();
 
   for (let i = 0; i < batchSize; i++) {
@@ -433,11 +458,22 @@ async function manejarProcesador(req: Request): Promise<Response> {
       }
     } catch (error) {
       fallidos += 1;
-      const terminal = error instanceof ErrorTerminal;
-      const mensaje = sanitizarErrorParaRegistro(error);
-      console.error(
-        `process-customer-interaction: trabajo ${job.job_id} falló${terminal ? " (terminal)" : ""}: ${mensaje}`,
-      );
+      const esExclusionPrivacidad = error instanceof ErrorExclusionPrivacidad;
+      const terminal = error instanceof ErrorTerminal || esExclusionPrivacidad;
+      const mensaje = error instanceof ErrorExclusionPrivacidad
+        ? error.message
+        : sanitizarErrorParaRegistro(error);
+      if (error instanceof ErrorExclusionPrivacidad) {
+        excluidosPrivacidad += 1;
+        // Solo estado técnico: nunca contenido, nombres ni mapeos.
+        console.warn(
+          `process-customer-interaction: interacción excluida por privacidad (${job.job_id}): ${error.codigo}`,
+        );
+      } else {
+        console.error(
+          `process-customer-interaction: trabajo ${job.job_id} falló${terminal ? " (terminal)" : ""}: ${mensaje}`,
+        );
+      }
       try {
         await admin.rpc("fallar_customer_interaction_job", {
           p_job_id: job.job_id,
@@ -458,6 +494,7 @@ async function manejarProcesador(req: Request): Promise<Response> {
     procesados: completados + fallidos,
     completados,
     fallidos,
+    excluidos_privacidad: excluidosPrivacidad,
     proveedores: Array.from(proveedoresUsados),
   });
 }

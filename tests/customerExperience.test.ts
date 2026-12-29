@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   construirContextoCopilot,
+  construirMensajeUsuarioCopiloto,
   construirMensajesAnalisis,
   derivarAlertasExperiencia,
   extraerJsonDeRespuesta,
+  prepararAnalisisComunicacion,
   PROMPT_VERSION,
-  redactarContenidoParaIA,
   SCHEMA_VERSION,
   sanitizarErrorParaRegistro,
+  sanitizarTextoParaIA,
   validarAnalisisComunicacion,
   type CommunicationAnalysis,
 } from "../supabase/functions/_shared/customer-experience.ts";
@@ -17,6 +19,13 @@ const CONTENIDO_CLIENTE =
   "Llevo tres días sin poder acceder al sistema y nadie me responde. Es urgente, necesito una solución hoy.";
 const CONTENIDO_AGENTE =
   "Entendemos la molestia. Vamos a revisar tu caso; te contactaremos mañana para darte una actualización.";
+
+function sanitizar(texto: string, maxChars?: number): string {
+  const resultado = sanitizarTextoParaIA(texto, maxChars ? { maxChars } : undefined);
+  expect(resultado.ok).toBe(true);
+  if (!resultado.ok) throw new Error(resultado.codigo);
+  return resultado.texto;
+}
 
 function analisisClienteValido(parcial: Record<string, unknown> = {}) {
   return {
@@ -231,35 +240,36 @@ describe("redacción y construcción de prompt", () => {
   it("redacta correos, teléfonos, identificadores, secretos y HTML antes de enviar a IA", () => {
     const entrada =
       '<p>Escribe a juan.perez@cliente.mx o llama al +52 55 1234 5678. RFC GODE561231GR8, CURP GODE561231HDFRRN09. Token sk-abcdef1234567890 y Bearer abc.def.ghi</p>';
-    const salida = redactarContenidoParaIA(entrada);
+    const salida = sanitizar(entrada);
     expect(salida).not.toContain("juan.perez@cliente.mx");
     expect(salida).not.toContain("1234 5678");
     expect(salida).not.toContain("GODE561231GR8");
     expect(salida).not.toContain("GODE561231HDFRRN09");
     expect(salida).not.toContain("sk-abcdef1234567890");
     expect(salida).not.toContain("Bearer abc.def.ghi");
-    expect(salida).toContain("[correo]");
-    expect(salida).toContain("[teléfono]");
-    expect(salida).toContain("[identificador]");
+    expect(salida).toContain("[CORREO]");
+    expect(salida).toContain("[TELEFONO]");
+    expect(salida).toContain("[IDENTIFICADOR]");
+    expect(salida).toContain("[DATO_SENSIBLE]");
     expect(salida).not.toContain("<p>");
   });
 
-  it("documenta el límite conocido: nombres propios y direcciones en texto libre no se redactan por patrón", () => {
+  it("sustituye nombres propios y direcciones en texto libre por marcadores consistentes", () => {
     const entrada =
       "Juan Pérez vive en Calle Reforma 123, Col. Centro, CDMX. Correo juan.perez@cliente.mx, teléfono +52 55 1234 5678.";
-    const salida = redactarContenidoParaIA(entrada);
-    // Límite documentado: el cuerpo técnico puede conservar nombres/domicilios
-    // escritos por el cliente; el título, metadatos y el copiloto los omiten.
-    expect(salida).toContain("Juan Pérez");
-    expect(salida).toContain("Calle Reforma 123");
+    const salida = sanitizar(entrada);
+    expect(salida).not.toContain("Juan Pérez");
+    expect(salida).not.toContain("Calle Reforma 123");
     expect(salida).not.toContain("juan.perez@cliente.mx");
     expect(salida).not.toContain("1234 5678");
-    expect(salida).toContain("[correo]");
-    expect(salida).toContain("[teléfono]");
+    expect(salida).toContain("[NOMBRE]");
+    expect(salida).toContain("[DIRECCION]");
+    expect(salida).toContain("[CORREO]");
+    expect(salida).toContain("[TELEFONO]");
   });
 
   it("trunca contenido demasiado largo", () => {
-    const salida = redactarContenidoParaIA("x".repeat(100), 30);
+    const salida = sanitizar("x".repeat(100), 30);
     expect(salida.length).toBeLessThanOrEqual(60);
     expect(salida).toContain("[contenido truncado]");
   });
@@ -294,8 +304,10 @@ describe("redacción y construcción de prompt", () => {
     const prompt = mensajes.map((m) => m.content).join("\n");
     expect(prompt).not.toContain("juan.perez@cliente.mx");
     expect(prompt).not.toContain("1234 5678");
-    expect(prompt).toContain("[correo]");
-    expect(prompt).toContain("[teléfono]");
+    expect(prompt).not.toContain("Juan Pérez");
+    expect(prompt).toContain("[CORREO]");
+    expect(prompt).toContain("[TELEFONO]");
+    expect(prompt).toContain("[NOMBRE]");
     expect(prompt).toContain("Falla de VPN");
     expect(prompt).not.toContain("Título del ticket");
   });

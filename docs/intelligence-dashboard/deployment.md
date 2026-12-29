@@ -15,8 +15,10 @@ autorizado** mientras la validación en staging siga pendiente.
   producción para pruebas.
 - El estado actual de la validación está en
   `pre-deployment-security-audit.md` (secciones 12–14).
-- La propuesta de seudonimización de nombres y direcciones para proveedores IA
-  está en `privacy-pseudonymization-proposal.md` y **no está implementada**.
+- La capa determinista de sanitización para proveedores IA de Fase 2 está
+  implementada y documentada en `privacy-pseudonymization-proposal.md` y
+  `security-and-privacy.md`; la capa NER avanzada sigue **pendiente** y no es
+  anonimización completa.
 
 ## 1. Verificación previa (solo producción, tras autorización)
 

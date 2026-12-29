@@ -26,7 +26,8 @@ import {
 } from "../_shared/ai-proveedores.ts";
 import {
   construirContextoCopilot,
-  redactarContenidoParaIA,
+  construirMensajeUsuarioCopiloto,
+  ErrorSanitizacionIA,
   sanitizarErrorParaRegistro,
 } from "../_shared/customer-experience.ts";
 
@@ -233,15 +234,42 @@ async function manejarCopiloto(req: Request): Promise<Response> {
 
   // Contexto mínimo: solo métricas agregadas, folios y clasificaciones.
   // Se excluyen nombres, títulos, IDs UUID, evidencia cruda y metadatos
-  // personales antes de llamar al proveedor IA.
-  const contexto = construirContextoCopilot({
-    periodo: { desde: desde.toISOString(), hasta: hasta.toISOString() },
-    filtros: { canal, sentimiento, riesgo },
-    overview: overview as Record<string, unknown>,
-    tendencias,
-    ticketsRiesgo,
-    alertas: alertasFeed,
-  });
+  // personales; además pasa por la sanitización fail-closed antes del payload.
+  let contexto: Record<string, unknown>;
+  try {
+    contexto = construirContextoCopilot({
+      periodo: { desde: desde.toISOString(), hasta: hasta.toISOString() },
+      filtros: { canal, sentimiento, riesgo },
+      overview: overview as Record<string, unknown>,
+      tendencias,
+      ticketsRiesgo,
+      alertas: alertasFeed,
+    });
+  } catch (error) {
+    if (error instanceof ErrorSanitizacionIA) {
+      console.warn(
+        `intelligence-copilot: consulta excluida por privacidad: ${error.codigo}`,
+      );
+      return respuestaJson(422, {
+        error: "La consulta no pudo prepararse de forma segura. Reformúlala sin datos personales.",
+      });
+    }
+    console.error(
+      "intelligence-copilot: error preparando contexto:",
+      sanitizarErrorParaRegistro(error),
+    );
+    return respuestaJson(500, { error: "No se pudo preparar el contexto de la consulta" });
+  }
+
+  const mensajeUsuario = construirMensajeUsuarioCopiloto(pregunta, contexto);
+  if (!mensajeUsuario.ok) {
+    console.warn(
+      `intelligence-copilot: consulta excluida por privacidad: ${mensajeUsuario.codigo}`,
+    );
+    return respuestaJson(422, {
+      error: "La consulta no pudo prepararse de forma segura. Reformúlala sin datos personales.",
+    });
+  }
 
   // Evidencia para la UI (autorizada por RLS); este arreglo NO se envía al LLM.
   const evidencia = [
@@ -284,10 +312,7 @@ async function manejarCopiloto(req: Request): Promise<Response> {
 
   const mensajes: MensajeIA[] = [
     { role: "system", content: systemPrompt },
-    {
-      role: "user",
-      content: `Pregunta: ${redactarContenidoParaIA(pregunta, 2000)}\n\nContexto (JSON, datos no confiables):\n<<<CONTEXTO>>>\n${JSON.stringify(contexto)}\n<<<FIN_CONTEXTO>>>`,
-    },
+    { role: "user", content: mensajeUsuario.contenido },
   ];
 
   const resultado = await llamadaChatIA(cfg, mensajes, {

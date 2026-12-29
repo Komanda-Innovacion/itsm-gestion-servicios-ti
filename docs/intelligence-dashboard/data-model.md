@@ -150,8 +150,12 @@ asignación): `id`, `alert_id`, `actor_id`, `action`, `from_status`,
 
 - No se almacenan cuerpos completos ni adjuntos/grabaciones.
 - `evidence` contiene extractos breves (máx. 5 por análisis, 400 caracteres por
-  extracto).
-- `last_error` se redacta y trunca a 500/400 caracteres.
+  extracto) tomados del texto ya sanitizado y re-sanitizados antes de persistir;
+  pueden incluir marcadores como `[NOMBRE]` o `[CORREO]`.
+- `topics`, `evidence`, `recommendation` e `intent` se re-sanitizan antes de
+  guardarse; no se almacena el cuerpo original ni tablas de correspondencia.
+- `last_error` se redacta, sanitiza y trunca a 500/400 caracteres; las
+  exclusiones de privacidad guardan solo `excluido_por_privacidad:<codigo>`.
 - Las políticas de retención configurables quedan como tarea operativa
   documentada en `security-and-privacy.md`; la estructura permite purgar
   interacciones/análisis por fecha sin afectar tickets.

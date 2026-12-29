@@ -8,9 +8,26 @@
  * (evidencia verificable, coherencia de rol, rangos, insuficiencia de evidencia).
  */
 
-export const PROMPT_VERSION = "1.0";
+import {
+  ErrorSanitizacionIA,
+  sanitizarEstructuraParaIA,
+  sanitizarTextoParaIA,
+  type CodigoExclusionPrivacidad,
+} from "./sanitizacion-ia.ts";
+
+export {
+  ErrorSanitizacionIA,
+  MARCADORES,
+  sanitizarEstructuraParaIA,
+  sanitizarTextoParaIA,
+  type CodigoExclusionPrivacidad,
+} from "./sanitizacion-ia.ts";
+
+export const PROMPT_VERSION = "1.1";
+export const SANITIZER_VERSION = "1.0";
 export const SCHEMA_VERSION = "1.0";
 export const MAX_CONTENT_CHARS = 12000;
+export const MAX_QUESTION_CHARS = 2000;
 
 export type SpeakerRole = "customer" | "agent" | "system" | "internal" | "unknown";
 export type AnalizableRole = "customer" | "agent";
@@ -104,38 +121,11 @@ export function normalizarParaComparar(texto: string): string {
 }
 
 /**
- * Minimiza datos sensibles antes de enviar contenido a un proveedor IA:
- * quita HTML/marcadores, enmascara correos, teléfonos, tokens y secretos.
+ * La sanitización vive en `sanitizacion-ia.ts` y es obligatoria antes de
+ * cualquier payload a proveedor IA. Se reexporta desde aquí por compatibilidad
+ * con los consumidores del contrato de experiencia.
+ * (No existe una variante que devuelva el texto original ante fallo.)
  */
-export function redactarContenidoParaIA(texto: string, maxChars = MAX_CONTENT_CHARS): string {
-  let limpio = (texto ?? "")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/^\s*\*\*(?:Respuesta|Recibido) por correo (?:de|IMAP de):\*\*.*$/gim, " ")
-    .replace(/^\s*\*\*Referencia a ticket previo:\*\*.*$/gim, " ");
-
-  limpio = limpio
-    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "[credencial]")
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "[credencial]")
-    .replace(/\b(?:api[_-]?key|password|contraseña|token|secret)\s*[:=]\s*\S+/gi, "[credencial]")
-    .replace(/\b[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d\b/gi, "[identificador]")
-    .replace(/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi, "[identificador]")
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[correo]")
-    .replace(/(?:\+?\d[\d\s().-]{8,}\d)/g, (match) => {
-      const digitos = match.replace(/\D/g, "");
-      return digitos.length >= 10 ? "[teléfono]" : match;
-    })
-    .replace(/\b[a-f0-9]{32,}\b/gi, "[credencial]")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (limpio.length > maxChars) {
-    limpio = `${limpio.slice(0, maxChars)}\n[contenido truncado]`;
-  }
-  return limpio;
-}
 
 export function extraerJsonDeRespuesta(texto: string): ResultadoExtraccion {
   if (typeof texto !== "string" || !texto.trim()) {
@@ -275,80 +265,156 @@ export function validarAnalisisComunicacion(
   const esCliente = role === "customer";
 
   if (insufficient) {
-    return {
-      ok: true,
-      value: {
-        speaker_role: role,
-        sentiment: "undetermined",
-        sentiment_score: null,
-        frustration_level: "unknown",
-        urgency_level: "unknown",
-        experience_risk: "unknown",
-        intent: textoONull(bruto.intent, 300),
-        customer_effort: esCliente ? "unknown" : null,
-        clarity_score: null,
-        empathy_score: null,
-        professionalism_score: null,
-        resolution_orientation_score: null,
-        next_steps_clarity_score: null,
-        follow_up_commitment: null,
-        solution_perception: esCliente ? "insufficient_evidence" : null,
-        topics,
-        evidence,
-        recommendation: null,
-        confidence,
-        insufficient_evidence: true,
-      },
+    const analisis: CommunicationAnalysis = {
+      speaker_role: role,
+      sentiment: "undetermined",
+      sentiment_score: null,
+      frustration_level: "unknown",
+      urgency_level: "unknown",
+      experience_risk: "unknown",
+      intent: textoONull(bruto.intent, 300),
+      customer_effort: esCliente ? "unknown" : null,
+      clarity_score: null,
+      empathy_score: null,
+      professionalism_score: null,
+      resolution_orientation_score: null,
+      next_steps_clarity_score: null,
+      follow_up_commitment: null,
+      solution_perception: esCliente ? "insufficient_evidence" : null,
+      topics,
+      evidence,
+      recommendation: null,
+      confidence,
+      insufficient_evidence: true,
     };
+    return sanitizarAnalisisDerivado(analisis);
+  }
+
+  const analisis: CommunicationAnalysis = {
+    speaker_role: role,
+    sentiment: sentiment as Sentiment,
+    sentiment_score: scoreRes.value,
+    frustration_level: esCliente ? frustracion ?? "unknown" : null,
+    urgency_level: esCliente ? urgencia ?? "unknown" : null,
+    experience_risk: risk,
+    intent: textoONull(bruto.intent, 300),
+    customer_effort: esCliente ? effortBruto ?? "unknown" : null,
+    clarity_score: esCliente ? null : clarity.value,
+    empathy_score: esCliente ? null : empathy.value,
+    professionalism_score: esCliente ? null : professionalism.value,
+    resolution_orientation_score: esCliente ? null : resolution.value,
+    next_steps_clarity_score: esCliente ? null : nextSteps.value,
+    follow_up_commitment:
+      esCliente
+        ? null
+        : typeof bruto.follow_up_commitment === "boolean"
+          ? bruto.follow_up_commitment
+          : null,
+    solution_perception: esCliente ? perception ?? "insufficient_evidence" : null,
+    topics,
+    evidence,
+    recommendation: textoONull(bruto.recommendation, 600),
+    confidence: Math.round(confidence * 1000) / 1000,
+    insufficient_evidence: false,
+  };
+  return sanitizarAnalisisDerivado(analisis);
+}
+
+/**
+ * Segunda barrera sobre la salida del modelo: aunque el prompt solo contiene
+ * texto sanitizado, los campos derivados que se persisten pasan de nuevo por
+ * el sanitizador para no almacenar nombres/datos detectables alucinados o
+ * arrastrados. Si falla, la respuesta se rechaza (no se persiste).
+ */
+function sanitizarAnalisisDerivado(analisis: CommunicationAnalysis): ResultadoValidacion {
+  const sanitizarCampo = (
+    valor: string | null,
+    maxChars: number,
+  ): { ok: true; valor: string | null } | { ok: false } => {
+    if (valor === null) return { ok: true, valor: null };
+    const resultado = sanitizarTextoParaIA(valor, { maxChars });
+    return resultado.ok ? { ok: true, valor: resultado.texto } : { ok: false };
+  };
+
+  const intent = sanitizarCampo(analisis.intent, 300);
+  const recommendation = sanitizarCampo(analisis.recommendation, 600);
+  if (!intent.ok || !recommendation.ok) {
+    return { ok: false, error: "Salida IA no sanitizable con seguridad" };
+  }
+
+  const topics: string[] = [];
+  for (const topic of analisis.topics) {
+    const resultado = sanitizarTextoParaIA(topic, { maxChars: 60 });
+    if (!resultado.ok) return { ok: false, error: "Salida IA no sanitizable con seguridad" };
+    if (resultado.texto) topics.push(resultado.texto);
+  }
+
+  const evidence: EvidenceItem[] = [];
+  for (const item of analisis.evidence) {
+    const excerpt = sanitizarTextoParaIA(item.excerpt, { maxChars: 400 });
+    const category = sanitizarTextoParaIA(item.category, { maxChars: 60 });
+    const explanation = sanitizarTextoParaIA(item.explanation, { maxChars: 300 });
+    if (!excerpt.ok || !category.ok || !explanation.ok) {
+      return { ok: false, error: "Salida IA no sanitizable con seguridad" };
+    }
+    evidence.push({
+      excerpt: excerpt.texto,
+      category: category.texto,
+      explanation: explanation.texto,
+    });
   }
 
   return {
     ok: true,
     value: {
-      speaker_role: role,
-      sentiment: sentiment as Sentiment,
-      sentiment_score: scoreRes.value,
-      frustration_level: esCliente ? frustracion ?? "unknown" : null,
-      urgency_level: esCliente ? urgencia ?? "unknown" : null,
-      experience_risk: risk,
-      intent: textoONull(bruto.intent, 300),
-      customer_effort: esCliente ? effortBruto ?? "unknown" : null,
-      clarity_score: esCliente ? null : clarity.value,
-      empathy_score: esCliente ? null : empathy.value,
-      professionalism_score: esCliente ? null : professionalism.value,
-      resolution_orientation_score: esCliente ? null : resolution.value,
-      next_steps_clarity_score: esCliente ? null : nextSteps.value,
-      follow_up_commitment:
-        esCliente
-          ? null
-          : typeof bruto.follow_up_commitment === "boolean"
-            ? bruto.follow_up_commitment
-            : null,
-      solution_perception: esCliente ? perception ?? "insufficient_evidence" : null,
-      topics,
-      evidence,
-      recommendation: textoONull(bruto.recommendation, 600),
-      confidence: Math.round(confidence * 1000) / 1000,
-      insufficient_evidence: false,
+      ...analisis,
+      intent: intent.valor,
+      recommendation: recommendation.valor,
+      topics: topics.slice(0, 8),
+      evidence: evidence.slice(0, 5),
     },
   };
 }
 
-export function construirMensajesAnalisis(entrada: {
+export interface EntradaPreparacionAnalisis {
   role: AnalizableRole;
   channel: string;
   ticketStatus?: string | null;
   categoryName?: string | null;
   content: string;
-}): Array<{ role: "system" | "user"; content: string }> {
+}
+
+export type ResultadoPreparacionAnalisis =
+  | {
+      ok: true;
+      mensajes: Array<{ role: "system" | "user"; content: string }>;
+      contenidoSanitizado: string;
+      categoriaSanitizada: string;
+    }
+  | { ok: false; codigo: CodigoExclusionPrivacidad };
+
+/**
+ * Único punto de construcción del análisis de cliente/agente:
+ *  1. sanitiza el contenido y la categoría con política fail-closed;
+ *  2. si algo falla, devuelve error sin texto original y sin construir prompt;
+ *  3. separa el prompt según el rol de origen (cliente vs agente);
+ *  4. nunca incluye título del ticket, IDs ni metadatos personales.
+ */
+export function prepararAnalisisComunicacion(
+  entrada: EntradaPreparacionAnalisis,
+): ResultadoPreparacionAnalisis {
+  const contenido = sanitizarTextoParaIA(entrada.content, { maxChars: MAX_CONTENT_CHARS });
+  if (!contenido.ok) return { ok: false, codigo: contenido.codigo };
+
+  let categoriaSegura = "sin categoría";
+  if (entrada.categoryName) {
+    const categoria = sanitizarTextoParaIA(entrada.categoryName, { maxChars: 80 });
+    if (!categoria.ok) return { ok: false, codigo: categoria.codigo };
+    if (categoria.texto) categoriaSegura = categoria.texto;
+  }
+
   const esCliente = entrada.role === "customer";
-  // Minimización: contenido y metadatos se redactan antes de salir a un
-  // proveedor externo. El título del ticket NO se envía (puede contener
-  // nombres, correos o identificadores personales).
-  const contenidoSeguro = redactarContenidoParaIA(entrada.content);
-  const categoriaSegura = entrada.categoryName
-    ? redactarContenidoParaIA(entrada.categoryName, 80)
-    : "sin categoría";
+  const contenidoSeguro = contenido.texto;
   const system = [
     "Eres un analista de experiencia y comunicación de un ITSM en español.",
     "Analiza EXCLUSIVAMENTE la comunicación proporcionada en el bloque de datos.",
@@ -364,7 +430,7 @@ export function construirMensajesAnalisis(entrada: {
     "8) Responde SOLO con un objeto JSON válido, sin markdown ni texto adicional.",
     esCliente
       ? "Analizas un mensaje del CLIENTE. Completa: sentiment (positive|neutral|negative|mixed|undetermined), sentiment_score (0-100, 0 muy negativo, 50 neutral, 100 muy positivo), frustration_level, urgency_level, experience_risk, intent, customer_effort, solution_perception (confirmed|partial|not_confirmed|insufficient_evidence), topics, evidence, recommendation, confidence (0-1), insufficient_evidence. Los campos de calidad del agente deben ir null."
-      : "Analizas una RESPUESTA DE UN AGENTE de Komanda destinada al cliente. Completa: clarity_score, empathy_score, professionalism_score, resolution_orientation_score, next_steps_clarity_score (0-100 cada uno), follow_up_commitment (boolean), experience_risk, topics, evidence, recommendation, confidence (0-1), insufficient_evidence. No evalúes personalidad, intención, actitud real ni estado psicológico del agente; evalúa solo la comunicación observable. sentiment puede describir el tono factual del mensaje. Los campos frustration_level, urgency_level, customer_effort y solution_perception deben ir null.",
+      : "Analizas una RESPUESTA DE UN AGENTE de Komanda destinada al cliente. Completa: clarity_score, empathy_score, professionalism_score, resolution_orientation_score, next_steps_clarity_score (0-100 cada uno), follow_up_commitment (boolean), experience_risk, topics, evidence, recommendation, confidence (0-1), insufficient_evidence. No evalúes personalidad, intención, actitud real ni estado psicológico del agente; evalúa solo la comunicación observable. El análisis es orientativo y no constituye una evaluación laboral automática ni una decisión de desempeño. sentiment puede describir el tono factual del mensaje. Los campos frustration_level, urgency_level, customer_effort y solution_perception deben ir null.",
     'Forma JSON: {"speaker_role":"' +
       entrada.role +
       '","sentiment":"neutral","sentiment_score":50,"frustration_level":null,"urgency_level":null,"experience_risk":"unknown","intent":null,"customer_effort":null,"clarity_score":null,"empathy_score":null,"professionalism_score":null,"resolution_orientation_score":null,"next_steps_clarity_score":null,"follow_up_commitment":null,"solution_perception":null,"topics":[],"evidence":[],"recommendation":null,"confidence":0.5,"insufficient_evidence":false}',
@@ -379,10 +445,28 @@ export function construirMensajesAnalisis(entrada: {
 
   const user = `${contexto}\n\n<<<CONTENIDO_NO_CONFIABLE>>>\n${contenidoSeguro}\n<<<FIN_CONTENIDO>>>`;
 
-  return [
-    { role: "system", content: system },
-    { role: "user", content: user },
-  ];
+  return {
+    ok: true,
+    mensajes: [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+    contenidoSanitizado: contenidoSeguro,
+    categoriaSanitizada: categoriaSegura,
+  };
+}
+
+/**
+ * Compatibilidad con consumidores existentes. Siempre sanitiza; ante un fallo
+ * lanza `ErrorSanitizacionIA` con código técnico (sin contenido) y el llamador
+ * no debe invocar al proveedor.
+ */
+export function construirMensajesAnalisis(
+  entrada: EntradaPreparacionAnalisis,
+): Array<{ role: "system" | "user"; content: string }> {
+  const resultado = prepararAnalisisComunicacion(entrada);
+  if (!resultado.ok) throw new ErrorSanitizacionIA(resultado.codigo);
+  return resultado.mensajes;
 }
 
 export interface AlertaGenerada {
@@ -569,7 +653,11 @@ export function construirContextoCopilot(entrada: ContextoCopilotEntrada): Recor
     estado: t.ticket_status ?? null,
     riesgo: t.risk_level ?? null,
     motivos: Array.isArray(t.risk_reasons)
-      ? t.risk_reasons.map((motivo) => redactarContenidoParaIA(String(motivo), 80))
+      ? t.risk_reasons.map((motivo) => {
+          const resultado = sanitizarTextoParaIA(String(motivo), { maxChars: 80 });
+          if (!resultado.ok) throw new ErrorSanitizacionIA(resultado.codigo);
+          return resultado.texto;
+        })
       : [],
     ultimo_sentimiento: t.last_sentiment ?? null,
     frustracion: t.last_frustration ?? null,
@@ -590,7 +678,7 @@ export function construirContextoCopilot(entrada: ContextoCopilotEntrada): Recor
     creada: a.created_at ?? null,
   }));
 
-  return {
+  const contexto: Record<string, unknown> = {
     periodo: entrada.periodo,
     filtros: entrada.filtros,
     metricas: overview,
@@ -598,12 +686,40 @@ export function construirContextoCopilot(entrada: ContextoCopilotEntrada): Recor
     tickets_en_riesgo: ticketsCompactos,
     alertas_recientes: alertasCompactas,
   };
+
+  // Segunda barrera: ningún valor de texto del contexto sale hacia el
+  // proveedor sin pasar por la sanitización fail-closed.
+  const sanitizado = sanitizarEstructuraParaIA(contexto, 2000);
+  if (!sanitizado.ok) throw new ErrorSanitizacionIA(sanitizado.codigo);
+  return sanitizado.valor as Record<string, unknown>;
+}
+
+/**
+ * Construye el mensaje de usuario del copiloto con la pregunta y el contexto
+ * ya sanitizados. Si la sanitización falla no devuelve payload utilizable.
+ */
+export function construirMensajeUsuarioCopiloto(
+  pregunta: string,
+  contexto: Record<string, unknown>,
+): { ok: true; contenido: string } | { ok: false; codigo: CodigoExclusionPrivacidad } {
+  const preguntaSanitizada = sanitizarTextoParaIA(pregunta, { maxChars: MAX_QUESTION_CHARS });
+  if (!preguntaSanitizada.ok) return { ok: false, codigo: preguntaSanitizada.codigo };
+  const contextoSeguro = sanitizarEstructuraParaIA(contexto, 2000);
+  if (!contextoSeguro.ok) return { ok: false, codigo: contextoSeguro.codigo };
+
+  const contenido =
+    `Pregunta: ${preguntaSanitizada.texto}\n\n` +
+    "Contexto (JSON, datos no confiables):\n<<<CONTEXTO>>>\n" +
+    `${JSON.stringify(contextoSeguro.valor)}\n<<<FIN_CONTEXTO>>>`;
+  return { ok: true, contenido };
 }
 
 /** Limpia mensajes de error antes de persistirlos (sin contenido sensible). */
 export function sanitizarErrorParaRegistro(error: unknown): string {
   const texto = error instanceof Error ? error.message : String(error ?? "");
-  return redactarContenidoParaIA(texto, 400)
+  const resultado = sanitizarTextoParaIA(texto, { maxChars: 400 });
+  if (!resultado.ok) return `error_sanitizado:${resultado.codigo}`;
+  return resultado.texto
     .replace(/https?:\/\/\S+/gi, "[url]")
     .slice(0, 400);
 }

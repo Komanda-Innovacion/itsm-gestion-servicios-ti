@@ -590,9 +590,11 @@ IMAP y no se hizo merge ni PR.
   original en payload simulado y logs, comportamiento fail-closed probado,
   consistencia de marcadores, evidencia válida y métricas de precisión/recall
   acordadas antes de implementar.
-- **Estado:** **no implementada**; requiere decisión del usuario sobre
-  alternativa, alcance, política ante duda, evidencia con marcadores,
-  versionado/migración y aceptación de política de datos.
+- **Estado en la sección 14:** no implementada en ese momento; requiere
+  decisión del usuario sobre alternativa, alcance, política ante duda,
+  evidencia con marcadores, versionado/migración y aceptación de política de
+  datos. **Actualización:** ver sección 15 (capa determinista implementada en
+  Fase 2; capa NER avanzada sigue pendiente).
 
 ## 14.3 Staging: preparación y bloqueo actual
 
@@ -634,3 +636,126 @@ completas, pero **no se ejecutó validación remota ni se implementó la capa de
 seudonimización**. El sistema **sigue sin autorización para producción** y el
 staging permanece **bloqueado** hasta cumplir los requisitos, ejecutar el
 runbook con autorización y resolver la decisión de privacidad.
+
+---
+
+# 15. Fase 2 — Implementación de sanitización fail-closed (local, sin operaciones remotas)
+
+**Fecha:** 2026-12-29
+**Rama:** `feature/komanda-intelligence-dashboard`
+**Alcance:** implementación de la capa de protección de datos personales antes
+de enviar contenido a proveedores IA. **No se ejecutaron comandos remotos**, no
+se aplicaron migraciones, no se desplegaron funciones, no se modificaron
+secretos/Vault, no se tocó producción ni la rama IMAP y no se hizo merge/PR.
+
+## 15.1 Archivos modificados/creados
+
+- `supabase/functions/_shared/sanitizacion-ia.ts` (nuevo): sanitizador
+  compartido, determinista, sin servicios externos, con marcadores
+  `[NOMBRE]`, `[CORREO]`, `[TELEFONO]`, `[DIRECCION]`, `[IDENTIFICADOR]` y
+  `[DATO_SENSIBLE]`; `sanitizarEstructuraParaIA`; errores técnicos sin
+  contenido; sin tabla de correspondencia.
+- `supabase/functions/_shared/customer-experience.ts`:
+  `prepararAnalisisComunicacion` (sanitiza contenido/categoría, separa prompt
+  cliente/agente y falla cerrado); `construirMensajesAnalisis` usa el mismo
+  camino; `construirContextoCopilot` sanitiza recursivamente el contexto;
+  `construirMensajeUsuarioCopiloto` sanitiza pregunta y contexto;
+  `validarAnalisisComunicacion` re-sanitiza campos derivados antes de
+  persistir; `sanitizarErrorParaRegistro` ya no puede devolver contenido
+  original; `PROMPT_VERSION=1.1`, `SANITIZER_VERSION=1.0`.
+- `supabase/functions/process-customer-interaction/index.ts`: la lectura del
+  ticket/comentario no envía nada sin pasar por `prepararAnalisisComunicacion`;
+  si falla o deja residuo sensible, el trabajo se marca terminal con
+  `last_error = excluido_por_privacidad:<codigo>` y **no se llama al
+  proveedor**; no se registra contenido en logs.
+- `supabase/functions/intelligence-copilot/index.ts`: contexto construido con
+  sanitización fail-closed; pregunta/contexto sanitizados antes del payload;
+  fallo devuelve 422 sin llamar al proveedor ni registrar la pregunta.
+- `supabase/functions/_shared/ai-proveedores.ts`: sin cambios en selección de
+  proveedor/modelo/fallback; se sanitizan los detalles de error HTTP/red antes
+  de devolverlos como motivo y no se registran payloads ni claves.
+- `tests/sanitizacionIA.test.ts` (nuevo) y `tests/customerExperience.test.ts`
+  actualizado: pruebas unitarias/de contrato con `fetch` simulado y datos
+  sintéticos exclusivamente.
+- Documentación actualizada: `privacy-pseudonymization-proposal.md`,
+  `security-and-privacy.md`, `testing.md`, `architecture.md`,
+  `data-model.md` y este informe.
+
+## 15.2 Puntos de entrada protegidos
+
+| Punto de entrada | Protección implementada |
+| --- | --- |
+| Comentarios de tickets (públicos e internos) | El trigger encola; el procesador lee el comentario y lo sanitiza antes del prompt; internos/auditor/system siguen excluidos |
+| Mensajes recibidos por correo (descripción/comentarios) | El procesador lee la descripción o comentario y aplica la misma sanitización fail-closed |
+| Respuestas de agentes | Mismo camino con prompt y validación específicos de `agent`; el análisis es orientativo y no evaluación laboral automática |
+| Reprocesamiento/backfill | Cada trabajo vuelve a leer la fuente y sanitizar; no se reutiliza texto original en caché |
+| Reintentos de trabajos fallidos | Cada reintento ejecuta la misma preparación sanitizada; los fallos de privacidad son terminales y no reintentan |
+| Contexto/pregunta del copiloto | Contexto agregado sanitizado recursivamente y pregunta sanitizada antes de `llamadaChatIA`; el copiloto sigue sin recibir texto libre de clientes |
+| Detalles de error del proveedor | Sanitizados en `ai-proveedores.ts` y en `sanitizarErrorParaRegistro`; logs/DB solo con estados técnicos |
+
+## 15.3 Política fail-closed y persistencia
+
+- `sanitizarTextoParaIA` devuelve `{ ok: false, codigo }` ante entrada
+  inválida, error interno o residuo sensible detectable; nunca devuelve el
+  original.
+- Procesador: `ErrorExclusionPrivacidad` se registra como terminal
+  (`dead_letter`) con `last_error = excluido_por_privacidad:<codigo>`; se añade
+  contador `excluidos_privacidad` en la respuesta técnica. Los triggers de
+  captura no dependen de esta capa, por lo que tickets/correo/comentarios/SLA
+  no se bloquean.
+- Copiloto: fallo de sanitización responde HTTP 422 genérico sin llamar a
+  `llamadaChatIA`.
+- Salida del modelo: `validarAnalisisComunicacion` re-sanitiza `intent`,
+  `topics`, `evidence` y `recommendation`; si falla, rechaza la salida. No se
+  persiste el cuerpo sanitizado completo ni mapeos; solo campos derivados
+  sanitizados justificados para UI/alertas.
+- No se añadieron tablas, columnas ni migraciones en esta fase.
+
+## 15.4 Pruebas ejecutadas y resultados reales
+
+| Prueba | Comando/entorno | Resultado |
+| --- | --- | --- |
+| Selección unitaria/contrato | `npx vitest run tests/sanitizacionIA.test.ts tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts` | **76/76 pasaron** (5 archivos) |
+| Suite completa | `npx vitest run` | **591 pasaron / 2 fallos preexistentes** (`tests/ticketEmailTemplates.test.ts`, `tests/transferService.test.ts`) |
+| Build | `npm run build` | **exitoso** |
+| TypeScript | `npx tsc -p tsconfig.app.json --noEmit` | 0 errores en archivos tocados; 128 errores preexistentes en otros módulos |
+| Lint | `npm run lint` | sin errores nuevos en archivos tocados; persisten 2 errores preexistentes en `AuditDashboard.tsx` y warnings preexistentes |
+| Deno check | `deno check` sobre sanitizador, `customer-experience`, `ai-proveedores`, procesador y copiloto | **exit 0** |
+| Evaluación sintética de sanitización | Corpus local de 59 casos sensibles (79 elementos) y 20 mensajes benignos | **75/79 elementos (94.9%)**, **55/59 casos (93.2%)**, **0/20 falsos positivos** |
+| Proveedor simulado | `llamadaChatIA` con `fetch` mock | El cuerpo HTTP no contiene PII original en cliente, agente ni copiloto; errores HTTP sanitizados |
+| Fallos del sanitizador | Entrada inválida, `maxChars` inválido, estructura profunda, `ErrorSanitizacionIA` | Bloqueo sin payload; error solo con código técnico |
+| Separación cliente/agente | Pruebas de prompt/validación | Roles y campos separados; aviso explícito de análisis orientativo no laboral |
+| Compatibilidad | Revisión de diff y pruebas existentes | `classifyWithAI`, prioridad, SLA, correo, cola, reintentos y multi-proveedor no modificados en su lógica operativa |
+
+## 15.5 Falsos positivos/negativos y riesgos residuales
+
+- **Falsos negativos conocidos:** apodos/diminutivos (`Juanito`), nombres
+  poco comunes aislados o en minúsculas sin contexto (`Brayan`/`brayan`),
+  direcciones sin palabra clave de vía (`Reforma 123, Centro`), teléfonos
+  locales de 7–9 dígitos sin separadores, referencias implícitas y datos
+  sensibles fuera del alcance de nombres/direcciones. No es anonimización
+  completa.
+- **Falsos positivos esperables:** identificadores técnicos con formato
+  `ID: ...`/`cuenta: ...`, combinaciones de palabras capitalizadas fuera de la
+  lista de exclusión y cierres de firma con bloque que parece firma. Se
+  documentan en `privacy-pseudonymization-proposal.md`.
+- **Riesgo residual de proveedor:** el proveedor externo recibe el texto
+  sanitizado; su política de retención/entrenamiento debe aprobarse.
+- **Capa NER pendiente:** no implementada; requiere decisión y autorización
+  para reducir los falsos negativos anteriores.
+- **Pruebas remotas pendientes:** JWT/RLS reales, `verify_jwt` desplegado,
+  `pg_cron`/`pg_net`, proveedor real y regresión funcional siguen bloqueadas
+  por staging no confirmado.
+
+## 15.6 Dictamen actualizado
+
+# **APTO CON OBSERVACIONES**
+
+La capa de sanitización determinista fail-closed está implementada y cubierta
+por pruebas locales con datos sintéticos; el proveedor simulado no recibe el
+texto original en los flujos de cliente, agente ni copiloto, y los fallos del
+control bloquean el envío sin afectar la operación del ITSM. **No se autoriza
+producción**: persisten falsos negativos documentados (no es anonimización
+completa), faltan pruebas en staging con JWT/RLS/cron/proveedor reales y se
+requiere decisión expresa sobre la política de datos o una capa NER antes de
+habilitar proyección productiva.
