@@ -41,6 +41,7 @@ import {
   Sparkles,
   CreditCard,
   AlertCircle,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -439,7 +440,7 @@ const AppSidebar: React.FC = () => {
           </div>
           <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
             <span className="truncate text-lg font-semibold tracking-tight">{platformIdentity?.nombre_organizacion?.trim() || "Gestión tecnológica"}</span>
-            <span className="text-xs text-muted-foreground">Gestión TI V3.37</span>
+            <span className="text-xs text-muted-foreground">Gestión TI V3.38</span>
           </div>
         </div>
       </SidebarHeader>
@@ -1097,6 +1098,14 @@ const AppSidebar: React.FC = () => {
                                   <NavLink to="/gestion/eos/l10" onClick={handleNavClick}>
                                     <Calendar className="h-4 w-4 shrink-0" />
                                     <span>L10</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/asientos" onClick={handleNavClick}>
+                                    <Users className="h-4 w-4 shrink-0" />
+                                    <span>Asientos</span>
                                   </NavLink>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>

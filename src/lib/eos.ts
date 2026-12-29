@@ -1,5 +1,7 @@
 import { formatInTimezone } from "@/config/timezone";
 import type {
+  EosAsiento,
+  EosCalificacionValor,
   EosMetricaDireccion,
   EosRockEstado,
   EosIssueEstado,
@@ -272,4 +274,134 @@ export function escaparCsv(valor: string | number | null | undefined): string {
     return `"${texto.replace(/"/g, '""')}"`;
   }
   return texto;
+}
+
+const PREFIJO_VINETA_VALOR = /^\s*(?:[-*•·]+|\d+[.)])\s*/;
+
+/**
+ * Extrae los valores centrales del V/TO: un valor por línea, ignorando
+ * líneas vacías y prefijos de lista (-, *, •, 1., 1)).
+ */
+export function extraerValoresCentrales(texto: string | null | undefined): string[] {
+  if (!texto) return [];
+  return texto
+    .split(/\r?\n/)
+    .map((linea) => linea.replace(PREFIJO_VINETA_VALOR, "").trim())
+    .filter((linea) => linea.length > 0);
+}
+
+export interface ResumenPeopleAnalyzer {
+  totalValores: number;
+  evaluados: number;
+  pendientes: number;
+  positivos: number;
+  masMenos: number;
+  negativos: number;
+  cumpleGenteCorrecta: boolean;
+}
+
+/**
+ * Resumen por persona del People Analyzer. "Gente correcta" se cumple cuando
+ * todos los valores del V/TO están calificados y ninguno es '-'.
+ */
+export function calcularResumenPeopleAnalyzer(
+  totalValores: number,
+  calificaciones: ReadonlyArray<EosCalificacionValor | null | undefined>,
+): ResumenPeopleAnalyzer {
+  const total = Math.max(0, totalValores);
+  let positivos = 0;
+  let masMenos = 0;
+  let negativos = 0;
+
+  for (let i = 0; i < total; i += 1) {
+    const valor = calificaciones[i];
+    if (valor === "+") positivos += 1;
+    else if (valor === "+/-") masMenos += 1;
+    else if (valor === "-") negativos += 1;
+  }
+
+  const evaluados = positivos + masMenos + negativos;
+  const pendientes = Math.max(0, total - evaluados);
+
+  return {
+    totalValores: total,
+    evaluados,
+    pendientes,
+    positivos,
+    masMenos,
+    negativos,
+    cumpleGenteCorrecta: total > 0 && pendientes === 0 && negativos === 0,
+  };
+}
+
+/**
+ * Indica si asignar `padreId` como jefe de `asientoId` generaría un ciclo
+ * (un asiento reportando a sí mismo o a uno de sus subordinados).
+ */
+export function asientoGeneraCiclo(
+  asientos: ReadonlyArray<Pick<EosAsiento, "id" | "reporta_a">>,
+  asientoId: string | null | undefined,
+  padreId: string | null | undefined,
+): boolean {
+  if (!asientoId || !padreId) return false;
+  if (asientoId === padreId) return true;
+
+  const padrePorId = new Map(asientos.map((asiento) => [asiento.id, asiento.reporta_a]));
+  let actual: string | null = padreId;
+  const visitados = new Set<string>();
+
+  while (actual) {
+    if (actual === asientoId) return true;
+    if (visitados.has(actual)) return false;
+    visitados.add(actual);
+    actual = padrePorId.get(actual) ?? null;
+  }
+
+  return false;
+}
+
+export interface EosAsientoNodo extends EosAsiento {
+  hijos: EosAsientoNodo[];
+}
+
+/**
+ * Arma el bosque jerárquico de asientos ordenado por `orden` y nombre.
+ * Los asientos huérfanos o en ciclos se muestran como raíces para no perderlos.
+ */
+export function construirArbolAsientos(asientos: readonly EosAsiento[]): EosAsientoNodo[] {
+  const ordenados = [...asientos].sort(
+    (a, b) =>
+      a.orden - b.orden ||
+      a.nombre_asiento.localeCompare(b.nombre_asiento, "es", { sensitivity: "base" }),
+  );
+  const porId = new Map(ordenados.map((asiento) => [asiento.id, asiento]));
+  const hijosPorPadre = new Map<string | null, EosAsiento[]>();
+
+  for (const asiento of ordenados) {
+    const padreId =
+      asiento.reporta_a && porId.has(asiento.reporta_a) && asiento.reporta_a !== asiento.id
+        ? asiento.reporta_a
+        : null;
+    const lista = hijosPorPadre.get(padreId) ?? [];
+    lista.push(asiento);
+    hijosPorPadre.set(padreId, lista);
+  }
+
+  const visitados = new Set<string>();
+  const construir = (asiento: EosAsiento): EosAsientoNodo => {
+    visitados.add(asiento.id);
+    const hijos = (hijosPorPadre.get(asiento.id) ?? [])
+      .filter((hijo) => !visitados.has(hijo.id))
+      .map(construir);
+    return { ...asiento, hijos };
+  };
+
+  const raices = (hijosPorPadre.get(null) ?? []).map(construir);
+  for (const asiento of ordenados) {
+    if (!visitados.has(asiento.id)) {
+      raices.push(construir(asiento));
+    }
+  }
+
+  return raices;
 }

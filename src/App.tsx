@@ -72,6 +72,7 @@ const EosRocksPage = lazy(() => import("./pages/eos/EosRocksPage"));
 const EosScorecardPage = lazy(() => import("./pages/eos/EosScorecardPage"));
 const EosIssuesPage = lazy(() => import("./pages/eos/EosIssuesPage"));
 const EosL10Page = lazy(() => import("./pages/eos/EosL10Page"));
+const EosAsientosPage = lazy(() => import("./pages/eos/EosAsientosPage"));
 const AssetDetail = lazy(() => import("./pages/assets/AssetDetail"));
 const TransferList = lazy(() => import("./pages/transfers/TransferList"));
 const NewTransfer = lazy(() => import("./pages/transfers/NewTransfer"));
@@ -216,6 +217,7 @@ const App = () => {
                       <Route path="/gestion/eos/issues" element={<EosIssuesPage />} />
                       <Route path="/gestion/eos/l10" element={<EosL10Page />} />
                       <Route path="/gestion/eos/l10/:id" element={<EosL10Page />} />
+                      <Route path="/gestion/eos/asientos" element={<EosAsientosPage />} />
                       <Route path="/gestion/eos/vto" element={<EosVtoPage />} />
                       {/* Gestión de servicios: consulta para todos los roles */}
                       <Route path="/servicios" element={<ServiciosDashboard />} />

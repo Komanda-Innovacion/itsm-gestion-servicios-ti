@@ -135,3 +135,25 @@ export interface EosTendencia {
   favorable: boolean | null;
   diferencia: number | null;
 }
+
+export interface EosAsiento {
+  id: string;
+  nombre_asiento: string;
+  persona_id: string | null;
+  reporta_a: string | null;
+  responsabilidad: string | null;
+  orden: number;
+  activo: boolean;
+  created_at: string;
+}
+
+export type EosCalificacionValor = "+" | "+/-" | "-";
+
+export interface EosPeopleAnalyzerCalificacion {
+  id: string;
+  persona_id: string;
+  valor_index: number;
+  calificacion: EosCalificacionValor;
+  actualizado_por: string | null;
+  created_at: string;
+}
