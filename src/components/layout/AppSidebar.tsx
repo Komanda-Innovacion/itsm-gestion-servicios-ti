@@ -41,6 +41,7 @@ import {
   Sparkles,
   CreditCard,
   AlertCircle,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -1097,6 +1098,14 @@ const AppSidebar: React.FC = () => {
                                   <NavLink to="/gestion/eos/l10" onClick={handleNavClick}>
                                     <Calendar className="h-4 w-4 shrink-0" />
                                     <span>L10</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos/asientos" onClick={handleNavClick}>
+                                    <Users className="h-4 w-4 shrink-0" />
+                                    <span>Asientos</span>
                                   </NavLink>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>

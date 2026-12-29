@@ -179,6 +179,26 @@ se marca `Reemplazada por D-NNN` y se agrega una nueva.
   08:00 UTC. La semilla deja `meta = NULL` para que el admin defina los
   objetivos.
 
+## D-013 — Fase 4: Accountability Chart y People Analyzer en tablas propias
+
+- **Fecha**: 2026-12-28
+- **Estado**: Aceptada
+- **Contexto**: el prompt de Fase 4 pide `eos_asientos` y el People Analyzer
+  contra los valores del V/TO vigente, con calificación `+`/`+/-`/`-` por
+  persona y valor. La Fase 1 ya creó `eos_vto` versionado y la Fase 2 ya cubrió
+  L10; no se reescriben tablas existentes.
+- **Decisión**: crear `eos_asientos` y `eos_people_analyzer` en
+  `20261228000005_eos_asientos.sql`. El People Analyzer usa tabla dedicada (no
+  JSONB en `eos_vto`) por la inmutabilidad del V/TO aprobado, FK a `profiles`,
+  unicidad `(persona_id, valor_index)`, auditoría `actualizado_por` y RLS
+  propia. `valor_index` es 0-based sobre los valores extraídos de
+  `valores_centrales` (un valor por línea). Montar la página en
+  `/gestion/eos/asientos` con ruta lazy y entrada de sidebar, siguiendo D-007.
+- **Consecuencias**: "gente correcta" exige todos los valores calificados sin
+  ningún `-`; el orden de los valores del V/TO vigente define el índice de las
+  calificaciones. La Fase 4 cubre Accountability Chart + People Analyzer (L10 y
+  V/TO ya estaban entregados en fases previas).
+
 ---
 
 ## Plantilla para nuevas decisiones

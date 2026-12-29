@@ -8,18 +8,16 @@ y conocer **qué se decidió, qué existe y qué falta en cada fase**.
 
 | Dato                         | Valor                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
-| **Fase en curso**            | Fase 3 — Automatización: métricas y alertas                 |
+| **Fase en curso**            | Fase 4 — Asientos y People Analyzer                         |
 | **Estado de la fase**        | ✅ Completada                                               |
-| **Rama**                     | `feat/eos-fase-3`                                           |
-| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql`, `20261228000004_eos_metricas_auto.sql` (aplicadas 2026-12-28) |
-| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/vto`; servicios/componentes EOS y `src/services/eosAlertsService.ts` |
+| **Rama**                     | `feat/eos-fase-4`                                           |
+| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql`, `20261228000004_eos_metricas_auto.sql`, `20261228000005_eos_asientos.sql` (aplicadas 2026-12-28) |
+| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/asientos`, `/gestion/eos/vto`; servicios/componentes EOS y `src/services/eosAlertsService.ts`, `src/services/eosAsientoService.ts` |
 | **Próxima fase**             | Fases posteriores del plan maestro (ver `plan-maestro.md`)  |
 
-> La Fase 3 agrega métricas automáticas del Scorecard (`v_eos_metricas_auto`,
-> `eos_sync_metricas`), badge «Automática» y botón admin «Recalcular ahora»,
-> cron `eos-sync-metricas`, alertas en `eos_alertas` con push vía
-> `send-eos-alerts` y el bloque EOS en `send-weekly-summary`; la migración y
-> ambas Edge Functions quedaron aplicadas/desplegadas en `rpcivoqkuwwkyfmqprcz`.
+> La Fase 4 agrega el Accountability Chart (`eos_asientos`) en
+> `/gestion/eos/asientos` y el People Analyzer (`eos_people_analyzer`) contra
+> los valores del V/TO vigente; migración aplicada en `rpcivoqkuwwkyfmqprcz`.
 
 ## Cómo consultar el resultado de las fases
 

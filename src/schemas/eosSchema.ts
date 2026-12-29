@@ -171,3 +171,34 @@ export const semanaInicioSchema = z
     const fecha = new Date(Date.UTC(anio, mes - 1, dia));
     return fecha.getUTCDay() === 1;
   }, "La semana debe ser un lunes en UTC");
+
+export const CALIFICACIONES_PEOPLE_ANALYZER = ["+", "+/-", "-"] as const;
+
+export const asientoSchema = z.object({
+  nombre_asiento: z
+    .string()
+    .trim()
+    .min(1, "El nombre del asiento es requerido")
+    .max(150, "Máximo 150 caracteres"),
+  persona_id: z.string().nullable().optional(),
+  reporta_a: z.string().nullable().optional(),
+  responsabilidad: z.string().trim().max(2000, "Máximo 2000 caracteres").nullable().optional(),
+  orden: z.coerce
+    .number({ invalid_type_error: "Ingresa un orden válido" })
+    .int("Debe ser un número entero")
+    .min(0, "Mínimo 0"),
+  activo: z.boolean(),
+});
+
+export type AsientoFormValues = z.infer<typeof asientoSchema>;
+
+export const calificacionPeopleAnalyzerSchema = z.object({
+  persona_id: z.string().min(1),
+  valor_index: z.coerce
+    .number({ invalid_type_error: "Índice de valor inválido" })
+    .int("Debe ser un número entero")
+    .min(0, "Índice inválido"),
+  calificacion: z.enum(CALIFICACIONES_PEOPLE_ANALYZER),
+});
+
+export type CalificacionPeopleAnalyzerFormValues = z.infer<typeof calificacionPeopleAnalyzerSchema>;
