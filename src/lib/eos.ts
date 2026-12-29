@@ -2,11 +2,15 @@ import { formatInTimezone } from "@/config/timezone";
 import type {
   EosAsiento,
   EosCalificacionValor,
+  EosIssue,
+  EosMetrica,
   EosMetricaDireccion,
+  EosRock,
   EosRockEstado,
   EosIssueEstado,
   EosIssuePrioridad,
   EosTendencia,
+  EosValorSemana,
 } from "@/types/eos";
 
 export const ESTADOS_ROCK: readonly EosRockEstado[] = [
@@ -233,6 +237,58 @@ export function calcularTendencia(
     favorable,
     diferencia,
   };
+}
+
+/** Un Issue sigue abierto mientras no esté resuelto ni descartado. */
+export function esIssueAbierto(issue: Pick<EosIssue, "estado">): boolean {
+  return issue.estado !== "resuelto" && issue.estado !== "descartado";
+}
+
+/**
+ * Porcentaje de Rocks en verde del trimestre: completados sobre el total
+ * activo (excluye cancelados), redondeado al entero. Sin Rocks activos es 0.
+ */
+export function calcularPorcentajeRocksVerdes(
+  rocks: ReadonlyArray<Pick<EosRock, "estado">>,
+): number {
+  const activos = rocks.filter((rock) => rock.estado !== "cancelado");
+  if (activos.length === 0) return 0;
+  const completados = activos.filter((rock) => rock.estado === "completado").length;
+  return Math.round((completados / activos.length) * 100);
+}
+
+/** Top de Issues abiertos ordenados por prioridad y luego por antigüedad. */
+export function seleccionarIssuesPrioritarios(
+  issues: ReadonlyArray<EosIssue>,
+  limite = 5,
+): EosIssue[] {
+  return issues
+    .filter(esIssueAbierto)
+    .slice()
+    .sort((a, b) => {
+      const porPrioridad = ORDEN_PRIORIDAD_ISSUE[a.prioridad] - ORDEN_PRIORIDAD_ISSUE[b.prioridad];
+      if (porPrioridad !== 0) return porPrioridad;
+      return b.created_at.localeCompare(a.created_at);
+    })
+    .slice(0, Math.max(0, limite));
+}
+
+/** Métricas activas cuyo valor de la semana está fuera de meta (semáforo rojo). */
+export function obtenerMetricasEnRojo(
+  metricas: ReadonlyArray<EosMetrica>,
+  valores: ReadonlyArray<EosValorSemana>,
+  semana: string,
+): EosMetrica[] {
+  const porMetrica = new Map<string, EosValorSemana>();
+  for (const valor of valores) {
+    if (valor.semana_inicio === semana) porMetrica.set(valor.metrica_id, valor);
+  }
+  return metricas.filter((metrica) => {
+    const valor = porMetrica.get(metrica.id);
+    const meta = valor?.meta ?? metrica.meta ?? null;
+    const real = valor?.valor ?? null;
+    return evaluarEstado(metrica.direccion, meta, real) === "rojo";
+  });
 }
 
 export function formatearNumero(valor: number | null | undefined): string {

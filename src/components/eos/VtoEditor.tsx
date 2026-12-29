@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Loader2, Save } from "lucide-react";
@@ -35,6 +35,8 @@ interface VtoEditorProps {
   puedeEditar?: boolean;
   guardando?: boolean;
   aprobando?: boolean;
+  /** Borrador externo (por ejemplo generado con IA) para precargar el formulario. */
+  valoresIniciales?: VtoFormValues | null;
   onGuardar?: (datos: VtoFormValues) => Promise<void> | void;
   onAprobar?: (datos: VtoFormValues) => Promise<void> | void;
 }
@@ -45,20 +47,26 @@ export function VtoEditor({
   puedeEditar = true,
   guardando = false,
   aprobando = false,
+  valoresIniciales = null,
   onGuardar,
   onAprobar,
 }: VtoEditorProps) {
   const [confirmarAbierto, setConfirmarAbierto] = useState(false);
   const soloLectura = readOnly || !puedeEditar;
 
+  const iniciales = useMemo(
+    () => valoresIniciales ?? valoresInicialesDesdeVto(vto),
+    [valoresIniciales, vto],
+  );
+
   const form = useForm<VtoFormValues>({
     resolver: zodResolver(vtoSchema),
-    defaultValues: valoresInicialesDesdeVto(vto),
+    defaultValues: iniciales,
   });
 
   useEffect(() => {
-    form.reset(valoresInicialesDesdeVto(vto));
-  }, [vto, form]);
+    form.reset(iniciales);
+  }, [iniciales, form]);
 
   const guardar = form.handleSubmit(async (datos) => {
     await onGuardar?.(datos);

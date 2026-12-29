@@ -131,6 +131,12 @@ verify_jwt = false
 # válido y rol admin/owner verificado contra profiles en la función.
 verify_jwt = true
 
+[functions.eos-ai]
+# Asistente EOS con IA (resumen L10, causa raíz de Issues y borrador de V/TO).
+# Exige JWT válido; los usuarios anónimos se rechazan dentro de la función
+# (`_shared/edge-auth.ts`) y la acción solo lee datos/genera texto.
+verify_jwt = true
+
 [functions.migrate-ticket-html-to-cloudinary]
 verify_jwt = false
 

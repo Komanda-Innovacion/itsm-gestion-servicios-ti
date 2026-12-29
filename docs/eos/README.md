@@ -8,16 +8,16 @@ y conocer **qué se decidió, qué existe y qué falta en cada fase**.
 
 | Dato                         | Valor                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
-| **Fase en curso**            | Fase 4 — Asientos y People Analyzer                         |
+| **Fase en curso**            | Fase 5 — IA y dirección                                     |
 | **Estado de la fase**        | ✅ Completada                                               |
-| **Rama**                     | `feat/eos-fase-4`                                           |
-| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql`, `20261228000004_eos_metricas_auto.sql`, `20261228000005_eos_asientos.sql` (aplicadas 2026-12-28) |
-| **Rutas / código nuevos**    | `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/asientos`, `/gestion/eos/vto`; servicios/componentes EOS y `src/services/eosAlertsService.ts`, `src/services/eosAsientoService.ts` |
+| **Rama**                     | `feat/eos-fase-5`                                           |
+| **Migraciones aplicadas**    | `20261229000000_eos_fase_1.sql`, `20261228000003_seed_l10_template.sql`, `20261229000001_eos_issues_ids_causa_raiz.sql`, `20261228000004_eos_metricas_auto.sql`, `20261228000005_eos_asientos.sql` (aplicadas 2026-12-28); Fase 5 sin migraciones |
+| **Rutas / código nuevos**    | `/gestion/eos` (dashboard), `/gestion/eos/scorecard`, `/gestion/eos/rocks`, `/gestion/eos/issues`, `/gestion/eos/l10`, `/gestion/eos/l10/:id`, `/gestion/eos/asientos`, `/gestion/eos/vto`; Edge Function `eos-ai`; `src/services/eosIaService.ts`, `src/services/eosDashboardService.ts`; `VtoPrintView` |
 | **Próxima fase**             | Fases posteriores del plan maestro (ver `plan-maestro.md`)  |
 
-> La Fase 4 agrega el Accountability Chart (`eos_asientos`) en
-> `/gestion/eos/asientos` y el People Analyzer (`eos_people_analyzer`) contra
-> los valores del V/TO vigente; migración aplicada en `rpcivoqkuwwkyfmqprcz`.
+> La Fase 5 agrega el asistente con IA (`eos-ai`: resumen L10, causa raíz de
+> Issues y borrador de V/TO), el dashboard ejecutivo en `/gestion/eos` y la
+> impresión del V/TO en una página. Sin cambios de esquema.
 
 ## Cómo consultar el resultado de las fases
 
@@ -49,6 +49,7 @@ Al cerrar una fase nueva:
 | `README.md`           | Índice, estado general y reglas obligatorias.                          |
 | `registro-fases.md`   | Seguimiento de fases, bitácora de sesiones y plantilla de cierre.      |
 | `fase-0.md`           | Resultado de la Fase 0: descubrimiento y traspaso a Fase 1.            |
+| `fase-5.md`           | Resultado de la Fase 5: IA, dashboard y V/TO imprimible.               |
 | `plan-maestro.md`     | Alcance EOS, arquitectura, rutas/menú, roles y roadmap de fases.       |
 | `modelo-datos.md`     | Propuesta de esquema SQL, RLS, índices y convenciones de fechas.       |
 | `decisiones.md`       | Registro de decisiones (ADR) con fecha y estado.                       |
