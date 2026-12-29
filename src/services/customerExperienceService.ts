@@ -99,36 +99,59 @@ export const customerExperienceService = {
     return (data ?? []) as unknown as CustomerExperienceRiskTicket[];
   },
 
-  async fetchAlerts(
-    filters: Pick<CustomerExperienceFilterState, "periodDays" | "clientId" | "branchId">,
-  ): Promise<CustomerExperienceAlert[]> {
+  async fetchAlerts(filters: CustomerExperienceFilterState): Promise<CustomerExperienceAlert[]> {
     const rango = construirRangoExperiencia(filters);
-    const { data, error } = await supabase
-      .from("customer_experience_alerts" as never)
-      .select(
-        `
-        *,
-        tickets(
-          ticket_number,
-          title,
-          client_id,
-          branch_id,
-          helpdesk_clients(full_name),
-          contacts(full_name)
-        )
-      `,
-      )
-      .gte("created_at", rango.from)
-      .lte("created_at", rango.to)
-      .order("created_at", { ascending: false })
-      .limit(100);
+    const { data, error } = await supabase.rpc(
+      "customer_experience_alerts_feed" as never,
+      {
+        p_from: rango.from,
+        p_to: rango.to,
+        p_client_id: filters.clientId,
+        p_branch_id: filters.branchId,
+        p_channel: filters.channel,
+        p_sentiment: filters.sentiment,
+        p_risk: filters.risk,
+        p_agent_id: filters.agentId,
+        p_limit: 100,
+      } as never,
+    );
     if (error) throw error;
-    const filas = ((data ?? []) as unknown as CustomerExperienceAlert[]).filter((alerta) => {
-      if (filters.clientId && alerta.tickets?.client_id !== filters.clientId) return false;
-      if (filters.branchId && alerta.tickets?.branch_id !== filters.branchId) return false;
-      return true;
-    });
-    return filas;
+    type FilaFeed = CustomerExperienceAlert & {
+      ticket_number?: string | null;
+      ticket_title?: string | null;
+      ticket_client_id?: string | null;
+      ticket_branch_id?: string | null;
+      client_name?: string | null;
+      contact_name?: string | null;
+    };
+    const filas = (data ?? []) as unknown as FilaFeed[];
+    return filas.map((fila) => ({
+      id: fila.id,
+      ticket_id: fila.ticket_id,
+      interaction_id: fila.interaction_id,
+      analysis_id: fila.analysis_id,
+      alert_type: fila.alert_type,
+      severity: fila.severity,
+      title: fila.title,
+      description: fila.description,
+      evidence: fila.evidence,
+      recommendation: fila.recommendation,
+      status: fila.status,
+      assigned_to: fila.assigned_to,
+      acknowledged_by: fila.acknowledged_by,
+      acknowledged_at: fila.acknowledged_at,
+      resolved_at: fila.resolved_at,
+      created_at: fila.created_at,
+      updated_at: fila.updated_at,
+      tickets: {
+        ticket_number: fila.ticket_number ?? null,
+        title: fila.ticket_title ?? null,
+        client_id: fila.ticket_client_id ?? null,
+        branch_id: fila.ticket_branch_id ?? null,
+        helpdesk_clients: fila.client_name ? { full_name: fila.client_name } : null,
+        contacts: fila.contact_name ? { full_name: fila.contact_name } : null,
+      },
+    }));
   },
 
   async updateAlertStatus(
@@ -202,6 +225,8 @@ export const customerExperienceService = {
         client_id: filters.clientId,
         branch_id: filters.branchId,
         channel: filters.channel,
+        sentiment: filters.sentiment,
+        risk: filters.risk,
         agent_id: filters.agentId,
       },
     });

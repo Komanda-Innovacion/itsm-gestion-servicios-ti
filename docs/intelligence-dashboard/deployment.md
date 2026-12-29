@@ -33,22 +33,35 @@ supabase functions deploy intelligence-copilot --project-ref rpcivoqkuwwkyfmqprc
 
 `verify_jwt = true` ya está declarado en `supabase/config.toml`.
 
-## 4. Configurar cron durable (opcional recomendado)
+## 4. Activar cron y procesamiento de forma explícita (solo admin/owner)
 
-La migración crea el job `process-customer-interaction` cada 5 minutos solo si
-`pg_cron` y `pg_net` existen. Antes de habilitarlo, crear en Vault los secretos
-sin escribirlos en el repo:
+La migración **no** crea el cron ni habilita la IA: `ia_experiencia_habilitado`
+queda en `false`. Para habilitar el cron cada 5 minutos se necesita que existan
+`pg_cron` y `pg_net` y los secretos de Vault (crearlos fuera del repo, solo con
+autorización y sin escribir valores reales en git):
 
 ```sql
--- Ejecutar una vez en el SQL editor de Supabase (valores reales fuera del repo)
+-- Valores reales fuera del repo / gestor de secretos
 select vault.create_secret('https://rpcivoqkuwwkyfmqprcz.supabase.co', 'resumen_itsm_base_url', 'URL base para crons ITSM');
 select vault.create_secret('<SERVICE_ROLE_KEY>', 'intelligence_cron_service_key', 'Service role para procesador de experiencia');
 ```
 
-> `resumen_itsm_base_url` puede existir ya por otros crons. Si no hay secretos,
-> el job no hace nada y deja aviso; el procesador puede invocarse manualmente
-> desde backend con `Authorization: Bearer <service_role>` y body
-> `{"batch_size": 5}`.
+Después, un `admin`/`owner` activa el procesamiento de forma deliberada:
+
+```sql
+-- Ejecutar como admin/owner (o desde Configuración → Proveedores IA)
+select public.configurar_procesamiento_experiencia(true);
+-- Resultado esperado: {"habilitado": true, "cron_programado": true, ...}
+-- Para desactivar y desprogramar el cron:
+select public.configurar_procesamiento_experiencia(false);
+```
+
+La RPC actualiza `ia_experiencia_habilitado`, programa/desprograma el job
+`process-customer-interaction` y devuelve `cron_programado` y el motivo si
+falta `pg_cron`, `pg_net` o secretos. Si no hay `pg_cron`, el procesador puede
+invocarse manualmente desde backend con `Authorization: Bearer <service_role>`
+y body `{"batch_size": 5}`. Mientras `ia_experiencia_habilitado = false`, la
+función responde `omitido` y no llama al proveedor IA.
 
 ## 5. Configurar proveedores IA
 
@@ -57,7 +70,9 @@ En Configuración → Proveedores IA:
 - Confirmar proveedor/modelo/clave del asistente (OpenAI, Anthropic u
   OpenRouter).
 - Sección «Experiencia del cliente»:
-  - habilitar análisis;
+  - el análisis inicia desactivado; activarlo desde el interruptor solicita la
+    RPC segura `configurar_procesamiento_experiencia` y programa el cron solo si
+    existe infraestructura; desactivarlo desprograma el cron;
   - opcionalmente elegir proveedor/modelo independiente (vacío = heredar del
     asistente);
   - opcionalmente configurar proveedor/modelo de respaldo;
@@ -99,5 +114,6 @@ presupuesto aprobado.
   se requiere revertir, deshabilitar primero el cron y la función, luego
   eliminar objetos nuevos en orden inverso (vista, funciones, tablas). No
   eliminar sin respaldo aprobado.
-- Configuración IA: poner `ia_experiencia_habilitado = 'false'` detiene el
-  consumo de IA sin perder datos.
+- Configuración IA: invocar
+  `select public.configurar_procesamiento_experiencia(false);` (o desactivar el
+  interruptor) detiene el consumo de IA y desprograma el cron sin perder datos.

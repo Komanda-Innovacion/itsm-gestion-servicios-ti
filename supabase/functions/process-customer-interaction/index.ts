@@ -120,7 +120,6 @@ interface InteraccionFila {
 
 interface TicketFila {
   id: string;
-  title: string | null;
   status: string | null;
   category_id: string | null;
   description: string | null;
@@ -146,7 +145,7 @@ async function obtenerContenidoInteraccion(
 ): Promise<{ contenido: string; ticket: TicketFila; categoriaNombre: string | null }> {
   const { data: ticket, error: ticketError } = await admin
     .from("tickets")
-    .select("id, title, status, category_id, description")
+    .select("id, status, category_id, description")
     .eq("id", interaccion.ticket_id)
     .maybeSingle();
   if (ticketError) throw new Error(`No se pudo leer el ticket: ${ticketError.message}`);
@@ -311,7 +310,6 @@ async function procesarTrabajo(
   const mensajes = construirMensajesAnalisis({
     role,
     channel: fila.channel,
-    ticketTitle: ticket.title,
     ticketStatus: ticket.status,
     categoryName: categoriaNombre,
     content: contenido,

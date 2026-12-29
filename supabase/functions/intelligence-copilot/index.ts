@@ -24,7 +24,11 @@ import {
   resolverProveedorIA,
   type MensajeIA,
 } from "../_shared/ai-proveedores.ts";
-import { redactarContenidoParaIA, sanitizarErrorParaRegistro } from "../_shared/customer-experience.ts";
+import {
+  construirContextoCopilot,
+  redactarContenidoParaIA,
+  sanitizarErrorParaRegistro,
+} from "../_shared/customer-experience.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
@@ -40,6 +44,8 @@ const corsHeaders = {
 const ROLES_STAFF = new Set(["admin", "owner", "tecnico", "auditor"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CANALES = new Set(["email", "ticket_comment", "phone"]);
+const SENTIMIENTOS = new Set(["positive", "neutral", "negative", "mixed", "undetermined"]);
+const RIESGOS = new Set(["low", "medium", "high", "critical"]);
 
 function respuestaJson(status: number, cuerpo: unknown): Response {
   return new Response(JSON.stringify(cuerpo), {
@@ -130,6 +136,29 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     ? cuerpo.channel
     : null;
 
+  const sentimientoCrudo = cuerpo.sentiment;
+  if (
+    sentimientoCrudo != null &&
+    sentimientoCrudo !== "" &&
+    (typeof sentimientoCrudo !== "string" || !SENTIMIENTOS.has(sentimientoCrudo))
+  ) {
+    return respuestaJson(400, { error: "Filtro de sentimiento inválido" });
+  }
+  const sentimiento = typeof sentimientoCrudo === "string" && SENTIMIENTOS.has(sentimientoCrudo)
+    ? sentimientoCrudo
+    : null;
+  const riesgoCrudo = cuerpo.risk;
+  if (
+    riesgoCrudo != null &&
+    riesgoCrudo !== "" &&
+    (typeof riesgoCrudo !== "string" || !RIESGOS.has(riesgoCrudo))
+  ) {
+    return respuestaJson(400, { error: "Filtro de riesgo inválido" });
+  }
+  const riesgo = typeof riesgoCrudo === "string" && RIESGOS.has(riesgoCrudo)
+    ? riesgoCrudo
+    : null;
+
   const sesion = clienteConSesion(req);
   const filtros = {
     p_from: desde.toISOString(),
@@ -137,24 +166,20 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     p_client_id: clientId,
     p_branch_id: branchId,
     p_channel: canal,
+    p_sentiment: sentimiento,
+    p_risk: riesgo,
     p_agent_id: agentId,
   };
 
-  const [overviewRes, trendsRes, riskRes] = await Promise.all([
-    sesion.rpc("customer_experience_overview", {
-      ...filtros,
-      p_sentiment: null,
-      p_risk: null,
-    }),
-    sesion.rpc("customer_experience_trends", {
-      ...filtros,
-      p_sentiment: null,
-      p_risk: null,
-    }),
+  const [overviewRes, trendsRes, riskRes, alertsRes] = await Promise.all([
+    sesion.rpc("customer_experience_overview", filtros),
+    sesion.rpc("customer_experience_trends", filtros),
     sesion.rpc("customer_experience_risk_tickets", {
       ...filtros,
-      p_sentiment: null,
-      p_risk: null,
+      p_limit: 15,
+    }),
+    sesion.rpc("customer_experience_alerts_feed", {
+      ...filtros,
       p_limit: 15,
     }),
   ]);
@@ -172,25 +197,22 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     coverage?: { customer?: CoberturaRol; agent?: CoberturaRol };
     [key: string]: unknown;
   }
+  if (alertsRes.error) {
+    console.error("intelligence-copilot: error alertas:", sanitizarErrorParaRegistro(alertsRes.error));
+    return respuestaJson(500, { error: "No se pudieron consultar las alertas de experiencia" });
+  }
+
   const overview = (overviewRes.data ?? {}) as OverviewRespuesta;
   const tendencias = Array.isArray(trendsRes.data) ? (trendsRes.data as Array<Record<string, unknown>>) : [];
   const ticketsRiesgo = Array.isArray(riskRes.data) ? (riskRes.data as Array<Record<string, unknown>>) : [];
-
-  const { data: alertasData } = await sesion
-    .from("customer_experience_alerts")
-    .select("id, ticket_id, alert_type, severity, title, description, recommendation, status, created_at")
-    .gte("created_at", desde.toISOString())
-    .lte("created_at", hasta.toISOString())
-    .order("created_at", { ascending: false })
-    .limit(15);
-  const alertas = (alertasData ?? []) as Array<Record<string, unknown>>;
+  const alertasFeed = Array.isArray(alertsRes.data) ? (alertsRes.data as Array<Record<string, unknown>>) : [];
 
   const cobertura = overview?.coverage ?? {};
   const clienteCob = cobertura?.customer ?? {};
   const agenteCob = cobertura?.agent ?? {};
   const elegibles = Number(clienteCob?.eligible ?? 0) + Number(agenteCob?.eligible ?? 0);
 
-  if (elegibles === 0 && alertas.length === 0 && ticketsRiesgo.length === 0) {
+  if (elegibles === 0 && alertasFeed.length === 0 && ticketsRiesgo.length === 0) {
     return respuestaJson(200, {
       respuesta:
         "No hay interacciones elegibles ni alertas registradas en el periodo consultado con los filtros seleccionados. No es posible concluir sobre la experiencia del cliente sin datos analizados.",
@@ -209,79 +231,42 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     });
   }
 
-  // Contexto acotado: el modelo solo ve métricas deterministas y evidencia
-  // resumida; no recibe contenido completo de correos ni comentarios.
-  const tendenciasCompactas = tendencias.slice(-45).map((fila) => ({
-    fecha: fila.bucket,
-    elegibles_cliente: fila.eligible_customer,
-    analizadas_cliente: fila.analyzed_customer,
-    positivo: fila.positive,
-    neutral: fila.neutral,
-    negativo: fila.negative,
-    mixto: fila.mixed,
-    indeterminado: fila.undetermined,
-    promedio_sentimiento: fila.avg_sentiment_score,
-    frustracion_alta: fila.high_frustration,
-    elegibles_agente: fila.eligible_agent,
-    analizadas_agente: fila.analyzed_agent,
-    claridad: fila.avg_clarity,
-    proximos_pasos: fila.avg_next_steps_clarity,
-  }));
-
-  const ticketsCompactos = ticketsRiesgo.slice(0, 15).map((t) => {
-    const evidencia = Array.isArray(t.last_evidence) ? t.last_evidence : [];
-    return {
-      ticket_id: t.ticket_id,
-      ticket_number: t.ticket_number,
-      titulo: recortar(t.ticket_title, 140),
-      estado: t.ticket_status,
-      cliente: recortar(t.client_name ?? t.contact_name, 120),
-      sucursal: recortar(t.branch_name, 120),
-      agente: recortar(t.agent_name, 120),
-      riesgo: t.risk_level,
-      motivos: t.risk_reasons,
-      ultimo_sentimiento: t.last_sentiment,
-      frustracion: t.last_frustration,
-      riesgo_experiencia: t.last_experience_risk,
-      percepcion_solucion: t.last_solution_perception,
-      evolucion: t.evolution,
-      sin_respuesta: t.unanswered,
-      brecha_comunicativa: t.communication_gap,
-      interacciones_cliente: t.customer_interactions,
-      analizadas_cliente: t.analyzed_customer,
-      negativas: t.negative_count,
-      evidencia: evidencia.slice(0, 2),
-      recomendacion: recortar(t.last_recommendation, 300),
-    };
+  // Contexto mínimo: solo métricas agregadas, folios y clasificaciones.
+  // Se excluyen nombres, títulos, IDs UUID, evidencia cruda y metadatos
+  // personales antes de llamar al proveedor IA.
+  const contexto = construirContextoCopilot({
+    periodo: { desde: desde.toISOString(), hasta: hasta.toISOString() },
+    filtros: { canal, sentimiento, riesgo },
+    overview: overview as Record<string, unknown>,
+    tendencias,
+    ticketsRiesgo,
+    alertas: alertasFeed,
   });
 
-  const alertasCompactas = alertas.slice(0, 15).map((a) => ({
-    alerta_id: a.id,
-    ticket_id: a.ticket_id,
-    tipo: a.alert_type,
-    severidad: a.severity,
-    titulo: recortar(a.title, 140),
-    estado: a.status,
-    creada: a.created_at,
-    descripcion: recortar(a.description, 300),
-    recomendacion: recortar(a.recommendation, 300),
-  }));
-
-  const contexto = {
-    periodo: { desde: desde.toISOString(), hasta: hasta.toISOString() },
-    filtros: { client_id: clientId, branch_id: branchId, channel: canal, agent_id: agentId },
-    metricas: overview,
-    tendencias_ultimas: tendenciasCompactas,
-    tickets_en_riesgo: ticketsCompactos,
-    alertas_recientes: alertasCompactas,
-  };
+  // Evidencia para la UI (autorizada por RLS); este arreglo NO se envía al LLM.
+  const evidencia = [
+    ...ticketsRiesgo.slice(0, 8).map((t) => ({
+      tipo: "ticket",
+      id: t.ticket_id,
+      referencia: t.ticket_number,
+      detalle: Array.isArray(t.risk_reasons) ? t.risk_reasons.join(", ") : "",
+    })),
+    ...alertasFeed.slice(0, 5).map((a) => ({
+      tipo: "alerta",
+      id: a.id,
+      referencia: a.title,
+      detalle: `${a.severity} · ${a.status}`,
+    })),
+  ];
+  const alertasMostradas = Math.min(alertasFeed.length, 15);
+  const ticketsRiesgoMostrados = Math.min(ticketsRiesgo.length, 15);
 
   const configMap: Record<string, string> = {};
   const { data: configRows } = await admin.from("knowledge_config").select("clave, valor");
   for (const fila of (configRows ?? []) as Array<{ clave: string; valor: string }>) {
     if (typeof fila.clave === "string") configMap[fila.clave] = fila.valor ?? "";
   }
-  const cfg = resolverProveedorIA(configMap, "asistente");
+  const cfg = resolverProveedorIA(configMap, "experiencia");
 
   const systemPrompt = [
     "Eres el copiloto de inteligencia del Komanda Intelligence Dashboard (ITSM).",
@@ -317,21 +302,6 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     });
   }
 
-  const evidencia = [
-    ...ticketsCompactos.slice(0, 8).map((t) => ({
-      tipo: "ticket",
-      id: t.ticket_id,
-      referencia: t.ticket_number,
-      detalle: Array.isArray(t.motivos) ? t.motivos.join(", ") : "",
-    })),
-    ...alertasCompactas.slice(0, 5).map((a) => ({
-      tipo: "alerta",
-      id: a.alerta_id,
-      referencia: a.titulo,
-      detalle: `${a.severidad} · ${a.estado}`,
-    })),
-  ];
-
   const limitaciones: string[] = [];
   if (Number(clienteCob?.coverage_pct ?? 0) < 100) {
     limitaciones.push("Cobertura parcial del análisis de mensajes de cliente en el periodo.");
@@ -354,8 +324,8 @@ async function manejarCopiloto(req: Request): Promise<Response> {
         Number(clienteCob?.analyzed ?? 0) + Number(agenteCob?.analyzed ?? 0),
       cobertura_cliente_pct: clienteCob?.coverage_pct ?? null,
       cobertura_agente_pct: agenteCob?.coverage_pct ?? null,
-      tickets_riesgo_mostrados: ticketsCompactos.length,
-      alertas_mostradas: alertasCompactas.length,
+      tickets_riesgo_mostrados: ticketsRiesgoMostrados,
+      alertas_mostradas: alertasMostradas,
     },
     evidencia,
     proveedor: cfg.proveedor,

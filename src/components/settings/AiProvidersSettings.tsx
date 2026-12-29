@@ -266,12 +266,38 @@ export function AiProvidersSettings() {
   };
 
   const guardarMutation = useMutation({
-    mutationFn: async (actualizaciones: Array<{ clave: string; valor: string }>) =>
-      aiConfigService.updateBatch(actualizaciones),
-    onSuccess: () => {
+    mutationFn: async (payload: {
+      actualizaciones: Array<{ clave: string; valor: string }>;
+      cambiarProcesamiento: boolean;
+      experienciaHabilitado: boolean;
+    }) => {
+      // Primero se decide el procesamiento (transición explícita); si falla,
+      // no se guarda el resto para no dejar un estado ambiguo.
+      let resultadoProcesamiento:
+        | { habilitado: boolean; cron_programado: boolean; motivo?: string | null }
+        | undefined;
+      if (payload.cambiarProcesamiento) {
+        resultadoProcesamiento = await aiConfigService.configurarProcesamientoExperiencia(
+          payload.experienciaHabilitado,
+        );
+      }
+      await aiConfigService.updateBatch(payload.actualizaciones);
+      return resultadoProcesamiento;
+    },
+    onSuccess: (resultadoProcesamiento) => {
       setClavesDigitadas({ openai: "", anthropic: "", openrouter: "" });
       invalidar();
-      toast.success("Configuración de IA guardada");
+      if (resultadoProcesamiento?.habilitado && !resultadoProcesamiento.cron_programado) {
+        toast.warning(
+          `Configuración guardada, pero el cron no se programó${
+            resultadoProcesamiento.motivo ? `: ${resultadoProcesamiento.motivo}` : ""
+          }. El procesador puede invocarse manualmente por backend.`,
+        );
+      } else if (resultadoProcesamiento && !resultadoProcesamiento.habilitado) {
+        toast.success("Análisis de experiencia desactivado y cron desprogramado");
+      } else {
+        toast.success("Configuración de IA guardada");
+      }
     },
     onError: () => toast.error("Error al guardar la configuración de IA"),
   });
@@ -400,7 +426,12 @@ export function AiProvidersSettings() {
       const digitada = clavesDigitadas[proveedor].trim();
       if (digitada) actualizaciones.push({ clave: `ia_api_key_${proveedor}`, valor: digitada });
     }
-    guardarMutation.mutate(actualizaciones);
+    const experienciaHabilitadaAntes = estado.config["ia_experiencia_habilitado"] === "true";
+    guardarMutation.mutate({
+      actualizaciones,
+      cambiarProcesamiento: form.experienciaHabilitado !== experienciaHabilitadaAntes,
+      experienciaHabilitado: form.experienciaHabilitado,
+    });
   };
 
   return (
@@ -693,7 +724,9 @@ export function AiProvidersSettings() {
           <CardDescription>
             Proveedor y modelo para el análisis asíncrono de correos, comentarios y respuestas.
             Si dejas el proveedor en «Heredar del asistente», reutiliza esa configuración. El
-            respaldo solo se usa si está configurado explícitamente.
+            respaldo solo se usa si está configurado explícitamente. El análisis inicia
+            desactivado; al activarlo se programa el cron de forma explícita (requiere pg_cron y
+            pg_net) y al desactivarlo se desprograma.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

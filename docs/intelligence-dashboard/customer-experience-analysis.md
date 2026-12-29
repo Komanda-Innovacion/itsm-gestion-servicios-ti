@@ -51,7 +51,8 @@ Instrucciones principales:
 
 El contenido se envía dentro de delimitadores
 `<<<CONTENIDO_NO_CONFIABLE>>> ... <<<FIN_CONTENIDO>>>` después de redactar
-correos, teléfonos, secretos, HTML y marcadores de correo.
+correos, teléfonos, RFC/CURP, secretos, HTML y marcadores de correo. El título
+del ticket no se envía; la categoría se redacta/trunca.
 
 ## Base de datos del prompt para el cliente
 
@@ -111,12 +112,18 @@ Cada alerta incluye evidencia, recomendación, severidad, dedupe
 - **Correlaciones:** SLA de respuesta vs sentimiento negativo y tiempo de
   resolución vs sentimiento negativo. Son asociaciones descriptivas, **no
   causalidad**, y muestran denominadores.
+- **Calidad histórica:** `data_quality.capture_started_at` y
+  `data_quality.period_precedes_capture` indican que las métricas solo cubren
+  interacciones capturadas desde la activación del módulo; la UI advierte que
+  periodos anteriores pueden estar incompletos. El backfill es manual.
 
 ## Copiloto
 
 `intelligence-copilot` recibe la pregunta + filtros validados, consulta las RPC
-con el JWT del usuario (RLS activa), arma un contexto acotado con métricas,
-tendencias (últimos 45 días), tickets en riesgo y alertas, y pide al modelo
-responder solo con ese contexto. Devuelve además periodo, registros usados,
-cobertura, evidencia referenciada, proveedor/modelo y limitaciones. Si no hay
-datos elegibles responde sin llamar al modelo.
+con el JWT del usuario (RLS activa), arma un contexto mínimo con métricas,
+tendencias (últimos 45 días), folios de tickets en riesgo/alertas, motivos y
+clasificaciones; excluye nombres, títulos, UUIDs, evidencia cruda y texto libre
+de alertas antes de llamar al modelo. Devuelve además periodo, registros usados,
+cobertura, evidencia referenciada (armada en backend, no enviada al LLM),
+proveedor/modelo y limitaciones. Si no hay datos elegibles responde sin llamar
+al modelo.

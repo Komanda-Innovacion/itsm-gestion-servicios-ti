@@ -62,7 +62,13 @@ export function CustomerExperienceOverview({ overview, isLoading, error, onRetry
     );
   }
 
-  const { coverage, customer_sentiment: sentimiento, experience, correlations } = overview;
+  const {
+    coverage,
+    customer_sentiment: sentimiento,
+    experience,
+    correlations,
+    data_quality: calidadDatos,
+  } = overview;
   const clientes = coverage.customer;
   const agentes = coverage.agent;
 
@@ -115,6 +121,25 @@ export function CustomerExperienceOverview({ overview, isLoading, error, onRetry
 
   return (
     <div className="space-y-4">
+      {calidadDatos && (
+        <div className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div className="space-y-0.5">
+            <p className="font-medium">
+              {calidadDatos.period_precedes_capture
+                ? "Periodo con cobertura histórica parcial"
+                : "Cobertura basada en interacciones capturadas"}
+            </p>
+            <p className="type-meta">
+              {calidadDatos.note ??
+                "Las métricas solo incluyen interacciones capturadas desde la activación del módulo."}
+              {calidadDatos.capture_started_at
+                ? ` Captura iniciada: ${new Date(calidadDatos.capture_started_at).toLocaleString("es-MX")}.`
+                : " Aún no hay interacciones capturadas."}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {tarjetas.map((t) => {
           const Icono = t.icono;
@@ -175,7 +200,8 @@ export function CustomerExperienceOverview({ overview, isLoading, error, onRetry
             </p>
             <p className="type-meta">
               Los porcentajes usan denominadores propios (mensajes de cliente vs respuestas de
-              agente). Una cobertura parcial no representa necesariamente a todos los clientes.
+              agente) y solo cuentan interacciones capturadas por el módulo. Una cobertura parcial
+              no representa necesariamente a todos los clientes ni toda la actividad histórica.
             </p>
           </CardContent>
         </Card>

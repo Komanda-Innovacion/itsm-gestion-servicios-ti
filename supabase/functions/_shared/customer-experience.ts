@@ -120,6 +120,8 @@ export function redactarContenidoParaIA(texto: string, maxChars = MAX_CONTENT_CH
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "[credencial]")
     .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "[credencial]")
     .replace(/\b(?:api[_-]?key|password|contraseña|token|secret)\s*[:=]\s*\S+/gi, "[credencial]")
+    .replace(/\b[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d\b/gi, "[identificador]")
+    .replace(/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi, "[identificador]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[correo]")
     .replace(/(?:\+?\d[\d\s().-]{8,}\d)/g, (match) => {
       const digitos = match.replace(/\D/g, "");
@@ -335,12 +337,18 @@ export function validarAnalisisComunicacion(
 export function construirMensajesAnalisis(entrada: {
   role: AnalizableRole;
   channel: string;
-  ticketTitle?: string | null;
   ticketStatus?: string | null;
   categoryName?: string | null;
   content: string;
 }): Array<{ role: "system" | "user"; content: string }> {
   const esCliente = entrada.role === "customer";
+  // Minimización: contenido y metadatos se redactan antes de salir a un
+  // proveedor externo. El título del ticket NO se envía (puede contener
+  // nombres, correos o identificadores personales).
+  const contenidoSeguro = redactarContenidoParaIA(entrada.content);
+  const categoriaSegura = entrada.categoryName
+    ? redactarContenidoParaIA(entrada.categoryName, 80)
+    : "sin categoría";
   const system = [
     "Eres un analista de experiencia y comunicación de un ITSM en español.",
     "Analiza EXCLUSIVAMENTE la comunicación proporcionada en el bloque de datos.",
@@ -366,11 +374,10 @@ export function construirMensajesAnalisis(entrada: {
     `Rol del autor (dato): ${entrada.role}`,
     `Canal (dato): ${entrada.channel}`,
     `Estado del ticket (dato): ${entrada.ticketStatus ?? "desconocido"}`,
-    `Categoría (dato): ${entrada.categoryName ?? "sin categoría"}`,
-    `Título del ticket (dato): ${(entrada.ticketTitle ?? "").slice(0, 200)}`,
+    `Categoría (dato): ${categoriaSegura}`,
   ].join("\n");
 
-  const user = `${contexto}\n\n<<<CONTENIDO_NO_CONFIABLE>>>\n${entrada.content}\n<<<FIN_CONTENIDO>>>`;
+  const user = `${contexto}\n\n<<<CONTENIDO_NO_CONFIABLE>>>\n${contenidoSeguro}\n<<<FIN_CONTENIDO>>>`;
 
   return [
     { role: "system", content: system },
@@ -513,6 +520,84 @@ export function derivarAlertasExperiencia(
   }
 
   return alertas;
+}
+
+export interface ContextoCopilotEntrada {
+  periodo: { desde: string; hasta: string };
+  filtros: { canal: string | null; sentimiento: string | null; riesgo: string | null };
+  overview: Record<string, unknown>;
+  tendencias: Array<Record<string, unknown>>;
+  ticketsRiesgo: Array<Record<string, unknown>>;
+  alertas: Array<Record<string, unknown>>;
+}
+
+function numeroONull(valor: unknown): number | null {
+  return typeof valor === "number" && Number.isFinite(valor) ? valor : null;
+}
+
+/**
+ * Construye el contexto mínimo que se envía al modelo del copiloto.
+ * Excluye nombres de cliente/contacto/agente, sucursal, título del ticket,
+ * IDs UUID internos y evidencia textual cruda; solo conserva referencias
+ * operativas (folio), motivos agregados, clasificaciones y recomendaciones
+ * redactadas. El resto de la respuesta (evidencia/IDs para la UI) se arma en
+ * el backend a partir de las filas autorizadas, no desde el prompt.
+ */
+export function construirContextoCopilot(entrada: ContextoCopilotEntrada): Record<string, unknown> {
+  const overview = { ...entrada.overview };
+  delete overview.filters;
+
+  const tendenciasUltimas = entrada.tendencias.slice(-45).map((fila) => ({
+    fecha: fila.bucket ?? null,
+    elegibles_cliente: numeroONull(fila.eligible_customer),
+    analizadas_cliente: numeroONull(fila.analyzed_customer),
+    positivo: numeroONull(fila.positive),
+    neutral: numeroONull(fila.neutral),
+    negativo: numeroONull(fila.negative),
+    mixto: numeroONull(fila.mixed),
+    indeterminado: numeroONull(fila.undetermined),
+    promedio_sentimiento: numeroONull(fila.avg_sentiment_score),
+    frustracion_alta: numeroONull(fila.high_frustration),
+    elegibles_agente: numeroONull(fila.eligible_agent),
+    analizadas_agente: numeroONull(fila.analyzed_agent),
+    claridad: numeroONull(fila.avg_clarity),
+    proximos_pasos: numeroONull(fila.avg_next_steps_clarity),
+  }));
+
+  const ticketsCompactos = entrada.ticketsRiesgo.slice(0, 15).map((t) => ({
+    ticket_number: typeof t.ticket_number === "string" ? t.ticket_number : null,
+    estado: t.ticket_status ?? null,
+    riesgo: t.risk_level ?? null,
+    motivos: Array.isArray(t.risk_reasons)
+      ? t.risk_reasons.map((motivo) => redactarContenidoParaIA(String(motivo), 80))
+      : [],
+    ultimo_sentimiento: t.last_sentiment ?? null,
+    frustracion: t.last_frustration ?? null,
+    riesgo_experiencia: t.last_experience_risk ?? null,
+    percepcion_solucion: t.last_solution_perception ?? null,
+    evolucion: t.evolution ?? null,
+    sin_respuesta: typeof t.unanswered === "boolean" ? t.unanswered : null,
+    brecha_comunicativa: typeof t.communication_gap === "boolean" ? t.communication_gap : null,
+    interacciones_cliente: numeroONull(t.customer_interactions),
+    analizadas_cliente: numeroONull(t.analyzed_customer),
+    negativas: numeroONull(t.negative_count),
+  }));
+
+  const alertasCompactas = entrada.alertas.slice(0, 15).map((a) => ({
+    tipo: a.alert_type ?? null,
+    severidad: a.severity ?? null,
+    estado: a.status ?? null,
+    creada: a.created_at ?? null,
+  }));
+
+  return {
+    periodo: entrada.periodo,
+    filtros: entrada.filtros,
+    metricas: overview,
+    tendencias_ultimas: tendenciasUltimas,
+    tickets_en_riesgo: ticketsCompactos,
+    alertas_recientes: alertasCompactas,
+  };
 }
 
 /** Limpia mensajes de error antes de persistirlos (sin contenido sensible). */

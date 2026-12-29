@@ -6,7 +6,7 @@ import type {
 } from "@/types/customerExperience";
 
 export function useCustomerExperienceAlerts(
-  filters: Pick<CustomerExperienceFilterState, "periodDays" | "clientId" | "branchId">,
+  filters: CustomerExperienceFilterState,
   enabled = true,
 ) {
   return useQuery({
@@ -16,6 +16,10 @@ export function useCustomerExperienceAlerts(
       filters.periodDays,
       filters.clientId,
       filters.branchId,
+      filters.channel,
+      filters.sentiment,
+      filters.risk,
+      filters.agentId,
     ],
     queryFn: () => customerExperienceService.fetchAlerts(filters),
     enabled,

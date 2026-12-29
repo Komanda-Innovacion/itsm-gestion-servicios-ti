@@ -36,7 +36,7 @@
 -- 0. Configuración de IA para experiencia (reutiliza adaptador compartido)
 -- ----------------------------------------------------------------------------
 INSERT INTO public.knowledge_config (clave, valor, tipo, descripcion) VALUES
-  ('ia_experiencia_habilitado', 'true', 'booleano', 'Activa el análisis asíncrono de experiencia del cliente (true/false)'),
+  ('ia_experiencia_habilitado', 'false', 'booleano', 'Activa el análisis asíncrono de experiencia del cliente (false por defecto; requiere activación administrativa explícita)'),
   ('ia_experiencia_proveedor', '', 'texto', 'Proveedor IA para experiencia (openai, anthropic u openrouter; vacío = heredar del asistente)'),
   ('ia_experiencia_modelo_openai', '', 'texto', 'Modelo de OpenAI para experiencia (vacío = heredar del asistente)'),
   ('ia_experiencia_modelo_anthropic', '', 'texto', 'Modelo de Anthropic para experiencia (vacío = heredar del asistente)'),
@@ -274,7 +274,7 @@ RETURNS TABLE (speaker_role text, channel text, source_message_id text)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_rol text;
@@ -295,10 +295,13 @@ BEGIN
     SELECT p.role::text INTO v_rol FROM public.profiles p WHERE p.id = p_user_id;
     IF v_rol IN ('admin', 'owner', 'tecnico') THEN
       RETURN QUERY SELECT 'agent'::text, 'ticket_comment'::text, v_message_id;
-    ELSE
-      -- Cualquier usuario autenticado sin rol de soporte que puede comentar
-      -- (por RLS) es el cliente del ticket (Portal de Soporte).
+    ELSIF v_rol = 'read_only' THEN
+      -- Perfil no staff que puede comentar por RLS: cliente del Portal.
       RETURN QUERY SELECT 'customer'::text, 'ticket_comment'::text, v_message_id;
+    ELSE
+      -- Auditor (solo lectura) o cualquier rol inesperado: no es voz del
+      -- cliente ni respuesta operativa de agente; se excluye del análisis.
+      RETURN QUERY SELECT 'unknown'::text, 'ticket_comment'::text, v_message_id;
     END IF;
     RETURN;
   END IF;
@@ -341,7 +344,7 @@ RETURNS text
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_rol text;
@@ -356,11 +359,12 @@ BEGIN
   -- cliente; usuario no staff (Portal) = solicitud del cliente.
   IF p_ticket.created_by IS NOT NULL THEN
     SELECT p.role::text INTO v_rol FROM public.profiles p WHERE p.id = p_ticket.created_by;
-    IF v_rol IN ('admin', 'owner', 'tecnico') THEN
-      RETURN 'unknown';
-    ELSE
+    IF v_rol = 'read_only' THEN
+      -- Cliente del Portal de Soporte.
       RETURN 'customer';
     END IF;
+    -- Staff (incluido auditor) o rol desconocido: no es voz del cliente.
+    RETURN 'unknown';
   END IF;
 
   RETURN 'unknown';
@@ -384,16 +388,41 @@ CREATE OR REPLACE FUNCTION public.registrar_customer_interaction(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_hash text := public.hash_contenido_interaccion(p_content);
   v_status text;
   v_eligible boolean := p_speaker_role IN ('customer', 'agent');
+  v_ia_habilitada boolean := EXISTS (
+    SELECT 1 FROM public.knowledge_config kc
+    WHERE kc.clave = 'ia_experiencia_habilitado'
+      AND lower(btrim(COALESCE(kc.valor, ''))) = 'true'
+  );
   v_id uuid;
   v_current_status text;
 BEGIN
-  v_status := CASE WHEN v_eligible THEN 'pending' ELSE 'skipped' END;
+  -- Función interna (solo triggers/definer). Aun así valida parámetros
+  -- antes de escribir; el EXECUTE está revocado de PUBLIC/anon/authenticated.
+  IF p_ticket_id IS NULL OR p_source_id IS NULL THEN
+    RAISE EXCEPTION 'Interacción de experiencia sin ticket o fuente' USING ERRCODE = '22023';
+  END IF;
+  IF p_source_type NOT IN ('ticket_description', 'ticket_comment', 'phone_call') THEN
+    RAISE EXCEPTION 'source_type inválido: %', p_source_type USING ERRCODE = '22023';
+  END IF;
+  IF p_channel NOT IN ('email', 'ticket_comment', 'phone') THEN
+    RAISE EXCEPTION 'channel inválido: %', p_channel USING ERRCODE = '22023';
+  END IF;
+  IF p_speaker_role NOT IN ('customer', 'agent', 'system', 'internal', 'unknown') THEN
+    RAISE EXCEPTION 'speaker_role inválido: %', p_speaker_role USING ERRCODE = '22023';
+  END IF;
+  IF p_source_type = 'ticket_description' AND p_source_id <> p_ticket_id THEN
+    RAISE EXCEPTION 'La descripción debe referenciar al mismo ticket' USING ERRCODE = '22023';
+  END IF;
+
+  -- Con IA deshabilitada no se encola ni se llama a proveedores; la
+  -- interacción queda registrada como skipped para no acumular backlog.
+  v_status := CASE WHEN v_eligible AND v_ia_habilitada THEN 'pending' ELSE 'skipped' END;
 
   INSERT INTO public.customer_interactions (
     ticket_id, channel, source_type, source_id, source_message_id,
@@ -494,7 +523,7 @@ CREATE OR REPLACE FUNCTION public.trg_ticket_comments_interaccion()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_cls record;
@@ -523,7 +552,7 @@ CREATE OR REPLACE FUNCTION public.trg_ticket_comments_interaccion_update()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_cls record;
@@ -551,7 +580,7 @@ CREATE OR REPLACE FUNCTION public.trg_ticket_comments_interaccion_delete()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   DELETE FROM public.customer_interactions
@@ -581,7 +610,7 @@ CREATE OR REPLACE FUNCTION public.trg_tickets_interaccion_inicial()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_role text;
@@ -618,7 +647,7 @@ CREATE OR REPLACE FUNCTION public.trg_tickets_interaccion_inicial_update()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_role text;
@@ -670,14 +699,16 @@ CREATE OR REPLACE FUNCTION public.reclamar_customer_interaction_job(p_worker_id 
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_job public.customer_interaction_jobs%ROWTYPE;
 BEGIN
   -- Recupera trabajos colgados (instancia caída/timeout) y los devuelve a
   -- la cola o a dead-letter si ya agotaron intentos. También devuelve la
-  -- interacción a `pending` para que pueda volver a reclamarse.
+  -- interacción a `pending` para que pueda volver a reclamarse. La ventana
+  -- de 15 minutos cubre el peor caso de un trabajo individual (dos
+  -- proveedores con timeout máximo de 120 s cada uno) sin solaparse con el cron.
   WITH expirados AS (
     UPDATE public.customer_interaction_jobs
     SET status = CASE WHEN attempts >= max_attempts THEN 'dead_letter' ELSE 'pending' END,
@@ -687,7 +718,7 @@ BEGIN
         last_error = left(COALESCE(last_error, '') || ' [bloqueo expirado]', 500),
         updated_at = now()
     WHERE status = 'processing'
-      AND locked_at < now() - interval '5 minutes'
+      AND locked_at < now() - interval '15 minutes'
     RETURNING interaction_id, status
   )
   UPDATE public.customer_interactions ci
@@ -745,7 +776,7 @@ CREATE OR REPLACE FUNCTION public.liberar_customer_interaction_job(p_job_id uuid
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_interaction_id uuid;
@@ -783,7 +814,7 @@ CREATE OR REPLACE FUNCTION public.fallar_customer_interaction_job(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_job public.customer_interaction_jobs%ROWTYPE;
@@ -841,7 +872,7 @@ CREATE OR REPLACE FUNCTION public.completar_customer_interaction_job(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_job public.customer_interaction_jobs%ROWTYPE;
@@ -1055,7 +1086,7 @@ CREATE OR REPLACE FUNCTION public.registrar_evento_alerta_experiencia()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -1074,7 +1105,9 @@ BEGIN
     ) VALUES (
       NEW.id, auth.uid(), 'status_changed', OLD.status, NEW.status
     );
-  ELSIF OLD.assigned_to IS DISTINCT FROM NEW.assigned_to THEN
+  END IF;
+
+  IF OLD.assigned_to IS DISTINCT FROM NEW.assigned_to THEN
     INSERT INTO public.customer_experience_alert_events (
       alert_id, actor_id, action, metadata
     ) VALUES (
@@ -1138,7 +1171,11 @@ REVOKE ALL ON public.customer_interaction_jobs FROM anon, authenticated;
 
 GRANT SELECT ON public.customer_interactions TO authenticated;
 GRANT SELECT ON public.customer_sentiment_analyses TO authenticated;
-GRANT SELECT, UPDATE ON public.customer_experience_alerts TO authenticated;
+GRANT SELECT ON public.customer_experience_alerts TO authenticated;
+-- Solo columnas de seguimiento humano; evidencia, vínculo con ticket/análisis,
+-- tipo, severidad y dedupe_key no son escribibles por authenticated.
+GRANT UPDATE (status, assigned_to, acknowledged_by, acknowledged_at, resolved_at)
+  ON public.customer_experience_alerts TO authenticated;
 GRANT SELECT ON public.customer_experience_alert_events TO authenticated;
 GRANT SELECT ON public.customer_interaction_jobs TO authenticated;
 
@@ -1252,7 +1289,7 @@ RETURNS SETOF public.v_customer_experience_interactions
 LANGUAGE sql
 STABLE
 SECURITY INVOKER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
   SELECT v.*
   FROM public.v_customer_experience_interactions v
@@ -1284,7 +1321,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY INVOKER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_result jsonb;
@@ -1467,13 +1504,22 @@ BEGIN
       count(*) FILTER (WHERE a.status IN ('new', 'acknowledged', 'in_progress')) AS open_alerts
     FROM public.customer_experience_alerts a
     JOIN public.tickets t ON t.id = a.ticket_id
+    LEFT JOIN public.customer_interactions ci ON ci.id = a.interaction_id
+    LEFT JOIN public.customer_sentiment_analyses sa ON sa.id = a.analysis_id
     WHERE a.created_at >= p_from AND a.created_at <= p_to
       AND (p_client_id IS NULL OR t.client_id = p_client_id)
       AND (p_branch_id IS NULL OR t.branch_id = p_branch_id)
+      AND (p_channel IS NULL OR ci.channel = p_channel)
+      AND (p_sentiment IS NULL OR sa.sentiment = p_sentiment)
+      AND (p_risk IS NULL OR sa.experience_risk = p_risk)
       AND (p_agent_id IS NULL OR t.assigned_to = p_agent_id)
   ),
   last_update AS (
     SELECT max(analyzed_at) AS last_analyzed_at FROM base
+  ),
+  capture AS (
+    SELECT min(occurred_at) AS started_at
+    FROM public.customer_interactions
   )
   SELECT jsonb_build_object(
     'period', jsonb_build_object('from', p_from, 'to', p_to),
@@ -1573,7 +1619,17 @@ BEGIN
         'other_avg_hours', (SELECT other_avg_hours FROM resolution_corr)
       )
     ),
-    'last_updated_at', (SELECT last_analyzed_at FROM last_update)
+    'last_updated_at', (SELECT last_analyzed_at FROM last_update),
+    'data_quality', jsonb_build_object(
+      'capture_started_at', (SELECT started_at FROM capture),
+      'period_precedes_capture', COALESCE(
+        (SELECT started_at FROM capture) IS NOT NULL
+        AND p_from < (SELECT started_at FROM capture),
+        false
+      ),
+      'coverage_basis', 'captured_interactions',
+      'note', 'Las métricas solo incluyen interacciones capturadas desde la activación del módulo de experiencia; periodos anteriores pueden estar incompletos. El backfill histórico es manual y explícito.'
+    )
   ) INTO v_result;
 
   RETURN v_result;
@@ -1618,7 +1674,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY INVOKER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
   WITH base AS (
     SELECT * FROM public.customer_experience_base(
@@ -1718,7 +1774,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY INVOKER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
   WITH base AS MATERIALIZED (
     SELECT * FROM public.customer_experience_base(
@@ -1841,8 +1897,7 @@ AS $$
         CASE WHEN c.communication_gap THEN 'Brecha comunicativa del agente' END,
         CASE WHEN c.unanswered THEN 'Conversación sin respuesta' END,
         CASE WHEN c.ticket_status = 'cerrado'
-              AND COALESCE(c.last_solution_perception, 'insufficient_evidence')
-                  IN ('not_confirmed', 'insufficient_evidence')
+              AND c.last_solution_perception IN ('not_confirmed', 'insufficient_evidence')
           THEN 'Cierre sin confirmación suficiente' END,
         CASE WHEN c.evolution = 'deteriorating' THEN 'Evolución en deterioro' END,
         CASE WHEN c.negative_count >= 2 THEN 'Reincidencia negativa' END
@@ -1872,6 +1927,83 @@ $$;
 REVOKE ALL ON FUNCTION public.customer_experience_risk_tickets(timestamptz, timestamptz, uuid, uuid, text, text, text, uuid, integer)
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.customer_experience_risk_tickets(timestamptz, timestamptz, uuid, uuid, text, text, text, uuid, integer)
+  TO authenticated, service_role;
+
+-- 6.3.1 Feed filtrado de alertas (misma semántica de filtros que el resto)
+CREATE OR REPLACE FUNCTION public.customer_experience_alerts_feed(
+  p_from timestamptz,
+  p_to timestamptz,
+  p_client_id uuid DEFAULT NULL,
+  p_branch_id uuid DEFAULT NULL,
+  p_channel text DEFAULT NULL,
+  p_sentiment text DEFAULT NULL,
+  p_risk text DEFAULT NULL,
+  p_agent_id uuid DEFAULT NULL,
+  p_limit integer DEFAULT 100
+)
+RETURNS TABLE (
+  id uuid,
+  ticket_id uuid,
+  interaction_id uuid,
+  analysis_id uuid,
+  alert_type text,
+  severity text,
+  title text,
+  description text,
+  evidence jsonb,
+  recommendation text,
+  status text,
+  assigned_to uuid,
+  acknowledged_by uuid,
+  acknowledged_at timestamptz,
+  resolved_at timestamptz,
+  dedupe_key text,
+  created_at timestamptz,
+  updated_at timestamptz,
+  ticket_number text,
+  ticket_title text,
+  ticket_client_id uuid,
+  ticket_branch_id uuid,
+  ticket_assigned_to uuid,
+  client_name text,
+  contact_name text
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT
+    a.id, a.ticket_id, a.interaction_id, a.analysis_id,
+    a.alert_type, a.severity, a.title, a.description, a.evidence,
+    a.recommendation, a.status, a.assigned_to, a.acknowledged_by,
+    a.acknowledged_at, a.resolved_at, a.dedupe_key, a.created_at,
+    a.updated_at,
+    t.ticket_number, t.title AS ticket_title,
+    t.client_id AS ticket_client_id, t.branch_id AS ticket_branch_id,
+    t.assigned_to AS ticket_assigned_to,
+    hc.full_name AS client_name, c.full_name AS contact_name
+  FROM public.customer_experience_alerts a
+  JOIN public.tickets t ON t.id = a.ticket_id
+  LEFT JOIN public.customer_interactions ci ON ci.id = a.interaction_id
+  LEFT JOIN public.customer_sentiment_analyses sa ON sa.id = a.analysis_id
+  LEFT JOIN public.helpdesk_clients hc ON hc.id = t.client_id
+  LEFT JOIN public.contacts c ON c.id = t.contact_id
+  WHERE a.created_at >= p_from
+    AND a.created_at <= p_to
+    AND (p_client_id IS NULL OR t.client_id = p_client_id)
+    AND (p_branch_id IS NULL OR t.branch_id = p_branch_id)
+    AND (p_channel IS NULL OR ci.channel = p_channel)
+    AND (p_sentiment IS NULL OR sa.sentiment = p_sentiment)
+    AND (p_risk IS NULL OR sa.experience_risk = p_risk)
+    AND (p_agent_id IS NULL OR t.assigned_to = p_agent_id)
+  ORDER BY a.created_at DESC
+  LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200);
+$$;
+
+REVOKE ALL ON FUNCTION public.customer_experience_alerts_feed(timestamptz, timestamptz, uuid, uuid, text, text, text, uuid, integer)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.customer_experience_alerts_feed(timestamptz, timestamptz, uuid, uuid, text, text, text, uuid, integer)
   TO authenticated, service_role;
 
 -- 6.4 Timeline de experiencia por ticket (también protege evidencia por RLS)
@@ -1914,7 +2046,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY INVOKER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
   SELECT
     v.interaction_id, v.ticket_id, v.channel, v.source_type, v.source_id,
@@ -1944,7 +2076,7 @@ CREATE OR REPLACE FUNCTION public.encolar_interacciones_historicas(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   v_limit integer := LEAST(GREATEST(COALESCE(p_limite, 500), 1), 2000);
@@ -2020,51 +2152,119 @@ REVOKE ALL ON FUNCTION public.encolar_interacciones_historicas(integer, integer)
 GRANT EXECUTE ON FUNCTION public.encolar_interacciones_historicas(integer, integer) TO authenticated, service_role;
 
 -- ----------------------------------------------------------------------------
--- 7. Cron opcional cada 5 minutos (requiere function desplegada + secreto)
---    Secretos esperados en Vault (se crean fuera de la migración):
+-- 7. Activación administrativa explícita del procesamiento (sin cron automático)
+--    La migración NO programa cron ni activa la IA. Un admin/owner debe invocar
+--    `configurar_procesamiento_experiencia(true)` de forma deliberada. Al
+--    deshabilitar se desprograma el cron. Secretos esperados en Vault:
 --      resumen_itsm_base_url (ya usado por otros crons)
 --      intelligence_cron_service_key (service_role key)
---    Si faltan, el cron no hace nada y queda aviso.
+--    Si faltan secretos, el job no hace nada y deja aviso.
 -- ----------------------------------------------------------------------------
-DO $cron$
+
+REVOKE ALL ON FUNCTION public.normalizar_texto_interaccion(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.hash_contenido_interaccion(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.extraer_email_correo_entrante(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.extraer_email_id_comentario(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.clasificar_comentario_interaccion(uuid, uuid, boolean, text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.clasificar_descripcion_ticket(public.tickets)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.registrar_customer_interaction(uuid, text, uuid, text, text, text, uuid, timestamptz, text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lc_risk_rank(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.lc_frustration_rank(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.lc_risk_rank(text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.lc_frustration_rank(text) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.configurar_procesamiento_experiencia(p_habilitado boolean)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
 DECLARE
+  v_cron boolean := false;
+  v_motivo text := NULL;
+  v_pendientes bigint := 0;
   job_rec RECORD;
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron')
-     AND EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_net') THEN
+  IF p_habilitado IS NULL THEN
+    RAISE EXCEPTION 'p_habilitado es obligatorio' USING ERRCODE = '22023';
+  END IF;
+  IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
+    RAISE EXCEPTION 'No autorizado: se requiere rol admin u owner' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.knowledge_config (clave, valor, tipo, descripcion)
+  VALUES (
+    'ia_experiencia_habilitado',
+    CASE WHEN p_habilitado THEN 'true' ELSE 'false' END,
+    'booleano',
+    'Activa el análisis asíncrono de experiencia del cliente (false por defecto; requiere activación administrativa explícita)'
+  )
+  ON CONFLICT (clave) DO UPDATE SET
+    valor = EXCLUDED.valor,
+    updated_at = now();
+
+  -- Desprograma cualquier job previo antes de decidir si se programa.
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
     FOR job_rec IN SELECT jobid FROM cron.job WHERE jobname = 'process-customer-interaction' LOOP
       PERFORM cron.unschedule(job_rec.jobid);
     END LOOP;
 
-    PERFORM cron.schedule(
-      'process-customer-interaction',
-      '*/5 * * * *',
-      $job$
-      DO $inner$
-      DECLARE
-        base_url TEXT := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'resumen_itsm_base_url' LIMIT 1);
-        service_key TEXT := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'intelligence_cron_service_key' LIMIT 1);
-      BEGIN
-        IF base_url IS NULL OR service_key IS NULL THEN
-          RAISE NOTICE 'process-customer-interaction omitido: faltan secretos resumen_itsm_base_url o intelligence_cron_service_key';
-          RETURN;
-        END IF;
-        PERFORM net.http_post(
-          url := base_url || '/functions/v1/process-customer-interaction',
-          headers := jsonb_build_object(
-            'Content-Type', 'application/json',
-            'Authorization', 'Bearer ' || service_key
-          ),
-          body := jsonb_build_object('batch_size', 5, 'trigger', 'cron')
+    IF p_habilitado THEN
+      IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_net') THEN
+        PERFORM cron.schedule(
+          'process-customer-interaction',
+          '*/5 * * * *',
+          $job$
+          DO $inner$
+          DECLARE
+            base_url TEXT := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'resumen_itsm_base_url' LIMIT 1);
+            service_key TEXT := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'intelligence_cron_service_key' LIMIT 1);
+          BEGIN
+            IF base_url IS NULL OR service_key IS NULL THEN
+              RAISE NOTICE 'process-customer-interaction omitido: faltan secretos resumen_itsm_base_url o intelligence_cron_service_key';
+              RETURN;
+            END IF;
+            PERFORM net.http_post(
+              url := base_url || '/functions/v1/process-customer-interaction',
+              headers := jsonb_build_object(
+                'Content-Type', 'application/json',
+                'Authorization', 'Bearer ' || service_key
+              ),
+              body := jsonb_build_object('batch_size', 5, 'trigger', 'cron')
+            );
+          END $inner$;
+          $job$
         );
-      END $inner$;
-      $job$
-    );
-    RAISE NOTICE 'Job pg_cron programado: process-customer-interaction (*/5 min)';
-  ELSE
-    RAISE NOTICE 'pg_cron/pg_net no disponible: invoca process-customer-interaction manualmente o por cron externo';
+        v_cron := true;
+      ELSE
+        v_motivo := 'pg_net no disponible';
+      END IF;
+    END IF;
+  ELSIF p_habilitado THEN
+    v_motivo := 'pg_cron no disponible';
   END IF;
-END
-$cron$;
+
+  SELECT count(*) INTO v_pendientes
+  FROM public.customer_interaction_jobs
+  WHERE status = 'pending';
+
+  RETURN jsonb_build_object(
+    'habilitado', p_habilitado,
+    'cron_programado', v_cron,
+    'motivo', v_motivo,
+    'trabajos_pendientes', v_pendientes
+  );
+END;
+$$;
+
+COMMENT ON FUNCTION public.configurar_procesamiento_experiencia(boolean) IS
+  'Activa/desactiva el análisis de experiencia y programa/desprograma su cron solo por decisión explícita de admin/owner.';
+
+REVOKE ALL ON FUNCTION public.configurar_procesamiento_experiencia(boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.configurar_procesamiento_experiencia(boolean)
+  TO authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';

@@ -129,6 +129,8 @@ asignación): `id`, `alert_id`, `actor_id`, `action`, `from_status`,
 - `customer_experience_trends(...)`: serie diaria UTC.
 - `customer_experience_risk_tickets(...)`: tickets en riesgo con motivos
   explícitos, evolución, sin respuesta, brecha comunicativa y evidencia.
+- `customer_experience_alerts_feed(...)`: feed de alertas con filtros
+  consistentes (fecha, cliente, sucursal, canal, sentimiento, riesgo, agente).
 - `customer_experience_ticket_timeline(ticket_id)`: timeline del ticket (solo
   staff; incluye evidencia).
 - `encolar_interacciones_historicas(p_limite, p_ultimos_dias)`: backfill manual
@@ -136,6 +138,8 @@ asignación): `id`, `alert_id`, `actor_id`, `action`, `from_status`,
 
 ## Funciones de cola
 
+- `configurar_procesamiento_experiencia(p_habilitado)` (solo admin/owner;
+  actualiza `ia_experiencia_habilitado` y programa/desprograma el cron).
 - `reclamar_customer_interaction_job(p_worker_id)` (solo `service_role`).
 - `fallar_customer_interaction_job(p_job_id, p_error, p_terminal)`.
 - `liberar_customer_interaction_job(p_job_id, p_delay_seconds)`.

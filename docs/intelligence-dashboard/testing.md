@@ -1,18 +1,42 @@
 # Pruebas
 
-## Ejecutadas en el repositorio
-
-Comandos:
+## Ejecutadas tras la corrección de hallazgos (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
 
 ```bash
+npx vitest run tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts
+# 4 archivos, 55 pruebas pasaron.
+
 npx vitest run
-npx tsc -p tsconfig.app.json --noEmit
-npm run lint
+# 570 pasaron, 2 fallos preexistentes ajenos al cambio:
+# tests/ticketEmailTemplates.test.ts (URL base) y tests/transferService.test.ts (orden).
+
 npm run build
+# Exitoso.
+
+npx tsc -p tsconfig.app.json --noEmit
+# 0 errores en archivos tocados; persisten errores preexistentes en otros módulos.
+
+npm run lint
+# Sin errores nuevos en archivos tocados; persisten 2 errores preexistentes en AuditDashboard.tsx
+# y 1 warning preexistente en src/services/ai/configService.ts:41 (no-explicit-any).
+
+docker run --rm -v "$PWD":/work -w /work denoland/deno:latest \
+  deno check supabase/functions/_shared/customer-experience.ts \
+  supabase/functions/process-customer-interaction/index.ts \
+  supabase/functions/intelligence-copilot/index.ts
+# exit 0.
+
+# Pruebas de integración SQL en PostgreSQL 16 efímero (sin producción):
+# - migración aplicada con ON_ERROR_STOP=1 (exit 0);
+# - permisos EXECUTE/search_path de funciones internas;
+# - clasificación de roles (incluido auditor), RLS por rol, filtros de alertas;
+# - actualización de alertas por columnas, activación/desactivación admin, cola/reintentos/dead-letter.
+# Resultado: AUDIT_FIX_SQL_OK y AUDIT_FIX_SQL2_OK.
 ```
 
-Resultados reales: ver el reporte de la entrega (se ejecutan antes de
-finalizar; no se declara una prueba pasada sin ejecutarla).
+Pendiente en Supabase hosting/staging con JWT reales, `verify_jwt` desplegado,
+`pg_cron`/`pg_net` reales y proveedor IA real. No se declara prueba real de
+producción.
 
 ## Cobertura unitaria nueva (`tests/customerExperience.test.ts`)
 

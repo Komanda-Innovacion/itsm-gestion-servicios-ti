@@ -18,13 +18,25 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 
 - `portal_is_support_staff()` cubre `admin`, `owner`, `tecnico`, `auditor`.
 - `is_technician_or_admin()` cubre `admin`, `owner`, `tecnico`.
-- Las tablas nuevas no otorgan DML directo a `authenticated`; escritura solo
-  vía `service_role` (Edge Functions) y RPCs `SECURITY DEFINER` con `EXECUTE`
-  revocado de `PUBLIC`, `anon` y `authenticated` cuando corresponde.
+- Las tablas nuevas solo conceden `SELECT` a `authenticated` (con RLS de staff).
+  La única escritura directa es `UPDATE` en columnas de seguimiento de
+  `customer_experience_alerts` (`status`, `assigned_to`, `acknowledged_by`,
+  `acknowledged_at`, `resolved_at`); evidencia, vínculo con ticket/análisis,
+  tipo, severidad y `dedupe_key` no son escribibles por `authenticated`.
+  El resto de la escritura es vía `service_role` (Edge Functions) o funciones
+  internas `SECURITY DEFINER` con `EXECUTE` revocado de `PUBLIC`, `anon` y
+  `authenticated` (`registrar_customer_interaction`, `clasificar_*`, helpers,
+  cola y backfill).
+- `registrar_customer_interaction` solo lo invocan triggers/funciones internas;
+  no es ejecutable por PostgREST. Las funciones `SECURITY DEFINER` nuevas usan
+  `SET search_path = pg_catalog, public` y validan parámetros.
 - Las vistas/RPCs de métricas son `SECURITY INVOKER`, por lo que las políticas
   RLS del llamador se aplican además de los filtros explícitos.
 - El timeline exige `portal_is_support_staff()` aunque la RLS ya bloquee al
   cliente.
+- Clasificación de experiencia: `admin/owner/tecnico` = `agent`; `read_only`
+  (Portal) = `customer`; `auditor` y roles inesperados = `unknown` (excluidos);
+  mensajes internos/de sistema también se excluyen.
 
 ## Edge Functions
 
@@ -42,18 +54,25 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 
 ## Privacidad y minimización
 
+### Qué se envía, qué se redacta y qué se conserva
+
+| Flujo | Se envía al proveedor IA | Se redacta antes de enviar | Se conserva en BD |
+| --- | --- | --- | --- |
+| `process-customer-interaction` | Rol verificado (`customer`/`agent`), canal, estado del ticket, categoría redactada, cuerpo del mensaje redactado (≤ 12 000 chars) | Correos (`[correo]`), teléfonos (`[teléfono]`), RFC/CURP (`[identificador]`), tokens/API keys/`Bearer`, hashes largos (`[credencial]`), HTML/etiquetas, comentarios HTML y marcadores de correo. **No se envía el título del ticket** ni IDs/nombres de cliente/agente/sucursal | `customer_interactions` referencia fuente/hash/metadatos mínimos (sin duplicar el contenido original); `customer_sentiment_analyses` guarda clasificación, scores, `topics` (≤8), `evidence` (≤5 extractos de ≤400 chars verificados contra el texto redactado), recomendación, proveedor/modelo/versión y tokens/latencia. `last_error` truncado y redactado |
+| `intelligence-copilot` | Pregunta redactada (≤ 2 000 chars), periodo, filtros agregados (canal/sentimiento/riesgo), métricas deterministas, tendencias agregadas (últimos 45 días) y filas de riesgo con folio, estado, riesgo, motivos y clasificaciones numéricas | No se envían nombres de cliente/contacto/agente, sucursal, título del ticket, IDs UUID internos, evidencia textual cruda, descripciones ni recomendaciones libres de alertas/tickets. La evidencia para la UI se arma en el backend y no viaja al modelo | Respuesta del copiloto se devuelve al staff autorizado; evidencia referenciada se construye desde filas autorizadas por RLS |
+
 - No se copian correos completos, HTML, adjuntos ni grabaciones.
-- Antes de enviar a IA:
-  - se eliminan HTML/etiquetas, comentarios HTML y marcadores de correo;
-  - se enmascaran correos (`[correo]`), teléfonos (`[teléfono]`), tokens/API
-    keys/`Bearer`, hashes largos (`[credencial]`);
-  - se limita el contenido a 12 000 caracteres.
 - El contenido analizado es solo el de un mensaje por interacción (no todo el
   hilo) para reducir exposición.
-- `evidence` se limita a 5 extractos de hasta 400 caracteres y se verifica que
-  existan en el contenido enviado.
-- `topics` máximo 8.
-- `last_error` truncado y redactado.
+- La redacción es determinista por patrones; **no reconoce nombres propios ni
+  direcciones postales dentro del texto libre del mensaje**. Por eso el análisis
+  de mensajes omite metadatos identificables (título/IDs/nombres) y el copiloto
+  no recibe texto libre de clientes; los nombres/domicilios que el propio
+  cliente escriba en el cuerpo del mensaje siguen siendo necesarios para
+  comprender el problema técnico y se conservan solo con acceso staff. Esta
+  limitación debe considerarse en la política de tratamiento de datos y en la
+  selección del proveedor IA.
+- `topics` máximo 8; `last_error` truncado y redactado.
 
 ## Defensa contra prompt injection
 
@@ -65,7 +84,25 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 - La IA no tiene herramientas de escritura ni acceso a base de datos: solo el
   procesador, con service_role, escribe resultados y alertas derivadas de
   reglas locales.
-- El copiloto recibe evidencia resumida y no puede ejecutar acciones.
+- El copiloto recibe únicamente métricas agregadas, folios y clasificaciones
+  (sin texto libre sensible) y no puede ejecutar acciones.
+
+## Activación y apagado del procesamiento
+
+- `ia_experiencia_habilitado` inicia en `false`; la migración **no** programa
+  ningún cron ni habilita IA automáticamente.
+- La activación/desactivación explícita se realiza por un `admin`/`owner`
+  mediante `public.configurar_procesamiento_experiencia(p_habilitado)` (o el
+  interruptor de Configuración → Proveedores IA). Al activar, la RPC programa el
+  cron `process-customer-interaction` solo si existen `pg_cron`/`pg_net`; al
+  desactivar, lo desprograma y la función procesadora responde `omitido`.
+- Con IA deshabilitada, los triggers siguen registrando interacciones con
+  `processing_status = 'skipped'` y **no** crean trabajos de IA; el dashboard
+  opera con cobertura cero/sin análisis y no ejecuta acciones sobre tickets. Si
+  quedaban trabajos pendientes de un periodo activo anterior, al reactivar el
+  cron los procesará (revisar presupuesto/pendientes antes de activar); lo
+  capturado durante el apagado no se analiza automáticamente y requiere
+  backfill explícito si se desea.
 
 ## Datos sensibles y retención
 
@@ -98,4 +135,12 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   Komanda.
 - No hay cuota por organización implementada porque el sistema no es
   multi-tenant; existe límite de lote (1–20 trabajos por invocación), reintentos
-  acotados y `max_tokens` configurable.
+  acotados y `max_tokens` configurable. La activación es explícita y puede
+  desactivarse en cualquier momento; no hay presupuesto/circuit breaker de costo
+  automático (pendiente operativo).
+- La redacción de texto libre no detecta nombres propios ni direcciones; se
+  documenta como riesgo residual aceptado solo con revisión de la política de
+  tratamiento de datos.
+- Las métricas históricas solo cubren interacciones capturadas desde la
+  activación del módulo; el dashboard muestra `data_quality` y advierte cuando
+  el periodo consultado precede a la captura.

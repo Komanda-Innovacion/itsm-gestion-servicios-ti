@@ -104,6 +104,12 @@ export interface CustomerExperienceOverview {
     };
   };
   last_updated_at: string | null;
+  data_quality?: {
+    capture_started_at: string | null;
+    period_precedes_capture: boolean;
+    coverage_basis?: string;
+    note?: string;
+  };
 }
 
 export interface CustomerExperienceTrendPoint {
