@@ -26,6 +26,8 @@ export interface AuthContextType {
   isOwner: boolean;
   canEdit: boolean;
   canViewAudit: boolean;
+  /** Ver y cambiar la configuración de auditoría (admin y owner) */
+  canManageAudit: boolean;
   /** Mantenimiento de usuarios (pestaña Usuarios de Configuración) */
   canManageUsers: boolean;
   signUp: (email: string, password: string, userData?: any) => Promise<void>;

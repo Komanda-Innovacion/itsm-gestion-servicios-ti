@@ -48,7 +48,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
       }
 
       if (requireAuditView && !canViewAudit) {
-        toast.error("Acceso denegado. Solo admin o auditor pueden ver la auditoría.");
+        toast.error(
+          "Acceso denegado. Solo administradores, propietarios o auditores pueden ver la auditoría.",
+        );
         navigate("/");
         return;
       }

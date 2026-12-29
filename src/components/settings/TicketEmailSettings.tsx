@@ -20,7 +20,6 @@ import {
   useTicketEmailSettings,
 } from "@/hooks/useTicketEmailSettings";
 import { invalidateTicketEmailSettingsCache } from "@/services/notificationService";
-import { auditLog } from "@/utils/auditHelper";
 import {
   ticketEmailSettingsService,
   type CategoriaCorreoTicket,
@@ -120,18 +119,6 @@ export function TicketEmailSettings() {
       // invalidarla, el cambio no se notaría hasta que pasara ese tiempo.
       invalidateTicketEmailSettingsCache();
       toast.success("Configuración de correos guardada.");
-      void auditLog.update(
-        "configuration",
-        "ticket_email_settings",
-        1,
-        {
-          envio_recepcion: configuracion.envio_recepcion,
-          envio_respuesta: configuracion.envio_respuesta,
-          envio_cierre: configuracion.envio_cierre,
-        },
-        { ...borrador },
-        "Configuración de correos de tickets actualizada desde Configuración",
-      );
     },
     onError: (error: Error) => {
       toast.error(

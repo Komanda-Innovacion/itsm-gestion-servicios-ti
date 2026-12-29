@@ -3,6 +3,8 @@ import { AuditService } from "@/services/auditService";
 import { AuditEventInput } from "@/types/audit";
 import { useCallback, useMemo } from "react";
 
+type EntityId = string | number | null | undefined;
+
 /**
  * Hook para registrar eventos de auditoría desde componentes.
  * Provee helpers tipados para CRUD automático.
@@ -12,17 +14,14 @@ export function useAuditLog() {
 
   const userContext = useMemo(
     () => ({
-      user_id: profile?.id ? Number(profile.id) || 0 : 0,
-      username: profile?.full_name || profile?.username || user?.email || "unknown",
+      user_id: 0,
+      username: profile?.full_name || profile?.username || user?.email || "Sin nombre",
       user_role: profile?.role || "unknown",
       session_id: user?.id || null,
     }),
     [profile, user],
   );
 
-  /**
-   * Log genérico
-   */
   const log = useCallback(
     async (event: AuditEventInput) => {
       return AuditService.logEvent(event, userContext);
@@ -30,23 +29,20 @@ export function useAuditLog() {
     [userContext],
   );
 
-  /**
-   * Registrar CREATE
-   */
   const logCreate = useCallback(
     (
       module: AuditEventInput["module"],
       entityType: string,
-      entityId: number | null,
+      entityId: EntityId,
       entityDescription?: string,
-      additionalData?: any,
+      additionalData?: Record<string, unknown>,
     ) => {
       return AuditService.logEvent(
         {
           action: "CREATE",
           module,
           entity_type: entityType,
-          entity_id: entityId,
+          entity_id: entityId ?? null,
           entity_description: entityDescription,
           additional_data: additionalData,
         },
@@ -56,14 +52,11 @@ export function useAuditLog() {
     [userContext],
   );
 
-  /**
-   * Registrar UPDATE con diff campo a campo
-   */
   const logUpdate = useCallback(
     (
       module: AuditEventInput["module"],
       entityType: string,
-      entityId: number | null,
+      entityId: EntityId,
       oldData: Record<string, any>,
       newData: Record<string, any>,
       entityDescription?: string,
@@ -77,7 +70,7 @@ export function useAuditLog() {
           action: "UPDATE",
           module,
           entity_type: entityType,
-          entity_id: entityId,
+          entity_id: entityId ?? null,
           entity_description: entityDescription,
           change_reason: `${diffs.length} campo(s) modificado(s)`,
           additional_data: { changes: diffs },
@@ -88,14 +81,11 @@ export function useAuditLog() {
     [userContext],
   );
 
-  /**
-   * Registrar DELETE
-   */
   const logDelete = useCallback(
     (
       module: AuditEventInput["module"],
       entityType: string,
-      entityId: number | null,
+      entityId: EntityId,
       entityDescription?: string,
     ) => {
       return AuditService.logEvent(
@@ -103,7 +93,7 @@ export function useAuditLog() {
           action: "DELETE",
           module,
           entity_type: entityType,
-          entity_id: entityId,
+          entity_id: entityId ?? null,
           entity_description: entityDescription,
           severity: "CRITICAL",
         },
@@ -113,14 +103,11 @@ export function useAuditLog() {
     [userContext],
   );
 
-  /**
-   * Registrar ASSIGN
-   */
   const logAssign = useCallback(
     (
       module: AuditEventInput["module"],
       entityType: string,
-      entityId: number | null,
+      entityId: EntityId,
       assignee: string,
       entityDescription?: string,
     ) => {
@@ -129,7 +116,7 @@ export function useAuditLog() {
           action: "ASSIGN",
           module,
           entity_type: entityType,
-          entity_id: entityId,
+          entity_id: entityId ?? null,
           entity_description: entityDescription,
           change_reason: `Asignado a ${assignee}`,
           severity: "HIGH",
@@ -140,9 +127,6 @@ export function useAuditLog() {
     [userContext],
   );
 
-  /**
-   * Registrar EXPORT
-   */
   const logExport = useCallback(
     (
       module: AuditEventInput["module"],

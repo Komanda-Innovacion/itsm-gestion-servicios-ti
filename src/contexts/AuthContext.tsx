@@ -6,6 +6,8 @@ import { ProfileService } from "@/services/profileService";
 import { useAuthOperations } from "@/hooks/useAuthOperations";
 import { SessionSecurityService } from "@/services/sessionSecurityService";
 import { AuthContextType, UserProfile } from "@/types/auth";
+import { auditLog } from "@/utils/auditHelper";
+import { clearAuditConfigCache } from "@/services/auditService";
 import { toast } from "sonner";
 
 interface AuthProviderProps {
@@ -45,6 +47,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const canEdit = isAdmin || isTechnician;
   // La auditoría la consultan admin, auditor y owner (propietario funcional).
   const canViewAudit = isAdmin || isAuditor || isOwner;
+  // Solo admin y owner pueden cambiar la configuración de auditoría.
+  const canManageAudit = isAdmin || isOwner;
   const canManageUsers = isAdmin || isOwner;
 
   // Comparte la solicitud en curso y evita recargar el perfil del mismo usuario.
@@ -77,6 +81,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     profileRequestRef.current = { userId, promise };
     return promise;
   };
+
+  // Limpia cachés de auditoría al cambiar de usuario o rol para no mezclar contexto.
+  useEffect(() => {
+    auditLog.clearCache();
+    clearAuditConfigCache();
+  }, [user?.id, profile?.role]);
 
   // Session validation for security (throttled to avoid excessive calls)
   useEffect(() => {
@@ -187,6 +197,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isOwner,
     canEdit,
     canViewAudit,
+    canManageAudit,
     canManageUsers,
     signUp,
     signIn,
