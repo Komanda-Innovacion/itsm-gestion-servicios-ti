@@ -27,6 +27,33 @@ export const ticketPriorityService = {
   },
 
   /**
+   * Resuelve el contexto B2B de un contacto (sucursal accesible con póliza
+   * activa de mayor peso y prioridad/SLA calculados). Se usa al vincular un
+   * contacto a un ticket existente para reflejar la póliza vigente.
+   */
+  async resolveContactContext(
+    contactId: string,
+    incidentSeverity: IncidentSeverity = "medium"
+  ): Promise<{
+    branch_id: string | null;
+    calculated_priority: TicketPriorityCalculation["calculated_priority"] | null;
+    sla_due_at: string | null;
+    requires_admin_clearance: boolean;
+    policy_tier: string | null;
+    incident_severity: IncidentSeverity;
+  } | null> {
+    const { data, error } = await (supabase as any).rpc("resolve_contact_ticket_context", {
+      p_contact_id: contactId,
+      p_incident_severity: incidentSeverity,
+    });
+
+    if (error) throw error;
+
+    const row = Array.isArray(data) ? data[0] : data;
+    return row ?? null;
+  },
+
+  /**
    * Calcula prioridad y retorna solo los campos necesarios para crear ticket
    */
   async calculateForTicketCreation(

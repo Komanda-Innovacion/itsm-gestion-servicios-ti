@@ -63,7 +63,10 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
   const [creatingClient, setCreatingClient] = useState(false);
   const queryClient = useQueryClient();
 
-  const hasExternalSender = !ticket.client_id && (!!ticket.sender_email || !!ticket.sender_name);
+  const hasExternalSender =
+    !ticket.client_id &&
+    !ticket.contact_id &&
+    (!!ticket.sender_email || !!ticket.sender_name);
 
   const { data: categories = [] } = useQuery({
     queryKey: ["ticket-categories"],

@@ -387,6 +387,45 @@ export const ticketCrudService = {
       currentTicket?.sender_name ||
       null;
 
+    // Al vincular/cambiar un contacto B2B, recalcular sucursal, póliza,
+    // prioridad calculada y SLA con el contexto vigente del contacto.
+    if (updates.contact_id !== undefined) {
+      if (updates.contact_id) {
+        try {
+          const severity: "critical" | "high" | "medium" | "low" =
+            (updates.incident_severity as "critical" | "high" | "medium" | "low" | null | undefined) ??
+            (currentTicket?.incident_severity as "critical" | "high" | "medium" | "low" | null | undefined) ??
+            "medium";
+          const ctx = await ticketPriorityService.resolveContactContext(
+            updates.contact_id,
+            severity,
+          );
+          if (ctx?.branch_id) {
+            updates.branch_id = ctx.branch_id;
+            updates.calculated_priority = ctx.calculated_priority;
+            updates.sla_due_at = ctx.sla_due_at;
+            updates.requires_admin_clearance = ctx.requires_admin_clearance ?? false;
+            updates.policy_tier_snapshot = ctx.policy_tier;
+            updates.incident_severity = ctx.incident_severity ?? severity;
+          } else {
+            updates.branch_id = null;
+            updates.calculated_priority = null;
+            updates.sla_due_at = null;
+            updates.requires_admin_clearance = false;
+            updates.policy_tier_snapshot = null;
+          }
+        } catch (error) {
+          console.warn("No se pudo recalcular la prioridad B2B del contacto:", error);
+        }
+      } else {
+        updates.branch_id = null;
+        updates.calculated_priority = null;
+        updates.sla_due_at = null;
+        updates.requires_admin_clearance = false;
+        updates.policy_tier_snapshot = null;
+      }
+    }
+
     if (autoAssign && updates.status && updates.status !== currentTicket?.status && user?.id) {
       if (currentTicket?.assigned_to !== user.id) {
         updates.assigned_to = user.id;
