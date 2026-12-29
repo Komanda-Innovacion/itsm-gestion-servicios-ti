@@ -239,12 +239,18 @@ Secretos relevantes: `RESEND_API_KEY`, opcionalmente `AUDIT_ALERT_FROM` o
 `EMAIL_FROM`. El webhook de Slack y el correo de alertas se configuran en
 Auditoría → Configuración.
 
-### Activar el cron IMAP
+### Cron IMAP
 
-1. Desplegar `poll-imap-tickets` y ejecutar la validación en dry-run.
-2. Confirmar los secretos de Vault `resumen_itsm_base_url` e
-   `imap_service_role_key`.
-3. Ejecutar `scripts/activar-cron-imap.sql` tras aprobación explícita.
+El cron `poll-imap-tickets-every-minute` está activo en producción desde el
+2026-12-28 (job de `pg_cron`, cada minuto). `poll-imap-tickets` está desplegada
+con `verify_jwt = true` y registra `IMAP_SYNC` / `IMAP_SYNC_FAILED` en
+`audit_log`. Para operación, pausa, reactivación y retención consultar
+`docs/imap-operacion-produccion.md`.
+
+Para reactivar tras una pausa: confirmar los secretos de Vault
+`resumen_itsm_base_url` e `imap_service_role_key` y ejecutar
+`scripts/activar-cron-imap.sql` (idempotente). No repetir el corte con el
+cursor ya inicializado.
 
 ### Retención y mantenimiento
 

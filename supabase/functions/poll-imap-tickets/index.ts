@@ -1010,6 +1010,30 @@ async function ejecutar(req: Request): Promise<Response> {
           continue;
         }
 
+        // Filtro de auto-notificaciones del propio sistema (misma regla que
+        // receive-ticket-email): evita que los correos de asignación/acuse
+        // enviados desde soporte@komanda.mx hacia el propio buzón generen
+        // tickets en bucle. Se marca como omitido y el cursor avanza.
+        const systemEmails = (
+          Deno.env.get("SYSTEM_EMAILS") ||
+          "soporte@komanda.mx,noreply@komanda.mx,no-reply@komanda.mx"
+        )
+          .split(",")
+          .map((value) => value.trim().toLowerCase())
+          .filter(Boolean);
+        if (systemEmails.includes(email.senderEmail.toLowerCase())) {
+          await markHistorical(supabase, [uid], state.uidValidity, "remitente_sistema");
+          skipped += 1;
+          const advancedSystem = await supabase.rpc("advance_imap_cursor", {
+            p_mailbox: MAILBOX, p_lock_token: lockToken,
+            p_uidvalidity: Number(state.uidValidity), p_uid: Number(uid),
+          });
+          if (!advancedSystem.error && advancedSystem.data === true) {
+            lastAdvancedUid = Number(uid);
+          }
+          continue;
+        }
+
         {
           const inboundClaim = await supabase.rpc("claim_inbound_message", {
             p_message_id: inboundMessageId,
