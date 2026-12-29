@@ -180,6 +180,15 @@ verify_jwt = false
 # Diagnostic endpoint: requires a valid JWT; IMAP credentials remain server-side secrets.
 verify_jwt = true
 
+[functions.poll-imap-tickets]
+# Poller IMAP invocado por pg_cron con la service_role key (JWT válido).
+# Solo recepción de correo → tickets; el envío sigue por Resend.
+verify_jwt = true
+
+[functions.upload-ticket-attachment]
+# Carga de adjuntos de tickets: exige JWT válido y autoriza por ticket en servidor.
+verify_jwt = true
+
 # ── Acceso por código OTP (NO cambiar a magic link) ─────────────────────────
 # Vía principal: la función edge `auth-request-code` genera el código con
 # `generateLink` y lo envía por Resend, sin pasar por el correo de Supabase.

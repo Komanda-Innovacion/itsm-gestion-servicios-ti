@@ -1,0 +1,4 @@
+# Usuario efímero del laboratorio IMAP (passwd-file de Dovecot).
+# Formato: usuario:{PLAIN}contraseña:uid:gid::home
+# La contraseña solo se usa dentro del laboratorio P0.2; nunca en producción.
+lab:{PLAIN}lab-imap-p02:5000:5000::/var/mail/lab

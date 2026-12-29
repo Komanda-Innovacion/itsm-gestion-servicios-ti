@@ -1,5 +1,10 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import {
+  buildAttachmentStoragePath,
+  validateAttachmentFile,
+  WEB_ATTACHMENT_POLICY,
+} from "../_shared/attachment-policy.ts";
 
 /**
  * create-portal-ticket
@@ -26,24 +31,12 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ALLOWED_MIME = [
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/gif",
-  "image/webp",
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/plain",
-  "text/csv",
-  "application/zip",
-  "application/x-zip-compressed",
-];
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 5;
+
+interface ArchivoValidado {
+  file: File;
+  bytes: Uint8Array;
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -102,13 +95,19 @@ serve(async (req) => {
     if (files.length > MAX_FILES) {
       return json({ error: `Máximo ${MAX_FILES} archivos adjuntos` }, 400);
     }
+    // Validación de servidor con la política compartida (MIME, tamaño,
+    // extensión y firma del contenido; perfil web de 20 MB).
+    const archivosValidados: ArchivoValidado[] = [];
     for (const f of files) {
-      if (!ALLOWED_MIME.includes(f.type)) {
-        return json({ error: `Tipo de archivo no permitido: ${f.name}` }, 400);
+      const veredicto = await validateAttachmentFile(f, WEB_ATTACHMENT_POLICY);
+      if (!veredicto.ok) {
+        return json(
+          { error: `${veredicto.message ?? "Archivo no permitido"}: ${f.name}`, code: veredicto.code },
+          400,
+        );
       }
-      if (f.size > MAX_FILE_BYTES) {
-        return json({ error: `El archivo ${f.name} supera 20MB` }, 400);
-      }
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      archivosValidados.push({ file: f, bytes });
     }
 
     // 4. Validar categoría (opcional)
@@ -357,17 +356,13 @@ serve(async (req) => {
     });
 
     // 10. Subir adjuntos al bucket privado y registrarlos
-    for (const f of files) {
-      const sanitizedName = f.name
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .replace(/[^a-zA-Z0-9._-]/g, "_");
-      const filePath = `tickets/${created.id}/${Date.now()}-${sanitizedName}`;
-      const buf = new Uint8Array(await f.arrayBuffer());
+    for (const { file: f, bytes: buf } of archivosValidados) {
+      // Ruta canónica construida por el servidor: tickets/<ticket_id>/<uuid>-<nombre>.
+      const filePath = buildAttachmentStoragePath(created.id, crypto.randomUUID(), f.name);
 
       const { error: upErr } = await admin.storage
         .from("ticket-attachments")
-        .upload(filePath, buf, { contentType: f.type });
+        .upload(filePath, buf, { contentType: f.type, upsert: false });
 
       if (upErr) {
         console.error("Error subiendo adjunto:", upErr);

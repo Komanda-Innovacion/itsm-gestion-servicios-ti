@@ -1,0 +1,70 @@
+==============================================================================
+EVIDENCIA DE ESTADO PREVIO — R5 + R4
+Proyecto: rpcivoqkuwwkyfmqprcz
+Capturado: 2026-12-23T17:09:05
+Metodo: MCP Supabase (execute_sql) — solo lectura
+==============================================================================
+
+--- 1. IDENTIFICACION DEL PROYECTO ---
+  base_datos | version_postgres | migraciones | politicas
+  postgres | 17.12 | 152 | 161
+
+--- 2. CONTEO DE DATOS ---
+  tabla | filas
+  contacts | 3
+  invoice_files | 0
+  profiles | 2
+  purchases | 0
+  ticket_attachments | 0
+  ticket_categories | 11
+  ticket_comments | 18
+  ticket_history | 56
+  tickets | 10
+
+--- 3. PERMISOS service_role (5 tablas de R4) ---
+  table_name | privs
+  contacts | REFERENCES,TRIGGER,TRUNCATE
+  helpdesk_clients | REFERENCES,TRIGGER,TRUNCATE
+  ticket_attachments | REFERENCES,TRIGGER,TRUNCATE
+  ticket_comments | REFERENCES,TRIGGER,TRUNCATE
+  ticket_history | REFERENCES,TRIGGER,TRUNCATE
+
+--- 4. EXECUTE de insert_invoice_file_metadata ---
+  public_ejecuta | anon_ejecuta | auth_ejecuta | srv_ejecuta
+  True | True | True | True
+
+--- 5. FIRMA de insert_invoice_file_metadata ---
+  firma | propietario | security_definer | search_path
+  p_purchase_id uuid, p_file_path text, p_file_name text, p_file_type text, p_file_size integer | postgres | True | NULL
+
+--- 6. NUMERO DE FIRMAS de la RPC ---
+  num_firmas
+  1
+
+--- 7. COLUMNAS de las tablas de archivos ---
+  table_name | tiene_storage_backend | tiene_external_url
+  invoice_files | 0 | 0
+  ticket_attachments | 0 | 0
+
+--- 8. CHECKS de las tablas de archivos ---
+  (sin filas)
+
+--- 9. INDICES de las tablas de archivos ---
+  tablename | indexname
+  invoice_files | invoice_files_pkey
+  ticket_attachments | ticket_attachments_pkey
+
+--- 10. ULTIMAS 5 MIGRACIONES REGISTRADAS ---
+  version | name
+  20261223202120 | ticket_email_settings
+  20261222212811 | 20261222203000_fix_get_contact_accessible_branches_enum_cast
+  20261222200342 | 20261222200000_fix_create_contact_on_the_fly_ambiguous_column
+  20261222183001 | 20261222190000_fix_phone_attentions_rls
+  20261219192259 | vault_rls_include_owner
+
+--- 11. ¿EXISTEN YA R4/R5? (deben estar ausentes) ---
+  (sin filas)
+
+--- 12. INVARIANTES QUE NO DEBEN CAMBIAR ---
+  politicas_rls | jobs_cron | funciones_public | tablas_public | objetos_storage
+  161 | 2 | 286 | 79 | 0

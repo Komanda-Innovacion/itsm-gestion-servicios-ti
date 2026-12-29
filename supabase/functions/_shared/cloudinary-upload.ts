@@ -40,6 +40,8 @@ export async function uploadToCloudinary(
   fileName: string,
   bytes: Uint8Array,
   contentType: string,
+  /** `public_id` determinista opcional (reintentos idempotentes sin sobrescribir). */
+  publicId?: string,
 ): Promise<CloudinaryUploadResult | null> {
   try {
     const form = new FormData();
@@ -49,8 +51,13 @@ export async function uploadToCloudinary(
       fileName,
     );
     form.append("folder", folder);
-    form.append("use_filename", "true");
-    form.append("unique_filename", "true");
+    if (publicId) {
+      form.append("public_id", publicId);
+      form.append("overwrite", "false");
+    } else {
+      form.append("use_filename", "true");
+      form.append("unique_filename", "true");
+    }
     form.append("resource_type", "auto");
     // Explícitos: sin esto algunos assets pueden quedar no-entregables
     form.append("type", "upload");

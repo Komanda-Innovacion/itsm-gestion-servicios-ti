@@ -1,0 +1,35 @@
+# =============================================================================
+# Laboratorio P0.2 — Servidor IMAP de pruebas (Dovecot).
+#
+# Imagen reproducible para validar la recepción IMAP de Komanda SIN tocar el
+# buzón real: usuario efímero "lab", Maildir inyectable por ficheros y
+# UIDVALIDITY controlable editando dovecot-uidlist con el servicio detenido.
+#
+# No se conecta a ningún dominio ni buzón de producción.
+# =============================================================================
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends dovecot-core dovecot-imapd \
+  && rm -rf /var/lib/apt/lists/*
+
+# Usuario de correo efímero del laboratorio (uid/gid 5000).
+RUN groupadd -g 5000 lab \
+  && useradd --uid 5000 --gid 5000 --create-home --home-dir /var/mail/lab lab \
+  && mkdir -p /var/mail/lab/Maildir/new /var/mail/lab/Maildir/cur /var/mail/lab/Maildir/tmp \
+  && chown -R 5000:5000 /var/mail/lab
+
+# Configuración standalone (sin includes de Debian).
+COPY dovecot.conf /etc/dovecot/dovecot.conf
+COPY users /etc/dovecot/users
+# 644: el proceso auth de Dovecot (uid dovecot) debe poder leer passwd-file.
+# Las credenciales son exclusivas y efímeras del laboratorio.
+RUN chmod 644 /etc/dovecot/users
+
+# Los certificados de laboratorio se montan en /etc/dovecot/certs/ (generados
+# en cada arranque por up.sh; nunca se commitean).
+VOLUME ["/etc/dovecot/certs"]
+
+EXPOSE 993
+
+CMD ["dovecot", "-F", "-c", "/etc/dovecot/dovecot.conf"]
