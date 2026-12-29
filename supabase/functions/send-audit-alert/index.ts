@@ -169,7 +169,8 @@ const handler = async (req: Request): Promise<Response> => {
         const from =
           Deno.env.get("AUDIT_ALERT_FROM") ||
           Deno.env.get("EMAIL_FROM") ||
-          "Auditoría <soporte@ejemplo.com>";
+          Deno.env.get("FROM_EMAIL") ||
+          "Auditoría <soporte@komanda.mx>";
         const html = `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 640px; margin: 0 auto;">
             <div style="background: #b91c1c; color: white; padding: 16px; border-radius: 8px 8px 0 0;">

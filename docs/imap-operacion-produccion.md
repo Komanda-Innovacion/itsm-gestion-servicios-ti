@@ -17,6 +17,7 @@
 | Secretos de Vault | `resumen_itsm_base_url`, `imap_service_role_key` |
 | Migraciones IMAP/adjuntos | Aplicadas en remoto (`04703`, `05000`, `203004`–`203006`, `20261224000000`, `20261224000001`, `20261228230000`, `20261228233000`) |
 | Retención operativa | Migración `20261229130000_imap_retencion_logs.sql`: cron diario `purge-imap-operational-logs-daily` (03:25) |
+| Alertas de salud | Migración `20261229140000_imap_alertas_salud.sql`: cron `imap-health-alert-check` cada 2 min; `audit_config.alert_email = eavalos@komanda.mx`; alerta CRITICAL a `send-audit-alert` |
 | Auditoría | Eventos `IMAP_SYNC` / `IMAP_SYNC_FAILED` en `audit_log` (`module = 'imap'`) |
 
 ## Qué hace el poller
@@ -63,9 +64,20 @@ FROM public.inbound_attachment_receipts WHERE status = 'error' ORDER BY updated_
 SELECT jobid, jobname, schedule, active FROM cron.job WHERE jobname LIKE '%imap%';
 ```
 
-Umbrales de alerta recomendados: `consecutive_errors > 0`, sin `last_success_at`
-en los últimos 5 minutos, `imap_run_log.status = 'error'`, o HTTP distinto de
-200 en `net._http_response`.
+### Alertas automáticas de salud
+
+El cron `imap-health-alert-check` (cada 2 minutos) ejecuta
+`public.check_imap_health_alerts()` y alerta por correo a
+`audit_config.alert_email` (`eavalos@komanda.mx`) cuando:
+
+- `consecutive_errors > 0`,
+- no hay ejecución exitosa en los últimos 5 minutos,
+- o la última corrida quedó en `error`/`partial` o con `errors > 0`.
+
+La alerta registra un evento `IMAP_SYNC_FAILED` con severidad `CRITICAL` en
+`audit_log` y llama a `send-audit-alert` (máximo una alerta cada 30 minutos).
+Si el cron `poll-imap-tickets-every-minute` está pausado deliberadamente, el
+monitor no alerta. Slack queda pendiente hasta contar con un webhook.
 
 ## Operación
 
