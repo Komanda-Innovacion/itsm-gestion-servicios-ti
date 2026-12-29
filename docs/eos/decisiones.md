@@ -199,6 +199,27 @@ se marca `Reemplazada por D-NNN` y se agrega una nueva.
   calificaciones. La Fase 4 cubre Accountability Chart + People Analyzer (L10 y
   V/TO ya estaban entregados en fases previas).
 
+## D-014 — Fase 5: asistente IA (`eos-ai`), dashboard en `/gestion/eos` y V/TO imprimible
+
+- **Fecha**: 2026-12-28
+- **Estado**: Aceptada
+- **Contexto**: el prompt de la Fase 5 pide un asistente con IA (resumen de
+  L10, causa raíz de Issues y borrador de V/TO), dashboard ejecutivo en
+  `/eos` y exportación imprimible del V/TO. El plan maestro llamaba Fase 5 a
+  «VTO y Accountability Chart», pero V/TO y Asientos ya existen desde fases
+  anteriores.
+- **Decisión**: crear la Edge Function `eos-ai` con `verify_jwt = true` y
+  autorización de usuario autenticado en `_shared/edge-auth.ts`; reutilizar
+  `knowledge_config` + `_shared/ai-proveedores.ts` sin exponer la API key y sin
+  persistir resultados (acciones de solo lectura). Montar el dashboard en la
+  ruta real `/gestion/eos` (prefijo del módulo) y conservar la impresión del
+  V/TO en cliente con `window.print()` y estilos `@media print` más una vista
+  compacta de una página (`VtoPrintView`). No se requieren migraciones nuevas.
+- **Consecuencias**: `eos-ai` debe desplegarse y declararse en
+  `supabase/config.toml`; el dashboard es la entrada de EOS en el menú y
+  `/gestion/eos` ya no redirige a Scorecard. Los textos generados por IA son
+  propuestas para revisión humana y no escriben en la base de datos.
+
 ---
 
 ## Plantilla para nuevas decisiones

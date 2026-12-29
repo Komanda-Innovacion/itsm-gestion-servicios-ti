@@ -440,7 +440,7 @@ const AppSidebar: React.FC = () => {
           </div>
           <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
             <span className="truncate text-lg font-semibold tracking-tight">{platformIdentity?.nombre_organizacion?.trim() || "Gestión tecnológica"}</span>
-            <span className="text-xs text-muted-foreground">Gestión TI V3.38</span>
+            <span className="text-xs text-muted-foreground">Gestión TI V3.39</span>
           </div>
         </div>
       </SidebarHeader>
@@ -1055,7 +1055,7 @@ const AppSidebar: React.FC = () => {
                           <SidebarMenuSubItem>
                             <CollapsibleTrigger asChild>
                               <SidebarMenuSubButton asChild className="font-semibold">
-                                <NavLink to="/gestion/eos/scorecard" onClick={handleNavClick}>
+                                <NavLink to="/gestion/eos" end onClick={handleNavClick}>
                                   <Target className="h-4 w-4 shrink-0" />
                                   <span className="min-w-0 flex-1 truncate">EOS</span>
                                   <ChevronDown
@@ -1069,6 +1069,14 @@ const AppSidebar: React.FC = () => {
                         <CollapsibleContent>
                           <div className="ml-3.5">
                             <SidebarMenuSub>
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton asChild>
+                                  <NavLink to="/gestion/eos" end onClick={handleNavClick}>
+                                    <LayoutDashboard className="h-4 w-4 shrink-0" />
+                                    <span>Dashboard</span>
+                                  </NavLink>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
                               <SidebarMenuSubItem>
                                 <SidebarMenuSubButton asChild>
                                   <NavLink to="/gestion/eos/scorecard" onClick={handleNavClick}>

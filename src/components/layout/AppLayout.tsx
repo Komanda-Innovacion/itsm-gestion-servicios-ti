@@ -62,7 +62,7 @@ const DesktopSidebarToggle = () => {
 const AppLayout: React.FC = () => {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
+      <div className="min-h-screen flex w-full bg-background" data-app-shell>
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           <Header />

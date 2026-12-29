@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Sparkles,
   Ticket,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { L10ResumenIaDialog } from "@/components/eos/L10ResumenIaDialog";
 import { meetingMinutesService } from "@/services/meetingMinutesService";
 import { eosIssueService } from "@/services/eosIssueService";
 import { listarPerfilesEos } from "@/services/eosCommon";
@@ -261,6 +263,7 @@ function L10Sesion({ id }: { id: string }) {
   const [segundosRestantes, setSegundosRestantes] = useState(0);
   const [corriendo, setCorriendo] = useState(true);
   const [issueDetalle, setIssueDetalle] = useState<EosIssue | null>(null);
+  const [resumenIaAbierto, setResumenIaAbierto] = useState(false);
 
   const {
     data: meeting,
@@ -424,6 +427,10 @@ function L10Sesion({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => setResumenIaAbierto(true)}>
+            <Sparkles className="mr-2 h-4 w-4" />
+            Resumen con IA
+          </Button>
           <Button type="button" variant="outline" onClick={() => navigate(`/gestion/minutas/${id}`)}>
             Ver minuta completa
           </Button>
@@ -754,6 +761,12 @@ function L10Sesion({ id }: { id: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <L10ResumenIaDialog
+        open={resumenIaAbierto}
+        onOpenChange={setResumenIaAbierto}
+        minutaId={id}
+      />
     </div>
   );
 }

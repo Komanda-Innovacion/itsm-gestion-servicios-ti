@@ -157,3 +157,75 @@ export interface EosPeopleAnalyzerCalificacion {
   actualizado_por: string | null;
   created_at: string;
 }
+
+export interface EosResumenL10IaAcuerdo {
+  titulo: string;
+  responsable: string | null;
+  estado: string | null;
+}
+
+export interface EosResumenL10IaIssue {
+  titulo: string;
+  descripcion: string | null;
+  prioridad: string | null;
+  estado: string | null;
+}
+
+export interface EosResumenL10IaTodo {
+  descripcion: string;
+  responsable: string | null;
+  fecha_limite: string | null;
+  estado: string | null;
+}
+
+export interface EosResumenL10Ia {
+  accion: "resumen_l10";
+  resumen: string;
+  acuerdos: EosResumenL10IaAcuerdo[];
+  issues: EosResumenL10IaIssue[];
+  to_dos: EosResumenL10IaTodo[];
+  modelo?: string;
+}
+
+export interface EosCausaRaizIa {
+  accion: "causa_raiz";
+  causas_raiz: string[];
+  siguientes_pasos: string[];
+  modelo?: string;
+}
+
+export interface EosVtoBorradorIa {
+  valores_centrales: string;
+  enfoque_central: string;
+  meta_10_anios: string;
+  estrategia_mercado: {
+    mercado_objetivo: string;
+    diferenciadores: [string, string, string];
+    proceso_probado: string;
+    garantia: string;
+  };
+  imagen_3_anios: string;
+  plan_1_anio: string;
+  rocks_trimestre: string;
+  issues_lista: string;
+}
+
+export interface EosBorradorVtoIa {
+  accion: "borrador_vto";
+  borrador: EosVtoBorradorIa;
+  modelo?: string;
+}
+
+export interface EosTodoVencido {
+  id: string;
+  descripcion: string;
+  fecha_limite: string | null;
+  estado: string;
+  responsable: string | null;
+}
+
+export interface EosProximaL10 {
+  id: string;
+  titulo: string;
+  fecha: string;
+}

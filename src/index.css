@@ -443,3 +443,122 @@
     }
   }
 }
+
+/* ── Impresión del V/TO (una página) ──────────────────────────────────────── */
+.eos-vto-print {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 8mm;
+  }
+
+  body:has(.eos-vto-print) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body:has(.eos-vto-print) .eos-vto-screen {
+    display: none !important;
+  }
+
+  body:has(.eos-vto-print) [data-app-shell] {
+    display: block !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  body:has(.eos-vto-print) [data-app-shell] > .group.peer,
+  body:has(.eos-vto-print) [data-app-shell] > button.fixed,
+  body:has(.eos-vto-print) [data-app-shell] > div.flex-1 > header,
+  body:has(.eos-vto-print) [data-app-shell] > div.flex-1 > footer {
+    display: none !important;
+  }
+
+  body:has(.eos-vto-print) [data-app-shell] main {
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .eos-vto-print {
+    display: block !important;
+    width: 100%;
+    color: #000;
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.28;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .eos-vto-print-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1.5px solid #000;
+  }
+
+  .eos-vto-print-header h1 {
+    margin: 0;
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .eos-vto-print-header p {
+    margin: 2px 0 0;
+    font-size: 8pt;
+  }
+
+  .eos-vto-print-marca {
+    font-size: 8pt;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .eos-vto-print-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .eos-vto-print-section {
+    padding: 4px 6px;
+    border: 1px solid #b8b8b8;
+    border-radius: 3px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .eos-vto-print-section h2 {
+    margin: 0 0 2px;
+    padding-bottom: 1px;
+    border-bottom: 1px solid #d0d0d0;
+    color: #111;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .eos-vto-print-contenido {
+    overflow-wrap: anywhere;
+    font-size: 8pt;
+    line-height: 1.22;
+    white-space: pre-wrap;
+  }
+
+  .eos-vto-print-contenido p {
+    margin: 0 0 2px;
+  }
+
+  .eos-vto-print-contenido p:last-child {
+    margin-bottom: 0;
+  }
+}
