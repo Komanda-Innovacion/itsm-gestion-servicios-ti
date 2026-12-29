@@ -261,7 +261,18 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     return respuestaJson(500, { error: "No se pudo preparar el contexto de la consulta" });
   }
 
-  const mensajeUsuario = construirMensajeUsuarioCopiloto(pregunta, contexto);
+  let mensajeUsuario:
+    | { ok: true; contenido: string }
+    | { ok: false; codigo: string };
+  try {
+    mensajeUsuario = construirMensajeUsuarioCopiloto(pregunta, contexto);
+  } catch (error) {
+    const codigo = error instanceof ErrorSanitizacionIA ? error.codigo : "error_interno_sanitizacion";
+    console.warn(`intelligence-copilot: consulta excluida por privacidad: ${codigo}`);
+    return respuestaJson(422, {
+      error: "La consulta no pudo prepararse de forma segura. Reformúlala sin datos personales.",
+    });
+  }
   if (!mensajeUsuario.ok) {
     console.warn(
       `intelligence-copilot: consulta excluida por privacidad: ${mensajeUsuario.codigo}`,
@@ -360,8 +371,22 @@ async function manejarCopiloto(req: Request): Promise<Response> {
   });
 }
 
+async function manejarCopilotoSeguro(req: Request): Promise<Response> {
+  try {
+    return await manejarCopiloto(req);
+  } catch (error) {
+    // Evita que una excepción no controlada exponga su mensaje crudo en
+    // `conTelemetriaEdge`; se registra sanitizada y se responde genérico.
+    console.error(
+      "intelligence-copilot: error interno no controlado:",
+      sanitizarErrorParaRegistro(error),
+    );
+    return respuestaJson(500, { error: "No se pudo procesar la consulta del copiloto" });
+  }
+}
+
 serve((req) =>
   conTelemetriaEdge(req, { nombre: "intelligence-copilot", umbralMs: 15000 }, () =>
-    manejarCopiloto(req),
+    manejarCopilotoSeguro(req),
   ),
 );

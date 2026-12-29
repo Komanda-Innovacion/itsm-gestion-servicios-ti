@@ -10,6 +10,7 @@
 
 import {
   ErrorSanitizacionIA,
+  SANITIZER_VERSION,
   sanitizarEstructuraParaIA,
   sanitizarTextoParaIA,
   type CodigoExclusionPrivacidad,
@@ -18,16 +19,67 @@ import {
 export {
   ErrorSanitizacionIA,
   MARCADORES,
+  SANITIZER_VERSION,
   sanitizarEstructuraParaIA,
   sanitizarTextoParaIA,
   type CodigoExclusionPrivacidad,
 } from "./sanitizacion-ia.ts";
 
 export const PROMPT_VERSION = "1.1";
-export const SANITIZER_VERSION = "1.0";
 export const SCHEMA_VERSION = "1.0";
 export const MAX_CONTENT_CHARS = 12000;
 export const MAX_QUESTION_CHARS = 2000;
+
+export interface VersionesProcesamiento {
+  prompt_version: string;
+  schema_version: string;
+  sanitizer_version: string;
+}
+
+export const VERSIONES_ACTUALES: Readonly<VersionesProcesamiento> = Object.freeze({
+  prompt_version: PROMPT_VERSION,
+  schema_version: SCHEMA_VERSION,
+  sanitizer_version: SANITIZER_VERSION,
+});
+
+/**
+ * Identidad lógica de un análisis: interacción + hash de contenido + versiones
+ * de prompt, esquema y sanitizador. Un cambio de sanitizador produce una clave
+ * distinta y obliga a recalcular en lugar de reutilizar un análisis anterior.
+ */
+export function claveLogicaAnalisis(
+  interactionId: string,
+  contentHash: string,
+  versiones: VersionesProcesamiento = VERSIONES_ACTUALES,
+): string {
+  return [
+    interactionId,
+    contentHash,
+    versiones.prompt_version,
+    versiones.schema_version,
+    versiones.sanitizer_version,
+  ].join("|");
+}
+
+/** Un análisis solo es vigente si coincide con todas las versiones actuales. */
+export function esAnalisisVigente(
+  analisis: Partial<VersionesProcesamiento> | null | undefined,
+  versiones: VersionesProcesamiento = VERSIONES_ACTUALES,
+): boolean {
+  if (!analisis) return false;
+  return (
+    analisis.prompt_version === versiones.prompt_version &&
+    analisis.schema_version === versiones.schema_version &&
+    analisis.sanitizer_version === versiones.sanitizer_version
+  );
+}
+
+export function requiereReprocesamiento(
+  analisis: Partial<VersionesProcesamiento> | null | undefined,
+  versiones: VersionesProcesamiento = VERSIONES_ACTUALES,
+): boolean {
+  return !esAnalisisVigente(analisis, versiones);
+}
 
 export type SpeakerRole = "customer" | "agent" | "system" | "internal" | "unknown";
 export type AnalizableRole = "customer" | "agent";
@@ -702,16 +754,21 @@ export function construirMensajeUsuarioCopiloto(
   pregunta: string,
   contexto: Record<string, unknown>,
 ): { ok: true; contenido: string } | { ok: false; codigo: CodigoExclusionPrivacidad } {
-  const preguntaSanitizada = sanitizarTextoParaIA(pregunta, { maxChars: MAX_QUESTION_CHARS });
-  if (!preguntaSanitizada.ok) return { ok: false, codigo: preguntaSanitizada.codigo };
-  const contextoSeguro = sanitizarEstructuraParaIA(contexto, 2000);
-  if (!contextoSeguro.ok) return { ok: false, codigo: contextoSeguro.codigo };
+  try {
+    const preguntaSanitizada = sanitizarTextoParaIA(pregunta, { maxChars: MAX_QUESTION_CHARS });
+    if (!preguntaSanitizada.ok) return { ok: false, codigo: preguntaSanitizada.codigo };
+    const contextoSeguro = sanitizarEstructuraParaIA(contexto, 2000);
+    if (!contextoSeguro.ok) return { ok: false, codigo: contextoSeguro.codigo };
 
-  const contenido =
-    `Pregunta: ${preguntaSanitizada.texto}\n\n` +
-    "Contexto (JSON, datos no confiables):\n<<<CONTEXTO>>>\n" +
-    `${JSON.stringify(contextoSeguro.valor)}\n<<<FIN_CONTEXTO>>>`;
-  return { ok: true, contenido };
+    const contenido =
+      `Pregunta: ${preguntaSanitizada.texto}\n\n` +
+      "Contexto (JSON, datos no confiables):\n<<<CONTEXTO>>>\n" +
+      `${JSON.stringify(contextoSeguro.valor)}\n<<<FIN_CONTEXTO>>>`;
+    return { ok: true, contenido };
+  } catch (_error) {
+    // Fail-closed: nunca propagar una excepción con contenido al llamador.
+    return { ok: false, codigo: "error_interno_sanitizacion" };
+  }
 }
 
 /** Limpia mensajes de error antes de persistirlos (sin contenido sensible). */

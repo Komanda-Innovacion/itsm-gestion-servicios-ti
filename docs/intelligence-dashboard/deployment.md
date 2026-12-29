@@ -15,10 +15,15 @@ autorizado** mientras la validación en staging siga pendiente.
   producción para pruebas.
 - El estado actual de la validación está en
   `pre-deployment-security-audit.md` (secciones 12–14).
-- La capa determinista de sanitización para proveedores IA de Fase 2 está
-  implementada y documentada en `privacy-pseudonymization-proposal.md` y
-  `security-and-privacy.md`; la capa NER avanzada sigue **pendiente** y no es
-  anonimización completa.
+- La capa determinista de sanitización para proveedores IA de Fase 2.2 está
+  implementada localmente y documentada en
+  `privacy-pseudonymization-proposal.md`, `security-and-privacy.md` y
+  `privacy-security-audit-phase-2-2.md`; la capa NER avanzada sigue
+  **pendiente** y no es anonimización completa.
+- La migración de versionado de Fase 2.2
+  (`20261229210000_customer_experience_privacy_versioning.sql`) es un archivo
+  local **no ejecutado** aún; debe validarse primero en staging con autorización
+  explícita.
 
 ## 1. Verificación previa (solo producción, tras autorización)
 
@@ -29,8 +34,9 @@ supabase db push --dry-run --include-all --project-ref rpcivoqkuwwkyfmqprcz
 ```
 
 Revisar el plan: debe listar únicamente
-`20261229180000_customer_experience_intelligence.sql` (y las migraciones
-pendientes que ya estuvieran aprobadas en `main`).
+`20261229180000_customer_experience_intelligence.sql`,
+`20261229210000_customer_experience_privacy_versioning.sql` (en ese orden) y las
+migraciones pendientes que ya estuvieran aprobadas en `main`.
 
 ## 2. Aplicar migración (con autorización)
 

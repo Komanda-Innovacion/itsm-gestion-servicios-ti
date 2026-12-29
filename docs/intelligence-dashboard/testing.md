@@ -1,6 +1,91 @@
 # Pruebas
 
-## Ejecutadas tras Fase 2 de privacidad (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
+## Ejecutadas tras Fase 2.2 de privacidad (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
+
+Todas las validaciones fueron locales, con datos sintéticos y sin operaciones
+remotas, sin aplicar migraciones y sin llamadas reales a OpenRouter, OpenAI ni
+Anthropic.
+
+```bash
+npx vitest run tests/sanitizacionIA.test.ts tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts
+# 5 archivos, 99 pruebas pasaron.
+
+npx vitest run
+# 614 pasaron, 2 fallos preexistentes ajenos al cambio (616 total):
+# tests/ticketEmailTemplates.test.ts (URL base) y tests/transferService.test.ts (orden).
+
+npm run build
+# Exitoso.
+
+npx tsc -p tsconfig.app.json --noEmit
+# 0 errores en archivos tocados; persisten 128 errores preexistentes en otros módulos.
+
+npm run lint
+# 0 errores nuevos en archivos tocados; persisten 2 errores preexistentes en AuditDashboard.tsx
+# y warnings preexistentes.
+
+docker run --rm -v "$PWD":/work:ro -w /work denoland/deno:latest \
+  deno check --no-lock supabase/functions/_shared/sanitizacion-ia.ts \
+  supabase/functions/_shared/customer-experience.ts \
+  supabase/functions/_shared/ai-proveedores.ts \
+  supabase/functions/process-customer-interaction/index.ts \
+  supabase/functions/intelligence-copilot/index.ts
+# exit 0.
+```
+
+**Migración local no ejecutada:** se creó
+`supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`,
+pero por restricción explícita de la fase no se aplicó (ni con `db push` ni
+`db reset` ni en PostgreSQL efímero) y no se ejecutó SQL remoto. Su validación
+funcional en staging queda pendiente de autorización.
+
+### Cobertura nueva de Fase 2.2
+
+`tests/sanitizacionIA.test.ts` (38 pruebas) y
+`tests/customerExperience.test.ts` (31 pruebas) incluyen:
+
+- Nombres comunes y poco comunes, minúsculas, apodos/diminutivos e iniciales
+  (`Brayan reportó`, `brayan reportó`, `Juanito`, `Pepe`, `Lupita`, `J. Pérez`).
+- Direcciones con vía y sin vía (`Vivo en Reforma 123, Centro`,
+  `Reforma 123, Centro`) preservando términos técnicos.
+- Teléfonos locales de 7, 8 y 9 dígitos con contexto y aislados; números de
+  serie (`Número de serie 12345678`) no enmascarados.
+- RFC con guiones y CURP.
+- Correos ofuscados: `(arroba)/(punto)`, `[arroba]/[punto]`, `at/dot`,
+  `(at)`, ancho completo `＠`, espacio de ancho cero y entidades HTML.
+- URLs con `?code=abc123`, invitación, reset y login; URLs técnicas preservadas.
+- Fail-closed ante sospecha no resuelta (`Mi RFC es pendiente de captura`,
+  etc.) y límites residuales documentados (`Zxqv` aislado).
+- Estructuras JSON: claves y valores con PII, `BigInt`, función, símbolo,
+  `undefined`, fecha, `Map`, `NaN`, ciclo, getter que lanza, colisión de claves,
+  `__proto__`, profundidad y límites de nodos/caracteres.
+- Integración con proveedor simulado (`fetch` mock): análisis de cliente y
+  agente, reintento HTTP 500→200, fallback OpenAI→Anthropic, error de
+  sanitización que impide llamadas, salida del modelo re-sanitizada antes de
+  persistir, reprocesamiento e idempotencia por versión.
+- Versionado: `SANITIZER_VERSION`, `claveLogicaAnalisis`, `esAnalisisVigente` y
+  `requiereReprocesamiento` con análisis de versión anterior/no vigentes.
+- Logs: `sanitizarErrorParaRegistro` devuelve código técnico cuando el error no
+  puede sanitizarse.
+
+### Evidencia de payloads (proveedores simulados)
+
+Las pruebas de integración interceptan `fetch` y verifican que los cuerpos HTTP
+de cliente, agente, reintento y fallback:
+
+- no contienen las cadenas sintéticas originales sembradas (`Brayan`,
+  `Reforma 123`, `brayan(at)cliente.mx`, `juan@cliente.mx`, `12345678`,
+  `J. Pérez`, `ana.agente@komanda.mx`);
+- contienen los marcadores `[NOMBRE]`, `[DIRECCION]`, `[CORREO]` y
+  `[TELEFONO]` cuando corresponde;
+- no se invoca `fetch` si la sanitización falla;
+- las respuestas del modelo con PII en `intent`, `topics`, `evidence` y
+  `recommendation` se sanitizan antes de devolver el objeto validado que se
+  persiste;
+- los errores HTTP del proveedor devueltos como `motivo` no contienen la PII
+  sintética.
+
+## Ejecutadas tras Fase 2 de privacidad (histórico, 2026-12-29, rama `feature/komanda-intelligence-dashboard`)
 
 ```bash
 npx vitest run tests/sanitizacionIA.test.ts tests/customerExperience.test.ts supabase/functions/_shared/ai-proveedores.test.ts tests/portal.test.ts tests/jwtRole.test.ts

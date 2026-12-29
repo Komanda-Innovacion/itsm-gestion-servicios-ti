@@ -1,6 +1,11 @@
 # Modelo de datos — Customer Experience Intelligence
 
-Migración: `supabase/migrations/20261229180000_customer_experience_intelligence.sql`
+Migraciones:
+
+- `supabase/migrations/20261229180000_customer_experience_intelligence.sql` (base)
+- `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
+  (Fase 2.2; **archivo local no ejecutado**, pendiente de aplicación controlada
+  en staging)
 
 ## Criterios de diseño
 
@@ -67,14 +72,18 @@ Resultado versionado del análisis.
 | `confidence` | numeric(4,3) | 0–1 |
 | `insufficient_evidence` | boolean | fuerza `undetermined`/`unknown` |
 | `provider`, `model` | text | proveedor/modelo usados |
-| `prompt_version`, `schema_version` | text | versionado (`1.0`) |
+| `prompt_version`, `schema_version`, `sanitizer_version` | text | versionado conjunto del análisis (`1.1`, `1.0`, `2.0` en Fase 2.2); `sanitizer_version` se agrega en la migración local pendiente |
 | `content_hash` | text | hash analizado |
 | `tokens_prompt`, `tokens_completion`, `tokens_total`, `latency_ms` | integer | telemetría de uso |
 | `analyzed_at`, `created_at`, `updated_at` | timestamptz | |
 
 Restricciones:
-- Única por `(interaction_id, content_hash, prompt_version, schema_version)`:
-  reintentos = UPSERT; cambio de versión conserva histórico.
+- Única por `(interaction_id, content_hash, prompt_version, schema_version,
+  sanitizer_version)` (Fase 2.2): reintentos = UPSERT; cambio de prompt,
+  esquema o sanitizador conserva histórico y exige nuevo análisis.
+- Un análisis solo se considera vigente si coincide con las versiones
+  actuales (`claveLogicaAnalisis`/`esAnalisisVigente` en
+  `_shared/customer-experience.ts`).
 - CHECK de rangos y de coherencia de rol (atributos de agente solo para
   `agent`; atributos de cliente solo para `customer`).
 
@@ -87,6 +96,7 @@ Cola durable (outbox) procesada por `process-customer-interaction`.
 | `id` uuid PK | |
 | `interaction_id` uuid FK | `ON DELETE CASCADE` |
 | `content_hash` text | versión del contenido a analizar |
+| `prompt_version`, `schema_version`, `sanitizer_version` text | versiones objetivo del trabajo (Fase 2.2; migración local pendiente) |
 | `status` | `pending`, `processing`, `completed`, `error`, `dead_letter` |
 | `attempts` / `max_attempts` | reintentos limitados (4 por defecto) |
 | `available_at` | backoff / disponibilidad |
@@ -134,7 +144,20 @@ asignación): `id`, `alert_id`, `actor_id`, `action`, `from_status`,
 - `customer_experience_ticket_timeline(ticket_id)`: timeline del ticket (solo
   staff; incluye evidencia).
 - `encolar_interacciones_historicas(p_limite, p_ultimos_dias)`: backfill manual
-  solo `admin`/`owner`; no se ejecuta automáticamente.
+  solo `admin`/`owner`; no se ejecuta automáticamente. En Fase 2.2 reencola
+  también interacciones existentes sin análisis vigente para la versión actual,
+  sin reactivar `dead_letter`.
+- `customer_experience_analyses_obsoletas(p_limite)`: (Fase 2.2, local)
+  identifica análisis cuyo último resultado no coincide con las versiones
+  actuales; solo admin/owner o `service_role`; no expone contenido original.
+- `reprocesar_customer_experience(p_limite, p_solo_obsoletos,
+  p_incluir_dead_letter)`: (Fase 2.2, local) reprocesamiento histórico
+  controlado solo admin/owner o `service_role`. Por defecto no reactiva
+  `dead_letter`; requiere `p_incluir_dead_letter = true` explícito. No borra
+  análisis previos.
+- `customer_experience_processing_versions()`: función interna (revocada de
+  PUBLIC/anon/authenticated) que devuelve las versiones objetivo configuradas
+  en `knowledge_config`.
 
 ## Funciones de cola
 
@@ -156,6 +179,12 @@ asignación): `id`, `alert_id`, `actor_id`, `action`, `from_status`,
   guardarse; no se almacena el cuerpo original ni tablas de correspondencia.
 - `last_error` se redacta, sanitiza y trunca a 500/400 caracteres; las
   exclusiones de privacidad guardan solo `excluido_por_privacidad:<codigo>`.
+- Las tablas fuente `tickets.description` y `ticket_comments.comment` conservan
+  el texto original por diseño; Fase 2.2 no modifica ni elimina datos
+  históricos. No existen tablas de correspondencia de marcadores.
+- Las versiones de procesamiento (`prompt_version`, `schema_version`,
+  `sanitizer_version`) se guardan para trazabilidad e idempotencia; no
+  contienen datos personales.
 - Las políticas de retención configurables quedan como tarea operativa
   documentada en `security-and-privacy.md`; la estructura permite purgar
   interacciones/análisis por fecha sin afectar tickets.

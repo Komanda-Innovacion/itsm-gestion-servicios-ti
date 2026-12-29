@@ -1,14 +1,19 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
+  claveLogicaAnalisis,
   construirContextoCopilot,
   construirMensajeUsuarioCopiloto,
   construirMensajesAnalisis,
   ErrorSanitizacionIA,
+  esAnalisisVigente,
   MARCADORES,
   prepararAnalisisComunicacion,
+  requiereReprocesamiento,
+  SANITIZER_VERSION,
   sanitizarEstructuraParaIA,
   sanitizarErrorParaRegistro,
   sanitizarTextoParaIA,
+  VERSIONES_ACTUALES,
   validarAnalisisComunicacion,
 } from "../supabase/functions/_shared/customer-experience.ts";
 import { llamadaChatIA, type ConfigProveedorResuelta } from "../supabase/functions/_shared/ai-proveedores.ts";
@@ -543,17 +548,12 @@ describe("sanitización de datos personales para proveedores IA", () => {
     expect(salidaLog).not.toContain("GODE561231GR8");
   });
 
-  it("documenta falsos negativos conocidos de la capa determinista", () => {
-    // Límites aceptados y documentados: apodos, nombres poco comunes en
-    // minúsculas o sin contexto y direcciones sin palabra clave de vía.
-    const apodo = sanitizarOk("Juanito reportó la falla.");
-    expect(apodo).toContain("Juanito");
-
-    const nombrePocoComun = sanitizarOk("Brayan reportó la falla.");
-    expect(nombrePocoComun).toContain("Brayan");
-
-    const direccionSinVia = sanitizarOk("Vivo en Reforma 123, Centro.");
-    expect(direccionSinVia).toContain("Reforma 123");
+  it("documenta límites residuales de la capa determinista", () => {
+    // Límite aceptado y documentado: un nombre desconocido aislado, sin
+    // contexto de presentación, saludo, verbo de reporte ni par capitalizado,
+    // no puede resolverse con reglas deterministas (requiere NER privado).
+    const aislado = sanitizarOk("Zxqv");
+    expect(aislado).toContain("Zxqv");
 
     // En cambio, los identificadores estructurados y patrones de alto
     // riesgo sí se bloquean siempre en este corpus sintético.
@@ -646,5 +646,645 @@ describe("sanitización de datos personales para proveedores IA", () => {
     expect(promptAgente).not.toContain("Ana,");
     expect(promptAgente).toContain("[NOMBRE]");
     expect(cliente.contenidoSanitizado).not.toBe(agente.contenidoSanitizado);
+  });
+});
+
+describe("P21-02: corrección de falsos negativos del sanitizador", () => {
+  it("enmascara nombres poco comunes, en minúsculas, apodos e iniciales", () => {
+    const casos: Array<[string, string[]]> = [
+      ["Brayan reportó la falla.", ["Brayan"]],
+      ["brayan reportó la falla.", ["brayan"]],
+      ["Juanito solicitó apoyo con la VPN.", ["Juanito"]],
+      ["Pepe comentó que el sistema falla.", ["Pepe"]],
+      ["Lupita llamó porque no tiene acceso.", ["Lupita"]],
+      ["Atendido por J. Pérez, favor de revisar.", ["J. Pérez", "Pérez"]],
+    ];
+    for (const [entrada, originales] of casos) {
+      const salida = sanitizarOk(entrada);
+      expect(salida).toContain(MARCADORES.nombre);
+      for (const original of originales) expect(salida).not.toContain(original);
+    }
+  });
+
+  it("enmascara direcciones sin palabra clave de vía y preserva términos técnicos", () => {
+    const sinVia = sanitizarOk("Vivo en Reforma 123, Centro.");
+    expect(sinVia).toContain(MARCADORES.direccion);
+    expect(sinVia).not.toContain("Reforma 123");
+    expect(sinVia).not.toContain("Centro");
+
+    const standalone = sanitizarOk("Reforma 123, Centro");
+    expect(standalone).toContain(MARCADORES.direccion);
+    expect(standalone).not.toContain("Reforma");
+
+    const tecnico = sanitizarOk(
+      "El servidor Windows Server 2022, Enterprise falló con error 500 en el ticket TCK-900001.",
+    );
+    expect(tecnico).toContain("Windows Server 2022, Enterprise");
+    expect(tecnico).toContain("error 500");
+    expect(tecnico).toContain("TCK-900001");
+    expect(tecnico).not.toContain(MARCADORES.direccion);
+  });
+
+  it("enmascara teléfonos locales de 7, 8 y 9 dígitos con contexto telefónico sin tocar números de serie", () => {
+    for (const numero of ["1234567", "12345678", "123456789"]) {
+      const salida = sanitizarOk(`Teléfono ${numero} para contacto.`);
+      expect(salida).toContain(MARCADORES.telefono);
+      expect(salida).not.toContain(numero);
+    }
+    const serie = sanitizarOk("Número de serie 12345678 del equipo.");
+    expect(serie).toContain("12345678");
+    expect(serie).not.toContain(MARCADORES.telefono);
+  });
+
+  it("enmascara RFC con guiones", () => {
+    const salida = sanitizarOk("RFC GODE-561231-GR8 registrado.");
+    expect(salida).toContain(MARCADORES.identificador);
+    expect(salida).not.toContain("GODE-561231-GR8");
+    expect(salida).not.toContain("561231");
+  });
+
+  it("enmascara correos ofuscados, ancho completo, invisibles y entidades HTML", () => {
+    const variantes = [
+      "Mi correo es juan (arroba) cliente (punto) mx",
+      "Mi correo es juan [arroba] cliente [punto] mx",
+      "Mi correo es juan at cliente dot com",
+      "Mi correo es juan(at)cliente.mx",
+      "Mi correo es juan＠cliente.mx",
+      "Mi correo es juan\u200B@cliente.mx",
+      "Mi correo es juan&#64;cliente.mx",
+      "Mi correo es juan [punto] perez [arroba] cliente [punto] mx",
+    ];
+    for (const variante of variantes) {
+      const salida = sanitizarOk(variante);
+      expect(salida).toContain(MARCADORES.correo);
+      expect(salida).not.toContain("juan");
+      expect(salida).not.toContain("cliente");
+      expect(salida).not.toContain("arroba");
+      expect(salida).not.toContain("(punto)");
+      expect(salida).not.toContain("\u200B");
+    }
+  });
+
+  it("enmascara URLs con códigos cortos y rutas de invitación/restablecimiento", () => {
+    const casos = [
+      "https://app.ejemplo.mx/invite?code=abc123",
+      "https://app.ejemplo.mx/reset/clave",
+      "https://app.ejemplo.mx/login?state=xyz1",
+    ];
+    for (const url of casos) {
+      const salida = sanitizarOk(`Ingresa en ${url} para continuar.`);
+      expect(salida).toContain(MARCADORES.datoSensible);
+      expect(salida).not.toContain(url);
+      expect(salida).not.toContain("abc123");
+    }
+    const tecnica = sanitizarOk("Revisé https://docs.ejemplo.mx/guia/instalacion el 2026-12-29.");
+    expect(tecnica).toContain("https://docs.ejemplo.mx/guia/instalacion");
+  });
+
+  it("falla cerrado ante sospecha razonable de información personal no resuelta", () => {
+    for (const entrada of [
+      "Mi RFC es pendiente de captura",
+      "Mi teléfono es por definir",
+      "Mi CURP es pendiente de captura",
+    ]) {
+      const resultado = sanitizarTextoParaIA(entrada);
+      expect(resultado).toEqual({ ok: false, codigo: "residuo_sensible_detectado" });
+      if (!resultado.ok) expect(JSON.stringify(resultado)).not.toContain(entrada);
+    }
+  });
+});
+
+describe("P21-04: estructuras JSON seguras para proveedores", () => {
+  it("sanitiza claves y valores con datos personales sin exponer originales", () => {
+    const resultado = sanitizarEstructuraParaIA({
+      "juan.perez@cliente.mx": "correo de contacto",
+      "Juan Pérez": "dato técnico",
+      "RFC GODE-561231-GR8": "identificador",
+      ticket_number: "TCK-900001",
+      notas: ["Brayan reportó la falla", "Teléfono 12345678"],
+    });
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    const serializado = JSON.stringify(resultado.valor);
+    expect(serializado).not.toContain("juan.perez@cliente.mx");
+    expect(serializado).not.toContain("Juan Pérez");
+    expect(serializado).not.toContain("GODE-561231-GR8");
+    expect(serializado).not.toContain("Brayan");
+    expect(serializado).not.toContain("12345678");
+    expect(serializado).toContain("ticket_number");
+    expect(serializado).toContain("TCK-900001");
+    expect(serializado).toContain("[CORREO]");
+    expect(serializado).toContain("[NOMBRE]");
+    expect(serializado).toContain("[TELEFONO]");
+  });
+
+  it("rechaza valores no JSON, ciclos, fechas, getters roto y colisiones de claves", () => {
+    expect(sanitizarEstructuraParaIA(10n)).toEqual({ ok: false, codigo: "entrada_invalida" });
+    expect(sanitizarEstructuraParaIA(() => 1)).toEqual({ ok: false, codigo: "entrada_invalida" });
+    expect(sanitizarEstructuraParaIA(Symbol("x"))).toEqual({ ok: false, codigo: "entrada_invalida" });
+    expect(sanitizarEstructuraParaIA({ valor: undefined })).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+    expect(sanitizarEstructuraParaIA(new Date())).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+    expect(sanitizarEstructuraParaIA(new Map())).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+    expect(sanitizarEstructuraParaIA(Number.NaN)).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(sanitizarEstructuraParaIA(circular)).toEqual({
+      ok: false,
+      codigo: "error_interno_sanitizacion",
+    });
+
+    const conGetter: Record<string, unknown> = {};
+    Object.defineProperty(conGetter, "peligro", {
+      enumerable: true,
+      get() {
+        throw new Error("Juan Pérez juan@cliente.mx");
+      },
+    });
+    expect(sanitizarEstructuraParaIA(conGetter)).toEqual({
+      ok: false,
+      codigo: "error_interno_sanitizacion",
+    });
+
+    expect(sanitizarEstructuraParaIA({ Juan: 1, Pedro: 2 })).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+    expect(sanitizarEstructuraParaIA(JSON.parse('{"__proto__":1}'))).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+  });
+
+  it("impone límites de profundidad y tamaño total", () => {
+    const profunda: Record<string, unknown> = {};
+    let actual: Record<string, unknown> = profunda;
+    for (let i = 0; i < 20; i++) {
+      const siguiente: Record<string, unknown> = {};
+      actual.siguiente = siguiente;
+      actual = siguiente;
+    }
+    expect(sanitizarEstructuraParaIA(profunda)).toEqual({
+      ok: false,
+      codigo: "error_interno_sanitizacion",
+    });
+
+    expect(sanitizarEstructuraParaIA("a".repeat(50_001))).toEqual({
+      ok: false,
+      codigo: "error_interno_sanitizacion",
+    });
+    expect(sanitizarEstructuraParaIA(Array.from({ length: 5_001 }, () => 1))).toEqual({
+      ok: false,
+      codigo: "error_interno_sanitizacion",
+    });
+  });
+
+  it("mantiene compatibilidad con el copiloto y bloquea estructuras inválidas sin lanzar", () => {
+    const conBigInt = construirMensajeUsuarioCopiloto("¿Cómo va la experiencia?", {
+      metrica: 10n as unknown as number,
+    });
+    expect(conBigInt).toEqual({ ok: false, codigo: "entrada_invalida" });
+
+    const conGetterRoto: Record<string, unknown> = {};
+    Object.defineProperty(conGetterRoto, "malo", {
+      enumerable: true,
+      get() {
+        throw new Error("Brayan reportó falla");
+      },
+    });
+    const resultado = construirMensajeUsuarioCopiloto("Pregunta técnica", conGetterRoto);
+    expect(resultado.ok).toBe(false);
+    if (!resultado.ok) expect(resultado).toEqual({
+      ok: false,
+      codigo: "error_interno_sanitizacion",
+    });
+
+    const normal = construirMensajeUsuarioCopiloto(
+      "¿Cuántos tickets en riesgo hay de Brayan?",
+      { ticket_number: "TCK-900001", metrica: 2, etiqueta: "juan@cliente.mx" },
+    );
+    expect(normal.ok).toBe(true);
+    if (!normal.ok) return;
+    expect(normal.contenido).not.toContain("Brayan");
+    expect(normal.contenido).not.toContain("juan@cliente.mx");
+    expect(normal.contenido).toContain("TCK-900001");
+    expect(normal.contenido).toContain("[NOMBRE]");
+    expect(normal.contenido).toContain("[CORREO]");
+  });
+});
+
+describe("Integración de flujos de inteligencia con proveedor simulado", () => {
+  const cfgOpenAI: ConfigProveedorResuelta = {
+    proveedor: "openai",
+    modelo: "modelo-prueba",
+    apiKey: "clave-prueba",
+    baseUrl: "https://proveedor.invalid/v1",
+    origenApiKey: "configuracion",
+  };
+  const cfgAnthropic: ConfigProveedorResuelta = {
+    proveedor: "anthropic",
+    modelo: "modelo-prueba",
+    apiKey: "clave-prueba",
+    baseUrl: "https://proveedor.invalid/v1",
+    origenApiKey: "configuracion",
+  };
+
+  it("análisis de cliente: payload sanitizado y salida derivada sanitizada antes de persistir", async () => {
+    const original =
+      "Hola, soy Brayan y vivo en Reforma 123, Centro. Mi correo es brayan(at)cliente.mx y mi teléfono es 12345678. El servicio está caído desde ayer.";
+    const preparado = prepararAnalisisComunicacion({
+      role: "customer",
+      channel: "ticket_comment",
+      ticketStatus: "abierto",
+      categoryName: "Soporte Brayan",
+      content: original,
+    });
+    expect(preparado.ok).toBe(true);
+    if (!preparado.ok) return;
+
+    const respuestaModelo = {
+      speaker_role: "customer",
+      sentiment: "negative",
+      sentiment_score: 15,
+      frustration_level: "high",
+      urgency_level: "high",
+      experience_risk: "high",
+      intent: "Reportar caída; contacto brayan@cliente.mx",
+      customer_effort: "high",
+      solution_perception: "not_confirmed",
+      topics: ["caída", "contacto Brayan"],
+      evidence: [
+        {
+          excerpt: "El servicio está caído desde ayer",
+          category: "problema",
+          explanation: "Caso de Brayan atendido por J. Pérez",
+        },
+      ],
+      recommendation: "Llamar al 12345678 a Brayan y escribir a juan@cliente.mx",
+      confidence: 0.9,
+      insufficient_evidence: false,
+    };
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: { content: JSON.stringify(respuestaModelo) },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const llamada = await llamadaChatIA(cfgOpenAI, preparado.mensajes, {
+      maxTokens: 100,
+      temperature: 0,
+    });
+    expect(llamada.ok).toBe(true);
+    if (!llamada.ok) return;
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const cuerpoHttp = String(init.body);
+    textoBloqueado(
+      cuerpoHttp,
+      "Brayan",
+      "Reforma 123",
+      "brayan(at)cliente.mx",
+      "12345678",
+      "Juan Pérez",
+      "J. Pérez",
+      "juan@cliente.mx",
+    );
+    expect(cuerpoHttp).toContain("[NOMBRE]");
+    expect(cuerpoHttp).toContain("[DIRECCION]");
+    expect(cuerpoHttp).toContain("[CORREO]");
+    expect(cuerpoHttp).toContain("[TELEFONO]");
+
+    const extraido = JSON.parse(llamada.contenido);
+    const validado = validarAnalisisComunicacion(extraido, {
+      expectedRole: "customer",
+      content: preparado.contenidoSanitizado,
+    });
+    expect(validado.ok).toBe(true);
+    if (!validado.ok) return;
+    const persistido = JSON.stringify(validado.value);
+    for (const originalSensible of [
+      "Brayan",
+      "J. Pérez",
+      "brayan@cliente.mx",
+      "juan@cliente.mx",
+      "12345678",
+    ]) {
+      expect(persistido).not.toContain(originalSensible);
+    }
+    expect(validado.value.recommendation).toContain("[NOMBRE]");
+    expect(validado.value.recommendation).toContain("[TELEFONO]");
+    expect(validado.value.intent).toContain("[CORREO]");
+    vi.unstubAllGlobals();
+  });
+
+  it("análisis de agente: payload sanitizado y salida derivada sin PII", async () => {
+    const preparado = prepararAnalisisComunicacion({
+      role: "agent",
+      channel: "email",
+      ticketStatus: "abierto",
+      content:
+        "Hola Brayan, atiendo tu caso. Te contactará J. Pérez al 12345678 o desde ana.agente@komanda.mx.",
+    });
+    expect(preparado.ok).toBe(true);
+    if (!preparado.ok) return;
+
+    const respuestaModelo = {
+      speaker_role: "agent",
+      sentiment: "neutral",
+      sentiment_score: 60,
+      experience_risk: "low",
+      clarity_score: 80,
+      empathy_score: 75,
+      professionalism_score: 85,
+      resolution_orientation_score: 70,
+      next_steps_clarity_score: 75,
+      follow_up_commitment: true,
+      topics: ["seguimiento Brayan"],
+      evidence: [
+        {
+          excerpt: "[NOMBRE]",
+          category: "contacto",
+          explanation: "Se ofreció contacto por J. Pérez",
+        },
+      ],
+      recommendation: "Confirmar con Brayan al 12345678",
+      confidence: 0.82,
+      insufficient_evidence: false,
+    };
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: { content: JSON.stringify(respuestaModelo) },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const llamada = await llamadaChatIA(cfgOpenAI, preparado.mensajes, { maxTokens: 100 });
+    expect(llamada.ok).toBe(true);
+    if (!llamada.ok) return;
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const cuerpoHttp = String(init.body);
+    textoBloqueado(
+      cuerpoHttp,
+      "Brayan",
+      "J. Pérez",
+      "ana.agente@komanda.mx",
+      "12345678",
+    );
+    expect(cuerpoHttp).toContain("Analizas una RESPUESTA DE UN AGENTE");
+    expect(cuerpoHttp).toContain("[NOMBRE]");
+    expect(cuerpoHttp).toContain("[CORREO]");
+    expect(cuerpoHttp).toContain("[TELEFONO]");
+
+    const validado = validarAnalisisComunicacion(JSON.parse(llamada.contenido), {
+      expectedRole: "agent",
+      content: preparado.contenidoSanitizado,
+    });
+    expect(validado.ok).toBe(true);
+    if (!validado.ok) return;
+    const persistido = JSON.stringify(validado.value);
+    expect(persistido).not.toContain("Brayan");
+    expect(persistido).not.toContain("J. Pérez");
+    expect(persistido).not.toContain("12345678");
+    expect(validado.value.recommendation).toContain("[NOMBRE]");
+    expect(validado.value.recommendation).toContain("[TELEFONO]");
+    vi.unstubAllGlobals();
+  });
+
+  it("reintentos HTTP no omiten la sanitización ni filtran el error original", async () => {
+    const preparado = prepararAnalisisComunicacion({
+      role: "customer",
+      channel: "ticket_comment",
+      content: "Brayan reportó la falla; su correo es brayan(at)cliente.mx.",
+    });
+    expect(preparado.ok).toBe(true);
+    if (!preparado.ok) return;
+
+    let intento = 0;
+    const fetchMock = vi.fn(async () => {
+      intento += 1;
+      if (intento === 1) {
+        return new Response(
+          JSON.stringify({ error: "Error de prueba para Brayan brayan@cliente.mx" }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            { message: { content: JSON.stringify({ ok: true }) }, finish_reason: "stop" },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const resultado = await llamadaChatIA(cfgOpenAI, preparado.mensajes, { maxTokens: 20 });
+    expect(resultado.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls as unknown as Array<[string, RequestInit]>) {
+      const cuerpo = String(init.body);
+      expect(cuerpo).not.toContain("Brayan");
+      expect(cuerpo).not.toContain("brayan@cliente.mx");
+      expect(cuerpo).not.toContain("brayan(at)cliente.mx");
+      expect(cuerpo).toContain("[NOMBRE]");
+      expect(cuerpo).toContain("[CORREO]");
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it("fallback multi proveedor reutiliza únicamente los mensajes sanitizados", async () => {
+    const preparado = prepararAnalisisComunicacion({
+      role: "customer",
+      channel: "ticket_comment",
+      content: "Brayan vive en Reforma 123, Centro y su teléfono es 12345678.",
+    });
+    expect(preparado.ok).toBe(true);
+    if (!preparado.ok) return;
+
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("api.openai") || !String(url).includes("/messages")) {
+        return new Response(
+          JSON.stringify({ error: "Fallo para Brayan brayan@cliente.mx 12345678" }),
+          { status: 400, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: JSON.stringify({ ok: true }) }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 1, output_tokens: 1 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const intentos = [cfgOpenAI, cfgAnthropic];
+    let resultadoFinal: Awaited<ReturnType<typeof llamadaChatIA>> | null = null;
+    for (const cfg of intentos) {
+      const intento = await llamadaChatIA(cfg, preparado.mensajes, { maxTokens: 20 });
+      if (intento.ok) {
+        resultadoFinal = intento;
+        break;
+      }
+      expect(intento.ok).toBe(false);
+      if (!intento.ok) {
+        expect(intento.motivo).not.toContain("Brayan");
+        expect(intento.motivo).not.toContain("brayan@cliente.mx");
+        expect(intento.motivo).not.toContain("12345678");
+      }
+    }
+    expect(resultadoFinal?.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls as unknown as Array<[string, RequestInit]>) {
+      const cuerpo = String(init.body);
+      expect(cuerpo).not.toContain("Brayan");
+      expect(cuerpo).not.toContain("Reforma 123");
+      expect(cuerpo).not.toContain("12345678");
+      expect(cuerpo).toContain("[NOMBRE]");
+      expect(cuerpo).toContain("[DIRECCION]");
+      expect(cuerpo).toContain("[TELEFONO]");
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it("errores de sanitización impiden cualquier llamada al proveedor", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new Error("No debió llamarse al proveedor");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const preparado = prepararAnalisisComunicacion({
+      role: "customer",
+      channel: "ticket_comment",
+      content: "Mi RFC es pendiente de captura",
+    });
+    expect(preparado.ok).toBe(false);
+    if (!preparado.ok) expect(preparado.codigo).toBe("residuo_sensible_detectado");
+
+    const copiloto = construirMensajeUsuarioCopiloto("¿Resumen?", {
+      valor_invalido: 10n as unknown as number,
+    });
+    expect(copiloto.ok).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("reprocesamiento e idempotencia respetan la versión del sanitizador", () => {
+    const entrada = "Brayan reportó la falla; correo brayan(at)cliente.mx.";
+    const salida1 = sanitizarOk(entrada);
+    const salida2 = sanitizarOk(entrada);
+    expect(salida1).toBe(salida2);
+    expect(salida1).not.toContain("Brayan");
+    expect(salida1).not.toContain("brayan(at)cliente.mx");
+
+    expect(SANITIZER_VERSION).toBe(VERSIONES_ACTUALES.sanitizer_version);
+    expect(esAnalisisVigente(VERSIONES_ACTUALES)).toBe(true);
+    expect(esAnalisisVigente({
+      prompt_version: VERSIONES_ACTUALES.prompt_version,
+      schema_version: VERSIONES_ACTUALES.schema_version,
+      sanitizer_version: "1.0",
+    })).toBe(false);
+    expect(esAnalisisVigente({
+      prompt_version: VERSIONES_ACTUALES.prompt_version,
+      schema_version: VERSIONES_ACTUALES.schema_version,
+    })).toBe(false);
+    expect(requiereReprocesamiento({
+      prompt_version: VERSIONES_ACTUALES.prompt_version,
+      schema_version: VERSIONES_ACTUALES.schema_version,
+      sanitizer_version: "1.0",
+    })).toBe(true);
+
+    const claveActual = claveLogicaAnalisis("interaction-1", "hash-1");
+    expect(claveLogicaAnalisis("interaction-1", "hash-1", VERSIONES_ACTUALES)).toBe(claveActual);
+    expect(
+      claveLogicaAnalisis("interaction-1", "hash-1", {
+        ...VERSIONES_ACTUALES,
+        sanitizer_version: "1.0",
+      }),
+    ).not.toBe(claveActual);
+  });
+
+  it("la salida del modelo se sanitiza antes de persistir también para casos nuevos", () => {
+    const resultado = validarAnalisisComunicacion(
+      {
+        speaker_role: "customer",
+        sentiment: "negative",
+        sentiment_score: 20,
+        frustration_level: "high",
+        urgency_level: "medium",
+        experience_risk: "high",
+        intent: "Consulta de Brayan",
+        customer_effort: "high",
+        solution_perception: "not_confirmed",
+        topics: ["contacto juan[arroba]cliente[punto]mx", "Brayan"],
+        evidence: [
+          {
+            excerpt: "El servicio está caído",
+            category: "problema",
+            explanation: "Brayan reportó; J. Pérez atendió; RFC GODE-561231-GR8.",
+          },
+        ],
+        recommendation: "Escribir a juan(at)cliente.mx o llamar al 12345678 a Lupita",
+        confidence: 0.85,
+        insufficient_evidence: false,
+      },
+      {
+        expectedRole: "customer",
+        content: "El servicio está caído desde ayer y no responde.",
+      },
+    );
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    const serializado = JSON.stringify(resultado.value);
+    for (const sensible of [
+      "Brayan",
+      "J. Pérez",
+      "juan@cliente.mx",
+      "juan(at)cliente.mx",
+      "juan[arroba]cliente[punto]mx",
+      "GODE-561231-GR8",
+      "12345678",
+      "Lupita",
+    ]) {
+      expect(serializado).not.toContain(sensible);
+    }
+    expect(resultado.value.intent).toContain("[NOMBRE]");
+    expect(resultado.value.topics.join(" ")).toContain("[CORREO]");
+    expect(resultado.value.evidence[0].explanation).toContain("[NOMBRE]");
+    expect(resultado.value.evidence[0].explanation).toContain("[IDENTIFICADOR]");
+    expect(resultado.value.recommendation).toContain("[CORREO]");
+    expect(resultado.value.recommendation).toContain("[TELEFONO]");
+    expect(resultado.value.recommendation).toContain("[NOMBRE]");
   });
 });

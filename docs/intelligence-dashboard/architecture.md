@@ -30,7 +30,7 @@ está habilitado.
 | Proveedores IA | `supabase/functions/_shared/ai-proveedores.ts`, `src/config/aiProveedores.ts`, `src/components/settings/AiProvidersSettings.tsx` | Adaptador único OpenAI/Anthropic/OpenRouter. Se añadió el ámbito `experiencia`. |
 | Auth Edge Functions | `supabase/functions/_shared/edge-auth.ts`, `app-role.ts`, `jwt-role.ts` | Validación de JWT/rol y rechazo de `anon`. |
 | Tickets/comentarios | `tickets`, `ticket_comments`, `ticket_history` | Fuente original; no se duplica contenido. |
-| Sanitización IA | `supabase/functions/_shared/sanitizacion-ia.ts` | Capa determinista compartida con marcadores consistentes, fail-closed y sin servicios externos; usada por análisis de experiencia y copiloto. |
+| Sanitización IA | `supabase/functions/_shared/sanitizacion-ia.ts` | Capa determinista compartida (`SANITIZER_VERSION=2.0`) con normalización Unicode, marcadores consistentes, estructuras JSON seguras, fail-closed y sin servicios externos; usada por análisis de experiencia y copiloto. |
 
 ## Flujos reales auditados
 
@@ -106,10 +106,14 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
                          RPCs deterministas + RLS ──► Dashboard / Timeline / Copiloto
 ```
 
-- **Idempotencia:** `UNIQUE(source_type, source_id)` en interacciones;
-  `UNIQUE(interaction_id, content_hash, prompt_version, schema_version)` en
-  análisis; `dedupe_key` único en alertas; `UNIQUE(interaction_id, content_hash)`
-  en trabajos. Un reintento hace UPSERT.
+- **Idempotencia y versionado:** `UNIQUE(source_type, source_id)` en
+  interacciones; `UNIQUE(interaction_id, content_hash, prompt_version,
+  schema_version, sanitizer_version)` en análisis (migración local de Fase 2.2
+  pendiente de aplicar); `dedupe_key` único en alertas;
+  `UNIQUE(interaction_id, content_hash)` en trabajos con columnas de versión
+  objetivo. Un reintento hace UPSERT; un cambio de versión de sanitizador no
+  reutiliza análisis anteriores y puede reprocesarse de forma controlada con
+  `reprocesar_customer_experience` (sin reactivar dead-letter automáticamente).
 - **Edición de contenido:** si se edita un comentario/descripción, cambia el
   hash, se marca el trabajo anterior como superado y se encola uno nuevo; el
   análisis anterior queda en histórico por `content_hash`.
@@ -121,12 +125,22 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 - **Privacidad:** antes de construir cualquier payload hacia el proveedor, el
   contenido y la categoría pasan por `sanitizarTextoParaIA` (marcadores
   `[NOMBRE]`, `[CORREO]`, `[TELEFONO]`, `[DIRECCION]`, `[IDENTIFICADOR]`,
-  `[DATO_SENSIBLE]`). Si el sanitizador falla o deja un residuo sensible
-  detectable, no se llama al proveedor: el trabajo queda terminal con
+  `[DATO_SENSIBLE]`). Fase 2.2 agrega normalización Unicode, eliminación de
+  invisibles, correos ofuscados, teléfonos locales contextuales, RFC con
+  guiones, iniciales, direcciones sin vía, URLs con códigos cortos y
+  fail-closed ante sospecha no resuelta. Si el sanitizador falla o deja un
+  residuo/sospecha, no se llama al proveedor: el trabajo queda terminal con
   `excluido_por_privacidad:<codigo>` o el copiloto responde 422. El copiloto
-  además sanitiza recursivamente su contexto agregado. No hay tabla de
+  además sanitiza recursivamente claves y valores de su contexto agregado con
+  límites de JSON. Los dos flujos capturan excepciones no controladas antes de
+  `conTelemetriaEdge` y registran solo errores sanitizados. No hay tabla de
   correspondencia ni persistencia del texto original. Ver
   `privacy-pseudonymization-proposal.md` y `security-and-privacy.md`.
+- **Perímetro Fase 2.2:** solo cubre `process-customer-interaction` e
+  `intelligence-copilot` (y módulos compartidos necesarios). `ai-chat`,
+  `ai-portal-chat`, `ai-playground-chat`, `eos-ai`, `classify-ticket`,
+  `receive-ticket-email` y `classifyWithAI` quedan fuera del alcance y no se
+  presentan como cubiertos (P21-01 delimitado, no modificado).
 - **Sin datos ficticios:** todas las métricas salen de SQL/RPC sobre tablas
   reales; el LLM solo analiza comunicaciones y redacta el copiloto sobre
   métricas deterministas.
@@ -154,7 +168,9 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 
 ## Archivos principales
 
-- Migración: `supabase/migrations/20261229180000_customer_experience_intelligence.sql`
+- Migración base: `supabase/migrations/20261229180000_customer_experience_intelligence.sql`
+- Migración local pendiente de aplicar (Fase 2.2):
+  `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
 - Edge Functions: `supabase/functions/process-customer-interaction/index.ts`,
   `supabase/functions/intelligence-copilot/index.ts`
 - Módulo compartido: `supabase/functions/_shared/customer-experience.ts`,
@@ -170,4 +186,4 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
   `src/pages/helpdesk/TicketDetail.tsx`,
   `src/components/settings/AiProvidersSettings.tsx`,
   `src/contexts/AuthContext.tsx`, `src/types/auth.ts`, `supabase/config.toml`
-- Pruebas: `tests/customerExperience.test.ts`
+- Pruebas: `tests/customerExperience.test.ts`, `tests/sanitizacionIA.test.ts`

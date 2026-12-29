@@ -6,15 +6,20 @@
  * externos ni dependencias de runtime, testeable desde Vitest y Deno.
  *
  * Política fail-closed:
- *  - Ante entrada inválida, error interno o residuo sensible detectable, se
- *    devuelve `{ ok: false, codigo }` y el llamador NO debe invocar al
- *    proveedor.
+ *  - Ante entrada inválida, error interno, residuo sensible detectable o
+ *    sospecha razonable de información personal no resuelta, se devuelve
+ *    `{ ok: false, codigo }` y el llamador NO debe invocar al proveedor.
  *  - Nunca se devuelve el texto original como alternativa.
  *  - Los errores solo contienen códigos técnicos, nunca contenido.
  *
  * Marcadores consistentes (sin tabla de correspondencia):
  *  [NOMBRE] [CORREO] [TELEFONO] [DIRECCION] [IDENTIFICADOR] [DATO_SENSIBLE]
+ *
+ * Limitaciones conocidas: es una capa heurística determinista, no un motor
+ * NER ni anonimización completa. Ver privacy-pseudonymization-proposal.md.
  */
+
+export const SANITIZER_VERSION = "2.0";
 
 export const MARCADORES = {
   nombre: "[NOMBRE]",
@@ -59,17 +64,30 @@ export class ErrorSanitizacionIA extends Error {
 
 const RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const RE_EMAIL_TEST = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
-const RE_EMAIL_OFUSCADO =
-  /[A-Za-z0-9._%+-]+\s*(?:\[at\]|\(at\)|\barroba\b)\s*[A-Za-z0-9.-]+\s*(?:\[dot\]|\(dot\)|\bpunto\b)\s*[A-Za-z]{2,}/gi;
-const RE_EMAIL_OFUSCADO_TEST =
-  /[A-Za-z0-9._%+-]+\s*(?:\[at\]|\(at\)|\barroba\b)\s*[A-Za-z0-9.-]+\s*(?:\[dot\]|\(dot\)|\bpunto\b)\s*[A-Za-z]{2,}/i;
+
+// Variantes ofuscadas: (arroba)/(punto), [arroba]/[punto], at/dot,
+// (at)/(dot), arroba/punto como palabras. La normalización Unicode previa
+// convierte los caracteres de ancho completo y elimina invisibles.
+const AT_OFUSCADO =
+  "(?:@|\\(\\s*(?:at|arroba)\\s*\\)|\\[\\s*(?:at|arroba)\\s*\\]|\\{\\s*(?:at|arroba)\\s*\\}|<\\s*(?:at|arroba)\\s*>|\\b(?:at|arroba)\\b)";
+const DOT_OFUSCADO =
+  "(?:\\(\\s*(?:dot|punto)\\s*\\)|\\[\\s*(?:dot|punto)\\s*\\]|\\{\\s*(?:dot|punto)\\s*\\}|<\\s*(?:dot|punto)\\s*>|\\b(?:dot|punto)\\b)";
+const LOCAL_OFUSCADO =
+  `[A-Za-z0-9._%+-]+(?:\\s*${DOT_OFUSCADO}\\s*[A-Za-z0-9._%+-]+)*`;
+const DOMINIO_OFUSCADO =
+  `(?:[A-Za-z0-9-]+(?:\\.|\\s*${DOT_OFUSCADO}\\s*))+[A-Za-z]{2,}`;
+const RE_EMAIL_OFUSCADO = new RegExp(
+  `(?<![A-Za-z0-9._%+-])${LOCAL_OFUSCADO}\\s*${AT_OFUSCADO}\\s*${DOMINIO_OFUSCADO}(?![A-Za-z0-9-])`,
+  "giu",
+);
+const RE_EMAIL_OFUSCADO_TEST = new RegExp(RE_EMAIL_OFUSCADO.source, "iu");
 
 const RE_CURP =
   /\b[A-Z][AEIOUX][A-Z]{2}\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d\b/gi;
 const RE_CURP_TEST =
   /\b[A-Z][AEIOUX][A-Z]{2}\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d\b/i;
-const RE_RFC = /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi;
-const RE_RFC_TEST = /\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/i;
+const RE_RFC = /\b[A-ZÑ&]{3,4}-?\d{6}-?[A-Z0-9]{3}\b/gi;
+const RE_RFC_TEST = /\b[A-ZÑ&]{3,4}-?\d{6}-?[A-Z0-9]{3}\b/i;
 
 const RE_TARJETA =
   /(?<![\d-])(?:\d[ -]?){16,19}(?![\d-])/g;
@@ -77,6 +95,19 @@ const RE_CLABE = /(?<![\d-])\d{18}(?![\d-])/g;
 
 const RE_TELEFONO =
   /(?<![\w+])(\+?\d(?:[\d \t().-]{6,}\d))(?:\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6})?(?![\w])/gi;
+
+// Teléfonos locales de 7 a 9 dígitos con contexto explícito de teléfono.
+// Se excluyen contextos de serie/folio/modelo para no confundir números de
+// serie técnicos.
+const RE_TELEFONO_CONTEXTO =
+  /\b(tel[eé]fono|tel\.?|cel(?:ular)?|m[oó]vil|whatsapp|ll[aá]m(?:ame|ar)(?:\s+al)?|contact(?:[oó]|ar[aá]?)|comunicarse|marcar|mi\s+n[uú]mero|n[uú]mero\s+(?:de\s+contacto|telef[oó]nico))\b([^;\n]{0,60}?)(?:es|al|a|:|#|=)?\s*([+]?\d(?:[\d \t().-]{4,}\d))/giu;
+const RE_TELEFONO_CONTEXTO_TEST = new RegExp(RE_TELEFONO_CONTEXTO.source, "iu");
+
+// Número local aislado de 7 a 9 dígitos: se enmascara salvo que sea fecha/
+// versión o esté etiquetado como serie/folio/ticket/modelo.
+const RE_NUMERO_LOCAL = /(?<![\w+.-])\d{7,9}(?![\w.-])/g;
+const RE_NUMERO_LOCAL_TEST = /(?<![\w+.-])\d{7,9}(?![\w.-])/;
+
 const RE_URL = /https?:\/\/[^\s<>"']+/gi;
 const RE_URL_TEST = /https?:\/\/[^\s<>"']+/i;
 
@@ -125,6 +156,15 @@ const RE_COLONIA_TEST =
 const RE_CP = /\b(?:C\.?P\.?|CP)\s*\d{4,5}\b/gi;
 const RE_CP_TEST = /\b(?:C\.?P\.?|CP)\s*\d{4,5}\b/i;
 
+// Dirección contextual sin palabra clave de vía: "Vivo en Reforma 123, Centro".
+const RE_DIRECCION_CONTEXTO =
+  /\b(vivo|vive|vivimos|resido|reside|me\s+encuentro|domicilio|direcci[oó]n)\b\s*(?::|en)?\s*([^.;\n]{3,120})/giu;
+
+// Dirección sin vía ni introductor explícito, con número y colonia/ciudad
+// separada por coma: "Reforma 123, Centro". Se filtra por términos técnicos.
+const RE_DIRECCION_SIN_VIA =
+  /\b([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñü'-]+(?:\s+(?:(?:de|del|la|las|los|y)\s+)?[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñü'-]+){0,3}\s+(?:#|No\.?|Nro\.?)?\s*\d+[A-Za-z]?(?:\s*,\s*[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñü'-]*(?:\s+(?:(?:de|del|la|las|los|y)\s+)?[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñü'-]*){0,2}){1,2})\b/g;
+
 /* ───────────────────────── Detección de nombres ───────────────────────── */
 
 const NOMBRES_CONOCIDOS = [
@@ -141,6 +181,27 @@ const NOMBRES_CONOCIDOS = [
   "óscar", "oscar", "raúl", "raul", "héctor", "hector", "arturo", "enrique", "alberto",
   "gerardo", "armando", "salvador", "rubén", "ruben", "felipe", "julio", "césar", "cesar",
   "mauricio", "rodrigo", "alfonso", "gustavo", "ignacio", "patricio",
+  // Nombres adicionales frecuentes en México/Latinoamérica.
+  "brayan", "brian", "kevin", "jhon", "jonathan", "axel", "dilan", "yael", "yair", "ulises",
+  "omar", "edwin", "erik", "erick", "brandon", "alexis", "cristian", "christian", "emanuel",
+  "emmanuel", "joel", "israel", "adán", "adan", "aldo", "elías", "elias", "isaías", "isaias",
+  "misael", "rodolfo", "rogelio", "rene", "rené", "octavio", "horacio", "hugo", "julián",
+  "julian", "camilo", "esteban", "fabián", "fabian", "esmeralda", "lizbeth", "itzel",
+  "mildred", "dayana", "diana", "lucía", "lucia", "marisol", "mayra", "nancy", "norma",
+  "rocio", "rocío", "sandra", "alejandra", "alicia", "beatriz", "bertha", "carmen",
+  "carolina", "cecilia", "cristina", "dulce", "elizabeth", "esther", "eugenia", "evelyn",
+  "fatima", "fátima", "gloria", "griselda", "hilda", "irene", "ivonne", "jacqueline",
+  "jessica", "josefina", "judith", "julia", "karina", "karla", "liliana", "lorena", "lourdes",
+  "magdalena", "margarita", "martha", "martina", "melissa", "miriam", "nayeli", "nora",
+  "olivia", "pamela", "paulina", "perla", "raquel", "rebeca", "rubi", "sara", "sarahi",
+  "soledad", "sonia", "susana", "tania", "tatiana", "valentina", "velia", "victoria",
+  "viridiana", "wendy", "xiomara", "yolanda", "zaira",
+  // Apodos y diminutivos frecuentes.
+  "juanito", "juanita", "pepe", "pepito", "paco", "pancho", "panchito", "lalo", "beto",
+  "betito", "chela", "chuy", "memo", "lupe", "lupita", "carmelita", "rosita", "rosi", "mari",
+  "marita", "maite", "fercho", "nacho", "nachito", "toño", "toñito", "gaby", "gabi",
+  "danielito", "dani", "andy", "migue", "miguelito", "manu", "manolo", "chema", "rafa",
+  "rafita", "vane", "sofi", "luci", "tere", "paty", "pati",
   // Apellidos comunes (se omiten los que son palabras de uso frecuente).
   "pérez", "perez", "lópez", "lopez", "garcía", "garcia", "hernández", "hernandez",
   "martínez", "martinez", "ramírez", "ramirez", "sánchez", "sanchez", "torres", "flores",
@@ -166,7 +227,8 @@ const PALABRAS_NO_NOMBRE = new Set([
   "estimado", "estimada", "estimados", "estimadas", "señor", "señora", "señorita",
   "caballero", "caballeros", "cliente", "clientes", "usuario", "usuarios", "equipo",
   "estimado/a", "atentamente", "cordialmente", "saludos", "cordiales", "quedo", "atento",
-  "atenta", "un", "best", "regards", "kind",
+  "atenta", "best", "regards", "kind", "yo", "él", "ella", "nosotros", "ellos", "ellas",
+  "persona", "personas", "contacto", "contactos", "remitente", "destinatario", "autor",
   // Términos técnicos y operativos frecuentes
   "windows", "server", "servidor", "servidores", "microsoft", "google", "chrome", "firefox",
   "edge", "office", "outlook", "teams", "sharepoint", "azure", "active", "directory", "sql",
@@ -178,14 +240,14 @@ const PALABRAS_NO_NOMBRE = new Set([
   "reporte", "reportes", "incidente", "incidentes", "ticket", "tickets", "caso", "casos",
   "problema", "problemas", "solicitud", "solicitudes", "seguimiento", "respuesta", "respuestas",
   "correo", "correos", "electrónico", "electronico", "electrónica", "electronica", "teléfono",
-  "telefono", "internet", "red", "redes", "vpn", "acceso", "accesos", "usuario", "contraseña",
+  "telefono", "internet", "red", "redes", "vpn", "acceso", "accesos", "contraseña",
   "password", "token", "api", "http", "https", "json", "xml", "html", "css", "java", "javascript",
   "python", "linux", "ubuntu", "macos", "android", "ios", "router", "switch", "firewall",
-  "servidor", "clúster", "cluster", "nube", "cloud", "backup", "respaldo", "parche", "parches",
-  "actualización", "actualizacion", "versión", "version", "licencia", "licencias", "equipo",
-  "impresora", "impresoras", "correo", "bandeja", "adjunto", "adjuntos", "archivo", "archivos",
+  "clúster", "cluster", "nube", "cloud", "backup", "respaldo", "parche", "parches",
+  "actualización", "actualizacion", "versión", "version", "licencia", "licencias",
+  "impresora", "impresoras", "bandeja", "adjunto", "adjuntos", "archivo", "archivos",
   "carpeta", "carpetas", "ruta", "rutas", "puerto", "puertos", "protocolo", "protocolos",
-  "servicio", "aplicación", "aplicacion", "aplicaciones", "plataforma", "plataformas",
+  "aplicación", "aplicacion", "aplicaciones", "plataforma", "plataformas",
   "empresa", "organización", "organizacion", "departamento", "área", "area", "región", "region",
   "ciudad", "méxico", "mexico", "estados", "unidos", "nueva", "york", "buenos", "aires",
   "américa", "america", "latina", "españa", "espana", "madrid", "bogotá", "bogota",
@@ -198,18 +260,28 @@ const PALABRAS_NO_NOMBRE = new Set([
   "cerrado", "cerrada", "resuelto", "resuelta", "cancelado", "cancelada", "activo", "activa",
   "inactivo", "inactiva", "normal", "correcto", "correcta", "incorrecto", "incorrecta",
   "disponible", "ocupado", "ocupada", "lento", "lenta", "caído", "caido", "caída", "caida",
-  "intermitente", "recurrente", "prioridad", "crítica", "critica", "crítico", "critico",
-  "positivo", "negativo",
+  "intermitente", "recurrente", "prioridad",
   "zona", "horaria", "franja", "fecha", "hora", "formato", "campo", "campos", "valor",
   "valores", "registro", "registros", "tabla", "tablas", "columna", "columnas", "fila",
   "filas", "enlace", "botón", "boton", "pantalla", "ventana", "menú", "menu", "opción",
   "opcion", "configuración", "configuracion", "parámetro", "parametro", "parámetros",
   "parametros", "ajuste", "ajustes", "sesión", "sesion", "clave", "única", "unica",
-  "único", "unico",
+  "único", "unico", "nota", "aviso", "asunto", "mensaje", "texto", "contenido", "dato",
+  "datos", "informe", "resumen", "detalle", "detalles",
   // Días y meses
   "lunes", "martes", "miércoles", "miercoles", "jueves", "viernes", "sábado", "sabado",
   "domingo", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
   "septiembre", "octubre", "noviembre", "diciembre",
+]);
+
+const PALABRAS_NO_DIRECCION = new Set([
+  "windows", "server", "servidor", "servidores", "sql", "microsoft", "google", "chrome",
+  "firefox", "edge", "office", "outlook", "teams", "sharepoint", "azure", "linux", "ubuntu",
+  "android", "ios", "macos", "python", "java", "javascript", "version", "versión", "error",
+  "errores", "codigo", "código", "ticket", "tickets", "tck", "puerto", "puertos", "protocolo",
+  "protocolos", "modelo", "serie", "serial", "folio", "factura", "contrato", "pedido",
+  "orden", "infraestructura", "servicio", "servicios", "modulo", "módulo", "módulos",
+  "modulos", "aplicacion", "aplicación", "base", "datos", "red", "redes", "vpn", "api",
 ]);
 
 const FRASES_NO_NOMBRE = new Set([
@@ -258,7 +330,91 @@ const RE_SALUDO =
   /\b(Hola|Buenos\s+d[ií]as|Buenas\s+tardes|Buenas\s+noches|Estimado|Estimada|Estimados|Estimadas)([,\s]+)([A-Za-zÁÉÍÓÚÑáéíóúñü]+(?:\s+(?:(?:de|del|la|las|los|y)\s+){0,2}[A-Za-zÁÉÍÓÚÑáéíóúñü]+){0,4})/giu;
 const RE_SALUDO_SIN_G = new RegExp(RE_SALUDO.source, "iu");
 
+// Iniciales con punto: "J. Pérez", "J. M. Pérez".
+const RE_NOMBRE_INICIALES =
+  /(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])(?:[A-ZÁÉÍÓÚÑ]\.\s*){1,3}[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,}(?:\s+(?:(?:de|del|la|las|los|y)\s+)[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})*/g;
+const RE_NOMBRE_INICIALES_TEST = new RegExp(RE_NOMBRE_INICIALES.source);
+
+// Nombre (conocido o desconocido, mayúsculas o minúsculas) antes de un verbo
+// típico de reporte/comunicación: "Brayan reportó la falla", "brayan reportó".
+const VERBOS_REPORTE =
+  "(?:report[oó]|reporta|inform[oó]|informa|indica|indic[oó]|coment[oó]|comenta|dijo|dice|escribi[oó]|solicit[oó]|solicita|pidi[oó]|pide|llam[oó]|llama|contact[oó]|contacta|respondi[oó]|responde|atenci[oó]|atiende|confirm[oó]|confirma|mencion[oó]|menciona|manifest[oó]|manifiesta|expres[oó]|expresa|reclam[oó]|reclama|envi[oó]|env[ií]a|firm[oó]|firma)";
+const RE_NOMBRE_CONTEXTO_REPORTE = new RegExp(
+  `(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])([A-Za-zÁÉÍÓÚÑáéíóúñü]{2,24})\\s+${VERBOS_REPORTE}\\b`,
+  "giu",
+);
+const RE_NOMBRE_CONTEXTO_REPORTE_TEST = new RegExp(
+  RE_NOMBRE_CONTEXTO_REPORTE.source,
+  "iu",
+);
+const RE_NOMBRE_DESPUES_DE =
+  /\b(?:reportado|atendido|registrado|creado|asignado|contactado|solicitado|firmado|enviado|escrito)\s+por\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})\b/gi;
+
 /* ───────────────────────── Utilidades internas ───────────────────────── */
+
+function eliminarCaracteresInvisibles(texto: string): string {
+  let salida = "";
+  for (const caracter of texto) {
+    const cp = caracter.codePointAt(0) ?? 0;
+    const invisible =
+      cp === 0x00ad ||
+      cp === 0x034f ||
+      cp === 0x061c ||
+      cp === 0x115f ||
+      cp === 0x1160 ||
+      (cp >= 0x17b4 && cp <= 0x17b5) ||
+      cp === 0x180e ||
+      (cp >= 0x200b && cp <= 0x200f) ||
+      (cp >= 0x202a && cp <= 0x202e) ||
+      (cp >= 0x2060 && cp <= 0x206f) ||
+      cp === 0x3164 ||
+      (cp >= 0xfe00 && cp <= 0xfe0f) ||
+      cp === 0xfeff ||
+      cp === 0xffa0;
+    if (!invisible) salida += caracter;
+  }
+  return salida;
+}
+
+function decodificarEntidadesHtml(texto: string): string {
+  const desdeCodigo = (codigo: number): string => {
+    if (!Number.isFinite(codigo) || codigo < 32 || codigo > 0x10ffff) return " ";
+    try {
+      return String.fromCodePoint(codigo);
+    } catch (_error) {
+      return " ";
+    }
+  };
+  return texto
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_m, hex: string) =>
+      desdeCodigo(Number.parseInt(hex, 16)),
+    )
+    .replace(/&#(\d{1,7});/g, (_m, dec: string) =>
+      desdeCodigo(Number.parseInt(dec, 10)),
+    )
+    .replace(/&commat;/gi, "@")
+    .replace(/&period;/gi, ".")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&(?:zwj|zwnj);/gi, "");
+}
+
+/**
+ * Normaliza Unicode a NFKC (convierte ancho completo y compatibilidades),
+ * decodifica entidades HTML básicas y elimina caracteres invisibles/controles
+ * bidireccionales que pueden ofuscar correos o nombres.
+ */
+function normalizarUnicodeEntrada(texto: string): string {
+  const base = eliminarCaracteresInvisibles(
+    texto
+      .replace(/\r\n?/g, "\n")
+      .replace(/[\u2028\u2029]/g, "\n")
+      .normalize("NFKC"),
+  );
+  const sinEntidades = eliminarCaracteresInvisibles(
+    decodificarEntidadesHtml(base).normalize("NFKC"),
+  );
+  return sinEntidades;
+}
 
 function limpiarHtml(texto: string): string {
   return texto
@@ -274,7 +430,7 @@ function limpiarHtml(texto: string): string {
 function urlSensible(url: string): boolean {
   if (/https?:\/\/[^/\s]*@/i.test(url)) return true;
   if (
-    /[?&](?:token|access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|apikey|key|secret|password|passwd|pwd|auth|authorization|session|sessionid|sid|sig|signature|expires|email|correo|user|usuario|phone|telefono|tel|uid|user_id)=/i.test(
+    /[?&](?:token|access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|apikey|key|secret|password|passwd|pwd|auth|authorization|session|sessionid|sid|sig|signature|expires|email|correo|user|usuario|phone|telefono|tel|uid|user_id|client_id|code|c[oó]digo|invite|invitation|invitacion|verification|verify|confirm|confirmation|reset|recovery|otp|magic|state|nonce|login|access)=/i.test(
       url,
     )
   ) {
@@ -284,7 +440,7 @@ function urlSensible(url: string): boolean {
   if (/[?&][^=&\s]+=[^&\s]*(?:@|%40)/.test(url)) return true;
   if (/\beyJ[A-Za-z0-9_-]{8,}/.test(url)) return true;
   if (/\/(?:[A-Za-z0-9_-]{24,})(?:\/|$)/.test(url)) return true;
-  if (/\/(?:usuario|usuarios|cliente|clientes|perfil|cuenta|reset|restablecer|verify|verificar|invite|invitacion)\//i.test(url)) {
+  if (/\/(?:usuario|usuarios|cliente|clientes|perfil|cuenta|reset|restablecer|verify|verificar|invite|invitacion|recover|recuperar|confirm|confirmar|activate|activar|login|signin|signup|register)(?:[/?#]|$)/i.test(url)) {
     return true;
   }
   return false;
@@ -468,8 +624,35 @@ function esFechaHoraOVersion(candidato: string): boolean {
   return false;
 }
 
+function esContextoDeSerie(antes: string): boolean {
+  return /(?:serie|serial|modelo|folio|ticket|orden|pedido|factura|contrato|cuenta|extensi[oó]n|versi[oó]n)\s*(?:n[uú]mero|no\.?|#|:|=)?\s*$/i.test(
+    antes,
+  );
+}
+
 function sanitizarTelefonos(texto: string): string {
-  return texto.replace(RE_TELEFONO, (candidato) => {
+  let salida = texto.replace(
+    RE_TELEFONO_CONTEXTO,
+    (
+      coincidencia,
+      _kw: string,
+      _medio: string,
+      numero: string,
+      offset: number,
+      origen: string,
+    ) => {
+      const antes = String(origen).slice(Math.max(0, Number(offset) - 40), Number(offset));
+      if (esContextoDeSerie(antes)) return coincidencia;
+      if (esFechaHoraOVersion(numero)) return coincidencia;
+      const digitos = numero.replace(/\D/g, "");
+      if (digitos.length < 7 || digitos.length > 15) return coincidencia;
+      const inicioNumero = coincidencia.lastIndexOf(numero);
+      const prefijo = inicioNumero >= 0 ? coincidencia.slice(0, inicioNumero) : "";
+      return `${prefijo}${MARCADORES.telefono}`;
+    },
+  );
+
+  salida = salida.replace(RE_TELEFONO, (candidato) => {
     const sinExtension = candidato.replace(
       /\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6}$/i,
       "",
@@ -483,6 +666,14 @@ function sanitizarTelefonos(texto: string): string {
     if (digitos.length >= 8 && tieneSeparador) return MARCADORES.telefono;
     return candidato;
   });
+
+  salida = salida.replace(RE_NUMERO_LOCAL, (candidato, offset: number, origen: string) => {
+    const antes = String(origen).slice(Math.max(0, Number(offset) - 40), Number(offset));
+    if (esContextoDeSerie(antes)) return candidato;
+    if (esFechaHoraOVersion(candidato)) return candidato;
+    return MARCADORES.telefono;
+  });
+  return salida;
 }
 
 function sanitizarDirecciones(texto: string): string {
@@ -496,6 +687,25 @@ function sanitizarDirecciones(texto: string): string {
     return MARCADORES.direccion;
   });
   salida = salida.replace(RE_CP, MARCADORES.direccion);
+
+  salida = salida.replace(RE_DIRECCION_SIN_VIA, (coincidencia) => {
+    const palabras = coincidencia
+      .toLowerCase()
+      .split(/[^a-záéíóúñü]+/)
+      .filter(Boolean);
+    if (palabras.some((palabra) => PALABRAS_NO_DIRECCION.has(palabra))) {
+      return coincidencia;
+    }
+    return MARCADORES.direccion;
+  });
+
+  salida = reemplazarConNombre(salida, RE_DIRECCION_CONTEXTO, (grupos, coincidencia) => {
+    const intro = grupos[0];
+    const contenido = (grupos[1] ?? "").trim();
+    if (!contenido || contenido.startsWith("[")) return coincidencia;
+    return `${intro} ${MARCADORES.direccion}`;
+  });
+
   return salida;
 }
 
@@ -532,6 +742,22 @@ function sanitizarNombres(texto: string): string {
     return `${saludo}${separador}${MARCADORES.nombre}${frase.slice(extraido.consumido.length)}`;
   });
 
+  salida = salida.replace(RE_NOMBRE_INICIALES, MARCADORES.nombre);
+
+  salida = salida.replace(RE_NOMBRE_CONTEXTO_REPORTE, (coincidencia, nombre: string) => {
+    const bajo = String(nombre).toLowerCase();
+    if (PALABRAS_NO_NOMBRE.has(bajo) || FRASES_NO_NOMBRE.has(bajo)) return coincidencia;
+    if (/^[A-ZÁÉÍÓÚÑ]{2,}$/.test(String(nombre))) return coincidencia;
+    const resto = coincidencia.slice(String(nombre).length);
+    return `${MARCADORES.nombre}${resto}`;
+  });
+
+  salida = salida.replace(RE_NOMBRE_DESPUES_DE, (coincidencia, nombre: string) => {
+    const bajo = String(nombre).toLowerCase();
+    if (PALABRAS_NO_NOMBRE.has(bajo)) return coincidencia;
+    return coincidencia.replace(String(nombre), MARCADORES.nombre);
+  });
+
   salida = salida.replace(RE_NOMBRE_GENERAL, (frase) => {
     const normalizada = frase.toLowerCase().replace(/\s+/g, " ");
     if (FRASES_NO_NOMBRE.has(normalizada)) return frase;
@@ -564,6 +790,32 @@ function contarMarcadores(texto: string): Record<TipoMarcador, number> {
   };
 }
 
+function tieneSospechaPersonalNoResuelta(texto: string): boolean {
+  const marcadorSiguiente = /^\s*\[[A-ZÁÉÍÓÚ_]+\]/;
+
+  const declaracion = /\b(?:mi|el|la)\s+(?:nombre|correo(?:\s+electr[oó]nico)?|tel[eé]fono|celular|domicilio|direcci[oó]n|n[uú]mero(?:\s+de\s+contacto)?|rfc|curp)\s*(?:es|:|=)\s*([\s\S]{1,120})/i.exec(
+    texto,
+  );
+  if (declaracion) {
+    const resto = declaracion[1] ?? "";
+    if (!marcadorSiguiente.test(resto)) return true;
+  }
+
+  const identidad = /\b(?:me\s+llamo|mi\s+nombre\s+es)\s+([\s\S]{1,80})/i.exec(texto);
+  if (identidad && !marcadorSiguiente.test(identidad[1] ?? "")) return true;
+
+  const soy = /\bsoy\s+([A-Za-zÁÉÍÓÚÑáéíóúñü]{2,})\b/iu.exec(texto);
+  if (soy) {
+    const token = (soy[1] ?? "").toLowerCase();
+    if (!PALABRAS_NO_NOMBRE.has(token) && !NOMBRE_CONOCIDO_SET.has(token)) return true;
+  }
+
+  const ubicacion = /\b(?:vivo|vive|vivimos|resido|reside)\s+(?:en\s+)?([\s\S]{1,80})/i.exec(texto);
+  if (ubicacion && !marcadorSiguiente.test(ubicacion[1] ?? "")) return true;
+
+  return false;
+}
+
 function tieneResiduoSensible(texto: string): boolean {
   if (RE_EMAIL_TEST.test(texto)) return true;
   if (RE_EMAIL_OFUSCADO_TEST.test(texto)) return true;
@@ -579,6 +831,14 @@ function tieneResiduoSensible(texto: string): boolean {
   if (RE_CP_TEST.test(texto)) return true;
   if (RE_COLONIA_TEST.test(texto)) return true;
   if (RE_DIRECCION_TEST.test(texto)) return true;
+  if (RE_NOMBRE_INICIALES_TEST.test(texto)) return true;
+  const contextoDireccion = /\b(?:vivo|vive|vivimos|resido|reside|me\s+encuentro|domicilio|direcci[oó]n)\b\s*(?::|en)?\s*([^.;\n]{3,120})/iu.exec(
+    texto,
+  );
+  if (contextoDireccion) {
+    const contenido = contextoDireccion[1] ?? "";
+    if (!/^\s*\[[A-ZÁÉÍÓÚ_]+\]/.test(contenido)) return true;
+  }
 
   const urlMatch = texto.match(RE_URL_TEST);
   if (urlMatch && urlSensible(urlMatch[0])) return true;
@@ -592,6 +852,21 @@ function tieneResiduoSensible(texto: string): boolean {
     if (esFechaHoraOVersion(sinExtension)) continue;
     const digitos = sinExtension.replace(/\D/g, "");
     if (digitos.length >= 10 && digitos.length <= 15) return true;
+  }
+
+  const contextoTelefono = RE_TELEFONO_CONTEXTO_TEST.exec(texto);
+  if (contextoTelefono) {
+    const numero = contextoTelefono[3] ?? "";
+    const digitos = numero.replace(/\D/g, "");
+    if (digitos.length >= 7 && digitos.length <= 15) return true;
+  }
+  for (const coincidencia of texto.matchAll(new RegExp(RE_NUMERO_LOCAL.source, "g"))) {
+    const candidato = coincidencia[0];
+    const indice = coincidencia.index ?? 0;
+    const antes = texto.slice(Math.max(0, indice - 40), indice);
+    if (esContextoDeSerie(antes)) continue;
+    if (esFechaHoraOVersion(candidato)) continue;
+    if (RE_NUMERO_LOCAL_TEST.test(candidato)) return true;
   }
 
   const coincidenciaIntro = RE_INTRO_SIN_G.exec(texto);
@@ -614,6 +889,11 @@ function tieneResiduoSensible(texto: string): boolean {
     const frase = coincidenciaHonorifico[2] ?? "";
     if (extraerNombreAlInicio(frase)) return true;
   }
+  const contextoReporte = RE_NOMBRE_CONTEXTO_REPORTE_TEST.exec(texto);
+  if (contextoReporte) {
+    const nombre = String(contextoReporte[1] ?? "").toLowerCase();
+    if (!PALABRAS_NO_NOMBRE.has(nombre) && !FRASES_NO_NOMBRE.has(nombre)) return true;
+  }
   const general = RE_NOMBRE_GENERAL_SIN_G.exec(texto);
   if (general) {
     const normalizada = general[1].toLowerCase().replace(/\s+/g, " ");
@@ -630,6 +910,7 @@ function tieneResiduoSensible(texto: string): boolean {
       }
     }
   }
+  if (tieneSospechaPersonalNoResuelta(texto)) return true;
   return false;
 }
 
@@ -648,7 +929,7 @@ export function sanitizarTextoParaIA(
   }
 
   try {
-    let salida = texto.replace(/\r\n?/g, "\n");
+    let salida = normalizarUnicodeEntrada(texto);
     salida = limpiarHtml(salida);
     salida = sanitizarFirmas(salida);
     salida = sanitizarUrls(salida);
@@ -678,39 +959,178 @@ export function sanitizarTextoParaIA(
   }
 }
 
+/* ─────────────────── Estructuras JSON para proveedores ─────────────────── */
+
+const MAX_PROFUNDIDAD_ESTRUCTURA = 12;
+const MAX_NODOS_ESTRUCTURA = 5_000;
+const MAX_CHARS_ESTRUCTURA = 50_000;
+const MAX_CHARS_CLAVE = 200;
+
+interface EstadoEstructura {
+  nodos: number;
+  chars: number;
+}
+
+const CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
+
+function esObjetoPlano(valor: object): boolean {
+  const proto = Object.getPrototypeOf(valor);
+  return proto === Object.prototype || proto === null;
+}
+
+function recorrerEstructura(
+  valor: unknown,
+  maxChars: number,
+  profundidad: number,
+  estado: EstadoEstructura,
+  ancestros: WeakSet<object>,
+): { ok: true; valor: unknown } | { ok: false; codigo: CodigoExclusionPrivacidad } {
+  if (profundidad > MAX_PROFUNDIDAD_ESTRUCTURA) {
+    return { ok: false, codigo: "error_interno_sanitizacion" };
+  }
+  estado.nodos += 1;
+  if (estado.nodos > MAX_NODOS_ESTRUCTURA) {
+    return { ok: false, codigo: "error_interno_sanitizacion" };
+  }
+
+  if (typeof valor === "string") {
+    estado.chars += valor.length;
+    if (estado.chars > MAX_CHARS_ESTRUCTURA) {
+      return { ok: false, codigo: "error_interno_sanitizacion" };
+    }
+    const resultado = sanitizarTextoParaIA(valor, { maxChars });
+    if (!resultado.ok) return resultado;
+    return { ok: true, valor: resultado.texto };
+  }
+  if (valor === null) return { ok: true, valor: null };
+  if (typeof valor === "boolean") return { ok: true, valor };
+  if (typeof valor === "number") {
+    if (!Number.isFinite(valor)) return { ok: false, codigo: "entrada_invalida" };
+    return { ok: true, valor };
+  }
+  if (typeof valor === "bigint" || typeof valor === "function" || typeof valor === "symbol" || valor === undefined) {
+    return { ok: false, codigo: "entrada_invalida" };
+  }
+
+  if (Array.isArray(valor)) {
+    if (ancestros.has(valor)) {
+      return { ok: false, codigo: "error_interno_sanitizacion" };
+    }
+    ancestros.add(valor);
+    try {
+      const salida: unknown[] = [];
+      for (let indice = 0; indice < valor.length; indice++) {
+        if (!(indice in valor)) return { ok: false, codigo: "entrada_invalida" };
+        const resultado = recorrerEstructura(
+          valor[indice],
+          maxChars,
+          profundidad + 1,
+          estado,
+          ancestros,
+        );
+        if (!resultado.ok) return resultado;
+        salida.push(resultado.valor);
+      }
+      return { ok: true, valor: salida };
+    } finally {
+      ancestros.delete(valor);
+    }
+  }
+
+  if (typeof valor === "object") {
+    if (!esObjetoPlano(valor)) return { ok: false, codigo: "entrada_invalida" };
+    if (ancestros.has(valor)) {
+      return { ok: false, codigo: "error_interno_sanitizacion" };
+    }
+    ancestros.add(valor);
+    try {
+      const salida: Record<string, unknown> = {};
+      const clavesVistas = new Set<string>();
+      for (const claveOriginal of Object.keys(valor as Record<string, unknown>)) {
+        if (CLAVES_PROHIBIDAS.has(claveOriginal)) {
+          return { ok: false, codigo: "entrada_invalida" };
+        }
+        const claveSanitizada = sanitizarTextoParaIA(claveOriginal, {
+          maxChars: MAX_CHARS_CLAVE,
+        });
+        if (!claveSanitizada.ok || !claveSanitizada.texto) {
+          return {
+            ok: false,
+            codigo: claveSanitizada.ok ? "entrada_invalida" : claveSanitizada.codigo,
+          };
+        }
+        const clave = claveSanitizada.texto;
+        if (clavesVistas.has(clave)) {
+          // Dos claves distintas colapsaron al mismo marcador: fallar cerrado
+          // evita combinar/sobrescribir datos de forma silenciosa.
+          return { ok: false, codigo: "entrada_invalida" };
+        }
+        clavesVistas.add(clave);
+        estado.chars += clave.length;
+        if (estado.chars > MAX_CHARS_ESTRUCTURA) {
+          return { ok: false, codigo: "error_interno_sanitizacion" };
+        }
+        let item: unknown;
+        try {
+          item = (valor as Record<string, unknown>)[claveOriginal];
+        } catch (_error) {
+          return { ok: false, codigo: "error_interno_sanitizacion" };
+        }
+        const resultado = recorrerEstructura(
+          item,
+          maxChars,
+          profundidad + 1,
+          estado,
+          ancestros,
+        );
+        if (!resultado.ok) return resultado;
+        Object.defineProperty(salida, clave, {
+          value: resultado.valor,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
+      return { ok: true, valor: salida };
+    } finally {
+      ancestros.delete(valor);
+    }
+  }
+
+  return { ok: false, codigo: "entrada_invalida" };
+}
+
 /**
- * Sanitiza recursivamente los valores de texto de una estructura JSON
+ * Sanitiza recursivamente claves y valores de texto de una estructura JSON
  * (por ejemplo, el contexto agregado del copiloto). Si cualquier valor falla,
- * devuelve error y el llamador no debe construir el payload.
+ * la estructura no es JSON válida, hay ciclo, exceso de profundidad/tamaño o
+ * una clave contiene datos personales irresolubles, devuelve error y el
+ * llamador no debe construir el payload. Nunca incluye contenido en errores.
  */
 export function sanitizarEstructuraParaIA(
   valor: unknown,
   maxChars = 2_000,
   profundidad = 0,
 ): { ok: true; valor: unknown } | { ok: false; codigo: CodigoExclusionPrivacidad } {
-  if (profundidad > 12) return { ok: false, codigo: "error_interno_sanitizacion" };
-  if (typeof valor === "string") {
-    const resultado = sanitizarTextoParaIA(valor, { maxChars });
-    if (!resultado.ok) return resultado;
-    return { ok: true, valor: resultado.texto };
+  if (!Number.isFinite(maxChars) || maxChars < 1) {
+    return { ok: false, codigo: "entrada_invalida" };
   }
-  if (Array.isArray(valor)) {
-    const salida: unknown[] = [];
-    for (const item of valor) {
-      const resultado = sanitizarEstructuraParaIA(item, maxChars, profundidad + 1);
-      if (!resultado.ok) return resultado;
-      salida.push(resultado.valor);
-    }
-    return { ok: true, valor: salida };
+  if (
+    !Number.isInteger(profundidad) ||
+    profundidad < 0 ||
+    profundidad > MAX_PROFUNDIDAD_ESTRUCTURA
+  ) {
+    return { ok: false, codigo: "error_interno_sanitizacion" };
   }
-  if (valor && typeof valor === "object") {
-    const salida: Record<string, unknown> = {};
-    for (const [clave, item] of Object.entries(valor as Record<string, unknown>)) {
-      const resultado = sanitizarEstructuraParaIA(item, maxChars, profundidad + 1);
-      if (!resultado.ok) return resultado;
-      salida[clave] = resultado.valor;
-    }
-    return { ok: true, valor: salida };
+  try {
+    return recorrerEstructura(
+      valor,
+      maxChars,
+      profundidad,
+      { nodos: 0, chars: 0 },
+      new WeakSet<object>(),
+    );
+  } catch (_error) {
+    return { ok: false, codigo: "error_interno_sanitizacion" };
   }
-  return { ok: true, valor };
 }

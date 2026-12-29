@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  claveLogicaAnalisis,
   construirContextoCopilot,
   construirMensajeUsuarioCopiloto,
   construirMensajesAnalisis,
   derivarAlertasExperiencia,
+  esAnalisisVigente,
   extraerJsonDeRespuesta,
   prepararAnalisisComunicacion,
   PROMPT_VERSION,
-  SCHEMA_VERSION,
+  requiereReprocesamiento,
+  SANITIZER_VERSION,
   sanitizarErrorParaRegistro,
+  sanitizarEstructuraParaIA,
   sanitizarTextoParaIA,
+  SCHEMA_VERSION,
+  VERSIONES_ACTUALES,
   validarAnalisisComunicacion,
   type CommunicationAnalysis,
 } from "../supabase/functions/_shared/customer-experience.ts";
@@ -574,5 +580,89 @@ describe("sanitización de errores", () => {
     expect(salida).not.toContain("sk-secreto123456");
     expect(salida).not.toContain("https://api.example/v1");
     expect(salida.length).toBeLessThanOrEqual(400);
+  });
+
+  it("mantiene códigos técnicos sin contenido original cuando el error no se puede sanitizar", () => {
+    const salida = sanitizarErrorParaRegistro(new Error("Mi RFC es pendiente de captura"));
+    expect(salida).toBe("error_sanitizado:residuo_sensible_detectado");
+    expect(salida).not.toContain("pendiente");
+  });
+});
+
+describe("versionado e idempotencia del procesamiento", () => {
+  it("versiona conjuntamente prompt, esquema y sanitizador", () => {
+    expect(SANITIZER_VERSION).toMatch(/^\d+\.\d+$/);
+    expect(PROMPT_VERSION).toMatch(/^\d+\.\d+$/);
+    expect(SCHEMA_VERSION).toMatch(/^\d+\.\d+$/);
+    expect(VERSIONES_ACTUALES).toEqual({
+      prompt_version: PROMPT_VERSION,
+      schema_version: SCHEMA_VERSION,
+      sanitizer_version: SANITIZER_VERSION,
+    });
+  });
+
+  it("identifica análisis vigentes y obsoletos por versión de sanitizador", () => {
+    expect(esAnalisisVigente(VERSIONES_ACTUALES)).toBe(true);
+    expect(requiereReprocesamiento(VERSIONES_ACTUALES)).toBe(false);
+
+    expect(
+      esAnalisisVigente({
+        prompt_version: PROMPT_VERSION,
+        schema_version: SCHEMA_VERSION,
+        sanitizer_version: "1.0",
+      }),
+    ).toBe(false);
+    expect(
+      requiereReprocesamiento({
+        prompt_version: PROMPT_VERSION,
+        schema_version: SCHEMA_VERSION,
+        sanitizer_version: "1.0",
+      }),
+    ).toBe(true);
+
+    // Un análisis histórico sin `sanitizer_version` no se reutiliza.
+    expect(
+      esAnalisisVigente({
+        prompt_version: PROMPT_VERSION,
+        schema_version: SCHEMA_VERSION,
+      }),
+    ).toBe(false);
+    expect(esAnalisisVigente(null)).toBe(false);
+  });
+
+  it("cambia la clave lógica al cambiar la versión y conserva idempotencia en la misma versión", () => {
+    const base = claveLogicaAnalisis("interaction-id", "content-hash");
+    expect(claveLogicaAnalisis("interaction-id", "content-hash", VERSIONES_ACTUALES)).toBe(base);
+    expect(
+      claveLogicaAnalisis("interaction-id", "content-hash", {
+        prompt_version: PROMPT_VERSION,
+        schema_version: SCHEMA_VERSION,
+        sanitizer_version: "1.0",
+      }),
+    ).not.toBe(base);
+    expect(
+      claveLogicaAnalisis("interaction-id", "content-hash", {
+        ...VERSIONES_ACTUALES,
+        prompt_version: "9.9",
+      }),
+    ).not.toBe(base);
+  });
+
+  it("la estructura del copiloto falla cerrada ante claves con PII o tipos no JSON", () => {
+    const conClavePii = sanitizarEstructuraParaIA({
+      "juan.perez@cliente.mx": "dato técnico",
+      tickets: 3,
+    });
+    expect(conClavePii.ok).toBe(true);
+    if (conClavePii.ok) {
+      const serializado = JSON.stringify(conClavePii.valor);
+      expect(serializado).not.toContain("juan.perez@cliente.mx");
+      expect(serializado).toContain("[CORREO]");
+    }
+
+    expect(sanitizarEstructuraParaIA({ ticket_number: "TCK-900001", valor: 10n })).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
   });
 });

@@ -57,6 +57,11 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   cuerpos de mensajes ni claves. Los detalles de error HTTP/red del proveedor
   también se sanitizan antes de devolverse como motivo. Si el sanitizador
   falla, el error de registro usa un código técnico genérico.
+- `process-customer-interaction` e `intelligence-copilot` capturan cualquier
+  excepción no controlada antes de `conTelemetriaEdge` y responden con error
+  genérico; así se evita que el wrapper común registre `error.message` crudo.
+  `telemetria.ts` no se modificó globalmente para no afectar a otros servicios
+  IA.
 
 ## Privacidad y minimización
 
@@ -64,8 +69,8 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 
 | Flujo | Se envía al proveedor IA | Se redacta antes de enviar | Se conserva en BD |
 | --- | --- | --- | --- |
-| `process-customer-interaction` | Rol verificado (`customer`/`agent`), canal, estado del ticket, categoría sanitizada, cuerpo del mensaje sanitizado (≤ 12 000 chars) | `sanitizarTextoParaIA` sustituye por marcadores: correos (`[CORREO]`), teléfonos nacionales/internacionales (`[TELEFONO]`), nombres y apellidos (`[NOMBRE]`), direcciones (`[DIRECCION]`), RFC/CURP/IDs/tarjetas/CLABE (`[IDENTIFICADOR]`), tokens/credenciales/claves/URLs sensibles/firmas/HTML (`[DATO_SENSIBLE]`). Trunca con `[contenido truncado]`. **No se envía el título del ticket** ni IDs/nombres de cliente/agente/sucursal. Si la sanitización falla o detecta residuo sensible, se excluye sin llamar al proveedor | `customer_interactions` referencia fuente/hash/metadatos mínimos (sin duplicar el contenido original); `customer_sentiment_analyses` guarda clasificación, scores, `topics` (≤8), `evidence` (≤5 extractos de ≤400 chars verificados contra el texto sanitizado y re-sanitizados antes de persistir), recomendación, proveedor/modelo/versión y tokens/latencia. `last_error` truncado y sanitizado; las exclusiones de privacidad guardan solo `excluido_por_privacidad:<codigo>` |
-| `intelligence-copilot` | Pregunta sanitizada (≤ 2 000 chars), contexto determinista sanitizado recursivamente (periodo, filtros agregados, métricas, tendencias y filas de riesgo con folio, estado, riesgo, motivos y clasificaciones numéricas) | `sanitizarTextoParaIA` en la pregunta y `sanitizarEstructuraParaIA` en todo el contexto. No se envían nombres de cliente/contacto/agente, sucursal, título del ticket, IDs UUID internos, evidencia textual cruda, descripciones ni recomendaciones libres de alertas/tickets. Si falla la sanitización responde 422 y no llama al proveedor. La evidencia para la UI se arma en el backend y no viaja al modelo | Respuesta del copiloto se devuelve al staff autorizado; evidencia referenciada se construye desde filas autorizadas por RLS; no se persiste la pregunta original ni el contexto enviado |
+| `process-customer-interaction` | Rol verificado (`customer`/`agent`), canal, estado del ticket, categoría sanitizada, cuerpo del mensaje sanitizado (≤ 12 000 chars) | `sanitizarTextoParaIA` aplica normalización Unicode NFKC, elimina invisibles, decodifica entidades HTML y sustituye por marcadores: correos estándar/ofuscados (`[CORREO]`), teléfonos nacionales/internacionales y locales de 7–9 dígitos (`[TELEFONO]`), nombres/apellidos/apodos/iniciales (`[NOMBRE]`), direcciones con o sin vía (`[DIRECCION]`), RFC con guiones/CURP/IDs/tarjetas/CLABE (`[IDENTIFICADOR]`), tokens/credenciales/claves/URLs sensibles/firmas/HTML (`[DATO_SENSIBLE]`). Trunca con `[contenido truncado]`. **No se envía el título del ticket** ni IDs/nombres de cliente/agente/sucursal. Si la sanitización falla, detecta residuo sensible o una sospecha de identidad no resuelta, se excluye sin llamar al proveedor | `customer_interactions` referencia fuente/hash/metadatos mínimos (sin duplicar el contenido original); `customer_sentiment_analyses` guarda clasificación, scores, `topics` (≤8), `evidence` (≤5 extractos de ≤400 chars verificados contra el texto sanitizado y re-sanitizados antes de persistir), recomendación, proveedor/modelo, `prompt_version`, `schema_version`, `sanitizer_version` y tokens/latencia. `last_error` truncado y sanitizado; las exclusiones de privacidad guardan solo `excluido_por_privacidad:<codigo>` |
+| `intelligence-copilot` | Pregunta sanitizada (≤ 2 000 chars), contexto determinista sanitizado recursivamente en claves y valores (periodo, filtros agregados, métricas, tendencias y filas de riesgo con folio, estado, riesgo, motivos y clasificaciones numéricas) | `sanitizarTextoParaIA` en la pregunta y `sanitizarEstructuraParaIA` en todo el contexto (claves y valores, solo tipos JSON, límites de profundidad/nodos/caracteres, detección de ciclos). No se envían nombres de cliente/contacto/agente, sucursal, título del ticket, IDs UUID internos, evidencia textual cruda, descripciones ni recomendaciones libres de alertas/tickets. Si falla la sanitización o la estructura responde 422 y no llama al proveedor. La evidencia para la UI se arma en el backend y no viaja al modelo | Respuesta del copiloto se devuelve al staff autorizado (no se persiste); evidencia referenciada se construye desde filas autorizadas por RLS; no se persiste la pregunta original ni el contexto enviado |
 
 - No se copian correos completos, HTML, adjuntos ni grabaciones.
 - El contenido analizado es solo el de un mensaje por interacción (no todo el
@@ -74,13 +79,25 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   marcadores consistentes y **sin tabla de correspondencia**. No se persiste
   mapeo entre originales y marcadores.
 - **Fail-closed:** entrada inválida, excepción interna, residuo sensible
-  detectable o error en el copiloto bloquean el envío. Nunca se envía el texto
-  original como alternativa. Los errores técnicos se registran sin contenido.
-- La capa actual detecta nombres comunes/patrones de nombre, direcciones con
-  vía/colonia/CP, correos, teléfonos, RFC/CURP, identificadores, firmas,
-  credenciales, URLs sensibles y HTML. **No es anonimización completa:** no
-  reconoce todos los nombres desconocidos, apodos, direcciones sin palabra
-  clave ni otros datos sensibles escritos de forma no convencional.
+  detectable, sospecha razonable de identidad/contacto no resuelta, estructura
+  no JSON/cíclica/demasiado profunda o error en el copiloto bloquean el envío.
+  Nunca se envía el texto original como alternativa. Los errores técnicos se
+  registran sin contenido.
+- La capa actual (Fase 2.2, `SANITIZER_VERSION = 2.0`) detecta nombres
+  comunes/poco comunes/minúsculas/apodos/iniciales, direcciones con o sin
+  palabra clave de vía, correos ofuscados/Unicode invisible, teléfonos
+  nacionales/locales, RFC con guiones, CURP, identificadores, firmas,
+  credenciales, URLs sensibles con códigos cortos y HTML; las estructuras JSON
+  sanitizan claves y valores con límites y rechazan tipos incompatibles.
+  **No es anonimización completa:** no reconoce todos los nombres desconocidos
+  aislados sin contexto, apodos fuera del léxico, referencias implícitas ni
+  otros datos sensibles escritos de forma no convencional. Ver
+  `privacy-pseudonymization-proposal.md`.
+- **Perímetro:** esta protección aplica únicamente a
+  `process-customer-interaction` y `intelligence-copilot` (Fase 2.2). Las
+  rutas `ai-chat`, `ai-portal-chat`, `ai-playground-chat`, `eos-ai`,
+  `classify-ticket`, `receive-ticket-email` y `classifyWithAI` quedan fuera
+  del alcance autorizado y no se presentan como cubiertas.
 - `topics` máximo 8; `last_error` truncado y sanitizado.
 - La sanitización de la salida del modelo se aplica antes de persistir
   `intent`, `topics`, `evidence` y `recommendation`; si falla, la respuesta del
@@ -142,31 +159,50 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 La política y el detalle de reglas están en
 `privacy-pseudonymization-proposal.md`. Resumen:
 
-- **Módulo:** `supabase/functions/_shared/sanitizacion-ia.ts`; integrado en
-  `_shared/customer-experience.ts`, `process-customer-interaction`,
-  `intelligence-copilot` y en los detalles de error de `_shared/ai-proveedores.ts`.
+- **Módulo:** `supabase/functions/_shared/sanitizacion-ia.ts` (Fase 2.2,
+  `SANITIZER_VERSION = 2.0`); integrado en `_shared/customer-experience.ts`,
+  `process-customer-interaction`, `intelligence-copilot` y en los detalles de
+  error de `_shared/ai-proveedores.ts`.
 - **Marcadores:** `[NOMBRE]`, `[CORREO]`, `[TELEFONO]`, `[DIRECCION]`,
   `[IDENTIFICADOR]`, `[DATO_SENSIBLE]`; sin numeración por entidad ni tabla de
   correspondencia.
-- **Cobertura implementada:** correos y variantes ofuscadas; teléfonos
-  nacionales/internacionales con extensión; nombres y apellidos por
-  honoríficos, saludos, presentaciones, diccionario común y pares
-  capitalizados con lista de exclusión; direcciones con vía/número/colonia/CP;
-  RFC/CURP; tarjetas/CLABE/IDs personales; firmas de correo; URLs sensibles;
-  tokens, claves, JWT, claves privadas y hashes; HTML/etiquetas; truncado.
+- **Cobertura implementada (Fase 2.2):** normalización Unicode NFKC,
+  eliminación de invisibles y decodificación de entidades HTML; correos
+  estándar y ofuscados (`arroba`/`punto`, `at`/`dot`, `(at)`, ancho completo,
+  invisibles); teléfonos nacionales/internacionales y locales de 7–9 dígitos
+  con contexto o aislados (excluyendo serie/folio/ticket/fecha/versión);
+  nombres/apellidos por honoríficos, saludos, presentaciones, iniciales,
+  diccionario común, apodos e contexto de reporte; direcciones con
+  vía/número/colonia/CP y sin vía por contexto o patrón calle+número+colonia;
+  RFC con guiones, CURP, tarjetas/CLABE/IDs personales; firmas de correo; URLs
+  sensibles con códigos cortos/rutas de invitación/reset; tokens, claves, JWT,
+  claves privadas y hashes; HTML/etiquetas; truncado.
+- **Estructuras:** `sanitizarEstructuraParaIA` sanitiza claves y valores,
+  rechaza tipos no JSON, ciclos, exceso de profundidad/nodos/tamaño y
+  colisiones de claves; nunca incluye contenido en el error.
 - **Exclusión técnica:** en el procesador el trabajo queda terminal con
   `excluido_por_privacidad:<codigo>` en `last_error`; en el copiloto se
   responde 422. En ambos casos no se llama al proveedor. Esto no bloquea la
   recepción de correo, creación de tickets, comentarios ni SLA.
-- **Persistencia justificada:** solo se persisten campos derivados
+- **Persistencia y versionado:** solo se persisten campos derivados
   sanitizados necesarios para la funcionalidad (`topics`, `evidence`,
   `recommendation`, `intent`), re-sanitizados antes de guardar. No se crean
-  tablas nuevas, no se guarda el texto original ni mapeos.
+  tablas de correspondencia ni se guarda el texto original. La migración local
+  pendiente de aplicar agrega `sanitizer_version` a análisis y trabajos, la
+  incluye en la unicidad y provee RPC de reprocesamiento controlado
+  (`reprocesar_customer_experience`, `customer_experience_analyses_obsoletas`);
+  los `dead_letter` no se reactivan automáticamente. La migración no fue
+  ejecutada en esta fase (ver
+  `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`).
 - **Logs:** solo IDs internos, estados y códigos técnicos; no se registran
-  payloads completos, nombres, correos ni el contenido original.
+  payloads completos, nombres, correos ni el contenido original. Las
+  excepciones no controladas se capturan antes de `conTelemetriaEdge` y se
+  registran sanitizadas.
 - **Pendiente (no implementado):** capa NER/local o servicio privado de
-  seudonimización para reducir falsos negativos de nombres desconocidos y
-  direcciones sin formato; requiere aprobación de política de datos.
+  seudonimización para reducir falsos negativos de nombres desconocidos
+  aislados y direcciones sin formato; requiere aprobación de política de datos.
+- **Fuera de alcance (P21-01):** los servicios IA excluidos mantienen su
+  comportamiento actual y no se modificaron en Fase 2.2.
 
 ## Riesgos residuales
 
@@ -181,12 +217,15 @@ La política y el detalle de reglas están en
   acotados y `max_tokens` configurable. La activación es explícita y puede
   desactivarse en cualquier momento; no hay presupuesto/circuit breaker de costo
   automático (pendiente operativo).
-- La sanitización determinista de Fase 2 no es anonimización completa:
-  persisten falsos negativos en apodos, nombres poco comunes sin contexto,
-  direcciones sin palabra clave y otros datos sensibles fuera de patrón. La
-  medición sintética y los límites están en
+- La sanitización determinista de Fase 2.2 no es anonimización completa:
+  persisten falsos negativos en nombres desconocidos aislados sin contexto,
+  apodos fuera del léxico, referencias implícitas y otros datos sensibles fuera
+  de patrón. La medición sintética y los límites están en
   `privacy-pseudonymization-proposal.md`; no debe habilitarse producción sin
-  decisión expresa sobre este riesgo o sin una capa NER aprobada.
+  aplicar la migración de versionado de forma controlada, decidir sobre este
+  riesgo o aprobar una capa NER.
+- Las rutas de IA fuera del perímetro (P21-01) no están cubiertas por esta capa
+  y requieren tratamiento o aceptación de riesgo formal antes de producción.
 - Las métricas históricas solo cubren interacciones capturadas desde la
   activación del módulo; el dashboard muestra `data_quality` y advierte cuando
   el periodo consultado precede a la captura.

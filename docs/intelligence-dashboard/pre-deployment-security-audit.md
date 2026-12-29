@@ -759,3 +759,97 @@ producción**: persisten falsos negativos documentados (no es anonimización
 completa), faltan pruebas en staging con JWT/RLS/cron/proveedor reales y se
 requiere decisión expresa sobre la política de datos o una capa NER antes de
 habilitar proyección productiva.
+
+---
+
+# 16. Fase 2.2 — Corrección de privacidad (local, sin operaciones remotas)
+
+**Fecha:** 2026-12-29
+**Rama:** `feature/komanda-intelligence-dashboard`
+**Commit base:** `c7ae3b4`
+**Carácter:** exclusivamente local; no se ejecutaron `supabase db reset`,
+`db push`, migraciones, despliegues, cambios de secretos/Vault ni operaciones
+remotas; no se modificó la rama/worktree IMAP ni los servicios IA excluidos
+(`ai-chat`, `ai-portal-chat`, `ai-playground-chat`, `eos-ai`,
+`classify-ticket`, `receive-ticket-email`, `classifyWithAI`).
+
+## 16.1 Cambios realizados
+
+- `supabase/functions/_shared/sanitizacion-ia.ts` (`SANITIZER_VERSION=2.0`):
+  normalización NFKC, eliminación de caracteres invisibles, decodificación de
+  entidades HTML; correos ofuscados ampliados; teléfonos locales 7–9 dígitos
+  contextuales/aislados sin confundir números de serie; direcciones sin vía;
+  RFC con guiones; iniciales; nombres poco comunes/minúsculas/apodos; URLs con
+  códigos cortos; fail-closed por sospecha no resuelta. `sanitizarEstructuraParaIA`
+  ahora sanitiza claves y valores, rechaza tipos no JSON, ciclos, exceso de
+  profundidad/nodos/caracteres y colisiones, con `try/catch` sin contenido en
+  errores.
+- `supabase/functions/_shared/customer-experience.ts`: helpers de identidad
+  lógica y vigencia versionada; `construirMensajeUsuarioCopiloto` fail-closed
+  ante excepción.
+- `supabase/functions/process-customer-interaction/index.ts`: persiste
+  `sanitizer_version`; captura excepciones no controladas antes de
+  `conTelemetriaEdge`.
+- `supabase/functions/intelligence-copilot/index.ts`: manejo fail-closed de
+  `construirMensajeUsuarioCopiloto` y captura de excepciones antes de
+  `conTelemetriaEdge`; no se modificó globalmente `telemetria.ts`.
+- Migración local **no ejecutada**:
+  `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
+  (columnas de versión, restricción única con `sanitizer_version`, registro/
+  completado/backfill versionados, identificación de obsoletos y RPC
+  `reprocesar_customer_experience` que no reactiva `dead_letter` sin bandera
+  explícita).
+- Pruebas ampliadas en `tests/sanitizacionIA.test.ts` y
+  `tests/customerExperience.test.ts`.
+- Documentación actualizada: `privacy-pseudonymization-proposal.md`,
+  `security-and-privacy.md`, `testing.md`, `architecture.md`,
+  `data-model.md`, `deployment.md`, `staging-deployment-runbook.md` y el
+  informe `privacy-security-audit-phase-2-2.md`.
+
+## 16.2 Estado de hallazgos P21
+
+| Hallazgo | Estado Fase 2.2 |
+| --- | --- |
+| P21-01 rutas alternativas sin sanitizar | Delimitado formalmente: fuera del alcance autorizado; no modificado; documentado como riesgo abierto global |
+| P21-02 falsos negativos del sanitizador | Corregido en el corpus auditado; quedan límites residuales documentados (nombres aislados sin contexto, apodos fuera del léxico, etc.) |
+| P21-03 versionado e idempotencia | Corregido en código/contrato y migración local preparada (no ejecutada); validación SQL/DB pendiente |
+| P21-04 estructuras JSON y excepción del copiloto | Corregido y cubierto con pruebas |
+| P21-05 persistencia de información | Revisado; derivados re-sanitizados, cola sin contenido, sin tablas de correspondencia; tablas fuente intactas; riesgos residuales documentados |
+| P21-06 logs y telemetría de los dos flujos | Mitigado en los dos flujos autorizados sin modificar `telemetria.ts` global; rutas alternativas fuera de alcance |
+| P21-07 cobertura y documentación | Ampliada la matriz de pruebas y la delimitación de alcance |
+
+## 16.3 Validaciones locales y resultados
+
+- Selección Vitest (5 archivos): **99/99 pasaron**.
+- Suite completa: **614 pasaron / 2 fallos preexistentes** (616 total:
+  `tests/ticketEmailTemplates.test.ts`, `tests/transferService.test.ts`).
+- Build: **exitoso**.
+- TypeScript: **0 errores en archivos tocados**; persisten 128 preexistentes.
+- Lint: **0 errores nuevos en archivos tocados**; persisten 2 preexistentes en
+  `AuditDashboard.tsx` y warnings preexistentes.
+- Deno check (`--no-lock`) sobre sanitizador, `customer-experience`,
+  `ai-proveedores`, procesador y copiloto: **exit 0**.
+- Payloads con proveedores simulados (`fetch` mock): sin PII sintética en
+  cuerpos HTTP de cliente/agente/reintento/fallback; marcadores presentes;
+  errores de sanitización impiden llamadas; salidas derivadas re-sanitizadas.
+- Migración local: **no ejecutada** (restricción de fase); no se ejecutó SQL
+  local ni remoto.
+
+## 16.4 Dictamen Fase 2.2
+
+# **APTO CON OBSERVACIONES**
+
+Para el perímetro autorizado (dos flujos de inteligencia), las correcciones de
+privacidad solicitadas quedan implementadas y verificadas localmente con
+pruebas sintéticas. **No es APTO pleno ni autoriza producción/staging** porque:
+
+1. P21-01 sigue abierto para el objetivo global (servicios IA fuera del
+   perímetro autorizado, deliberadamente no modificados).
+2. La sanitización sigue siendo heurística y no es anonimización completa.
+3. La migración local de versionado no se ejecutó ni validó contra base de
+   datos; requiere staging con respaldo, credenciales dedicadas y autorización.
+4. No se ejecutaron pruebas remotas, JWT/RLS reales, `pg_cron`/`pg_net` ni
+   proveedor real.
+
+No se autoriza ninguna operación remota ni producción; se espera autorización
+explícita para la siguiente fase.

@@ -149,9 +149,10 @@ supabase db push --dry-run --include-all --project-ref "$STAGING_PROJECT_REF"
 1. Comparar el historial local (`supabase/migrations/`) con el remoto de
    staging.
 2. Revisar que el plan `dry-run` incluya únicamente
-   `20261229180000_customer_experience_intelligence.sql` y, si existieran,
-   migraciones pendientes ya aprobadas de `main` (no aplicar cambios no
-   revisados).
+   `20261229180000_customer_experience_intelligence.sql`,
+   `20261229210000_customer_experience_privacy_versioning.sql` (Fase 2.2, en
+   ese orden) y, si existieran, migraciones pendientes ya aprobadas de `main`
+   (no aplicar cambios no revisados).
 3. Confirmar que staging tiene el esquema base requerido (tablas de tickets,
    comentarios, perfiles, clientes, contactos, configuración, helpers RLS).
 4. Verificar el estado inicial de `ia_experiencia_habilitado`, `pg_cron` y

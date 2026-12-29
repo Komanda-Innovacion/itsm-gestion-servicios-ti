@@ -37,6 +37,7 @@ import {
   extraerJsonDeRespuesta,
   prepararAnalisisComunicacion,
   PROMPT_VERSION,
+  SANITIZER_VERSION,
   SCHEMA_VERSION,
   sanitizarErrorParaRegistro,
   validarAnalisisComunicacion,
@@ -358,6 +359,7 @@ async function procesarTrabajo(
     model: resultado.model,
     prompt_version: PROMPT_VERSION,
     schema_version: SCHEMA_VERSION,
+    sanitizer_version: SANITIZER_VERSION,
     tokens_prompt: resultado.uso.promptTokens,
     tokens_completion: resultado.uso.completionTokens,
     tokens_total: resultado.uso.totalTokens,
@@ -499,8 +501,22 @@ async function manejarProcesador(req: Request): Promise<Response> {
   });
 }
 
+async function manejarProcesadorSeguro(req: Request): Promise<Response> {
+  try {
+    return await manejarProcesador(req);
+  } catch (error) {
+    // Ninguna excepción no controlada debe llegar al wrapper de telemetría
+    // con su mensaje crudo: se registra sanitizada y se responde genérico.
+    console.error(
+      "process-customer-interaction: error interno no controlado:",
+      sanitizarErrorParaRegistro(error),
+    );
+    return respuestaJson(500, { error: "Error interno del procesador de experiencia" });
+  }
+}
+
 serve((req) =>
   conTelemetriaEdge(req, { nombre: "process-customer-interaction", umbralMs: 20000 }, () =>
-    manejarProcesador(req),
+    manejarProcesadorSeguro(req),
   ),
 );
