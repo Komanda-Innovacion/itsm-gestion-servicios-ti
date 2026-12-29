@@ -96,7 +96,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const [filter, setFilter] = useState<"todos" | "comentarios" | "movimientos">("todos");
+  const [filter, setFilter] = useState<"todos" | "comentarios" | "movimientos">("comentarios");
   const { data: comments, refetch } = useQuery({
     queryKey: ["ticket-comments", ticketId],
     queryFn: () => ticketService.fetchTicketComments(ticketId),
