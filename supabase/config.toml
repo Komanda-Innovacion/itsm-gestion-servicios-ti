@@ -143,6 +143,12 @@ verify_jwt = false
 [functions.send-weekly-summary]
 verify_jwt = false
 
+[functions.send-eos-alerts]
+# Envío de alertas EOS pendientes (push vía send-push-notification).
+# El cron de pg_cron la invoca sin JWT de usuario; las llamadas manuales
+# exigen rol admin/owner verificado dentro de la función.
+verify_jwt = false
+
 [functions.send-monthly-report]
 verify_jwt = false
 

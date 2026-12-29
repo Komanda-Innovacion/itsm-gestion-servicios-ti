@@ -90,6 +90,19 @@ export interface WeeklySummaryStats {
   toner: { changes: number; cost: number };
   purchases: { count: number; total: number };
   assetsNew: number;
+  eos?: {
+    semana: string;
+    trimestre: string;
+    metricas: Array<{
+      nombre: string;
+      valor: number | null;
+      meta: number | null;
+      unidad: string | null;
+      enRojo: boolean;
+    }>;
+    metricasEnRojo: number;
+    rocksEnRiesgo: string[];
+  };
 }
 
 export const fetchWeeklySummarySettings = async (): Promise<WeeklySummarySettings> => {

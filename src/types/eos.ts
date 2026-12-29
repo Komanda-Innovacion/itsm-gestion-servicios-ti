@@ -7,6 +7,8 @@ export type EosRockEstado =
 
 export type EosMetricaDireccion = "mayor_mejor" | "menor_mejor";
 
+export type EosMetricaFuente = "manual" | "auto";
+
 export type EosIssueEstado =
   | "abierto"
   | "en_analisis"
@@ -85,6 +87,8 @@ export interface EosMetrica {
   unidad: string | null;
   meta: number | null;
   direccion: EosMetricaDireccion;
+  fuente: EosMetricaFuente;
+  clave_automatica: string | null;
   owner_id: string | null;
   orden: number;
   activo: boolean;

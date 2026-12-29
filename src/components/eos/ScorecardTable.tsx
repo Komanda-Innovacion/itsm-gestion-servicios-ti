@@ -13,6 +13,7 @@ import type { EosMetrica, EosValorSemana } from "@/types/eos";
 import {
   calcularTendencia,
   evaluarEstado,
+  formatearFechaHora,
   formatearNumero,
   type EstadoSemaforo,
 } from "@/lib/eos";
@@ -86,7 +87,19 @@ export function ScorecardTable({
               return (
                 <TableRow key={metrica.id}>
                   <TableCell>
-                    <div className="font-medium">{metrica.nombre}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{metrica.nombre}</span>
+                      {metrica.fuente === "auto" && (
+                        <Badge variant="secondary">Automática</Badge>
+                      )}
+                    </div>
+                    {metrica.fuente === "auto" && (
+                      <div className="text-xs text-muted-foreground">
+                        {actual?.updated_at
+                          ? `Último cálculo: ${formatearFechaHora(actual.updated_at)}`
+                          : "Sin cálculo registrado para esta semana"}
+                      </div>
+                    )}
                     {metrica.descripcion && (
                       <div className="line-clamp-2 text-xs text-muted-foreground">
                         {metrica.descripcion}

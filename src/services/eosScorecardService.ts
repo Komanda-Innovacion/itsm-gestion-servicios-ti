@@ -50,6 +50,8 @@ function normalizarMetrica(row: Record<string, unknown>): EosMetrica {
     unidad: typeof row.unidad === "string" ? row.unidad : null,
     meta: aNumeroOpcional(row.meta),
     direccion: row.direccion === "menor_mejor" ? "menor_mejor" : "mayor_mejor",
+    fuente: row.fuente === "auto" ? "auto" : "manual",
+    clave_automatica: typeof row.clave_automatica === "string" ? row.clave_automatica : null,
     owner_id: typeof row.owner_id === "string" ? row.owner_id : null,
     orden: Number(row.orden ?? 0),
     activo: row.activo !== false,
@@ -175,6 +177,13 @@ export const eosScorecardService = {
 
     if (error) throw error;
     return ((data ?? []) as Record<string, unknown>[]).map(normalizarValorSemana);
+  },
+
+  async recalcularMetricas(semana?: string): Promise<number> {
+    const parametros = semana ? { p_semana: lunesDeSemana(semana) } : {};
+    const { data, error } = await cliente.rpc("eos_sync_metricas", parametros);
+    if (error) throw error;
+    return Number(data ?? 0);
   },
 
   upsertValoresSemana,
