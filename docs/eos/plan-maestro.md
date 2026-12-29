@@ -244,15 +244,20 @@ ajustan al abrir cada fase, documentando el cambio.
 - Multi-tenant/organización: el sistema existente es de alcance global
   (`module_settings` y `platform_identity` son globales).
 
-## 8. Verificación por fase
+## 8. Verificación y cierre por fase
 
 Antes de cerrar cualquier fase:
 
-- `npm run lint`
-- `npx tsc -p tsconfig.app.json --noEmit`
-- `npx vitest run` (o al menos las pruebas nuevas/afectadas)
-- `npm run build`
+- `npm run lint` y `npm run build`: obligatorios; si falla alguno, corregir y
+  volver a ejecutar hasta que ambos pasen.
+- `npx tsc -p tsconfig.app.json --noEmit` (si el repo lo permite; reportar
+  errores previos ajenos a EOS sin mezclarlos con la fase).
+- `npx vitest run tests/eos*.test.ts` (y la suite afectada).
 - Si hay migración: `supabase db push --dry-run --include-all --project-ref rpcivoqkuwwkyfmqprcz`
   y aplicar solo con autorización explícita.
-- Revisar que no haya cambios accidentales en tablas/servicios prohibidos.
-- Registrar resultados reales (sin inventar) en `fase-N.md`.
+- Revisar que no haya cambios accidentales en tablas/servicios prohibidos y usar
+  los nombres reales de columnas leídos de las migraciones del repo.
+- Cerrar con **un commit por fase** titulado `feat(eos): fase N — <resumen>`.
+- Registrar resultados reales (sin inventar) en `fase-N.md`, actualizar
+  `registro-fases.md`, `decisiones.md`, `modelo-datos.md` (si aplica) y el
+  estado de `README.md`.

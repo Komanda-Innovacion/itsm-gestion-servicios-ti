@@ -26,8 +26,11 @@ Estados sugeridos: `⏳ Pendiente`, `🚧 En curso`, `✅ Completada`, `⏸️ P
 
 ## Cómo cerrar una fase
 
-Al terminar una fase, crear `docs/eos/fase-N.md` con la siguiente estructura y
-actualizar las tablas de arriba:
+Antes de cerrar: ejecutar `npm run lint` y `npm run build`; si fallan, corregir y
+repetir hasta que ambos pasen. El cierre se registra en **un commit de la fase**
+con mensaje `feat(eos): fase N — <resumen>` (sin mezclar cambios de otras fases
+ni archivos ajenos). Al terminar, crear `docs/eos/fase-N.md` con la siguiente
+estructura y actualizar las tablas de arriba:
 
 ```markdown
 # Fase N — <Nombre de la fase>
@@ -50,8 +53,13 @@ actualizar las tablas de arriba:
 | ---- | ------ | ------ | --------------- |
 
 ## Pruebas y verificación
-- Comandos ejecutados y resultado real (lint, typecheck, vitest, build, E2E).
-- Evidencia o enlaces a artefactos.
+- `npm run lint`: resultado real (exit code y errores corregidos, si hubo).
+- `npm run build`: resultado real (exit code).
+- Otros comandos ejecutados (typecheck, vitest, E2E) y su resultado real.
+
+## Commit de la fase
+- Mensaje: `feat(eos): fase N — <resumen>`
+- Hash: `<hash>`
 
 ## Decisiones y desviaciones
 - Decisiones nuevas (enlazar a `decisiones.md`).

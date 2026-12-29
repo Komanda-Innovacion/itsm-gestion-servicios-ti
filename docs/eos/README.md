@@ -114,6 +114,25 @@ Estas reglas aplican a todas las fases del módulo EOS:
   antes de escribir la migración), sembrar la fila, añadir `"eos"` a
   `ClaveModulo`/`MODULOS` y el prefijo `/gestion/eos` en `src/config/modules.ts`.
 
+## Reglas de ejecución por fase (obligatorias)
+
+1. **Verificar antes de cerrar**: ejecutar `npm run lint` y `npm run build`. Si
+   alguno falla, corregir los errores y volver a ejecutar ambos hasta que pasen;
+   registrar los resultados reales en `fase-N.md`.
+2. **Un commit por fase**: el commit de cierre de cada fase se titula
+   `feat(eos): fase N — <resumen>` (por ejemplo
+   `feat(eos): fase 1 — scorecard semanal`). No mezclar cambios de fases
+   distintas ni archivos ajenos al módulo en ese commit.
+3. **No reescribir tablas existentes**: no alterar tablas existentes de tickets,
+   acuerdos, minutas ni `profiles`. Si falta una columna, agregar una migración
+   nueva que la añada y explicar en la migración/fase por qué es necesaria.
+4. **Leer la migración antes de escribir**: si un nombre de columna real difiere
+   de lo que dice el prompt o esta documentación, usar el nombre real del repo y
+   documentar la diferencia en `fase-N.md`/`modelo-datos.md`.
+5. **Actualizar documentación al cerrar**: crear `fase-N.md`, actualizar
+   `registro-fases.md`, `decisiones.md`, `modelo-datos.md` (si cambió el esquema)
+   y la tabla de estado de este `README.md`.
+
 ## Próximo paso (Fase 1)
 
 Comenzar por el **Scorecard** siguiendo el traspaso de `fase-0.md` y la propuesta
