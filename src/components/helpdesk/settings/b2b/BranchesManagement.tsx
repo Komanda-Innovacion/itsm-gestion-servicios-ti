@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Building, Globe, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +63,7 @@ const TIMEZONES = [
 ];
 
 export function BranchesManagement() {
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
@@ -79,7 +80,7 @@ export function BranchesManagement() {
     notes: "",
   });
 
-  const { data: branches, refetch } = useQuery({
+  const { data: branches } = useQuery({
     queryKey: ["branches", filterAccountId],
     queryFn: () => branchService.fetchAll(),
   });
@@ -101,7 +102,10 @@ export function BranchesManagement() {
         : branchService.create(formData),
     onSuccess: () => {
       toast.success(editingBranch ? "Sucursal actualizada" : "Sucursal creada");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["branches"] });
+      queryClient.invalidateQueries({ queryKey: ["branches-by-account"] });
+      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["accessible-branches"] });
       handleCloseDialog();
     },
     onError: () => {
@@ -113,7 +117,10 @@ export function BranchesManagement() {
     mutationFn: (id: string) => branchService.delete(id),
     onSuccess: () => {
       toast.success("Sucursal eliminada");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["branches"] });
+      queryClient.invalidateQueries({ queryKey: ["branches-by-account"] });
+      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["accessible-branches"] });
       setIsDeleteDialogOpen(false);
       setDeletingBranch(null);
     },

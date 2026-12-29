@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, User, Users, Building2, Mail, Phone, Shield, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +48,7 @@ import {
 } from "@/components/ui/popover";
 import { contactService, accountService, branchService } from "@/services/b2b";
 import { toast } from "sonner";
-import { Contact, Branch, Account } from "@/types/helpdesk";
+import { Contact } from "@/types/helpdesk";
 import { cn } from "@/lib/utils";
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ReactNode }> = {
@@ -59,6 +59,7 @@ const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: strin
 };
 
 export function ContactsManagement() {
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
@@ -74,9 +75,8 @@ export function ContactsManagement() {
     branch_ids: [] as string[],
     notes: "",
   });
-  const [availableBranches, setAvailableBranches] = useState<Branch[]>([]);
 
-  const { data: contacts, refetch } = useQuery({
+  const { data: contacts } = useQuery({
     queryKey: ["contacts", filterAccountId],
     queryFn: () => contactService.fetchAll(),
   });
@@ -87,25 +87,20 @@ export function ContactsManagement() {
     staleTime: 3600000,
   });
 
-  const { data: allBranches } = useQuery({
-    queryKey: ["branches"],
-    queryFn: () => branchService.fetchAll(),
-    staleTime: 3600000,
+  const { data: availableBranches = [], isLoading: branchesLoading } = useQuery({
+    queryKey: ["branches-by-account", formData.account_id],
+    queryFn: () => branchService.fetchByAccount(formData.account_id),
+    enabled: isDialogOpen && !!formData.account_id,
+    staleTime: 0,
   });
 
   const filteredContacts = filterAccountId === "all"
     ? contacts
     : contacts?.filter((c) => c.account_id === filterAccountId);
 
-  // Update available branches when account changes
+  // Update assigned branches when account changes
   const handleAccountChange = (accountId: string) => {
     setFormData((prev) => ({ ...prev, account_id: accountId, branch_ids: [] }));
-    if (accountId) {
-      const branches = allBranches?.filter((b) => b.account_id === accountId) || [];
-      setAvailableBranches(branches);
-    } else {
-      setAvailableBranches([]);
-    }
   };
 
   const createMutation = useMutation({
@@ -128,7 +123,9 @@ export function ContactsManagement() {
     },
     onSuccess: () => {
       toast.success(editingContact ? "Contacto actualizado" : "Contacto creado");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["contact-lookup"] });
+      queryClient.invalidateQueries({ queryKey: ["accessible-branches"] });
       handleCloseDialog();
     },
     onError: () => {
@@ -140,7 +137,9 @@ export function ContactsManagement() {
     mutationFn: (id: string) => contactService.delete(id),
     onSuccess: () => {
       toast.success("Contacto eliminado");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["contact-lookup"] });
+      queryClient.invalidateQueries({ queryKey: ["accessible-branches"] });
       setIsDeleteDialogOpen(false);
       setDeletingContact(null);
     },
@@ -152,9 +151,6 @@ export function ContactsManagement() {
   const handleOpenDialog = async (contact?: Contact) => {
     if (contact) {
       setEditingContact(contact);
-      // Fetch branches for this contact's account
-      const branches = allBranches?.filter((b) => b.account_id === contact.account_id) || [];
-      setAvailableBranches(branches);
 
       // Get assigned branch IDs
       const assignedBranches = await contactService.fetchWithBranches(contact.id);
@@ -173,8 +169,6 @@ export function ContactsManagement() {
     } else {
       setEditingContact(null);
       const initialAccountId = filterAccountId !== "all" ? filterAccountId : "";
-      const branches = initialAccountId ? allBranches?.filter((b) => b.account_id === initialAccountId) || [] : [];
-      setAvailableBranches(branches);
       setFormData({
         account_id: initialAccountId,
         full_name: "",
@@ -192,7 +186,6 @@ export function ContactsManagement() {
   const handleCloseDialog = () => {
     setIsDialogOpen(false);
     setEditingContact(null);
-    setAvailableBranches([]);
     setFormData({
       account_id: "",
       full_name: "",
@@ -472,7 +465,11 @@ export function ContactsManagement() {
                 </Label>
               </div>
 
-              {!formData.all_branches_access && availableBranches.length > 0 && (
+              {!formData.all_branches_access && branchesLoading && formData.account_id && (
+                <p className="type-meta pl-6">Cargando sucursales...</p>
+              )}
+
+              {!formData.all_branches_access && !branchesLoading && availableBranches.length > 0 && formData.account_id && (
                 <div className="space-y-2 pl-6 border-l-2 border-muted">
                   <p className="text-sm font-medium text-muted-foreground">Sucursales disponibles:</p>
                   <div className="flex flex-wrap gap-2">
@@ -498,7 +495,7 @@ export function ContactsManagement() {
                 </div>
               )}
 
-              {!formData.all_branches_access && availableBranches.length === 0 && formData.account_id && (
+              {!formData.all_branches_access && !branchesLoading && availableBranches.length === 0 && formData.account_id && (
                 <p className="type-meta pl-6">
                   Esta cuenta no tiene sucursales registradas. Crea sucursales primero.
                 </p>

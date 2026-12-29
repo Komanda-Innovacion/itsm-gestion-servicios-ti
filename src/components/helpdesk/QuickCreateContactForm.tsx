@@ -71,6 +71,7 @@ export function QuickCreateContactForm({
     queryKey: ["branches-by-account", selectedAccount?.id],
     queryFn: () => branchService.fetchByAccount(selectedAccount!.id),
     enabled: accountMode === "existing" && !!selectedAccount,
+    staleTime: 0,
   });
 
   const createMutation = useMutation({
@@ -97,11 +98,12 @@ export function QuickCreateContactForm({
     onSuccess: (result) => {
       toast.success("Contacto creado y seleccionado");
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["contact-lookup"] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["account-lookup"] });
       queryClient.invalidateQueries({ queryKey: ["branches"] });
       queryClient.invalidateQueries({ queryKey: ["branches-by-account"] });
-      queryClient.invalidateQueries({ queryKey: ["accessible-branches", result.contactId] });
+      queryClient.invalidateQueries({ queryKey: ["accessible-branches"] });
       onCreated(result.contact, result.branchId);
     },
     onError: (error: unknown) => {

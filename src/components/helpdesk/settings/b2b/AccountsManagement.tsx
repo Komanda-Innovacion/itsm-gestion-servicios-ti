@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Building2, BadgeCheck, BadgeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,7 @@ const FINANCIAL_STATUS_CONFIG: Record<string, { label: string; color: string; bg
 };
 
 export function AccountsManagement() {
+  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
@@ -59,7 +60,7 @@ export function AccountsManagement() {
     notes: "",
   });
 
-  const { data: accounts, refetch } = useQuery({
+  const { data: accounts } = useQuery({
     queryKey: ["accounts"],
     queryFn: () => accountService.fetchAll(),
   });
@@ -71,7 +72,9 @@ export function AccountsManagement() {
         : accountService.create(formData),
     onSuccess: () => {
       toast.success(editingAccount ? "Cuenta actualizada" : "Cuenta creada");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["account-lookup"] });
+      queryClient.invalidateQueries({ queryKey: ["contacts"] });
       handleCloseDialog();
     },
     onError: () => {
@@ -83,7 +86,9 @@ export function AccountsManagement() {
     mutationFn: (id: string) => accountService.delete(id),
     onSuccess: () => {
       toast.success("Cuenta eliminada");
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["account-lookup"] });
+      queryClient.invalidateQueries({ queryKey: ["contacts"] });
       setIsDeleteDialogOpen(false);
       setDeletingAccount(null);
     },

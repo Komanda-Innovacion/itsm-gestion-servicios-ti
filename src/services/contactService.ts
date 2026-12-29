@@ -34,7 +34,11 @@ export const contactService = {
       .from("contacts")
       .select(`
         *,
-        accounts!inner(commercial_name)
+        accounts!inner(commercial_name),
+        contact_branches(
+          branch_id,
+          branches(name)
+        )
       `)
       .eq("is_active", true)
       .order("full_name");
