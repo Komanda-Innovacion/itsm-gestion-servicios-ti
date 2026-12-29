@@ -30,6 +30,8 @@ export interface AuthContextType {
   canManageAudit: boolean;
   /** Mantenimiento de usuarios (pestaña Usuarios de Configuración) */
   canManageUsers: boolean;
+  /** Acceso a inteligencia operativa y de experiencia del cliente (staff de soporte) */
+  canViewIntelligence: boolean;
   signUp: (email: string, password: string, userData?: any) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;

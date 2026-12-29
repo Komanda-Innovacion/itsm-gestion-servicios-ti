@@ -1,0 +1,103 @@
+# Despliegue
+
+> **No ejecutar en producción sin autorización explícita del usuario.**
+> Proyecto Supabase correcto: `rpcivoqkuwwkyfmqprcz`.
+
+## 1. Verificación previa
+
+```bash
+git status --short
+git branch --show-current   # feature/komanda-intelligence-dashboard
+supabase db push --dry-run --include-all --project-ref rpcivoqkuwwkyfmqprcz
+```
+
+Revisar el plan: debe listar únicamente
+`20261229180000_customer_experience_intelligence.sql` (y las migraciones
+pendientes que ya estuvieran aprobadas en `main`).
+
+## 2. Aplicar migración (con autorización)
+
+```bash
+supabase db push --include-all --project-ref rpcivoqkuwwkyfmqprcz
+```
+
+La migración es idempotente en tablas/índices/triggers/configuración, pero
+`db push` solo debe ejecutarse tras aprobación humana.
+
+## 3. Desplegar Edge Functions (con autorización)
+
+```bash
+supabase functions deploy process-customer-interaction --project-ref rpcivoqkuwwkyfmqprcz
+supabase functions deploy intelligence-copilot --project-ref rpcivoqkuwwkyfmqprcz
+```
+
+`verify_jwt = true` ya está declarado en `supabase/config.toml`.
+
+## 4. Configurar cron durable (opcional recomendado)
+
+La migración crea el job `process-customer-interaction` cada 5 minutos solo si
+`pg_cron` y `pg_net` existen. Antes de habilitarlo, crear en Vault los secretos
+sin escribirlos en el repo:
+
+```sql
+-- Ejecutar una vez en el SQL editor de Supabase (valores reales fuera del repo)
+select vault.create_secret('https://rpcivoqkuwwkyfmqprcz.supabase.co', 'resumen_itsm_base_url', 'URL base para crons ITSM');
+select vault.create_secret('<SERVICE_ROLE_KEY>', 'intelligence_cron_service_key', 'Service role para procesador de experiencia');
+```
+
+> `resumen_itsm_base_url` puede existir ya por otros crons. Si no hay secretos,
+> el job no hace nada y deja aviso; el procesador puede invocarse manualmente
+> desde backend con `Authorization: Bearer <service_role>` y body
+> `{"batch_size": 5}`.
+
+## 5. Configurar proveedores IA
+
+En Configuración → Proveedores IA:
+
+- Confirmar proveedor/modelo/clave del asistente (OpenAI, Anthropic u
+  OpenRouter).
+- Sección «Experiencia del cliente»:
+  - habilitar análisis;
+  - opcionalmente elegir proveedor/modelo independiente (vacío = heredar del
+    asistente);
+  - opcionalmente configurar proveedor/modelo de respaldo;
+  - ajustar temperatura (por defecto 0.1) y máximo de tokens (1200).
+
+Sin claves válidas, los trabajos quedan en reintento/dead-letter sin afectar
+correos, tickets ni comentarios.
+
+## 6. Backfill histórico opcional (no automático)
+
+Solo admin/owner, por RPC:
+
+```sql
+select public.encolar_interacciones_historicas(500, 90);
+```
+
+Encola hasta 500 comentarios y 500 descripciones de los últimos 90 días (tope
+2000) y consume tokens de IA conforme el procesador los tome. Ejecutar con
+presupuesto aprobado.
+
+## 7. Verificación post-despliegue
+
+1. Crear un comentario público de prueba en un ticket de pruebas y verificar
+   que se crea fila en `customer_interactions` y `customer_interaction_jobs`.
+2. Verificar que un comentario interno queda `speaker_role = 'internal'` y
+   `processing_status = 'skipped'`, sin job.
+3. Invocar el procesador (o esperar cron) y verificar análisis + alertas +
+   estado `completed`.
+4. Abrir `/` con usuario técnico/admin y comprobar el dashboard y `/helpdesk/tickets/:id`
+   para el timeline.
+5. Probar `intelligence-copilot` con una pregunta sugerida.
+6. Ejecutar pruebas RLS (ver `testing.md`).
+
+## 8. Rollback
+
+- Funciones: volver a desplegar versión anterior o eliminarlas si se autoriza.
+- Cron: `select cron.unschedule('process-customer-interaction');`
+- Migración: las tablas nuevas son aditivas; no afectan tablas existentes. Si
+  se requiere revertir, deshabilitar primero el cron y la función, luego
+  eliminar objetos nuevos en orden inverso (vista, funciones, tablas). No
+  eliminar sin respaldo aprobado.
+- Configuración IA: poner `ia_experiencia_habilitado = 'false'` detiene el
+  consumo de IA sin perder datos.

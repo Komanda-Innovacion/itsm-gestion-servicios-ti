@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -59,6 +60,14 @@ interface FormularioIA {
   playgroundTemperatura: string;
   playgroundMaxTokens: string;
   systemPrompt: string;
+  // Experiencia del cliente: proveedor/modelo independientes opcionales.
+  experienciaHabilitado: boolean;
+  proveedorExperiencia: ProveedorIA | "";
+  modelosExperiencia: ModelosPorProveedor;
+  experienciaTemperatura: string;
+  experienciaMaxTokens: string;
+  proveedorFallback: ProveedorIA | "";
+  modelosFallback: ModelosPorProveedor;
 }
 
 const URL_OFICIAL: Record<ProveedorIA, string> = {
@@ -112,6 +121,35 @@ function formularioDesdeConfig(config: Record<string, string>): FormularioIA {
     ),
   };
 
+  const proveedorExperiencia = esProveedorIA(config["ia_experiencia_proveedor"])
+    ? config["ia_experiencia_proveedor"]
+    : "";
+  const proveedorFallback = esProveedorIA(config["ia_experiencia_fallback_proveedor"])
+    ? config["ia_experiencia_fallback_proveedor"]
+    : "";
+  const modelosExperiencia: ModelosPorProveedor = {
+    openai: valor(config, "ia_experiencia_modelo_openai", modelosAsistente.openai),
+    anthropic: valor(config, "ia_experiencia_modelo_anthropic", modelosAsistente.anthropic),
+    openrouter: valor(config, "ia_experiencia_modelo_openrouter", modelosAsistente.openrouter),
+  };
+  const modelosFallback: ModelosPorProveedor = {
+    openai: valor(
+      config,
+      "ia_experiencia_fallback_modelo_openai",
+      PROVEEDOR_POR_ID.openai.modeloDefault,
+    ),
+    anthropic: valor(
+      config,
+      "ia_experiencia_fallback_modelo_anthropic",
+      PROVEEDOR_POR_ID.anthropic.modeloDefault,
+    ),
+    openrouter: valor(
+      config,
+      "ia_experiencia_fallback_modelo_openrouter",
+      PROVEEDOR_POR_ID.openrouter.modeloDefault,
+    ),
+  };
+
   return {
     proveedorAsistente,
     proveedorPlayground,
@@ -132,6 +170,13 @@ function formularioDesdeConfig(config: Record<string, string>): FormularioIA {
     playgroundTemperatura: valor(config, "ia_playground_temperatura", "0.2"),
     playgroundMaxTokens: valor(config, "ia_playground_max_tokens", "2048"),
     systemPrompt: config["system_prompt"] ?? "",
+    experienciaHabilitado: config["ia_experiencia_habilitado"] === "true",
+    proveedorExperiencia,
+    modelosExperiencia,
+    experienciaTemperatura: valor(config, "ia_experiencia_temperatura", "0.1"),
+    experienciaMaxTokens: valor(config, "ia_experiencia_max_tokens", "1200"),
+    proveedorFallback,
+    modelosFallback,
   };
 }
 
@@ -271,7 +316,7 @@ export function AiProvidersSettings() {
     setForm((prev) => (prev ? { ...prev, ...parcial } : prev));
 
   const actualizarModelo = (
-    ambito: "modelosAsistente" | "modelosPlayground",
+    ambito: "modelosAsistente" | "modelosPlayground" | "modelosExperiencia" | "modelosFallback",
     proveedor: ProveedorIA,
     valorModelo: string,
   ) =>
@@ -307,6 +352,8 @@ export function AiProvidersSettings() {
       ["La confianza mínima debe estar entre 0 y 1", numeroEnRango(form.confianzaMinima, 0, 1)],
       ["La temperatura del Playground debe estar entre 0 y 2", numeroEnRango(form.playgroundTemperatura, 0, 2)],
       ["El máximo de tokens del Playground debe ser un entero entre 100 y 32000", numeroEnRango(form.playgroundMaxTokens, 100, 32000, true)],
+      ["La temperatura de experiencia debe estar entre 0 y 2", numeroEnRango(form.experienciaTemperatura, 0, 2)],
+      ["El máximo de tokens de experiencia debe ser un entero entre 100 y 32000", numeroEnRango(form.experienciaMaxTokens, 100, 32000, true)],
     ];
     const invalida = validaciones.find(([, ok]) => !ok);
     if (invalida) {
@@ -328,6 +375,17 @@ export function AiProvidersSettings() {
       { clave: "ia_playground_modelo_openrouter", valor: form.modelosPlayground.openrouter.trim() },
       { clave: "ia_playground_temperatura", valor: form.playgroundTemperatura.trim() },
       { clave: "ia_playground_max_tokens", valor: form.playgroundMaxTokens.trim() },
+      { clave: "ia_experiencia_habilitado", valor: form.experienciaHabilitado ? "true" : "false" },
+      { clave: "ia_experiencia_proveedor", valor: form.proveedorExperiencia },
+      { clave: "ia_experiencia_modelo_openai", valor: form.modelosExperiencia.openai.trim() },
+      { clave: "ia_experiencia_modelo_anthropic", valor: form.modelosExperiencia.anthropic.trim() },
+      { clave: "ia_experiencia_modelo_openrouter", valor: form.modelosExperiencia.openrouter.trim() },
+      { clave: "ia_experiencia_temperatura", valor: form.experienciaTemperatura.trim() },
+      { clave: "ia_experiencia_max_tokens", valor: form.experienciaMaxTokens.trim() },
+      { clave: "ia_experiencia_fallback_proveedor", valor: form.proveedorFallback },
+      { clave: "ia_experiencia_fallback_modelo_openai", valor: form.modelosFallback.openai.trim() },
+      { clave: "ia_experiencia_fallback_modelo_anthropic", valor: form.modelosFallback.anthropic.trim() },
+      { clave: "ia_experiencia_fallback_modelo_openrouter", valor: form.modelosFallback.openrouter.trim() },
       { clave: "ia_embedding_proveedor", valor: form.proveedorEmbedding },
       { clave: "modelo_embeddings", valor: form.modeloEmbedding.trim() },
       { clave: "temperatura", valor: form.temperatura.trim() },
@@ -354,7 +412,7 @@ export function AiProvidersSettings() {
             Proveedores de IA
           </h2>
           <p className="type-meta mt-1">
-            OpenAI, Anthropic y OpenRouter para el asistente IA y el AI Playground
+            OpenAI, Anthropic y OpenRouter para el asistente IA, el AI Playground y la inteligencia de experiencia
           </p>
         </div>
         <Button onClick={handleGuardar} disabled={guardarMutation.isPending}>
@@ -624,6 +682,135 @@ export function AiProvidersSettings() {
               rows={6}
               className="font-mono text-sm"
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ── Experiencia del cliente ── */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Experiencia del cliente (Comunicación)</CardTitle>
+          <CardDescription>
+            Proveedor y modelo para el análisis asíncrono de correos, comentarios y respuestas.
+            Si dejas el proveedor en «Heredar del asistente», reutiliza esa configuración. El
+            respaldo solo se usa si está configurado explícitamente.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Switch
+              id="experiencia-habilitado"
+              checked={form.experienciaHabilitado}
+              onCheckedChange={(checked) => actualizar({ experienciaHabilitado: checked })}
+            />
+            <Label htmlFor="experiencia-habilitado" className="cursor-pointer">
+              Análisis de experiencia habilitado
+            </Label>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="proveedor-experiencia">Proveedor de experiencia</Label>
+              <Select
+                value={form.proveedorExperiencia || "heredar"}
+                onValueChange={(v) =>
+                  actualizar({
+                    proveedorExperiencia: v === "heredar" ? "" : (v as ProveedorIA),
+                  })
+                }
+              >
+                <SelectTrigger id="proveedor-experiencia">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="heredar">Heredar del asistente</SelectItem>
+                  {PROVEEDORES_IA.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {form.proveedorExperiencia ? (
+              <CampoModelo
+                id="modelo-experiencia"
+                etiqueta={`Modelo de experiencia (${PROVEEDOR_POR_ID[form.proveedorExperiencia].nombre})`}
+                proveedor={form.proveedorExperiencia}
+                value={form.modelosExperiencia[form.proveedorExperiencia]}
+                onChange={(v) =>
+                  actualizarModelo("modelosExperiencia", form.proveedorExperiencia as ProveedorIA, v)
+                }
+              />
+            ) : (
+              <div className="flex items-end pb-2">
+                <p className="type-meta">
+                  Hereda proveedor y modelo del asistente. Selecciona uno para usar un modelo
+                  independiente.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="experiencia-temperatura">Temperatura de experiencia (0-2)</Label>
+              <Input
+                id="experiencia-temperatura"
+                type="number"
+                step="0.1"
+                min="0"
+                max="2"
+                value={form.experienciaTemperatura}
+                onChange={(e) => actualizar({ experienciaTemperatura: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="experiencia-max-tokens">Máximo de tokens por análisis</Label>
+              <Input
+                id="experiencia-max-tokens"
+                type="number"
+                min="100"
+                max="32000"
+                value={form.experienciaMaxTokens}
+                onChange={(e) => actualizar({ experienciaMaxTokens: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="proveedor-fallback">Proveedor de respaldo (opcional)</Label>
+              <Select
+                value={form.proveedorFallback || "ninguno"}
+                onValueChange={(v) =>
+                  actualizar({ proveedorFallback: v === "ninguno" ? "" : (v as ProveedorIA) })
+                }
+              >
+                <SelectTrigger id="proveedor-fallback">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ninguno">Sin respaldo</SelectItem>
+                  {PROVEEDORES_IA.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {form.proveedorFallback && (
+              <CampoModelo
+                id="modelo-fallback"
+                etiqueta={`Modelo de respaldo (${PROVEEDOR_POR_ID[form.proveedorFallback].nombre})`}
+                proveedor={form.proveedorFallback}
+                value={form.modelosFallback[form.proveedorFallback]}
+                onChange={(v) =>
+                  actualizarModelo("modelosFallback", form.proveedorFallback as ProveedorIA, v)
+                }
+              />
+            )}
           </div>
         </CardContent>
       </Card>
