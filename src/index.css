@@ -135,12 +135,13 @@
     @apply bg-background text-foreground;
   }
 
-  img:not([width]):not([height]) {
+  /* Reglas acotadas a la app para no alterar widgets externos (p. ej. Userback). */
+  #root img:not([width]):not([height]) {
     aspect-ratio: 16 / 9;
     background-color: hsl(var(--muted));
   }
 
-  img[src*="avatar"] {
+  #root img[src*="avatar"] {
     aspect-ratio: 1;
   }
 }
