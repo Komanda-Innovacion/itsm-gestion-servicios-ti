@@ -242,6 +242,14 @@ export interface CustomerExperienceCopilotResponse {
     cobertura_agente_pct: number | null;
     tickets_riesgo_mostrados: number;
     alertas_mostradas: number;
+    /** Conteos de análisis con sentimiento undetermined; null = no disponible. */
+    analisis_undetermined_cliente?: number | null;
+    analisis_undetermined_agente?: number | null;
+    analisis_undetermined_total?: number | null;
+    /** Conteos de análisis persistidos con insufficient_evidence=true; null = no disponible. */
+    analisis_insufficient_evidence_cliente?: number | null;
+    analisis_insufficient_evidence_agente?: number | null;
+    analisis_insufficient_evidence_total?: number | null;
   };
   evidencia: Array<{ tipo: string; id: string; referencia: string; detalle: string }>;
   proveedor?: string;

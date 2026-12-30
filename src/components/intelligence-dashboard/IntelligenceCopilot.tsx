@@ -43,6 +43,39 @@ function formatearPeriodo(iso: string): string {
   }
 }
 
+function formatearConteoAnalisis(valor: number | null | undefined): string {
+  return typeof valor === "number" && Number.isFinite(valor) ? String(valor) : "No disponible";
+}
+
+function ConteoAnalisisCard({
+  titulo,
+  descripcion,
+  cliente,
+  agente,
+  total,
+}: {
+  titulo: string;
+  descripcion: string;
+  cliente: number | null | undefined;
+  agente: number | null | undefined;
+  total: number | null | undefined;
+}) {
+  return (
+    <div className="min-w-0 rounded-md border bg-muted/30 p-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <dt className="text-xs font-medium">{titulo}</dt>
+        <dd className="text-sm font-semibold tabular-nums">
+          {formatearConteoAnalisis(total)}
+        </dd>
+      </div>
+      <dd className="mt-1 text-xs text-muted-foreground">{descripcion}</dd>
+      <dd className="type-meta mt-1 break-words">
+        Cliente: {formatearConteoAnalisis(cliente)} · Agente: {formatearConteoAnalisis(agente)}
+      </dd>
+    </div>
+  );
+}
+
 export function IntelligenceCopilot({ filters }: Props) {
   const [texto, setTexto] = useState("");
   const [mensajes, setMensajes] = useState<MensajeCopiloto[]>([]);
@@ -151,6 +184,29 @@ export function IntelligenceCopilot({ filters }: Props) {
                         </Badge>
                       )}
                     </div>
+                    <dl className="grid gap-2 sm:grid-cols-2">
+                      <ConteoAnalisisCard
+                        titulo="Sentimiento undetermined"
+                        descripcion="Análisis cuyo sentimiento no pudo determinarse. No equivale a evidencia insuficiente."
+                        cliente={m.respuesta.registros_utilizados.analisis_undetermined_cliente}
+                        agente={m.respuesta.registros_utilizados.analisis_undetermined_agente}
+                        total={m.respuesta.registros_utilizados.analisis_undetermined_total}
+                      />
+                      <ConteoAnalisisCard
+                        titulo="Evidencia insuficiente"
+                        descripcion="Análisis marcados con insufficient_evidence=true; no incluye jobs pendientes ni fallidos."
+                        cliente={
+                          m.respuesta.registros_utilizados
+                            .analisis_insufficient_evidence_cliente
+                        }
+                        agente={
+                          m.respuesta.registros_utilizados.analisis_insufficient_evidence_agente
+                        }
+                        total={
+                          m.respuesta.registros_utilizados.analisis_insufficient_evidence_total
+                        }
+                      />
+                    </dl>
                     {m.respuesta.evidencia.length > 0 && (
                       <div className="space-y-1">
                         <p className="text-xs font-medium text-muted-foreground">Evidencia referenciada</p>
