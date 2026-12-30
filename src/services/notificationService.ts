@@ -22,7 +22,7 @@ function shouldSkipEmail(email: string): boolean {
  * notificación (un alta masiva dispara decenas), y para que un cambio recién
  * hecho surta efecto sin esperar a que caduque la caché.
  *
- * Fail-open: si la lectura falla se usan los valores por defecto (los tres
+ * Fail-open: si la lectura falla se usan los valores por defecto (los cuatro
  * envíos habilitados) para no dejar de notificar al cliente. El control
  * autoritativo está en la Edge Function `send-ticket-email`, que consulta la
  * misma tabla antes de enviar.

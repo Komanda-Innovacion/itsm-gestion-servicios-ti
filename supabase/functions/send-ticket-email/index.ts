@@ -53,7 +53,7 @@ interface EmailRequest {
  * pueden leer la fila, pero con service_role no depende de la sesión).
  *
  * Fail-open: si la tabla no existe (migración sin aplicar) o la lectura
- * falla, se usan los valores por defecto (los tres envíos habilitados) para
+ * falla, se usan los valores por defecto (los cuatro envíos habilitados) para
  * no dejar de notificar al cliente.
  */
 async function leerConfiguracionCorreos(): Promise<ConfiguracionCorreosTicket> {
@@ -68,7 +68,7 @@ async function leerConfiguracionCorreos(): Promise<ConfiguracionCorreosTicket> {
 
     const { data, error } = await supabase
       .from("ticket_email_settings")
-      .select("envio_recepcion, envio_respuesta, envio_cierre")
+      .select("envio_recepcion, envio_respuesta, envio_asignacion, envio_cierre")
       .eq("id", 1)
       .maybeSingle();
 
@@ -78,6 +78,7 @@ async function leerConfiguracionCorreos(): Promise<ConfiguracionCorreosTicket> {
     return {
       envio_recepcion: data.envio_recepcion !== false,
       envio_respuesta: data.envio_respuesta !== false,
+      envio_asignacion: data.envio_asignacion !== false,
       envio_cierre: data.envio_cierre !== false,
     };
   } catch (error) {

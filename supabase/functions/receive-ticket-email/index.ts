@@ -74,7 +74,7 @@ async function leerConfiguracionCorreos(
   try {
     const { data, error } = await supabase
       .from("ticket_email_settings")
-      .select("envio_recepcion, envio_respuesta, envio_cierre")
+      .select("envio_recepcion, envio_respuesta, envio_asignacion, envio_cierre")
       .eq("id", 1)
       .maybeSingle();
 
@@ -84,6 +84,7 @@ async function leerConfiguracionCorreos(
     return {
       envio_recepcion: data.envio_recepcion !== false,
       envio_respuesta: data.envio_respuesta !== false,
+      envio_asignacion: data.envio_asignacion !== false,
       envio_cierre: data.envio_cierre !== false,
     };
   } catch (error) {

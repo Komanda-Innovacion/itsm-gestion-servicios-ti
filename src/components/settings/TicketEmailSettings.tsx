@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Send,
   ShieldAlert,
+  UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -48,9 +49,17 @@ const DEFINICIONES: readonly DefinicionEnvio[] = [
     clave: "respuesta",
     titulo: "Correo de respuesta",
     descripcion:
-      "Avisos al cliente durante la atención: comentarios del equipo, cambios de estado y reasignaciones.",
-    alcance: "Comentarios, cambios de estado y asignación",
+      "Avisos al cliente durante la atención: comentarios del equipo y cambios de estado del ticket.",
+    alcance: "Comentarios y cambios de estado",
     icono: MessageSquareReply,
+  },
+  {
+    clave: "asignacion",
+    titulo: "Correo de asignación",
+    descripcion:
+      "Aviso al cliente cuando un agente asigna o reasigna el ticket a otro técnico.",
+    alcance: "Asignación y reasignación del ticket",
+    icono: UserPlus,
   },
   {
     clave: "cierre",
@@ -62,9 +71,13 @@ const DEFINICIONES: readonly DefinicionEnvio[] = [
   },
 ];
 
-const CLAVE_A_BANDERA: Record<CategoriaCorreoTicket, "envio_recepcion" | "envio_respuesta" | "envio_cierre"> = {
+const CLAVE_A_BANDERA: Record<
+  CategoriaCorreoTicket,
+  "envio_recepcion" | "envio_respuesta" | "envio_asignacion" | "envio_cierre"
+> = {
   recepcion: "envio_recepcion",
   respuesta: "envio_respuesta",
+  asignacion: "envio_asignacion",
   cierre: "envio_cierre",
 };
 
@@ -75,7 +88,7 @@ const CLAVE_A_BANDERA: Record<CategoriaCorreoTicket, "envio_recepcion" | "envio_
  * protegida por RLS con public.is_admin()).
  *
  * Permite activar o desactivar por separado el correo de recepción, el de
- * respuesta y el de cierre. Desactivar una categoría no afecta al ticket:
+ * respuesta, el de asignación y el de cierre. Desactivar una categoría no afecta al ticket:
  * solo deja de salir ese correo hacia el cliente. Las notificaciones
  * internas (push y campana) siguen funcionando siempre.
  */
@@ -96,6 +109,8 @@ export function TicketEmailSettings() {
         cambios.envio_recepcion ?? configuracion.envio_recepcion,
       envio_respuesta:
         cambios.envio_respuesta ?? configuracion.envio_respuesta,
+      envio_asignacion:
+        cambios.envio_asignacion ?? configuracion.envio_asignacion,
       envio_cierre: cambios.envio_cierre ?? configuracion.envio_cierre,
     }),
     [cambios, configuracion],
@@ -105,6 +120,7 @@ export function TicketEmailSettings() {
     () =>
       borrador.envio_recepcion !== configuracion.envio_recepcion ||
       borrador.envio_respuesta !== configuracion.envio_respuesta ||
+      borrador.envio_asignacion !== configuracion.envio_asignacion ||
       borrador.envio_cierre !== configuracion.envio_cierre,
     [borrador, configuracion],
   );
@@ -232,7 +248,7 @@ export function TicketEmailSettings() {
             historial y las notificaciones internas no dependen de que se envíe el correo.
           </p>
           <p>
-            Si necesitas volver al comportamiento inicial, activa los tres tipos y guarda.
+            Si necesitas volver al comportamiento inicial, activa los cuatro tipos y guarda.
           </p>
         </CardContent>
       </Card>

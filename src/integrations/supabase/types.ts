@@ -6133,6 +6133,7 @@ export type Database = {
         Row: {
           actualizado_en: string
           actualizado_por: string | null
+          envio_asignacion: boolean
           envio_cierre: boolean
           envio_recepcion: boolean
           envio_respuesta: boolean
@@ -6142,6 +6143,7 @@ export type Database = {
         Insert: {
           actualizado_en?: string
           actualizado_por?: string | null
+          envio_asignacion?: boolean
           envio_cierre?: boolean
           envio_recepcion?: boolean
           envio_respuesta?: boolean
@@ -6150,6 +6152,7 @@ export type Database = {
         Update: {
           actualizado_en?: string
           actualizado_por?: string | null
+          envio_asignacion?: boolean
           envio_cierre?: boolean
           envio_recepcion?: boolean
           envio_respuesta?: boolean

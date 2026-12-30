@@ -65,7 +65,7 @@ describe("notificationService · Web Push", () => {
     invoke.mockResolvedValue({ data: { success: true, sent: 1, total: 1 }, error: null });
     profilesSelect.mockResolvedValue({ data: [{ id: "admin-1" }, { id: "admin-2" }] });
     emailSettingsSelect.mockResolvedValue({
-      data: { envio_recepcion: true, envio_respuesta: true, envio_cierre: true },
+      data: { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_cierre: true },
       error: null,
     });
   });
@@ -386,14 +386,14 @@ describe("notificationService · correos de tickets desactivables", () => {
     invoke.mockResolvedValue({ data: { success: true, sent: 1, total: 1 }, error: null });
     profilesSelect.mockResolvedValue({ data: [{ id: "admin-1" }] });
     emailSettingsSelect.mockResolvedValue({
-      data: { envio_recepcion: true, envio_respuesta: true, envio_cierre: true },
+      data: { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_cierre: true },
       error: null,
     });
   });
 
   it("no envía el correo de recepción si está desactivado, pero sí el push", async () => {
     emailSettingsSelect.mockResolvedValue({
-      data: { envio_recepcion: false, envio_respuesta: true, envio_cierre: true },
+      data: { envio_recepcion: false, envio_respuesta: true, envio_asignacion: true, envio_cierre: true },
       error: null,
     });
 
@@ -412,7 +412,7 @@ describe("notificationService · correos de tickets desactivables", () => {
 
   it("no envía el correo de respuesta si está desactivado", async () => {
     emailSettingsSelect.mockResolvedValue({
-      data: { envio_recepcion: true, envio_respuesta: false, envio_cierre: true },
+      data: { envio_recepcion: true, envio_respuesta: false, envio_asignacion: true, envio_cierre: true },
       error: null,
     });
 
@@ -432,9 +432,48 @@ describe("notificationService · correos de tickets desactivables", () => {
     expect(llamadas()).toContain("send-push-notification");
   });
 
+  it("no envía el correo de asignación si está desactivado, pero sí el push", async () => {
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: true, envio_respuesta: true, envio_asignacion: false, envio_cierre: true },
+      error: null,
+    });
+
+    await notificationService.notifyTicketAssigned(
+      "t1",
+      "TCK-1",
+      "tecnico-1",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+      "Técnico",
+    );
+
+    expect(llamadas()).not.toContain("send-ticket-email");
+    expect(llamadas()).toContain("send-push-notification");
+  });
+
+  it("envía el correo de asignación aunque respuesta esté desactivada", async () => {
+    emailSettingsSelect.mockResolvedValue({
+      data: { envio_recepcion: true, envio_respuesta: false, envio_asignacion: true, envio_cierre: true },
+      error: null,
+    });
+
+    await notificationService.notifyTicketAssigned(
+      "t1",
+      "TCK-1",
+      "tecnico-1",
+      "cliente@ejemplo.com",
+      "Cliente",
+      "Título",
+      "Técnico",
+    );
+
+    expect(llamadas()).toContain("send-ticket-email");
+  });
+
   it("no envía el correo de cierre si está desactivado", async () => {
     emailSettingsSelect.mockResolvedValue({
-      data: { envio_recepcion: true, envio_respuesta: true, envio_cierre: false },
+      data: { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_cierre: false },
       error: null,
     });
 
@@ -452,7 +491,7 @@ describe("notificationService · correos de tickets desactivables", () => {
 
   it("desactivar una categoría no afecta a las otras", async () => {
     emailSettingsSelect.mockResolvedValue({
-      data: { envio_recepcion: false, envio_respuesta: true, envio_cierre: true },
+      data: { envio_recepcion: false, envio_respuesta: true, envio_asignacion: true, envio_cierre: true },
       error: null,
     });
 
