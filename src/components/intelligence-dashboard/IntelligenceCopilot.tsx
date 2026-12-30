@@ -1,17 +1,27 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, Loader2, Send, Sparkles, User } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { customerExperienceService } from "@/services/customerExperienceService";
 import type {
   CustomerExperienceCopilotResponse,
   CustomerExperienceFilterState,
 } from "@/types/customerExperience";
+import { cn } from "@/lib/utils";
+import { InfoTooltip } from "./InfoTooltip";
+import { formatearRangoCompacto } from "./intelligenceFormat";
 
 interface Props {
   filters: CustomerExperienceFilterState;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 interface MensajeCopiloto {
@@ -25,241 +35,291 @@ interface MensajeCopiloto {
 const PREGUNTAS_SUGERIDAS = [
   "¿Qué clientes han expresado mayor frustración en el periodo?",
   "¿Qué tickets tienen una evolución negativa?",
-  "¿Qué respuestas de Komanda carecen de próximos pasos claros?",
+  "¿Qué respuestas carecen de próximos pasos claros?",
   "¿Existe relación entre incumplimiento de SLA y sentimiento negativo?",
   "¿Qué casos requieren seguimiento humano?",
   "¿Qué clientes mostraron una mejora en su experiencia?",
 ];
 
-function formatearPeriodo(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("es-MX", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch (_error) {
-    return iso;
-  }
+function contarONull(valor: number | null | undefined): string {
+  return typeof valor === "number" && Number.isFinite(valor) ? String(valor) : "—";
 }
 
-function formatearConteoAnalisis(valor: number | null | undefined): string {
-  return typeof valor === "number" && Number.isFinite(valor) ? String(valor) : "No disponible";
-}
+function DetalleAnalisis({ respuesta }: { respuesta: CustomerExperienceCopilotResponse }) {
+  const datos = respuesta.registros_utilizados;
+  const tieneConteos =
+    datos.analisis_undetermined_total != null ||
+    datos.analisis_insufficient_evidence_total != null;
 
-function ConteoAnalisisCard({
-  titulo,
-  descripcion,
-  cliente,
-  agente,
-  total,
-}: {
-  titulo: string;
-  descripcion: string;
-  cliente: number | null | undefined;
-  agente: number | null | undefined;
-  total: number | null | undefined;
-}) {
   return (
-    <div className="min-w-0 rounded-md border bg-muted/30 p-2.5">
-      <div className="flex items-start justify-between gap-2">
-        <dt className="text-xs font-medium">{titulo}</dt>
-        <dd className="text-sm font-semibold tabular-nums">
-          {formatearConteoAnalisis(total)}
-        </dd>
-      </div>
-      <dd className="mt-1 text-xs text-muted-foreground">{descripcion}</dd>
-      <dd className="type-meta mt-1 break-words">
-        Cliente: {formatearConteoAnalisis(cliente)} · Agente: {formatearConteoAnalisis(agente)}
-      </dd>
+    <>
+      <p className="font-medium text-slate-100">Detalle del análisis</p>
+      {tieneConteos ? (
+        <>
+          <p>
+            <span className="text-slate-100">Sentimiento indeterminado:</span>{" "}
+            {contarONull(datos.analisis_undetermined_total)} (cliente{" "}
+            {contarONull(datos.analisis_undetermined_cliente)} · agente{" "}
+            {contarONull(datos.analisis_undetermined_agente)}).
+          </p>
+          <p>
+            <span className="text-slate-100">Evidencia insuficiente:</span>{" "}
+            {contarONull(datos.analisis_insufficient_evidence_total)} (cliente{" "}
+            {contarONull(datos.analisis_insufficient_evidence_cliente)} · agente{" "}
+            {contarONull(datos.analisis_insufficient_evidence_agente)}).
+          </p>
+        </>
+      ) : (
+        <p>El proveedor no devolvió conteos adicionales para este análisis.</p>
+      )}
+      {respuesta.proveedor && (
+        <p>
+          <span className="text-slate-100">Modelo:</span> {respuesta.proveedor}/
+          {respuesta.modelo ?? "—"}
+        </p>
+      )}
+      {respuesta.limitaciones.length > 0 && (
+        <div>
+          <p className="font-medium text-slate-100">Limitaciones</p>
+          <ul className="mt-1 list-disc space-y-1 pl-4">
+            {respuesta.limitaciones.map((limitacion, indice) => (
+              <li key={`${indice}-${limitacion.slice(0, 24)}`}>{limitacion}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+function MetadatosRespuesta({ respuesta }: { respuesta: CustomerExperienceCopilotResponse }) {
+  const datos = respuesta.registros_utilizados;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 tabular-nums">
+      <span
+        className={cn(
+          "rounded-md px-1.5 py-0.5 text-[10px] font-medium",
+          respuesta.respondido_por_ia
+            ? "bg-[#6366F1]/15 text-indigo-200"
+            : "bg-white/[0.06] text-slate-300",
+        )}
+      >
+        {respuesta.respondido_por_ia ? "IA" : "Resumen determinista"}
+      </span>
+      <span>
+        {formatearRangoCompacto(respuesta.periodo.from, respuesta.periodo.to)}
+      </span>
+      <span>
+        {datos.interacciones_analizadas}/{datos.interacciones_elegibles} interacciones
+      </span>
+      {typeof datos.cobertura_cliente_pct === "number" && (
+        <span>Cobertura {datos.cobertura_cliente_pct}%</span>
+      )}
+      <InfoTooltip label="Ver detalle y limitaciones de la respuesta" side="top">
+        <DetalleAnalisis respuesta={respuesta} />
+      </InfoTooltip>
     </div>
   );
 }
 
-export function IntelligenceCopilot({ filters }: Props) {
+/**
+ * Copiloto en panel lateral. El estado de la conversación vive aquí y no
+ * dentro del portal, para conservar los mensajes al cerrar y volver a abrir.
+ */
+export function IntelligenceCopilot({ filters, open, onOpenChange }: Props) {
   const [texto, setTexto] = useState("");
   const [mensajes, setMensajes] = useState<MensajeCopiloto[]>([]);
   const listaRef = useRef<HTMLDivElement>(null);
   const contadorRef = useRef(0);
+  const consultando = mensajes.some((mensaje) => mensaje.cargando);
+
+  useEffect(() => {
+    if (!open) return;
+    const nodo = listaRef.current;
+    if (nodo) nodo.scrollTop = nodo.scrollHeight;
+  }, [mensajes, open]);
 
   const enviar = async (pregunta: string) => {
     const limpia = pregunta.trim();
-    if (!limpia || mensajes.some((m) => m.cargando)) return;
+    if (!limpia || consultando) return;
     contadorRef.current += 1;
     const id = `m-${contadorRef.current}`;
-    setMensajes((prev) => [...prev, { id, pregunta: limpia, cargando: true }]);
+    setMensajes((previos) => [...previos, { id, pregunta: limpia, cargando: true }]);
     setTexto("");
     try {
       const respuesta = await customerExperienceService.askCopilot(limpia, filters);
-      setMensajes((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, cargando: false, respuesta } : m)),
+      setMensajes((previos) =>
+        previos.map((mensaje) =>
+          mensaje.id === id ? { ...mensaje, cargando: false, respuesta } : mensaje,
+        ),
       );
     } catch (error) {
       const mensaje =
         error instanceof Error ? error.message : "No se pudo consultar al copiloto.";
-      setMensajes((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, cargando: false, error: mensaje } : m)),
+      setMensajes((previos) =>
+        previos.map((item) => (item.id === id ? { ...item, cargando: false, error: mensaje } : item)),
       );
     }
-    setTimeout(() => {
-      listaRef.current?.scrollTo({ top: listaRef.current.scrollHeight, behavior: "smooth" });
-    }, 50);
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Bot className="h-4 w-4 text-primary" />
-          Copiloto de inteligencia
-        </CardTitle>
-        <CardDescription>
-          Consulta los datos reales del periodo y filtros actuales. Responde con hechos,
-          cobertura y evidencia; no ejecuta acciones sobre tickets. Si la IA de experiencia está
-          deshabilitada, entrega un resumen determinista de las métricas sin llamar a proveedores.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap gap-1.5">
-          {PREGUNTAS_SUGERIDAS.map((p) => (
-            <Button
-              key={p}
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-auto whitespace-normal py-1 text-left text-xs"
-              disabled={mensajes.some((m) => m.cargando)}
-              onClick={() => enviar(p)}
-            >
-              {p}
-            </Button>
-          ))}
-        </div>
-
-        {mensajes.length > 0 && (
-          <div ref={listaRef} className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
-            {mensajes.map((m) => (
-              <div key={m.id} className="space-y-2 rounded-lg border p-3">
-                <div className="flex items-start gap-2">
-                  <User className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <p className="text-sm font-medium break-words">{m.pregunta}</p>
-                </div>
-                {m.cargando && (
-                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Consultando datos autorizados del periodo…
-                  </p>
-                )}
-                {m.error && (
-                  <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">
-                    {m.error}
-                  </p>
-                )}
-                {m.respuesta && (
-                  <div className="space-y-2 border-t pt-2">
-                    <div className="flex items-start gap-2">
-                      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <p className="whitespace-pre-wrap text-sm break-words">{m.respuesta.respuesta}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {!m.respuesta.respondido_por_ia && (
-                        <Badge variant="secondary">Resumen determinista · IA deshabilitada</Badge>
-                      )}
-                      <Badge variant="outline">
-                        Periodo: {formatearPeriodo(m.respuesta.periodo.from)} —{" "}
-                        {formatearPeriodo(m.respuesta.periodo.to)}
-                      </Badge>
-                      <Badge variant="outline">
-                        {m.respuesta.registros_utilizados.interacciones_analizadas}/
-                        {m.respuesta.registros_utilizados.interacciones_elegibles} interacciones analizadas
-                      </Badge>
-                      {typeof m.respuesta.registros_utilizados.cobertura_cliente_pct === "number" && (
-                        <Badge variant="outline">
-                          Cobertura cliente {m.respuesta.registros_utilizados.cobertura_cliente_pct}%
-                        </Badge>
-                      )}
-                      {m.respuesta.proveedor && (
-                        <Badge variant="secondary">
-                          {m.respuesta.proveedor}/{m.respuesta.modelo}
-                        </Badge>
-                      )}
-                    </div>
-                    <dl className="grid gap-2 sm:grid-cols-2">
-                      <ConteoAnalisisCard
-                        titulo="Sentimiento undetermined"
-                        descripcion="Análisis cuyo sentimiento no pudo determinarse. No equivale a evidencia insuficiente."
-                        cliente={m.respuesta.registros_utilizados.analisis_undetermined_cliente}
-                        agente={m.respuesta.registros_utilizados.analisis_undetermined_agente}
-                        total={m.respuesta.registros_utilizados.analisis_undetermined_total}
-                      />
-                      <ConteoAnalisisCard
-                        titulo="Evidencia insuficiente"
-                        descripcion="Análisis marcados con insufficient_evidence=true; no incluye jobs pendientes ni fallidos."
-                        cliente={
-                          m.respuesta.registros_utilizados
-                            .analisis_insufficient_evidence_cliente
-                        }
-                        agente={
-                          m.respuesta.registros_utilizados.analisis_insufficient_evidence_agente
-                        }
-                        total={
-                          m.respuesta.registros_utilizados.analisis_insufficient_evidence_total
-                        }
-                      />
-                    </dl>
-                    {m.respuesta.evidencia.length > 0 && (
-                      <div className="space-y-1">
-                        <p className="text-xs font-medium text-muted-foreground">Evidencia referenciada</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {m.respuesta.evidencia.slice(0, 8).map((ev, i) => (
-                            <Badge key={`${ev.id}-${i}`} variant="secondary" className="font-normal">
-                              {ev.tipo === "ticket" ? `${ev.referencia}: ${ev.detalle}` : `${ev.referencia} (${ev.detalle})`}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {m.respuesta.limitaciones.length > 0 && (
-                      <p className="type-meta">
-                        Limitaciones: {m.respuesta.limitaciones.join(" ")}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="ki-portal flex h-full w-full flex-col gap-0 border-l border-white/[0.08] bg-[#0B0E14] p-0 text-slate-50 shadow-2xl sm:max-w-xl"
+      >
+        <SheetHeader className="shrink-0 space-y-0 border-b border-white/[0.06] px-5 pb-4 pl-5 pr-12 pt-5 text-left">
+          <div className="flex items-center gap-2">
+            <Bot className="h-4 w-4 text-indigo-300" aria-hidden="true" />
+            <SheetTitle className="text-sm font-semibold tracking-tight text-slate-50">
+              Copiloto IA
+            </SheetTitle>
+            <InfoTooltip label="Cómo funciona el copiloto">
+              <p className="font-medium text-slate-100">Cómo responde el copiloto</p>
+              <p>
+                Usa los datos del periodo y filtros vigentes. Si la IA de experiencia no está
+                disponible, entrega un resumen determinista de las métricas.
+              </p>
+              <p>No ejecuta acciones sobre tickets ni sustituye la revisión del caso.</p>
+            </InfoTooltip>
           </div>
-        )}
+          <SheetDescription className="sr-only">
+            Panel lateral para consultar los datos de experiencia del periodo seleccionado.
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="flex items-end gap-2">
-          <Textarea
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="Pregunta sobre frustración, SLA, calidad comunicativa, tickets en riesgo…"
-            rows={2}
-            maxLength={2000}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                enviar(texto);
-              }
-            }}
-          />
-          <Button
-            type="button"
-            size="icon"
-            onClick={() => enviar(texto)}
-            disabled={!texto.trim() || mensajes.some((m) => m.cargando)}
-            aria-label="Enviar pregunta al copiloto"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
+        <div ref={listaRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite">
+          {mensajes.length === 0 ? (
+            <div className="space-y-4">
+              <p className="text-xs text-slate-400">
+                Pregunta sobre los datos del periodo y filtros actuales.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {PREGUNTAS_SUGERIDAS.map((pregunta) => (
+                  <button
+                    key={pregunta}
+                    type="button"
+                    disabled={consultando}
+                    onClick={() => enviar(pregunta)}
+                    className="ki-focus-ring rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-left text-xs leading-snug text-slate-300 transition-colors hover:border-[#6366F1]/40 hover:bg-[#6366F1]/10 hover:text-slate-100 disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    {pregunta}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {mensajes.map((mensaje) => (
+                <div key={mensaje.id} className="space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                        Tú
+                      </p>
+                      <p className="mt-0.5 text-sm font-medium leading-relaxed text-slate-100">
+                        {mensaje.pregunta}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
+                    <div className="min-w-0 flex-1 space-y-3">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                        Copiloto
+                      </p>
+                      {mensaje.cargando && (
+                        <p className="flex items-center gap-2 text-sm text-slate-400">
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          Consultando datos del periodo…
+                        </p>
+                      )}
+                      {mensaje.error && (
+                        <p className="flex items-start gap-2 text-sm text-red-300">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
+                          {mensaje.error}
+                        </p>
+                      )}
+                      {mensaje.respuesta && (
+                        <>
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
+                            {mensaje.respuesta.respuesta}
+                          </p>
+                          <MetadatosRespuesta respuesta={mensaje.respuesta} />
+                          {mensaje.respuesta.evidencia.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {mensaje.respuesta.evidencia.slice(0, 6).map((evidencia, indice) => (
+                                <span
+                                  key={`${evidencia.id}-${indice}`}
+                                  className="max-w-full truncate rounded-md bg-white/[0.05] px-2 py-1 text-[11px] text-slate-300"
+                                  title={
+                                    evidencia.tipo === "ticket"
+                                      ? `${evidencia.referencia}: ${evidencia.detalle}`
+                                      : `${evidencia.referencia} (${evidencia.detalle})`
+                                  }
+                                >
+                                  {evidencia.tipo === "ticket"
+                                    ? evidencia.referencia
+                                    : `${evidencia.referencia} (${evidencia.detalle})`}
+                                </span>
+                              ))}
+                              {mensaje.respuesta.evidencia.length > 6 && (
+                                <span className="rounded-md bg-white/[0.05] px-2 py-1 text-[11px] text-slate-400 tabular-nums">
+                                  +{mensaje.respuesta.evidencia.length - 6}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        <p className="type-meta">
-          Las respuestas se basan en métricas SQL deterministas y análisis de IA con cobertura
-          visible. No sustituyen la revisión del caso ni constituyen evaluación de desempeño.
-        </p>
-      </CardContent>
-    </Card>
+
+        <div className="shrink-0 space-y-2 border-t border-white/[0.06] bg-[#0B0E14] px-5 py-4">
+          <div className="flex items-end gap-2">
+            <Textarea
+              value={texto}
+              onChange={(evento) => setTexto(evento.target.value)}
+              placeholder="Pregunta sobre frustración, SLA o tickets en riesgo…"
+              rows={2}
+              maxLength={2000}
+              aria-label="Pregunta para el copiloto"
+              className="min-h-[60px] flex-1 resize-none rounded-xl border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-400 focus-visible:border-[#6366F1]/50 focus-visible:ring-[#818CF8] focus-visible:ring-offset-0"
+              onKeyDown={(evento) => {
+                if (evento.key === "Enter" && !evento.shiftKey) {
+                  evento.preventDefault();
+                  void enviar(texto);
+                }
+              }}
+            />
+            <Button
+              type="button"
+              size="icon"
+              onClick={() => void enviar(texto)}
+              disabled={!texto.trim() || consultando}
+              aria-label="Enviar pregunta al copiloto"
+              className="ki-focus-ring h-10 w-10 shrink-0 rounded-xl bg-[#6366F1] text-white shadow-none hover:bg-[#7C7FF5] focus-visible:ring-0 disabled:bg-white/[0.06] disabled:text-slate-400"
+            >
+              {consultando ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+          <p className="text-[11px] text-slate-400">
+            <kbd className="font-sans font-medium text-slate-300">Enter</kbd> envía ·{" "}
+            <kbd className="font-sans font-medium text-slate-300">Shift + Enter</kbd> nueva línea
+          </p>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

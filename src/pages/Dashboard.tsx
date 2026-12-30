@@ -30,8 +30,10 @@ import { fetchMonthlyPurchaseTrend } from "@/services/purchaseService";
 
 import { transferStatsService } from "@/services/transferStatsService";
 import { useModules } from "@/hooks/useModules";
+import { useAuth } from "@/contexts/AuthContext";
 import { pestanasEstadisticasHabilitadas } from "@/config/modules";
 import { IntelligenceDashboardHome } from "@/components/intelligence-dashboard/IntelligenceDashboardHome";
+import { OperationalDashboard } from "@/components/intelligence-dashboard/operational/OperationalDashboard";
 
 const Dashboard: React.FC = () => {
   const queryClient = useQueryClient();
@@ -49,10 +51,13 @@ const Dashboard: React.FC = () => {
   // ni se consulta nada (nada de destellos de módulos apagados); si la
   // lectura falla, `estaHabilitado` es fail-open y todo se considera activo.
   const { mapa, cargando: cargandoModulos, estaHabilitado } = useModules();
+  const { canViewIntelligence } = useAuth();
   const modulosListos = !cargandoModulos;
   const mostrarInventario = modulosListos && estaHabilitado("inventario");
   const mostrarCompras = modulosListos && estaHabilitado("compras");
   const mostrarEndpoints = modulosListos && estaHabilitado("endpoints");
+  const mostrarInteligencia =
+    modulosListos && canViewIntelligence && estaHabilitado("helpdesk");
   const categoriasEstadisticas = pestanasEstadisticasHabilitadas(mapa);
 
   const formattedDateRange = useMemo(() => {
@@ -248,16 +253,8 @@ const Dashboard: React.FC = () => {
     return <DashboardSkeleton />;
   }
 
-  return (
-    <div className="space-y-6">
-      <DashboardHeader
-        onDateChange={setDateRange}
-        onRefresh={handleRefresh}
-        isRefreshing={isRefreshing}
-      />
-
-      <IntelligenceDashboardHome />
-
+  const contenidoLegado = (
+    <>
       <StatCards stats={stats} />
 
       {!hayDatosDelPanel && (
@@ -384,6 +381,48 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <div className="space-y-6">
+      {mostrarInteligencia ? (
+        <IntelligenceDashboardHome>
+          {hayDatosDelPanel ? (
+            <OperationalDashboard
+              mostrarInventario={mostrarInventario}
+              mostrarCompras={mostrarCompras}
+              mostrarEndpoints={mostrarEndpoints}
+              assetStats={assetStats}
+              equipmentByType={equipmentByType}
+              equipmentByBusiness={equipmentByBusiness}
+              isLoadingEquipmentByType={isEquipmentByTypeLoading}
+              isLoadingEquipmentByBusiness={isEquipmentByBusinessLoading}
+              recentAssets={recentAssets}
+              isLoadingRecentAssets={isRecentAssetsLoading}
+              monthlyStats={monthlyStats}
+              monthlyPurchaseTrend={monthlyPurchaseTrend}
+              isLoadingMonthlyStats={isMonthlyStatsLoading}
+              isLoadingPurchaseTrend={isMonthlyPurchaseTrendLoading}
+              transferMonthlyStats={transferMonthlyStats}
+              isLoadingTransferStats={isTransferStatsLoading}
+              dateRange={dateRange}
+              onDateChange={setDateRange}
+              categoriasEstadisticas={categoriasEstadisticas}
+              onNavigateStatistics={() => navigate("/estadisticas")}
+            />
+          ) : null}
+        </IntelligenceDashboardHome>
+      ) : (
+        <>
+          <DashboardHeader
+            onDateChange={setDateRange}
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
+          />
+          {contenidoLegado}
+        </>
       )}
     </div>
   );

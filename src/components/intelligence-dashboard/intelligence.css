@@ -1,0 +1,68 @@
+/*
+ * Superficie aislada de Komanda Intelligence.
+ * Los tokens se limitan a `.ki-surface` y `.ki-portal` para que el dashboard
+ * conserve su paleta oscura aunque el tema global de la app sea claro.
+ * Los portales de Radix se montan fuera del árbol, por eso reciben `.ki-portal`.
+ */
+.ki-surface,
+.ki-portal {
+  color-scheme: dark;
+  --background: 222 29% 6%;
+  --foreground: 213 31% 96%;
+  --card: 223 28% 10%;
+  --card-foreground: 213 31% 96%;
+  --popover: 223 26% 12%;
+  --popover-foreground: 213 31% 96%;
+  --primary: 239 84% 67%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 223 22% 15%;
+  --secondary-foreground: 213 31% 96%;
+  --accent: 223 22% 15%;
+  --accent-foreground: 213 31% 96%;
+  --muted: 223 22% 14%;
+  --muted-foreground: 215 20% 65%;
+  --destructive: 0 91% 71%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 223 20% 18%;
+  --input: 223 20% 20%;
+  --ring: 239 84% 67%;
+}
+
+.ki-surface ::selection,
+.ki-portal ::selection {
+  background-color: rgb(99 102 241 / 0.35);
+  color: #f8fafc;
+}
+
+.ki-card {
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  background-color: #131722;
+}
+
+.ki-card-interactive {
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+.ki-card-interactive:hover {
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+.ki-focus-ring:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px #0b0e14,
+    0 0 0 4px rgb(129 140 248 / 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ki-surface *,
+  .ki-portal * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
