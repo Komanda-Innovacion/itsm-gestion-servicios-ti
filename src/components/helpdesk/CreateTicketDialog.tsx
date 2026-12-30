@@ -30,7 +30,16 @@ import { useDebounceSubmit } from "@/hooks/useDebounceSubmit";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Monitor, Sparkles, Loader2, X, AlertTriangle, Shield, AlertCircle, Info } from "lucide-react";
-import { TicketCategory, Contact, AccessibleBranch, IncidentSeverity } from "@/types/helpdesk";
+import {
+  TicketCategory,
+  Contact,
+  AccessibleBranch,
+  IncidentSeverity,
+  INTERACTION_CHANNEL_OPTIONS,
+  INTERACTION_ROLE_OPTIONS,
+  type InteractionChannel,
+  type InteractionRole,
+} from "@/types/helpdesk";
 import { getCalculatedPriorityConfig, getPolicyPlanConfig, formatSLADueAt } from "@/types/helpdesk";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +70,8 @@ export function CreateTicketDialog({
     assigned_to: "",
     asset_id: "",
     incident_severity: "medium" as IncidentSeverity,
+    interaction_channel: "" as InteractionChannel | "",
+    interaction_role: "" as InteractionRole | "",
   });
 
   // Auto-calculated fields (read-only in UI)
@@ -237,6 +248,9 @@ export function CreateTicketDialog({
         contact_id: formData.contact_id || null,
         branch_id: formData.branch_id || null,
         incident_severity: formData.incident_severity,
+        // Declaración explícita de comunicación documentada (opcional)
+        interaction_channel: formData.interaction_channel || null,
+        interaction_role: formData.interaction_role || null,
         // Calculated fields will be set by the service via RPC
       }),
     onSuccess: () => {
@@ -252,6 +266,8 @@ export function CreateTicketDialog({
         assigned_to: "",
         asset_id: "",
         incident_severity: "medium",
+        interaction_channel: "",
+        interaction_role: "",
       });
       setSelectedContact(null);
       setCalculatedPriority(null);
@@ -299,6 +315,72 @@ export function CreateTicketDialog({
                 rows={4}
                 required
               />
+            </div>
+
+            {/* Origen de la comunicación documentada (opcional, solo experiencia) */}
+            <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
+              <div>
+                <p className="text-sm font-medium">Comunicación con el cliente (opcional)</p>
+                <p className="text-xs text-muted-foreground">
+                  Si documentaste una llamada, WhatsApp o atención presencial, indícalo para que
+                  se analice como experiencia. No se asume por defecto en tickets manuales.
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="interaction_channel">Canal de origen</Label>
+                  <Select
+                    value={formData.interaction_channel || "unspecified"}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        interaction_channel: value === "unspecified" ? "" : (value as InteractionChannel),
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="interaction_channel">
+                      <SelectValue placeholder="No especificado" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unspecified">No especificado</SelectItem>
+                      {INTERACTION_CHANNEL_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="interaction_role">Contenido de la descripción</Label>
+                  <Select
+                    value={formData.interaction_role || "unspecified"}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        interaction_role: value === "unspecified" ? "" : (value as InteractionRole),
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="interaction_role">
+                      <SelectValue placeholder="Sin clasificar" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unspecified">Sin clasificar</SelectItem>
+                      {INTERACTION_ROLE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Solo se analiza como voz del cliente cuando se indica un canal y que la
+                descripción documenta una comunicación del cliente. Las notas internas no se
+                analizan.
+              </p>
             </div>
 
             {/* Contact Selection: autocomplete con búsqueda remota + alta al vuelo */}

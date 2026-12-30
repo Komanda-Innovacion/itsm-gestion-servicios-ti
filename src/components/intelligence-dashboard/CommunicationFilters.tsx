@@ -169,6 +169,9 @@ export function CommunicationFilters({
                 <SelectItem value="email">Correo electrónico</SelectItem>
                 <SelectItem value="ticket_comment">Comentario de ticket</SelectItem>
                 <SelectItem value="phone">Llamada telefónica</SelectItem>
+                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem value="in_person">Atención presencial</SelectItem>
+                <SelectItem value="other">Otro canal</SelectItem>
               </SelectContent>
             </Select>
           </div>

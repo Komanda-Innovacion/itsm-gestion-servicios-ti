@@ -3,7 +3,13 @@
 export type SentimentIA = "positive" | "neutral" | "negative" | "mixed" | "undetermined";
 export type NivelIA = "low" | "medium" | "high" | "critical" | "unknown";
 export type SpeakerRoleIA = "customer" | "agent" | "system" | "internal" | "unknown";
-export type CanalInteraccion = "email" | "ticket_comment" | "phone";
+export type CanalInteraccion =
+  | "email"
+  | "ticket_comment"
+  | "phone"
+  | "whatsapp"
+  | "in_person"
+  | "other";
 export type SolucionPercepcion =
   | "confirmed"
   | "partial"
@@ -310,6 +316,9 @@ export const CHANNEL_LABEL: Record<CanalInteraccion, string> = {
   email: "Correo electrónico",
   ticket_comment: "Comentario de ticket",
   phone: "Llamada telefónica",
+  whatsapp: "WhatsApp",
+  in_person: "Atención presencial",
+  other: "Otro canal",
 };
 
 export const SPEAKER_LABEL: Record<SpeakerRoleIA, string> = {

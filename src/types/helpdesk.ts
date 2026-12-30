@@ -11,6 +11,44 @@ export type IncidentSeverity = "critical" | "high" | "medium" | "low";
 /** Canal de origen del ticket */
 export type TicketChannel = "email" | "manual" | "phone";
 
+/** Canal comunicado por el agente al crear un ticket manual (Customer Experience). */
+export type InteractionChannel = "phone" | "whatsapp" | "in_person" | "other";
+
+/** Origen declarado del contenido de la descripción de un ticket manual. */
+export type InteractionRole = "customer" | "agent" | "internal";
+
+export const INTERACTION_CHANNEL_OPTIONS: ReadonlyArray<{
+  value: InteractionChannel;
+  label: string;
+}> = [
+  { value: "phone", label: "Llamada telefónica" },
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "in_person", label: "Atención presencial" },
+  { value: "other", label: "Otro canal" },
+];
+
+export const INTERACTION_ROLE_OPTIONS: ReadonlyArray<{
+  value: InteractionRole;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "customer",
+    label: "Comunicación del cliente",
+    description: "La descripción documenta lo que expresó el cliente.",
+  },
+  {
+    value: "agent",
+    label: "Comunicación del agente",
+    description: "La descripción es una respuesta o mensaje propio del agente.",
+  },
+  {
+    value: "internal",
+    label: "Nota interna administrativa",
+    description: "No se analiza como voz del cliente.",
+  },
+];
+
 /** Resultado de atención telefónica */
 export type PhoneAttentionResult = "resolved" | "partially_resolved" | "requires_follow_up";
 
@@ -266,6 +304,9 @@ export interface Ticket {
   sender_name?: string | null;           // Nombre del remitente (email tickets)
   // Canal de origen del ticket
   channel?: TicketChannel | null;       // email, manual, phone
+  // Declaración explícita de comunicación en tickets manuales
+  interaction_channel?: InteractionChannel | null;
+  interaction_role?: InteractionRole | null;
   // Campos nuevos B2B
   contact_id?: string | null;            // FK contacts (quién reporta)
   branch_id?: string | null;             // FK branches (dónde ocurre)
