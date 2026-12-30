@@ -1,10 +1,13 @@
 # Requisitos previos para el proyecto Supabase de staging
 
 **Estado:** lista de requisitos preparada; **ninguna comprobación remota
-ejecutada** y **ningún proyecto staging confirmado**.
-**Fecha:** 2026-12-29
-**Rama:** `feature/komanda-intelligence-dashboard` (HEAD base `304dff1`; los cambios locales de Fases 2.4–2.6 no están incluidos en ese commit y requieren un commit/empaquetado futuro aprobado antes de ejecutar staging)
+ejecutada**, **ningún proyecto staging confirmado** y **staging no desplegado**.
+**Fecha:** 2026-12-29 (actualizado 2026-12-30 en Fase 3.0.1)
+**Rama:** `feature/komanda-intelligence-dashboard`
+**Commit de consolidación vigente:** `d90f011cce382a563be679e0263f504368a2ea54` (`d90f011`), que incorpora los cambios de Fases 2.4–2.8 aprobados en Fase 2.9 (su HEAD base histórico fue `304dff12c8bdd43615f53929976678d714fbf5a9`, sin las correcciones posteriores; no usar ese commit base para staging). Los informes de Fase 3.0/3.0.1 y la documentación de staging son adiciones locales posteriores y no forman parte de `d90f011`.
 **Referencia de producción (prohibida para staging):** `rpcivoqkuwwkyfmqprcz`
+
+**Documentos de apoyo Fase 3.0 / 3.0.1:** `staging-discovery-phase-3-0.md` (hallazgos H-30-01..18), `staging-remediation-phase-3-0-1.md`, `staging-infrastructure-matrix.md`, `staging-backup-restore-plan.md` y `staging-environment-variables.md`. **Ningún requisito remoto está ejecutado ni validado; backup y restauración de staging siguen sin confirmar.**
 
 > Esta lista es una puerta de entrada. Mientras algún requisito obligatorio
 > esté pendiente no se debe aplicar la migración, desplegar Edge Functions ni
@@ -129,4 +132,7 @@ los puntos obligatorios anteriores y además:
 
 **Resultado actual:** todos los requisitos remotos permanecen **PENDIENTES**.
 No se ha consultado la API de Supabase, no se han usado credenciales de
-producción y no se ha ejecutado ningún comando de despliegue.
+producción y no se ha ejecutado ningún comando de despliegue. El paquete de
+código está consolidado en el commit `d90f011` (Fase 2.9), pero el entorno
+staging no existe/está confirmado, no se ha desplegado nada y el backup de
+staging es **NO CONFIRMADO** con restauración **NO PROBADA**.

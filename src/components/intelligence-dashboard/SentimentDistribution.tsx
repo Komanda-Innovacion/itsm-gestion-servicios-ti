@@ -22,6 +22,14 @@ const COLORES: Record<SentimentIA, string> = {
   undetermined: "#94a3b8",
 };
 
+const CLASES_COLOR: Record<SentimentIA, string> = {
+  positive: "bg-green-600",
+  neutral: "bg-slate-500",
+  negative: "bg-red-600",
+  mixed: "bg-amber-500",
+  undetermined: "bg-slate-400",
+};
+
 const ORDEN: SentimentIA[] = ["positive", "neutral", "negative", "mixed", "undetermined"];
 
 export function SentimentDistribution({
@@ -98,10 +106,7 @@ export function SentimentDistribution({
                   className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
                 >
                   <span className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: COLORES[key] }}
-                    />
+                    <span className={`h-2.5 w-2.5 rounded-full ${CLASES_COLOR[key]}`} />
                     {SENTIMENT_LABEL[key]}
                   </span>
                   <span className="text-muted-foreground tabular-nums">

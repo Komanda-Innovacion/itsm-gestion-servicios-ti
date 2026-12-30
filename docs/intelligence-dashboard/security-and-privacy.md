@@ -209,15 +209,15 @@ La política y el detalle de reglas están en
 - **Persistencia y versionado:** solo se persisten campos derivados
   sanitizados necesarios para la funcionalidad (`topics`, `evidence`,
   `recommendation`, `intent`), re-sanitizados antes de guardar. No se crean
-  tablas de correspondencia ni se guarda el texto original. La migración local
-  pendiente de aplicar agrega `sanitizer_version` a análisis y trabajos, la
-  incluye en la unicidad y provee RPC de reprocesamiento controlado
+  tablas de correspondencia ni se guarda el texto original. La migración
+  `20261229210000_customer_experience_privacy_versioning.sql` (incluida en el
+  commit consolidado `d90f011`; **no ejecutada** en staging ni producción)
+  agrega `sanitizer_version` a análisis y trabajos, la incluye en la unicidad y
+  provee RPC de reprocesamiento controlado
   (`reprocesar_customer_experience`, `customer_experience_analyses_obsoletas`);
   los `dead_letter` no se reactivan automáticamente. Un payload sin
   `sanitizer_version` se registra como legacy `'1.0'`, nunca `'2.0'`
-  (H-23-01); el orden seguro de despliegue está en `deployment.md`. La
-  migración no fue ejecutada en esta fase (ver
-  `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`).
+  (H-23-01); el orden seguro de despliegue está en `deployment.md`.
 - **Logs:** solo IDs internos, estados y códigos técnicos; no se registran
   payloads completos, nombres, correos ni el contenido original. Las
   excepciones no controladas se capturan antes de `conTelemetriaEdge` y se

@@ -22,12 +22,14 @@ import { evaluarCors } from "../_shared/cors.ts";
 import { conTelemetriaEdge } from "../_shared/telemetria.ts";
 import {
   llamadaChatIA,
-  resolverProveedorIA,
+  resolverConfigExperiencia,
+  type ConfigProveedorResuelta,
   type MensajeIA,
 } from "../_shared/ai-proveedores.ts";
 import {
   construirContextoCopilot,
   construirMensajeUsuarioCopiloto,
+  construirRespuestaCopilotoSinIA,
   ErrorSanitizacionIA,
   sanitizarErrorParaRegistro,
 } from "../_shared/customer-experience.ts";
@@ -139,9 +141,17 @@ async function manejarCopiloto(req: Request): Promise<Response> {
   }
 
   const ahora = new Date();
-  const hasta = fechaISO(cuerpo.to) ?? ahora;
+  const toCrudo = cuerpo.to;
+  if (toCrudo != null && toCrudo !== "" && !fechaISO(toCrudo)) {
+    return respuestaJson(400, { error: "Fecha final inválida" }, cors.cabeceras);
+  }
+  const fromCrudo = cuerpo.from;
+  if (fromCrudo != null && fromCrudo !== "" && !fechaISO(fromCrudo)) {
+    return respuestaJson(400, { error: "Fecha inicial inválida" }, cors.cabeceras);
+  }
+  const hasta = fechaISO(toCrudo) ?? ahora;
   const desdeDefault = new Date(hasta.getTime() - 30 * 24 * 60 * 60 * 1000);
-  const desde = fechaISO(cuerpo.from) ?? desdeDefault;
+  const desde = fechaISO(fromCrudo) ?? desdeDefault;
   if (desde > hasta) {
     return respuestaJson(
       400,
@@ -233,6 +243,28 @@ async function manejarCopiloto(req: Request): Promise<Response> {
       cors.cabeceras,
     );
   }
+  if (trendsRes.error) {
+    console.error(
+      "intelligence-copilot: error tendencias:",
+      sanitizarErrorParaRegistro(trendsRes.error),
+    );
+    return respuestaJson(
+      500,
+      { error: "No se pudieron consultar las tendencias de experiencia" },
+      cors.cabeceras,
+    );
+  }
+  if (riskRes.error) {
+    console.error(
+      "intelligence-copilot: error tickets en riesgo:",
+      sanitizarErrorParaRegistro(riskRes.error),
+    );
+    return respuestaJson(
+      500,
+      { error: "No se pudieron consultar los tickets en riesgo" },
+      cors.cabeceras,
+    );
+  }
 
   const overview = (overviewRes.data ?? {}) as OverviewRespuesta;
   const tendencias = Array.isArray(trendsRes.data) ? (trendsRes.data as Array<Record<string, unknown>>) : [];
@@ -261,6 +293,64 @@ async function manejarCopiloto(req: Request): Promise<Response> {
       evidencia: [],
       limitaciones: ["Sin datos en el periodo/filtros seleccionados."],
     }, cors.cabeceras);
+  }
+
+  // Evidencia para la UI (autorizada por RLS); este arreglo NO se envía al LLM.
+  const evidencia = [
+    ...ticketsRiesgo.slice(0, 8).map((t) => ({
+      tipo: "ticket",
+      id: typeof t.ticket_id === "string" ? t.ticket_id : "",
+      referencia: typeof t.ticket_number === "string" ? t.ticket_number : "",
+      detalle: Array.isArray(t.risk_reasons)
+        ? t.risk_reasons.map((motivo) => String(motivo)).join(", ")
+        : "",
+    })),
+    ...alertasFeed.slice(0, 5).map((a) => ({
+      tipo: "alerta",
+      id: typeof a.id === "string" ? a.id : "",
+      referencia: typeof a.title === "string" ? a.title : "",
+      detalle: `${typeof a.severity === "string" ? a.severity : ""} · ${
+        typeof a.status === "string" ? a.status : ""
+      }`,
+    })),
+  ];
+  const alertasMostradas = Math.min(alertasFeed.length, 15);
+  const ticketsRiesgoMostrados = Math.min(ticketsRiesgo.length, 15);
+
+  const configMap: Record<string, string> = {};
+  const { data: configRows, error: configError } = await admin
+    .from("knowledge_config")
+    .select("clave, valor");
+  if (configError) {
+    console.error(
+      "intelligence-copilot: error configuración:",
+      sanitizarErrorParaRegistro(configError),
+    );
+    return respuestaJson(
+      500,
+      { error: "No se pudo leer la configuración de IA" },
+      cors.cabeceras,
+    );
+  }
+  for (const fila of (configRows ?? []) as Array<{ clave: string; valor: string }>) {
+    if (typeof fila.clave === "string") configMap[fila.clave] = fila.valor ?? "";
+  }
+  const configIA = resolverConfigExperiencia(configMap);
+
+  // Con la IA de experiencia deshabilitada (valor por defecto) no se llama a
+  // ningún proveedor: se devuelve un resumen determinista de las RPC.
+  if (!configIA.habilitado) {
+    return respuestaJson(
+      200,
+      construirRespuestaCopilotoSinIA({
+        periodo: { from: desde.toISOString(), to: hasta.toISOString() },
+        overview: overview as Record<string, unknown>,
+        ticketsRiesgo,
+        alertas: alertasFeed,
+        evidencia,
+      }),
+      cors.cabeceras,
+    );
   }
 
   // Contexto mínimo: solo métricas agregadas, folios y clasificaciones.
@@ -317,31 +407,6 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     }, cors.cabeceras);
   }
 
-  // Evidencia para la UI (autorizada por RLS); este arreglo NO se envía al LLM.
-  const evidencia = [
-    ...ticketsRiesgo.slice(0, 8).map((t) => ({
-      tipo: "ticket",
-      id: t.ticket_id,
-      referencia: t.ticket_number,
-      detalle: Array.isArray(t.risk_reasons) ? t.risk_reasons.join(", ") : "",
-    })),
-    ...alertasFeed.slice(0, 5).map((a) => ({
-      tipo: "alerta",
-      id: a.id,
-      referencia: a.title,
-      detalle: `${a.severity} · ${a.status}`,
-    })),
-  ];
-  const alertasMostradas = Math.min(alertasFeed.length, 15);
-  const ticketsRiesgoMostrados = Math.min(ticketsRiesgo.length, 15);
-
-  const configMap: Record<string, string> = {};
-  const { data: configRows } = await admin.from("knowledge_config").select("clave, valor");
-  for (const fila of (configRows ?? []) as Array<{ clave: string; valor: string }>) {
-    if (typeof fila.clave === "string") configMap[fila.clave] = fila.valor ?? "";
-  }
-  const cfg = resolverProveedorIA(configMap, "experiencia");
-
   const systemPrompt = [
     "Eres el copiloto de inteligencia del Komanda Intelligence Dashboard (ITSM).",
     "Respondes preguntas de dirección y operación sobre salud del servicio y experiencia del cliente.",
@@ -361,13 +426,38 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     { role: "user", content: mensajeUsuario.contenido },
   ];
 
-  const resultado = await llamadaChatIA(cfg, mensajes, {
-    maxTokens: 1200,
-    temperature: 0.2,
-    timeoutMs: 45_000,
-  });
-  if (!resultado.ok) {
-    console.error("intelligence-copilot: fallo proveedor:", sanitizarErrorParaRegistro(resultado.motivo));
+  const proveedoresIA: ConfigProveedorResuelta[] = configIA.fallback
+    ? [configIA.principal, configIA.fallback]
+    : [configIA.principal];
+  let contenidoRespuesta: string | null = null;
+  let usoRespuesta: {
+    promptTokens: number | null;
+    completionTokens: number | null;
+    totalTokens: number | null;
+  } | null = null;
+  let proveedorUsado: ConfigProveedorResuelta = configIA.principal;
+  let ultimoMotivo = "Sin proveedor IA disponible";
+
+  for (const proveedorIA of proveedoresIA) {
+    const intento = await llamadaChatIA(proveedorIA, mensajes, {
+      maxTokens: configIA.maxTokens,
+      temperature: configIA.temperatura,
+      timeoutMs: configIA.timeoutMs,
+    });
+    if (intento.ok) {
+      contenidoRespuesta = intento.contenido.trim();
+      usoRespuesta = intento.uso;
+      proveedorUsado = proveedorIA;
+      break;
+    }
+    ultimoMotivo = intento.motivo;
+    console.error(
+      `intelligence-copilot: fallo proveedor ${proveedorIA.proveedor}/${proveedorIA.modelo}:`,
+      sanitizarErrorParaRegistro(intento.motivo),
+    );
+  }
+  if (!contenidoRespuesta) {
+    if (!ultimoMotivo) ultimoMotivo = "respuesta vacía del proveedor";
     return respuestaJson(502, {
       error: "No se pudo obtener respuesta del copiloto de IA. Intenta nuevamente.",
     }, cors.cabeceras);
@@ -386,7 +476,7 @@ async function manejarCopiloto(req: Request): Promise<Response> {
   }
 
   return respuestaJson(200, {
-    respuesta: resultado.contenido.trim(),
+    respuesta: contenidoRespuesta,
     respondido_por_ia: true,
     periodo: { from: desde.toISOString(), to: hasta.toISOString() },
     registros_utilizados: {
@@ -399,9 +489,9 @@ async function manejarCopiloto(req: Request): Promise<Response> {
       alertas_mostradas: alertasMostradas,
     },
     evidencia,
-    proveedor: cfg.proveedor,
-    modelo: cfg.modelo,
-    uso: resultado.uso,
+    proveedor: proveedorUsado.proveedor,
+    modelo: proveedorUsado.modelo,
+    uso: usoRespuesta ?? undefined,
     limitaciones,
   }, cors.cabeceras);
 }

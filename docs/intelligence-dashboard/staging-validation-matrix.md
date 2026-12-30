@@ -1,9 +1,12 @@
 # Matriz de validación de staging — Komanda Intelligence Dashboard
 
-**Estado:** matriz preparada, **ninguna prueba de staging ejecutada**.
-**Fase:** 2.7 — alistamiento previo a autorización de despliegue.
-**Rama:** `feature/komanda-intelligence-dashboard` (HEAD `304dff1` + cambios locales Fases 2.4–2.6 pendientes de commit aprobado)
-**Referencias:** `staging-readiness-audit-phase-2-7.md`, `privacy-security-audit-phase-2-6.md`, `staging-deployment-runbook.md`, `staging-requirements.md`.
+**Estado:** matriz preparada, **ninguna prueba de staging ejecutada** y staging **no desplegado** (todas las filas permanecen `PENDIENTE STAGING`).
+**Fase:** 2.7 — alistamiento previo a autorización de despliegue; revisada en Fase 3.0.1.
+**Rama:** `feature/komanda-intelligence-dashboard`
+**Commit de consolidación vigente:** `d90f011cce382a563be679e0263f504368a2ea54` (`d90f011`), que incorpora Fases 2.4–2.8 tras Fase 2.9. El HEAD base histórico `304dff1` no contiene esas correcciones y no debe usarse para staging.
+**Referencias:** `staging-readiness-audit-phase-2-7.md`, `privacy-security-audit-phase-2-6.md`, `staging-deployment-runbook.md`, `staging-requirements.md`, `staging-discovery-phase-3-0.md`, `staging-remediation-phase-3-0-1.md`, `staging-infrastructure-matrix.md`, `staging-backup-restore-plan.md`, `staging-environment-variables.md`.
+
+> **BACKUP STAGING: NO CONFIRMADO. RESTAURACIÓN STAGING: NO PROBADA.** No se ha confirmado ningún proyecto staging ni se ha ejecutado ninguna prueba remota; esta matriz es un plan futuro.
 
 > No ejecutar estos casos contra producción `rpcivoqkuwwkyfmqprcz` ni con
 > credenciales reales hasta recibir autorización explícita para staging.

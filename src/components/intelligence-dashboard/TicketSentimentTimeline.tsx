@@ -102,6 +102,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
       subtitle: fecha(item.occurred_at),
       speakerRole: item.speaker_role,
       occurredAt: item.occurred_at,
+      analyzedAt: item.analyzed_at,
       sentiment: item.sentiment,
       sentimentScore: item.sentiment_score,
       frustration: item.frustration_level,

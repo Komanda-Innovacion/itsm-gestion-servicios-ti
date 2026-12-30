@@ -23,6 +23,7 @@ export interface EvidenceDialogData {
   subtitle?: string;
   speakerRole?: SpeakerRoleIA | null;
   occurredAt?: string | null;
+  analyzedAt?: string | null;
   sentiment?: SentimentIA | null;
   sentimentScore?: number | null;
   frustration?: NivelIA | null;
@@ -107,6 +108,9 @@ export function InteractionEvidenceDialog({ open, onOpenChange, data }: Props) {
 
           {data.occurredAt && (
             <p className="type-meta">Interacción registrada: {formatFecha(data.occurredAt)}</p>
+          )}
+          {data.analyzedAt && (
+            <p className="type-meta">Análisis generado: {formatFecha(data.analyzedAt)}</p>
           )}
 
           {data.insufficientEvidence && (

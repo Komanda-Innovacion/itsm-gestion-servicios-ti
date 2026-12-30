@@ -4,8 +4,8 @@ Migraciones:
 
 - `supabase/migrations/20261229180000_customer_experience_intelligence.sql` (base)
 - `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
-  (Fase 2.2; **archivo local no ejecutado**, pendiente de aplicación controlada
-  en staging)
+  (Fase 2.2; incluida en el commit consolidado `d90f011`, **no ejecutada**;
+  pendiente de aplicación controlada en staging)
 
 ## Criterios de diseño
 
@@ -72,7 +72,7 @@ Resultado versionado del análisis.
 | `confidence` | numeric(4,3) | 0–1 |
 | `insufficient_evidence` | boolean | fuerza `undetermined`/`unknown` |
 | `provider`, `model` | text | proveedor/modelo usados |
-| `prompt_version`, `schema_version`, `sanitizer_version` | text | versionado conjunto del análisis (`1.1`, `1.0`, `2.0`; Fases 2.2/2.4); `sanitizer_version` se agrega en la migración local pendiente. Histórico y payloads sin `sanitizer_version` quedan como legacy `'1.0'` (nunca `'2.0'`) |
+| `prompt_version`, `schema_version`, `sanitizer_version` | text | versionado conjunto del análisis (`1.1`, `1.0`, `2.0`; Fases 2.2/2.4); `sanitizer_version` se agrega en la migración incluida en `d90f011` y pendiente de aplicar en staging. Histórico y payloads sin `sanitizer_version` quedan como legacy `'1.0'` (nunca `'2.0'`) |
 | `content_hash` | text | hash analizado |
 | `tokens_prompt`, `tokens_completion`, `tokens_total`, `latency_ms` | integer | telemetría de uso |
 | `analyzed_at`, `created_at`, `updated_at` | timestamptz | |
@@ -100,7 +100,7 @@ Cola durable (outbox) procesada por `process-customer-interaction`.
 | `id` uuid PK | |
 | `interaction_id` uuid FK | `ON DELETE CASCADE` |
 | `content_hash` text | versión del contenido a analizar |
-| `prompt_version`, `schema_version`, `sanitizer_version` text | versiones objetivo del trabajo (Fase 2.2; migración local pendiente) |
+| `prompt_version`, `schema_version`, `sanitizer_version` text | versiones objetivo del trabajo (Fase 2.2; migración incluida en `d90f011`, pendiente de aplicar en staging) |
 | `status` | `pending`, `processing`, `completed`, `error`, `dead_letter` |
 | `attempts` / `max_attempts` | reintentos limitados (4 por defecto) |
 | `available_at` | backoff / disponibilidad |

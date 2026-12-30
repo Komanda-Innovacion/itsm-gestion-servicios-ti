@@ -129,6 +129,7 @@ interface InteraccionFila {
   speaker_role: string;
   processing_status: string;
   content_hash: string;
+  occurred_at: string;
 }
 
 interface TicketFila {
@@ -200,6 +201,7 @@ async function obtenerPuntajesPreviosCliente(
   admin: ClienteAdmin,
   ticketId: string,
   interactionId: string,
+  occurredAt: string,
 ): Promise<number[]> {
   const { data } = await admin
     .from("v_customer_experience_interactions")
@@ -209,6 +211,7 @@ async function obtenerPuntajesPreviosCliente(
     .not("analysis_id", "is", null)
     .not("sentiment_score", "is", null)
     .neq("interaction_id", interactionId)
+    .lt("occurred_at", occurredAt)
     .order("occurred_at", { ascending: true });
   return ((data ?? []) as Array<{ sentiment_score: number | string | null }>)
     .map((fila) => Number(fila.sentiment_score))
@@ -305,7 +308,7 @@ async function procesarTrabajo(
 ): Promise<{ analysisId: string; provider: string; model: string; alerts: number }> {
   const { data: interaccion, error: interaccionError } = await admin
     .from("customer_interactions")
-    .select("id, ticket_id, channel, source_type, source_id, speaker_role, processing_status, content_hash")
+    .select("id, ticket_id, channel, source_type, source_id, speaker_role, processing_status, content_hash, occurred_at")
     .eq("id", interactionId)
     .maybeSingle();
   if (interaccionError) throw new Error(`No se pudo leer la interacción: ${interaccionError.message}`);
@@ -342,7 +345,7 @@ async function procesarTrabajo(
 
   const previos =
     role === "customer"
-      ? await obtenerPuntajesPreviosCliente(admin, fila.ticket_id, fila.id)
+      ? await obtenerPuntajesPreviosCliente(admin, fila.ticket_id, fila.id, fila.occurred_at)
       : [];
 
   const alertas = derivarAlertasExperiencia(resultado.analysis, {

@@ -6,24 +6,32 @@
 ## 0. Alcance y entornos (leer antes de ejecutar)
 
 Este documento describe el procedimiento de **producción** y **no está
-autorizado** mientras la validación en staging siga pendiente.
+autorizado** mientras la validación en staging siga pendiente. El paquete
+aprobado está consolidado en el commit `d90f011cce382a563be679e0263f504368a2ea54`
+(`d90f011`, Fase 2.9); **staging no está desplegado** y no hay backup ni
+restauración de staging confirmados (`BACKUP STAGING: NO CONFIRMADO.
+RESTAURACIÓN STAGING: NO PROBADA`).
 
 - Para preparar y validar un proyecto Supabase independiente usar:
   - `staging-requirements.md` (requisitos y puerta de entrada);
-  - `staging-deployment-runbook.md` (10 pasos, criterios de éxito y reversión).
+  - `staging-deployment-runbook.md` (10 pasos, criterios de éxito y reversión);
+  - `staging-infrastructure-matrix.md`, `staging-backup-restore-plan.md` y
+    `staging-environment-variables.md` (matrices y procedimientos Fase 3.0.1);
+  - `staging-discovery-phase-3-0.md` y `staging-remediation-phase-3-0-1.md`
+    (hallazgos H-30-01..18 y remediación documental).
 - **Nunca usar `rpcivoqkuwwkyfmqprcz` como staging** ni credenciales de
   producción para pruebas.
 - El estado actual de la validación está en
   `pre-deployment-security-audit.md` (secciones 12–14).
 - La capa determinista de sanitización para proveedores IA de Fase 2.2 está
-  implementada localmente y documentada en
+  implementada y documentada en
   `privacy-pseudonymization-proposal.md`, `security-and-privacy.md` y
   `privacy-security-audit-phase-2-2.md`; la capa NER avanzada sigue
   **pendiente** y no es anonimización completa.
 - La migración de versionado de Fase 2.2/2.4
-  (`20261229210000_customer_experience_privacy_versioning.sql`) es un archivo
-  local **no ejecutado** aún; debe validarse primero en staging con autorización
-  explícita.
+  (`20261229210000_customer_experience_privacy_versioning.sql`) está incluida
+  en el commit `d90f011`, pero **no ha sido ejecutada** aún en staging ni en
+  producción; debe validarse primero en staging con autorización explícita.
 - **Orden seguro de transición de versiones (H-23-01):** desactivar primero la
   IA (`select public.configurar_procesamiento_experiencia(false);`) si está
   activa; después desplegar las Edge Functions nuevas (que envían

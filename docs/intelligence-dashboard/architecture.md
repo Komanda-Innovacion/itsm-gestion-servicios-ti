@@ -108,8 +108,9 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 
 - **Idempotencia y versionado:** `UNIQUE(source_type, source_id)` en
   interacciones; `UNIQUE(interaction_id, content_hash, prompt_version,
-  schema_version, sanitizer_version)` en análisis (migración local Fases
-  2.2/2.4 pendiente de aplicar); `dedupe_key` único en alertas;
+  schema_version, sanitizer_version)` en análisis (migración Fases 2.2/2.4
+  incluida en el commit `d90f011`, pendiente de aplicar en staging);
+  `dedupe_key` único en alertas;
   `UNIQUE(interaction_id, content_hash)` en trabajos con columnas de versión
   objetivo. Un reintento hace UPSERT; un cambio de versión de sanitizador no
   reutiliza análisis anteriores y puede reprocesarse de forma controlada con
@@ -181,7 +182,8 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 ## Archivos principales
 
 - Migración base: `supabase/migrations/20261229180000_customer_experience_intelligence.sql`
-- Migración local pendiente de aplicar (Fases 2.2/2.4):
+- Migración incluida en el commit `d90f011`, pendiente de aplicar en staging
+  (Fases 2.2/2.4):
   `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
 - Edge Functions: `supabase/functions/process-customer-interaction/index.ts`,
   `supabase/functions/intelligence-copilot/index.ts`

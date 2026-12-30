@@ -1,5 +1,18 @@
 # Pruebas
 
+> **Referencia de estado (actualización Fase 3.0.1, 2026-12-30):** el paquete
+> aprobado de Fases 2.4–2.8 está consolidado en el commit
+> `d90f011cce382a563be679e0263f504368a2ea54` (`d90f011`, Fase 2.9). Los
+> resultados históricos de este documento (Fases 2.2–2.8) se conservan como
+> antecedentes; las validaciones locales registradas en Fase 2.8/2.9 fueron:
+> 100/100 focalizadas PASS, build exit 0, suite completa 645 PASS / 2 fallos
+> preexistentes, 128 errores TypeScript preexistentes, 2 errores lint
+> preexistentes y Deno check exit 0 en los 8 módulos auditados. **No se ha
+> ejecutado ninguna prueba de staging**; staging no está desplegado y backup /
+> restauración de staging no están confirmados. Ver
+> `staging-discovery-phase-3-0.md`, `staging-remediation-phase-3-0-1.md` y
+> `staging-validation-matrix.md`.
+
 ## Ejecutadas tras Fase 2.4 de corrección de hallazgos (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
 
 Validaciones exclusivamente locales, con datos sintéticos, sin operaciones
@@ -114,11 +127,12 @@ docker run --rm -v "$PWD":/work:ro -w /work denoland/deno:latest \
 # exit 0.
 ```
 
-**Migración local no ejecutada:** se creó
-`supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`,
-pero por restricción explícita de la fase no se aplicó (ni con `db push` ni
-`db reset` ni en PostgreSQL efímero) y no se ejecutó SQL remoto. Su validación
-funcional en staging queda pendiente de autorización.
+**Migración no ejecutada:** se creó
+`supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
+(incluida en el commit consolidado `d90f011`), pero por restricción explícita
+de la fase no se aplicó (ni con `db push` ni `db reset` ni en PostgreSQL
+efímero) y no se ejecutó SQL remoto. Su validación funcional en staging queda
+pendiente de autorización.
 
 ### Cobertura nueva de Fase 2.2
 
@@ -217,10 +231,16 @@ La lista de requisitos y el procedimiento están en:
 - `staging-deployment-runbook.md`: 10 pasos con criterios de éxito y reversión,
   incluida la matriz JWT/RLS real, cron/procesamiento, Dashboard/copiloto y
   regresión de correo/tickets/SLA.
+- `staging-infrastructure-matrix.md`, `staging-backup-restore-plan.md` y
+  `staging-environment-variables.md` (matrices y plan Fase 3.0.1).
+- `staging-validation-matrix.md`: casos, resultados esperados y evidencia
+  (todas las filas `PENDIENTE STAGING`).
 
 **Estado:** ninguno de esos pasos se ejecutó en esta fase; el staging sigue
 bloqueado hasta recibir project-ref confirmado, credenciales dedicadas,
-respaldo restaurable y autorización explícita. La capa determinista de
+respaldo restaurable y autorización explícita. **BACKUP STAGING: NO CONFIRMADO.
+RESTAURACIÓN STAGING: NO PROBADA.** El commit consolidado es `d90f011`
+(Fases 2.4–2.8 incorporadas en Fase 2.9). La capa determinista de
 sanitización de Fase 2 está implementada y probada solo localmente (Vitest);
 la capa NER avanzada descrita como alternativa en
 `privacy-pseudonymization-proposal.md` no está implementada. Las pruebas con

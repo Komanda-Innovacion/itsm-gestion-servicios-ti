@@ -773,6 +773,116 @@ export function construirMensajeUsuarioCopiloto(
   }
 }
 
+export interface EvidenciaCopiloto {
+  tipo: string;
+  id: string;
+  referencia: string;
+  detalle: string;
+}
+
+export interface EntradaRespuestaCopilotoSinIA {
+  periodo: { from: string; to: string };
+  overview: Record<string, unknown>;
+  ticketsRiesgo: Array<Record<string, unknown>>;
+  alertas: Array<Record<string, unknown>>;
+  evidencia: EvidenciaCopiloto[];
+}
+
+function objetoPlano(valor: unknown): Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor)
+    ? (valor as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * Respuesta determinista del copiloto cuando la IA de experiencia está
+ * deshabilitada (valor por defecto). No invoca proveedores externos ni
+ * interpreta: solo resume métricas ya calculadas por las RPC con su cobertura.
+ */
+export function construirRespuestaCopilotoSinIA(entrada: EntradaRespuestaCopilotoSinIA) {
+  const coverage = objetoPlano(entrada.overview.coverage);
+  const cliente = objetoPlano(coverage.customer);
+  const agente = objetoPlano(coverage.agent);
+  const sentimiento = objetoPlano(entrada.overview.customer_sentiment);
+  const distribucion = objetoPlano(sentimiento.distribution);
+  const experiencia = objetoPlano(entrada.overview.experience);
+
+  const elegiblesCliente = Math.trunc(numeroONull(cliente.eligible) ?? 0);
+  const analizadasCliente = Math.trunc(numeroONull(cliente.analyzed) ?? 0);
+  const elegiblesAgente = Math.trunc(numeroONull(agente.eligible) ?? 0);
+  const analizadasAgente = Math.trunc(numeroONull(agente.analyzed) ?? 0);
+  const elegibles = elegiblesCliente + elegiblesAgente;
+  const analizadas = analizadasCliente + analizadasAgente;
+  const coberturaCliente = numeroONull(cliente.coverage_pct);
+  const coberturaAgente = numeroONull(agente.coverage_pct);
+
+  const ticketsMostrados = Math.min(entrada.ticketsRiesgo.length, 15);
+  const alertasMostradas = Math.min(entrada.alertas.length, 15);
+  const alertasAbiertas = entrada.alertas.filter((a) =>
+    ["new", "acknowledged", "in_progress"].includes(String(a.status ?? ""))
+  ).length;
+  const foliosRiesgo = entrada.ticketsRiesgo
+    .slice(0, 3)
+    .map((t) => (typeof t.ticket_number === "string" ? t.ticket_number : null))
+    .filter((folio): folio is string => Boolean(folio));
+
+  const lineas: string[] = [
+    `Resumen determinista del periodo ${entrada.periodo.from} — ${entrada.periodo.to}: ` +
+      `${analizadas} de ${elegibles} interacciones elegibles analizadas ` +
+      `(cliente ${analizadasCliente}/${elegiblesCliente}; agente ${analizadasAgente}/${elegiblesAgente}).`,
+  ];
+
+  lineas.push(
+    `Sentimiento del cliente: ${Math.trunc(numeroONull(sentimiento.analyzed) ?? 0)} análisis; ` +
+      `positivo ${Math.trunc(numeroONull(distribucion.positive) ?? 0)}, ` +
+      `neutral ${Math.trunc(numeroONull(distribucion.neutral) ?? 0)}, ` +
+      `negativo ${Math.trunc(numeroONull(distribucion.negative) ?? 0)}, ` +
+      `mixto ${Math.trunc(numeroONull(distribucion.mixed) ?? 0)}; ` +
+      `frustración alta/crítica ${Math.trunc(numeroONull(sentimiento.high_frustration) ?? 0)}.`,
+  );
+
+  lineas.push(
+    `Experiencia: ${Math.trunc(numeroONull(experiencia.risky_tickets) ?? 0)} tickets en riesgo, ` +
+      `${Math.trunc(numeroONull(experiencia.clients_at_risk) ?? 0)} clientes con señales de riesgo, ` +
+      `${Math.trunc(numeroONull(experiencia.tickets_deteriorating) ?? 0)} con deterioro, ` +
+      `${Math.trunc(numeroONull(experiencia.unanswered_conversations) ?? 0)} conversaciones sin respuesta.`,
+  );
+
+  if (foliosRiesgo.length > 0) {
+    lineas.push(`Tickets en riesgo mostrados: ${foliosRiesgo.join(", ")}.`);
+  }
+  lineas.push(
+    `Alertas mostradas: ${alertasMostradas}; abiertas en el feed: ${alertasAbiertas}.`,
+  );
+
+  const limitaciones = [
+    "IA de experiencia deshabilitada: la respuesta es un resumen determinista de las RPC, sin interpretación generativa.",
+  ];
+  if ((coberturaCliente ?? 0) < 100) {
+    limitaciones.push("Cobertura parcial del análisis de mensajes de cliente en el periodo.");
+  }
+  if ((coberturaAgente ?? 0) < 100) {
+    limitaciones.push("Cobertura parcial del análisis de respuestas de agente en el periodo.");
+  }
+  limitaciones.push("Las asociaciones mostradas son descriptivas y no implican causalidad.");
+
+  return {
+    respuesta: lineas.join("\n"),
+    respondido_por_ia: false as const,
+    periodo: entrada.periodo,
+    registros_utilizados: {
+      interacciones_elegibles: elegibles,
+      interacciones_analizadas: analizadas,
+      cobertura_cliente_pct: coberturaCliente,
+      cobertura_agente_pct: coberturaAgente,
+      tickets_riesgo_mostrados: ticketsMostrados,
+      alertas_mostradas: alertasMostradas,
+    },
+    evidencia: entrada.evidencia,
+    limitaciones,
+  };
+}
+
 /**
  * Limpia mensajes de error antes de persistirlos (sin contenido sensible).
  * Nunca propaga excepciones ni invoca `toString`/getters de objetos hostiles:

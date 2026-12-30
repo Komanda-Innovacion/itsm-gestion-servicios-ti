@@ -1,8 +1,10 @@
 # Runbook de despliegue controlado en staging
 
-**Estado:** procedimiento preparado, **no ejecutado**. Actualizado en Fase 2.7 (alistamiento para staging).
+**Estado:** procedimiento preparado, **no ejecutado**; staging **no desplegado**.
+Actualizado en Fase 2.7 (alistamiento) y revisado en Fase 3.0.1 (referencia de commit, guardrails y documentos de apoyo).
 **Fecha:** 2026-12-29 / 2026-12-30 (UTC)
-**Rama:** `feature/komanda-intelligence-dashboard` (HEAD de referencia `304dff1`; los cambios locales de Fases 2.4–2.6 requieren commit/aprobación antes de ejecutar)
+**Rama:** `feature/komanda-intelligence-dashboard`
+**Commit de consolidación vigente:** `d90f011cce382a563be679e0263f504368a2ea54` (`d90f011`), que incorpora Fases 2.4–2.8 tras el commit de Fase 2.9 (HEAD base histórico `304dff1`, sin esas correcciones; no usar para staging).
 **Project-ref de producción prohibido en este runbook:** `rpcivoqkuwwkyfmqprcz`
 
 > **Puerta obligatoria:** no ejecutar ningún paso hasta completar
@@ -10,12 +12,16 @@
 > autorización explícita del usuario. Este documento no autoriza por sí mismo
 > ninguna operación remota. No ejecutar `supabase db reset` en staging ni en
 > producción, no usar credenciales de producción, no tocar la rama IMAP y no
-> hacer merge ni PR.
+> hacer merge ni PR. **BACKUP STAGING: NO CONFIRMADO. RESTAURACIÓN STAGING: NO PROBADA.**
 >
-> **Referencias Fase 2.6/2.7:** `privacy-security-audit-phase-2-6.md`
+> **Referencias Fase 2.6/2.7/3.0.1:** `privacy-security-audit-phase-2-6.md`
 > (H-25-01/H-25-02 corregidos y validados localmente),
-> `staging-readiness-audit-phase-2-7.md` (alistamiento y bloqueos) y
-> `staging-validation-matrix.md` (casos, resultados esperados y evidencia).
+> `staging-readiness-audit-phase-2-7.md` (alistamiento y bloqueos),
+> `staging-discovery-phase-3-0.md` (hallazgos H-30-01..18),
+> `staging-remediation-phase-3-0-1.md` (remediación documental y plan de 10 puertas),
+> `staging-validation-matrix.md` (casos, resultados esperados y evidencia),
+> `staging-infrastructure-matrix.md`, `staging-backup-restore-plan.md` y
+> `staging-environment-variables.md`.
 
 ## 0. Guardas globales
 
@@ -86,22 +92,26 @@ explícita recibida.
    ```bash
    git status --short
    git branch --show-current   # debe ser feature/komanda-intelligence-dashboard
-   git log --oneline -1        # esperado: 304dff1 o commit aprobado posterior que incluya Fases 2.4–2.6
+   git log --oneline -1        # esperado: d90f011 (o commit aprobado posterior que lo incluya)
    ```
-   Antes de ejecutar, los cambios locales de Fases 2.4–2.6 deben estar en un
-   commit revisado y aprobado (o empaquetado autorizado). Desplegar desde el
-   HEAD `304dff1` sin esos cambios omitiría las correcciones de versionado,
-   sanitización, idempotencia H-25-01 y contrato H-25-02.
+   El commit de consolidación `d90f011` ya incorpora los cambios aprobados de
+   Fases 2.4–2.8 (Fase 2.9). Las adiciones documentales de Fases 3.0/3.0.1
+   pueden permanecer sin commit según la autorización vigente; no debe haber
+   cambios locales de código, SQL, configuración ni pruebas sin aprobar.
+   El HEAD base histórico `304dff1` **no** contiene esas correcciones
+   (versionado, sanitización, idempotencia H-25-01 y contrato H-25-02): no
+   desplegar desde `304dff1`.
 5. Confirmar que la rama/worktree IMAP no se modifica y que no hay merge/PR.
-6. Confirmar que el frontend de staging usará variables `VITE_*` de staging.
+6. Confirmar que el frontend de staging usará variables `VITE_*` de staging
+   (ver `staging-environment-variables.md`) y que no hay fallback a producción.
 
 **Criterios de éxito:**
 
-- Project-ref no vacío y distinto de `rpcivoqkuwwkyfmqprcz`.
-- URL y credenciales corresponden al proyecto staging confirmado.
+- Project-ref no vacío y distinto de `rpcivoqkuwwkyfmqprcz`; URL y credenciales
+  corresponden al proyecto staging confirmado.
 - No hay credenciales de producción cargadas en la sesión.
-- Commit esperado y árbol de trabajo limpio (o cambios locales solo de
-  documentación aprobados).
+- Commit `d90f011` verificado (o commit aprobado posterior que lo incluya) y
+  árbol de trabajo sin cambios no autorizados de código/SQL/configuración/pruebas.
 - Evidencia registrada sin secretos.
 
 **Reversión / STOP:** no hay cambios remotos. Si algo no coincide, detener y

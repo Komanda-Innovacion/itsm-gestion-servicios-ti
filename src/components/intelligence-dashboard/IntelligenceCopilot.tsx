@@ -82,7 +82,8 @@ export function IntelligenceCopilot({ filters }: Props) {
         </CardTitle>
         <CardDescription>
           Consulta los datos reales del periodo y filtros actuales. Responde con hechos,
-          cobertura y evidencia; no ejecuta acciones sobre tickets.
+          cobertura y evidencia; no ejecuta acciones sobre tickets. Si la IA de experiencia está
+          deshabilitada, entrega un resumen determinista de las métricas sin llamar a proveedores.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -128,6 +129,9 @@ export function IntelligenceCopilot({ filters }: Props) {
                       <p className="whitespace-pre-wrap text-sm break-words">{m.respuesta.respuesta}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
+                      {!m.respuesta.respondido_por_ia && (
+                        <Badge variant="secondary">Resumen determinista · IA deshabilitada</Badge>
+                      )}
                       <Badge variant="outline">
                         Periodo: {formatearPeriodo(m.respuesta.periodo.from)} —{" "}
                         {formatearPeriodo(m.respuesta.periodo.to)}
