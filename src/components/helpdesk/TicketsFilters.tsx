@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { X, Mail, Phone, User } from "lucide-react";
+import { X, Mail, Phone, User, MapPin, MessageCircle } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import { SearchInput } from "@/components/ui/search-input";
 import {
@@ -16,6 +16,15 @@ import { helpdeskClientService } from "@/services/helpdeskClientService";
 import { contactService } from "@/services/b2b";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { CANAL_OPTIONS, type CanalOficial } from "@/types/channels";
+
+const CHANNEL_ICONS: Record<CanalOficial, typeof Mail> = {
+  email: Mail,
+  phone: Phone,
+  manual: User,
+  in_person: MapPin,
+  whatsapp: MessageCircle,
+};
 
 interface AssigneeOption {
   id: string;
@@ -439,24 +448,17 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los canales</SelectItem>
-            <SelectItem value="email">
-              <span className="flex items-center gap-2">
-                <Mail className="h-3 w-3" />
-                Correo
-              </span>
-            </SelectItem>
-            <SelectItem value="manual">
-              <span className="flex items-center gap-2">
-                <User className="h-3 w-3" />
-                Manual
-              </span>
-            </SelectItem>
-            <SelectItem value="phone">
-              <span className="flex items-center gap-2">
-                <Phone className="h-3 w-3" />
-                Telefónico
-              </span>
-            </SelectItem>
+            {CANAL_OPTIONS.map((option) => {
+              const Icon = CHANNEL_ICONS[option.value];
+              return (
+                <SelectItem key={option.value} value={option.value}>
+                  <span className="flex items-center gap-2">
+                    <Icon className="h-3 w-3" />
+                    {option.label}
+                  </span>
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
 

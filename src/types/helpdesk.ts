@@ -1,3 +1,9 @@
+import {
+  CANAL_OPTIONS,
+  type CanalAlmacenado,
+  type CanalOficial,
+} from "./channels";
+
 export type TicketStatus = "sin_asignar" | "nuevo" | "abierto" | "pendiente" | "cerrado";
 
 export type TicketPriority = "baja" | "media" | "alta" | "critica";
@@ -8,24 +14,17 @@ export type CalculatedPriority = "P1_CRITICAL" | "P2_HIGH" | "P3_MEDIUM" | "P4_L
 /** Severidad del incidente para cálculo de prioridad */
 export type IncidentSeverity = "critical" | "high" | "medium" | "low";
 
-/** Canal de origen del ticket */
-export type TicketChannel = "email" | "manual" | "phone";
+/** Canal oficial de atención/comunicación (catálogo único Komanda). */
+export type TicketChannel = CanalOficial;
 
-/** Canal comunicado por el agente al crear un ticket manual (Customer Experience). */
-export type InteractionChannel = "phone" | "whatsapp" | "in_person" | "other";
+/** Canal oficial comunicado por el agente al documentar una interacción. */
+export type InteractionChannel = CanalOficial;
 
 /** Origen declarado del contenido de la descripción de un ticket manual. */
 export type InteractionRole = "customer" | "agent" | "internal";
 
-export const INTERACTION_CHANNEL_OPTIONS: ReadonlyArray<{
-  value: InteractionChannel;
-  label: string;
-}> = [
-  { value: "phone", label: "Llamada telefónica" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "in_person", label: "Atención presencial" },
-  { value: "other", label: "Otro canal" },
-];
+/** Opciones oficiales: Correo, Llamada, Manual, Presencial, WhatsApp. */
+export const INTERACTION_CHANNEL_OPTIONS = CANAL_OPTIONS;
 
 export const INTERACTION_ROLE_OPTIONS: ReadonlyArray<{
   value: InteractionRole;
@@ -216,7 +215,7 @@ export interface AccessibleBranch {
   account_is_delinquent: boolean;
 }
 
-/** Atención telefónica asociada a un ticket */
+/** Llamada asociada a un ticket */
 export interface TicketPhoneAttention {
   id: string;
   ticket_id: string;
@@ -275,10 +274,14 @@ export function getPhoneAttentionResultConfig(result: PhoneAttentionResult) {
 export function getChannelConfig(channel: TicketChannel | null | undefined) {
   const configs: Record<TicketChannel, { label: string; color: string; icon: React.ReactNode }> = {
     email: { label: "Correo", color: "text-blue-600", icon: "Mail" },
+    phone: { label: "Llamada", color: "text-green-600", icon: "Phone" },
     manual: { label: "Manual", color: "text-gray-600", icon: "User" },
-    phone: { label: "Telefónico", color: "text-green-600", icon: "Phone" }
+    in_person: { label: "Presencial", color: "text-purple-600", icon: "MapPin" },
+    whatsapp: { label: "WhatsApp", color: "text-emerald-600", icon: "MessageCircle" },
   };
-  return channel ? configs[channel] : { label: "Desconocido", color: "text-gray-500", icon: "Question" };
+  return channel && channel in configs
+    ? configs[channel]
+    : { label: "Sin canal", color: "text-gray-500", icon: "Question" };
 }
 
 export interface Ticket {
@@ -302,10 +305,11 @@ export interface Ticket {
   merged_at?: string | null;
   sender_email?: string | null;          // Email del remitente (email tickets)
   sender_name?: string | null;           // Nombre del remitente (email tickets)
-  // Canal de origen del ticket
-  channel?: TicketChannel | null;       // email, manual, phone
-  // Declaración explícita de comunicación en tickets manuales
-  interaction_channel?: InteractionChannel | null;
+  // Canal oficial de creación/origen del ticket
+  channel?: TicketChannel | null;
+  // Declaración explícita de comunicación documentada en tickets manuales
+  // (admite valores históricos `other` solo para lectura)
+  interaction_channel?: CanalAlmacenado | null;
   interaction_role?: InteractionRole | null;
   // Campos nuevos B2B
   contact_id?: string | null;            // FK contacts (quién reporta)

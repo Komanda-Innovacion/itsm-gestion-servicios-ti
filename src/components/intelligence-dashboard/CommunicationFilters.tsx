@@ -14,6 +14,7 @@ import {
   type CustomerExperienceFilterOptions,
   type CustomerExperienceFilterState,
 } from "@/types/customerExperience";
+import { CANAL_OPTIONS, type CanalOficial } from "@/types/channels";
 
 interface Props {
   filters: CustomerExperienceFilterState;
@@ -157,7 +158,7 @@ export function CommunicationFilters({
               value={filters.channel ?? "todos"}
               onValueChange={(v) =>
                 actualizar({
-                  channel: v === "todos" ? null : (v as CustomerExperienceFilterState["channel"]),
+                  channel: v === "todos" ? null : (v as CanalOficial),
                 })
               }
             >
@@ -166,12 +167,11 @@ export function CommunicationFilters({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos los canales</SelectItem>
-                <SelectItem value="email">Correo electrónico</SelectItem>
-                <SelectItem value="ticket_comment">Comentario de ticket</SelectItem>
-                <SelectItem value="phone">Llamada telefónica</SelectItem>
-                <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                <SelectItem value="in_person">Atención presencial</SelectItem>
-                <SelectItem value="other">Otro canal</SelectItem>
+                {CANAL_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

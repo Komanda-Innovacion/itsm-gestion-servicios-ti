@@ -5,6 +5,7 @@ import { notificationService } from "./notificationService";
 import { auditLog } from "@/utils/auditHelper";
 import { ticketHistoryService } from "./ticketHistoryService";
 import { ticketPriorityService } from "./ticketPriorityService";
+import { esCanalOficial, type CanalOficial } from "@/types/channels";
 
 export interface TicketFilters {
   status?: string;
@@ -18,7 +19,8 @@ export interface TicketFilters {
   branchId?: string;
   policyTier?: string;
   slaStatus?: string;
-  channel?: string;  // email, manual, phone
+  /** Canal oficial: email, phone, manual, in_person o whatsapp. */
+  channel?: CanalOficial | "";
 }
 
 export interface PaginatedTickets {
@@ -155,7 +157,23 @@ export const ticketCrudService = {
       }
 
       if (filters.channel) {
-        query = query.eq("channel", filters.channel);
+        if (!esCanalOficial(filters.channel)) {
+          throw new Error("Canal inválido. Selecciona un canal oficial de Komanda.");
+        }
+        const canal = filters.channel;
+        // Canal efectivo del ticket: los tickets manuales guardan el canal real
+        // de la comunicación en `interaction_channel`; si no existe, el canal
+        // efectivo es `manual`. Los valores históricos `other` se agrupan como
+        // `manual` para no perder trazabilidad en el filtro.
+        if (canal === "manual") {
+          query = query
+            .eq("channel", "manual")
+            .or("interaction_channel.is.null,interaction_channel.eq.manual,interaction_channel.eq.other");
+        } else {
+          query = query.or(
+            `channel.eq.${canal},and(channel.eq.manual,interaction_channel.eq.${canal})`,
+          );
+        }
       }
     } else {
       query = query.in("status", ["abierto", "nuevo"]);

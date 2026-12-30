@@ -195,7 +195,7 @@ export function PhoneAttentionDialog({
         notes: data.notes || undefined,
       }),
     onSuccess: () => {
-      toast.success("Atención telefónica registrada");
+      toast.success("Llamada registrada");
       onTicketCreated();
       onOpenChange(false);
       setFormData({
@@ -221,7 +221,7 @@ export function PhoneAttentionDialog({
       setSelectedContact(null);
     },
     onError: (error: any) => {
-      toast.error(error?.message || "Error al registrar la atención telefónica");
+      toast.error(error?.message || "Error al registrar la llamada");
     },
   });
 
@@ -241,7 +241,7 @@ export function PhoneAttentionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>Registrar Atención Telefónica</DialogTitle>
+          <DialogTitle>Registrar llamada</DialogTitle>
           <DialogDescription>
             Registra detalles de la llamada y crea un ticket automáticamente.
           </DialogDescription>

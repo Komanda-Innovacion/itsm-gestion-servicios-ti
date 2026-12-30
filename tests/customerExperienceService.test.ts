@@ -31,7 +31,7 @@ const FILTROS_BASE: CustomerExperienceFilterState = {
   periodDays: 7,
   clientId: "11111111-1111-4111-8111-111111111111",
   branchId: "22222222-2222-4222-8222-222222222222",
-  channel: "ticket_comment",
+  channel: "whatsapp",
   sentiment: "negative",
   risk: "high",
   agentId: "33333333-3333-4333-8333-333333333333",
@@ -208,7 +208,7 @@ describe("customerExperienceService — integración con RPC", () => {
     });
     expect(supabaseMocks.rpc).toHaveBeenCalledWith(
       "customer_experience_alerts_feed",
-      expect.objectContaining({ p_limit: 100, p_channel: "ticket_comment" }),
+      expect.objectContaining({ p_limit: 100, p_channel: "whatsapp" }),
     );
   });
 

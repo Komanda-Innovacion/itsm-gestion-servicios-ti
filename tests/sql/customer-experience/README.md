@@ -29,3 +29,12 @@ sesiones `psql` independientes sobre una base efímera (ver informe Fase 2.6).
 - `escenarios_reclamo_job_id.sql`: selección determinista por `p_job_id` en
   `reclamar_customer_interaction_job` (UUID válido, inexistente, no elegible,
   agotado, batch sin cambios, recuperación expirada, permisos y concurrencia).
+- `escenarios_manuales_fase_4_32.sql`: captura de comunicaciones en tickets
+  manuales (llamada, WhatsApp, atención presencial, sin canal, nota interna,
+  comunicación del agente, contenido vacío/insuficiente, sensible, idempotencia,
+  RLS/rol no staff, job asíncrono, compatibilidad con correo y comentarios).
+  Requiere la migración `20261230150000_manual_ticket_interaction_capture.sql`.
+- `escenarios_auditoria_fase_4_33.sql`: validaciones adicionales de auditoría
+  (canal `other`, ticket sin rol, compatibilidad legada `read_only`, bloqueo de
+  captura ante actores no staff y edición por staff). Requiere la versión
+  endurecida de la migración `20261230150000_manual_ticket_interaction_capture.sql`.
