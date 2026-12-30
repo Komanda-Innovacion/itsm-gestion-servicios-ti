@@ -37,6 +37,19 @@ export function formatearEntero(valor: number | null | undefined): string {
   return NUMERO_ES_MX.format(Math.round(valor));
 }
 
+export function formatearMoneda(
+  valor: number | null | undefined,
+  decimales = 0,
+): string {
+  if (typeof valor !== "number" || !Number.isFinite(valor)) return "—";
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  }).format(valor);
+}
+
 /** MTTR en horas y minutos: 537 -> "8h 57m". */
 export function formatearMTTR(totalMinutos: number | null | undefined): string {
   if (typeof totalMinutos !== "number" || !Number.isFinite(totalMinutos)) return "—";

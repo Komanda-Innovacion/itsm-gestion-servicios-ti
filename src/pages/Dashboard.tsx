@@ -7,7 +7,6 @@ import { startOfMonth, endOfMonth, format } from "date-fns";
 
 import StatCards from "@/components/dashboard/StatCards";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import DateRangeSelector from "@/components/dashboard/DateRangeSelector";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import EquipmentByTypeCard from "@/components/dashboard/EquipmentByTypeCard";
 import EquipmentByBusinessCard from "@/components/dashboard/EquipmentByBusinessCard";
@@ -34,6 +33,7 @@ import { useModules } from "@/hooks/useModules";
 import { useAuth } from "@/contexts/AuthContext";
 import { pestanasEstadisticasHabilitadas } from "@/config/modules";
 import { IntelligenceDashboardHome } from "@/components/intelligence-dashboard/IntelligenceDashboardHome";
+import { OperationalDashboard } from "@/components/intelligence-dashboard/operational/OperationalDashboard";
 
 const Dashboard: React.FC = () => {
   const queryClient = useQueryClient();
@@ -253,28 +253,8 @@ const Dashboard: React.FC = () => {
     return <DashboardSkeleton />;
   }
 
-  return (
-    <div className="space-y-6">
-      {!mostrarInteligencia && (
-        <DashboardHeader
-          onDateChange={setDateRange}
-          onRefresh={handleRefresh}
-          isRefreshing={isRefreshing}
-        />
-      )}
-
-      {mostrarInteligencia && <IntelligenceDashboardHome />}
-
-      {mostrarInteligencia && hayDatosDelPanel && (
-        <div className="flex flex-col gap-3 border-t border-border pt-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="type-section-title">Operación y activos</h2>
-            <p className="type-meta mt-1">Indicadores de inventario, compras y endpoints.</p>
-          </div>
-          <DateRangeSelector onChange={setDateRange} className="mb-0" />
-        </div>
-      )}
-
+  const contenidoLegado = (
+    <>
       <StatCards stats={stats} />
 
       {!hayDatosDelPanel && (
@@ -401,6 +381,48 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <div className="space-y-6">
+      {mostrarInteligencia ? (
+        <IntelligenceDashboardHome>
+          {hayDatosDelPanel ? (
+            <OperationalDashboard
+              mostrarInventario={mostrarInventario}
+              mostrarCompras={mostrarCompras}
+              mostrarEndpoints={mostrarEndpoints}
+              assetStats={assetStats}
+              equipmentByType={equipmentByType}
+              equipmentByBusiness={equipmentByBusiness}
+              isLoadingEquipmentByType={isEquipmentByTypeLoading}
+              isLoadingEquipmentByBusiness={isEquipmentByBusinessLoading}
+              recentAssets={recentAssets}
+              isLoadingRecentAssets={isRecentAssetsLoading}
+              monthlyStats={monthlyStats}
+              monthlyPurchaseTrend={monthlyPurchaseTrend}
+              isLoadingMonthlyStats={isMonthlyStatsLoading}
+              isLoadingPurchaseTrend={isMonthlyPurchaseTrendLoading}
+              transferMonthlyStats={transferMonthlyStats}
+              isLoadingTransferStats={isTransferStatsLoading}
+              dateRange={dateRange}
+              onDateChange={setDateRange}
+              categoriasEstadisticas={categoriasEstadisticas}
+              onNavigateStatistics={() => navigate("/estadisticas")}
+            />
+          ) : null}
+        </IntelligenceDashboardHome>
+      ) : (
+        <>
+          <DashboardHeader
+            onDateChange={setDateRange}
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
+          />
+          {contenidoLegado}
+        </>
       )}
     </div>
   );

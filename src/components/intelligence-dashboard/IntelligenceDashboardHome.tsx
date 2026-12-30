@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,7 +28,7 @@ import { IntelligenceCopilot } from "./IntelligenceCopilot";
 import { InteractionEvidenceDialog, type EvidenceDialogData } from "./InteractionEvidenceDialog";
 import "./intelligence.css";
 
-export function IntelligenceDashboardHome() {
+export function IntelligenceDashboardHome({ children }: { children?: ReactNode }) {
   const { canViewIntelligence, canEdit, profile } = useAuth();
   const { cargando: cargandoModulos, estaHabilitado } = useModules();
   const queryClient = useQueryClient();
@@ -206,6 +206,8 @@ export function IntelligenceDashboardHome() {
           />
         </div>
       </div>
+
+      {children ? <div className="pt-2">{children}</div> : null}
 
       <IntelligenceCopilot
         filters={filters}

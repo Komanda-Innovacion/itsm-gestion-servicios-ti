@@ -8,6 +8,7 @@ import {
   contarCriticos,
   contarDiasConDatos,
   contarFiltrosActivos,
+  formatearMoneda,
   formatearMTTR,
   formatearPorcentaje,
   formatearRangoCompacto,
@@ -69,6 +70,8 @@ describe("formateadores de Komanda Intelligence", () => {
     expect(formatearMTTR(537)).toBe("8h 57m");
     expect(formatearMTTR(45)).toBe("45m");
     expect(formatearMTTR(null)).toBe("—");
+    expect(formatearMoneda(486420)).toContain("486,420");
+    expect(formatearMoneda(null)).toBe("—");
   });
 
   it("cuenta días con análisis y score válido para decidir si hay serie", () => {
