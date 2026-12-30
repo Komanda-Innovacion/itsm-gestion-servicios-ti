@@ -1,4 +1,8 @@
+import { motion, type Variants } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { parseAnimatedValue } from "@/lib/animatedValue";
+import { enterTransition, staggerStep } from "@/lib/motion";
 
 type StatCardProps = {
   stats: {
@@ -35,15 +39,29 @@ const StatCards: React.FC<StatCardProps> = ({ stats }) => {
     };
   };
 
-  const renderKPI = (stat: (typeof stats)[0], index: number, sectionIndex: number) => {
+  const listVariants: Variants = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: staggerStep, delayChildren: 0.04 },
+    },
+  };
+
+  const itemVariants: Variants = {
+    hidden: { opacity: 0, y: 10 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: enterTransition,
+    },
+  };
+
+  const renderKPI = (stat: (typeof stats)[0]) => {
     const changeData = formatChange(stat.change);
+    const animatedValue = parseAnimatedValue(stat.value);
 
     return (
-      <li key={stat.id}>
-        <article
-          className="instrument-panel card-hover relative overflow-hidden"
-          style={{ animationDelay: `${sectionIndex * 100 + index * 60}ms` }}
-        >
+      <motion.li key={stat.id} variants={itemVariants}>
+        <article className="instrument-panel card-hover relative overflow-hidden h-full">
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-signal/30" />
 
           <div className="p-4">
@@ -57,7 +75,18 @@ const StatCards: React.FC<StatCardProps> = ({ stats }) => {
             </div>
 
             <div className="flex items-baseline gap-1.5 mb-2">
-              <span className="instrument-value text-2xl">{stat.value}</span>
+              <span className="instrument-value text-2xl">
+                {animatedValue ? (
+                  <AnimatedNumber
+                    value={animatedValue.value}
+                    prefix={animatedValue.prefix}
+                    suffix={animatedValue.suffix}
+                    format={animatedValue.format}
+                  />
+                ) : (
+                  stat.value
+                )}
+              </span>
             </div>
 
             {changeData ? (
@@ -85,32 +114,40 @@ const StatCards: React.FC<StatCardProps> = ({ stats }) => {
             )}
           </div>
         </article>
-      </li>
+      </motion.li>
     );
   };
 
-  const renderSection = (sectionStats: typeof stats, title: string, index: number) => (
-    <div
-      className="bento animate-fade-slide-up"
-      style={{ animationDelay: `${index * 80}ms`, animationFillMode: "both" }}
+  const renderSection = (sectionStats: typeof stats, title: string) => (
+    <motion.div
+      className="bento"
+      initial="hidden"
+      animate="visible"
+      variants={{
+        hidden: {},
+        visible: { transition: { staggerChildren: 0.04 } },
+      }}
     >
       <div className="flex items-center gap-2 mb-3">
         <span className="h-1 w-1 rounded-full bg-signal" />
         <span className="dashboard-section-title">{title}</span>
       </div>
-      <ul className="bento-grid grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 list-none m-0 p-0">
-        {sectionStats.map((stat, statIndex) => renderKPI(stat, statIndex, index))}
-      </ul>
+      <motion.ul
+        className="bento-grid grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 list-none m-0 p-0"
+        variants={listVariants}
+      >
+        {sectionStats.map((stat) => renderKPI(stat))}
+      </motion.ul>
       <div className="bento-indicator" aria-hidden="true" />
-    </div>
+    </motion.div>
   );
 
   return (
     <div className="space-y-6">
-      {equipmentStats.length > 0 && renderSection(equipmentStats, "Información de Equipos", 0)}
-      {financialStats.length > 0 && renderSection(financialStats, "Información Financiera", 1)}
-      {tonerStats.length > 0 && renderSection(tonerStats, "KPIs de Tóner", 2)}
-      {transferStats.length > 0 && renderSection(transferStats, "Transferencias", 3)}
+      {equipmentStats.length > 0 && renderSection(equipmentStats, "Información de Equipos")}
+      {financialStats.length > 0 && renderSection(financialStats, "Información Financiera")}
+      {tonerStats.length > 0 && renderSection(tonerStats, "KPIs de Tóner")}
+      {transferStats.length > 0 && renderSection(transferStats, "Transferencias")}
     </div>
   );
 };

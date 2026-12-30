@@ -3,8 +3,9 @@
  * El código de un solo uso se entrega FUERA del sistema (48 h de vigencia).
  */
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Search, UserPlus } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -67,14 +68,12 @@ export default function VaultInviteDialog({
   const [selected, setSelected] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setCode(null);
     setSelected("");
     setFilter("");
-    setCopied(false);
     setLoadingAdmins(true);
     listAdminUsers()
       .then((all) =>
@@ -132,9 +131,7 @@ export default function VaultInviteDialog({
   const copyCode = async () => {
     if (!code) return;
     await navigator.clipboard.writeText(code);
-    setCopied(true);
     toast.success("Código copiado. Entrégalo por un canal seguro");
-    window.setTimeout(() => setCopied(false), 3000);
   };
 
   return (
@@ -160,15 +157,14 @@ export default function VaultInviteDialog({
             </Alert>
             <div className="flex items-center gap-2 rounded-xl border bg-muted/50 p-3">
               <code className="flex-1 break-all font-mono text-sm tabular-nums">{code}</code>
-              <Button
+              <CopyButton
                 variant="outline"
                 size="icon"
-                onClick={copyCode}
+                onCopy={copyCode}
+                feedbackMs={3000}
                 title="Copiar código"
                 aria-label="Copiar código de invitación"
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
+              />
             </div>
           </div>
         ) : (
