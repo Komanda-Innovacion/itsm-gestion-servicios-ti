@@ -158,7 +158,7 @@ export function SentimentDistribution({
             <ul className="min-w-0 divide-y divide-white/[0.05]">
               {ORDEN.map((clave) => {
                 const valor = distribution[clave] ?? 0;
-                const pct = percentages[clave] ?? (base > 0 ? (valor / base) * 100 : null);
+                const pct = percentages[clave] ?? (base > 0 ? (valor / base) * 100 : 0);
                 return (
                   <li key={clave} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                     <span className="flex min-w-0 items-center gap-2 text-slate-300">
@@ -169,10 +169,9 @@ export function SentimentDistribution({
                       />
                       <span className="truncate">{SENTIMENT_LABEL[clave]}</span>
                     </span>
-                    <span className="shrink-0 tabular-nums text-slate-400">
-                      <span className="font-medium text-slate-200">{formatearEntero(valor)}</span>
-                      <span className="mx-1.5 text-slate-500">·</span>
-                      {formatearPorcentaje(pct)}
+                    <span className="flex shrink-0 items-center gap-3 tabular-nums">
+                      <span className="w-6 text-right font-medium text-slate-200">{valor}</span>
+                      <span className="w-12 text-right text-slate-400">{pct.toFixed(1)}%</span>
                     </span>
                   </li>
                 );

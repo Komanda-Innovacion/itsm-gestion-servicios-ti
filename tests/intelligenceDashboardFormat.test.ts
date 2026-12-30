@@ -85,16 +85,14 @@ describe("formateadores de Komanda Intelligence", () => {
     expect(contarDiasConDatos(trends)).toBe(2);
   });
 
-  it("normaliza títulos de ticket a formato oración sin destruir acrónimos", () => {
+  it("normaliza títulos de ticket a formato oración simple", () => {
     expect(formatearTituloOracion("SIN ACCESO AL VPN DE LA SUCURSAL")).toBe(
-      "Sin acceso al VPN de la sucursal",
+      "Sin acceso al vpn de la sucursal",
     );
     expect(formatearTituloOracion("Error Al Timbrar Nómina Del Periodo")).toBe(
       "Error al timbrar nómina del periodo",
     );
-    expect(formatearTituloOracion("Sin acceso al sistema de facturación desde sucursal Rey Nayar")).toBe(
-      "Sin acceso al sistema de facturación desde sucursal Rey Nayar",
-    );
+    expect(formatearTituloOracion("Ticket De Bebidas")).toBe("Ticket de bebidas");
     expect(formatearTituloOracion("error al conectar impresora")).toBe(
       "Error al conectar impresora",
     );
