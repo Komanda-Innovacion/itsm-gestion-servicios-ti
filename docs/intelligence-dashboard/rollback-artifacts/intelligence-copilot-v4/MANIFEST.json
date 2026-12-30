@@ -1,0 +1,62 @@
+{
+  "function": "intelligence-copilot",
+  "deployed_version": 4,
+  "status": "ACTIVE",
+  "verify_jwt": true,
+  "function_id": "57cd8d27-5dc4-4613-bf21-aa5f0b39eaea",
+  "remote_created_at_ms": 1798600775513,
+  "remote_updated_at_ms": 1798606123706,
+  "remote_ezbr_sha256": "62b36d927055a53e6f8a50dfee1876b55cdce1d8daebaa1d31bb139e45017ac6",
+  "captured_at_utc": "2026-12-30T10:37:42Z",
+  "source_capture_method": "supabase functions download intelligence-copilot --remote=rpcivoqkuwwkyfmqprcz --use-api (cwd temporal aislado /tmp)",
+  "observed_source_constants": {
+    "PROMPT_VERSION": "1.1",
+    "SCHEMA_VERSION": "1.0",
+    "SANITIZER_VERSION": "2.0",
+    "SANITIZER_VERSION_LEGACY": "1.0"
+  },
+  "restore_note": "Contiene el árbol supabase/functions tal como lo descargó la CLI para el slug/versión indicados; no incluye secretos ni variables de entorno. Para redeploy debe copiarse sobre un worktree limpio autorizado conservando el layout supabase/functions y verificarse contra la metadata remota antes de desplegar.",
+  "files": [
+    {
+      "path": "supabase/functions/_shared/ai-proveedores.ts",
+      "sha256": "c9be2551a80ad3542e8ee0480f18a4278c970bebcd0f9e08c0a55f4a124df976",
+      "bytes": 28253
+    },
+    {
+      "path": "supabase/functions/_shared/cors.ts",
+      "sha256": "36d1a4c598a3c7efcf5a7ffaa2261d7eede15c097e90d6d63ba1a9ce2f2e6e5c",
+      "bytes": 6636
+    },
+    {
+      "path": "supabase/functions/_shared/customer-experience.ts",
+      "sha256": "118d3236e7b2015071fb86ea6b7040e7d4464fb7c58f9ff2b7e05a39d42d33c3",
+      "bytes": 39964
+    },
+    {
+      "path": "supabase/functions/_shared/edge-auth.ts",
+      "sha256": "abc508d81d8287bb45cff978e49c1e6525978768e6ada6e633ae3987c5290228",
+      "bytes": 2822
+    },
+    {
+      "path": "supabase/functions/_shared/jwt-role.ts",
+      "sha256": "8480cda4c6fc915210e813af2f706a73ba077b5e15b0177eac9fcbe0e4faa0eb",
+      "bytes": 1431
+    },
+    {
+      "path": "supabase/functions/_shared/sanitizacion-ia.ts",
+      "sha256": "7f5014eecbe7677eecc38db9de8caada84987a0c8ac160d3d2c919c60955371a",
+      "bytes": 57516
+    },
+    {
+      "path": "supabase/functions/_shared/telemetria.ts",
+      "sha256": "bef682fad900089d8a6505ede5b352d2d1442a2848ef2d9f898461187518dab3",
+      "bytes": 4972
+    },
+    {
+      "path": "supabase/functions/intelligence-copilot/index.ts",
+      "sha256": "a5df4535128d594e508f29953c465805eb29394e01534615294ec36a52636f62",
+      "bytes": 19462
+    }
+  ],
+  "tree_sha256": "49f57d7d7480da93d44438b78ea2337d9e43619550cd9a280a7ffe2a24803056"
+}
