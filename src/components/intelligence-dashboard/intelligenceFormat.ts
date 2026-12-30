@@ -98,6 +98,89 @@ export function contarCriticos(tickets: CustomerExperienceRiskTicket[]): number 
   return tickets.filter((ticket) => ticket.risk_level === "critical").length;
 }
 
+const ACRONIMOS_TITULO = new Set([
+  "API",
+  "CFDI",
+  "CRM",
+  "DHCP",
+  "DNS",
+  "ERP",
+  "HDMI",
+  "HTTP",
+  "HTTPS",
+  "ID",
+  "IP",
+  "NFC",
+  "PC",
+  "PDF",
+  "QR",
+  "RDP",
+  "RFC",
+  "RRHH",
+  "SAP",
+  "SLA",
+  "SQL",
+  "SSL",
+  "TI",
+  "TLS",
+  "UID",
+  "URL",
+  "USB",
+  "VPN",
+  "WIFI",
+  "XML",
+]);
+
+function capitalizarPrimera(texto: string): string {
+  if (!texto) return texto;
+  return texto.charAt(0).toLocaleUpperCase("es-MX") + texto.slice(1);
+}
+
+/**
+ * Normaliza títulos de ticket a formato oración.
+ * - Si el título ya viene en oración, solo asegura la inicial mayúscula.
+ * - Si viene TODO EN MAYÚSCULAS o En Formato Título, pasa las palabras a minúsculas,
+ *   conserva acrónimos conocidos, números y marcas con mayúscula interna.
+ */
+export function formatearTituloOracion(texto: string): string {
+  const limpio = texto.trim().replace(/\s+/g, " ");
+  if (!limpio) return "";
+
+  const palabras = limpio.split(" ");
+  const conLetras = palabras.filter((palabra) => /\p{L}/u.test(palabra));
+  if (conLetras.length === 0) return limpio;
+
+  const todasMayusculas = conLetras.every(
+    (palabra) =>
+      palabra === palabra.toLocaleUpperCase("es-MX") &&
+      palabra !== palabra.toLocaleLowerCase("es-MX"),
+  );
+  const inicianMayuscula = conLetras.filter((palabra) => /^\p{Lu}/u.test(palabra)).length;
+  const pareceTitulo = inicianMayuscula / conLetras.length >= 0.8;
+
+  if (!todasMayusculas && !pareceTitulo) return capitalizarPrimera(limpio);
+
+  return palabras
+    .map((palabra, indice) => {
+      const prefijo = palabra.match(/^[^\p{L}\p{N}]*/u)?.[0] ?? "";
+      const sufijo = palabra.match(/[^\p{L}\p{N}]*$/u)?.[0] ?? "";
+      const nucleo = palabra.slice(prefijo.length, palabra.length - sufijo.length);
+      if (!nucleo) return palabra;
+
+      const esAcronimo =
+        nucleo.length > 1 && ACRONIMOS_TITULO.has(nucleo.toLocaleUpperCase("es-MX"));
+      const tieneNumero = /\p{N}/u.test(nucleo);
+      const tieneMayusculaInterna = /^\p{Lu}?\p{Ll}+\p{Lu}/u.test(nucleo);
+      if (esAcronimo || tieneNumero || tieneMayusculaInterna) {
+        return `${prefijo}${nucleo}${sufijo}`;
+      }
+
+      const minusculas = nucleo.toLocaleLowerCase("es-MX");
+      return `${prefijo}${indice === 0 ? capitalizarPrimera(minusculas) : minusculas}${sufijo}`;
+    })
+    .join(" ");
+}
+
 /** Fecha corta para metadatos: "31 dic, 14:05". */
 export function formatearFechaCorta(iso: string): string {
   try {

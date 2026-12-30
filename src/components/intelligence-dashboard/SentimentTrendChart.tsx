@@ -118,7 +118,7 @@ export function SentimentTrendChart({
   const puntosProgreso = Math.min(puntos.length, 3);
 
   return (
-    <article className="ki-card flex h-full min-w-0 flex-col p-5">
+    <article className="ki-card flex min-w-0 lg:h-full flex-col p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <h3 className="text-sm font-medium text-slate-200">Tendencia y SLA</h3>

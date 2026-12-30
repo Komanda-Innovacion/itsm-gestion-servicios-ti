@@ -96,7 +96,7 @@ export function ExperienceAlerts({
     <Tabs
       value={pestana}
       onValueChange={(valor) => setPestana(valor as Pestana)}
-      className="ki-card flex h-full min-w-0 flex-col p-5"
+      className="ki-card flex min-w-0 lg:h-full flex-col p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">

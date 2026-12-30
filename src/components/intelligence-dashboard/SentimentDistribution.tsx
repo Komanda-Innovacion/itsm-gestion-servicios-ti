@@ -46,7 +46,7 @@ export function SentimentDistribution({
   const hayError = Boolean(error) && analyzed === 0;
 
   return (
-    <article className="ki-card flex h-full min-w-0 flex-col p-5">
+    <article className="ki-card flex min-w-0 flex-col p-5 lg:h-full">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <h3 className="text-sm font-medium text-slate-200">Sentimiento del cliente</h3>
@@ -108,73 +108,77 @@ export function SentimentDistribution({
           <p className="text-xs text-slate-400">Ajusta el periodo o los filtros.</p>
         </div>
       ) : (
-        <div className="mt-5 grid flex-1 grid-cols-1 content-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(200px,0.95fr)] sm:items-center">
-          <div className="min-w-0">
-            <p className="text-3xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
-              {formatearEntero(base)}
-            </p>
-            <p className="mt-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              Interacciones analizadas
-            </p>
-            <div
-              className="mt-5 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-white/[0.06]"
-              role="img"
-              aria-label={`Distribución de sentimiento sobre ${base} interacciones analizadas`}
-            >
+        <div className="mt-5 flex flex-1 items-center">
+          <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(200px,0.95fr)] sm:items-stretch">
+            <div className="flex min-w-0 flex-col justify-between gap-5">
+              <div>
+                <p className="text-3xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
+                  {formatearEntero(base)}
+                </p>
+                <p className="mt-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  Interacciones analizadas
+                </p>
+                <div
+                  className="mt-4 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-white/[0.06]"
+                  role="img"
+                  aria-label={`Distribución de sentimiento sobre ${base} interacciones analizadas`}
+                >
+                  {ORDEN.map((clave) => {
+                    const valor = distribution[clave] ?? 0;
+                    if (valor <= 0) return null;
+                    const proporcion = (valor / base) * 100;
+                    const pct = percentages[clave] ?? proporcion;
+                    return (
+                      <span
+                        key={clave}
+                        className="h-full first:rounded-l-full last:rounded-r-full"
+                        style={{ width: `${proporcion}%`, backgroundColor: COLOR[clave] }}
+                        title={`${SENTIMENT_LABEL[clave]}: ${valor} (${formatearPorcentaje(pct)})`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400 tabular-nums">
+                <span>
+                  Score prom.{" "}
+                  <span className="font-medium text-slate-200">
+                    {avgSentimentScore !== null ? `${avgSentimentScore}/100` : "—"}
+                  </span>
+                </span>
+                <span>
+                  Frustración{" "}
+                  <span className="font-medium text-slate-200">
+                    {formatearPorcentaje(frustrationIndex)}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <ul className="min-w-0 divide-y divide-white/[0.05]">
               {ORDEN.map((clave) => {
                 const valor = distribution[clave] ?? 0;
-                if (valor <= 0) return null;
-                const proporcion = (valor / base) * 100;
-                const pct = percentages[clave] ?? proporcion;
+                const pct = percentages[clave] ?? (base > 0 ? (valor / base) * 100 : null);
                 return (
-                  <span
-                    key={clave}
-                    className="h-full first:rounded-l-full last:rounded-r-full"
-                    style={{ width: `${proporcion}%`, backgroundColor: COLOR[clave] }}
-                    title={`${SENTIMENT_LABEL[clave]}: ${valor} (${formatearPorcentaje(pct)})`}
-                  />
+                  <li key={clave} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                    <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                      <span
+                        className={cn("h-1.5 w-1.5 shrink-0 rounded-full", valor === 0 && "opacity-30")}
+                        style={{ backgroundColor: COLOR[clave] }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{SENTIMENT_LABEL[clave]}</span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-slate-400">
+                      <span className="font-medium text-slate-200">{formatearEntero(valor)}</span>
+                      <span className="mx-1.5 text-slate-500">·</span>
+                      {formatearPorcentaje(pct)}
+                    </span>
+                  </li>
                 );
               })}
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400 tabular-nums">
-              <span>
-                Score prom.{" "}
-                <span className="font-medium text-slate-200">
-                  {avgSentimentScore !== null ? `${avgSentimentScore}/100` : "—"}
-                </span>
-              </span>
-              <span>
-                Frustración{" "}
-                <span className="font-medium text-slate-200">
-                  {formatearPorcentaje(frustrationIndex)}
-                </span>
-              </span>
-            </div>
+            </ul>
           </div>
-
-          <ul className="min-w-0 divide-y divide-white/[0.05]">
-            {ORDEN.map((clave) => {
-              const valor = distribution[clave] ?? 0;
-              const pct = percentages[clave] ?? (base > 0 ? (valor / base) * 100 : null);
-              return (
-                <li key={clave} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                  <span className="flex min-w-0 items-center gap-2 text-slate-300">
-                    <span
-                      className={cn("h-1.5 w-1.5 shrink-0 rounded-full", valor === 0 && "opacity-30")}
-                      style={{ backgroundColor: COLOR[clave] }}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{SENTIMENT_LABEL[clave]}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums text-slate-400">
-                    <span className="font-medium text-slate-200">{formatearEntero(valor)}</span>
-                    <span className="mx-1.5 text-slate-600">·</span>
-                    {formatearPorcentaje(pct)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       )}
     </article>

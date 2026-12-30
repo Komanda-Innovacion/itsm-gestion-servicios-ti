@@ -31,8 +31,21 @@ export function CommunicationQuality({
     { label: "Próximos pasos", value: calidad?.avg_next_steps_clarity },
   ];
 
+  const foco = metricas.reduce<{ label: string; value: number } | null>((minimo, metrica) => {
+    if (
+      typeof metrica.value !== "number" ||
+      !Number.isFinite(metrica.value)
+    ) {
+      return minimo;
+    }
+    if (!minimo || metrica.value < minimo.value) {
+      return { label: metrica.label, value: metrica.value };
+    }
+    return minimo;
+  }, null);
+
   return (
-    <article className="ki-card flex h-full min-w-0 flex-col p-5">
+    <article className="ki-card flex min-w-0 flex-col p-5 lg:h-full">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <h3 className="text-sm font-medium text-slate-200">Calidad comunicativa</h3>
@@ -98,32 +111,44 @@ export function CommunicationQuality({
           <p className="text-xs text-slate-400">Ajusta el periodo o los filtros.</p>
         </div>
       ) : (
-        <div className="mt-5 flex flex-1 flex-col justify-center gap-5">
-          {metricas.map((metrica) => {
-            const disponible = typeof metrica.value === "number" && Number.isFinite(metrica.value);
-            return (
-              <div key={metrica.label}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-xs text-slate-400">{metrica.label}</span>
-                  <span className="text-xs font-medium text-slate-100 tabular-nums">
-                    {disponible ? `${formatearScore(metrica.value)}/100` : "—"}
-                  </span>
-                </div>
-                <div
-                  className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]"
-                  role="img"
-                  aria-label={`${metrica.label}: ${
-                    disponible ? `${formatearScore(metrica.value)} de 100` : "sin dato"
-                  }`}
-                >
+        <div className="mt-5 flex flex-1 flex-col justify-between gap-4">
+          <div className="flex flex-1 flex-col justify-between gap-4">
+            {metricas.map((metrica) => {
+              const disponible = typeof metrica.value === "number" && Number.isFinite(metrica.value);
+              return (
+                <div key={metrica.label}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-xs text-slate-400">{metrica.label}</span>
+                    <span className="text-xs font-medium text-slate-100 tabular-nums">
+                      {disponible ? `${formatearScore(metrica.value)}/100` : "—"}
+                    </span>
+                  </div>
                   <div
-                    className="h-full rounded-full bg-[#818CF8]"
-                    style={{ width: `${anchoSeguro(metrica.value)}%` }}
-                  />
+                    className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]"
+                    role="img"
+                    aria-label={`${metrica.label}: ${
+                      disponible ? `${formatearScore(metrica.value)} de 100` : "sin dato"
+                    }`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-[#818CF8]"
+                      style={{ width: `${anchoSeguro(metrica.value)}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          {foco && (
+            <p className="border-t border-white/[0.06] pt-3 text-[11px] text-slate-400">
+              Foco recomendado:{" "}
+              <span className="font-medium text-slate-200">{foco.label}</span>
+              <span aria-hidden="true"> · </span>
+              <span className="font-medium text-slate-200 tabular-nums">
+                {formatearScore(foco.value)}/100
+              </span>
+            </p>
+          )}
         </div>
       )}
     </article>

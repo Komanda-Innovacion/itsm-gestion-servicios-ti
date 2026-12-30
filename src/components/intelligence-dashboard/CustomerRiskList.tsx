@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   AlertOctagon,
   AlertTriangle,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Circle,
   Clock3,
-  FileSearch,
   RotateCw,
   ShieldCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CustomerExperienceRiskTicket } from "@/types/customerExperience";
 import { InfoTooltip } from "./InfoTooltip";
 import type { EvidenceDialogData } from "./InteractionEvidenceDialog";
+import { formatearTituloOracion } from "./intelligenceFormat";
 
 interface Props {
   tickets: CustomerExperienceRiskTicket[];
@@ -78,12 +78,13 @@ function EstadoCarga() {
 }
 
 export function CustomerRiskList({ tickets, isLoading, error, onRetry, onOpenEvidence }: Props) {
+  const navigate = useNavigate();
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const visibles = mostrarTodos ? tickets : tickets.slice(0, MAX_VISIBLES);
   const ocultos = Math.max(0, tickets.length - MAX_VISIBLES);
 
   return (
-    <article className="ki-card flex h-full min-w-0 flex-col p-5">
+    <article className="ki-card flex min-w-0 flex-col p-5 lg:h-full">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <h3 className="text-sm font-medium text-slate-200">Requieren seguimiento</h3>
@@ -94,8 +95,8 @@ export function CustomerRiskList({ tickets, isLoading, error, onRetry, onOpenEvi
               brecha comunicativa o falta de respuesta.
             </p>
             <p>
-              <span className="text-slate-100">Ver</span> abre la evidencia y la recomendación de
-              IA para revisión humana.
+              Selecciona un caso para abrir la evidencia y la recomendación de IA para revisión
+              humana.
             </p>
           </InfoTooltip>
         </div>
@@ -132,100 +133,90 @@ export function CustomerRiskList({ tickets, isLoading, error, onRetry, onOpenEvi
         </div>
       ) : (
         <>
-          <ul className="-mx-1 mt-3 flex-1 divide-y divide-white/[0.05]">
+          <ul className="mt-3 flex-1 divide-y divide-white/[0.05]">
             {visibles.map((ticket) => {
               const severidad = SEVERIDAD[ticket.risk_level] ?? SEVERIDAD.medium;
               const Icono = severidad.icono;
               const cliente = ticket.client_name || ticket.contact_name || "Cliente sin identificar";
               const evidencia = ticket.last_evidence ?? [];
               const puedeVerEvidencia = evidencia.length > 0 || Boolean(ticket.last_recommendation);
+              const titulo = formatearTituloOracion(ticket.ticket_title);
               const meta = `${ticket.ticket_number} · ${cliente}${
                 ticket.branch_name ? ` · ${ticket.branch_name}` : ""
               }`;
 
-              const abrirEvidencia = () =>
-                onOpenEvidence({
-                  title: `${ticket.ticket_number} · ${ticket.ticket_title}`,
-                  subtitle: cliente,
-                  speakerRole: "customer",
-                  occurredAt: ticket.last_customer_at,
-                  sentiment: ticket.last_sentiment,
-                  frustration: ticket.last_frustration,
-                  experienceRisk: ticket.last_experience_risk,
-                  confidence: ticket.last_confidence,
-                  evidence: evidencia,
-                  recommendation: ticket.last_recommendation,
-                  description: (ticket.risk_reasons ?? []).join(" · "),
-                });
+              const abrir = () => {
+                if (puedeVerEvidencia) {
+                  onOpenEvidence({
+                    title: `${ticket.ticket_number} · ${titulo}`,
+                    subtitle: cliente,
+                    speakerRole: "customer",
+                    occurredAt: ticket.last_customer_at,
+                    sentiment: ticket.last_sentiment,
+                    frustration: ticket.last_frustration,
+                    experienceRisk: ticket.last_experience_risk,
+                    confidence: ticket.last_confidence,
+                    evidence: evidencia,
+                    recommendation: ticket.last_recommendation,
+                    description: (ticket.risk_reasons ?? []).join(" · "),
+                  });
+                } else {
+                  navigate(`/helpdesk/tickets/${ticket.ticket_id}`);
+                }
+              };
 
               return (
-                <li key={ticket.ticket_id} className="flex items-center gap-3 px-1 py-3">
-                  <Icono
-                    className={cn("h-4 w-4 shrink-0", severidad.iconoClase)}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className="truncate text-[13px] font-medium leading-5 text-slate-100"
-                      title={ticket.ticket_title}
-                    >
-                      {ticket.ticket_title}
-                    </p>
-                    <p
-                      className="truncate text-[11px] leading-4 text-slate-400 tabular-nums"
-                      title={meta}
-                    >
-                      <Link
-                        to={`/helpdesk/tickets/${ticket.ticket_id}`}
-                        className="ki-focus-ring rounded text-slate-300 underline-offset-2 hover:text-slate-100 hover:underline"
+                <li key={ticket.ticket_id}>
+                  <button
+                    type="button"
+                    onClick={abrir}
+                    className="ki-focus-ring group -mx-2.5 flex w-[calc(100%+1.25rem)] cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.03]"
+                  >
+                    <Icono
+                      className={cn("h-4 w-4 shrink-0", severidad.iconoClase)}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="truncate text-[13px] font-medium leading-5 text-slate-100"
+                        title={titulo}
                       >
-                        {ticket.ticket_number}
-                      </Link>
-                      <span aria-hidden="true"> · </span>
-                      {cliente}
-                      {ticket.branch_name && (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          {ticket.branch_name}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
-                        severidad.badgeClase,
-                      )}
-                      title={(ticket.risk_reasons ?? []).join(" · ") || undefined}
-                    >
-                      {severidad.etiqueta}
+                        {titulo}
+                      </p>
+                      <p
+                        className="truncate text-[11px] leading-4 text-slate-400 tabular-nums"
+                        title={meta}
+                      >
+                        <span className="text-slate-300">{ticket.ticket_number}</span>
+                        <span aria-hidden="true"> · </span>
+                        {cliente}
+                        {ticket.branch_name && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            {ticket.branch_name}
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
+                          severidad.badgeClase,
+                        )}
+                        title={(ticket.risk_reasons ?? []).join(" · ") || undefined}
+                      >
+                        {severidad.etiqueta}
+                      </span>
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-200"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <span className="sr-only">
+                      {puedeVerEvidencia ? "Ver evidencia y recomendación" : "Abrir ticket"}
                     </span>
-                    {puedeVerEvidencia ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={abrirEvidencia}
-                        className="ki-focus-ring h-7 gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
-                      >
-                        <FileSearch className="h-3 w-3" aria-hidden="true" />
-                        Ver
-                      </Button>
-                    ) : (
-                      <Button
-                        asChild
-                        size="sm"
-                        variant="ghost"
-                        className="ki-focus-ring h-7 gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
-                      >
-                        <Link to={`/helpdesk/tickets/${ticket.ticket_id}`}>
-                          Ver
-                          <span className="sr-only"> ticket {ticket.ticket_number}</span>
-                        </Link>
-                      </Button>
-                    )}
-                  </div>
+                  </button>
                 </li>
               );
             })}

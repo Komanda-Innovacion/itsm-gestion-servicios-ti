@@ -11,7 +11,6 @@ import {
   formatearEntero,
   formatearMTTR,
   formatearPorcentaje,
-  formatearScore,
 } from "./intelligenceFormat";
 
 interface ExecutivePulseRowProps {
@@ -120,10 +119,7 @@ export function ExecutivePulseRow({
   const etiquetaCriticos =
     isLoadingRisk || riskUnavailable ? "—" : formatearEntero(criticos);
   const sufijoCritico = etiquetaCriticos === "1" ? "crítico" : "críticos";
-  const sentimiento = overview?.customer_sentiment;
-  const frustracion = formatearPorcentaje(sentimiento?.frustration_index);
-  const score = sentimiento?.avg_sentiment_score ?? null;
-  const scoreDisponible = typeof score === "number" && Number.isFinite(score);
+  const frustracion = formatearPorcentaje(overview?.customer_sentiment.frustration_index);
 
   const reintentarFilaOperativa = () => {
     onRetryHelpdesk();
@@ -204,36 +200,29 @@ export function ExecutivePulseRow({
       />
 
       <KpiCard
-        label="Sentimiento promedio"
-        value={isLoadingOverview ? "—" : formatearScore(score)}
-        suffix={!isLoadingOverview && scoreDisponible ? "/100" : undefined}
-        subline={`${formatearEntero(sentimiento?.analyzed)} analizadas`}
-        tooltipLabel="Explicar sentimiento promedio"
+        label="Resueltos en el periodo"
+        value={isLoadingHelpdesk ? "—" : formatearEntero(helpdesk?.ticketsResolved)}
+        subline={`${formatearEntero(helpdesk?.ticketsResolvedThisMonth)} este mes`}
+        tooltipLabel="Explicar tickets resueltos en el periodo"
         tooltip={
           <>
-            <p className="font-medium text-slate-100">Sentimiento promedio del cliente</p>
+            <p className="font-medium text-slate-100">Tickets resueltos</p>
             <p>
-              Score promedio 0–100 de los mensajes de cliente analizados en el periodo. Aplica los
-              filtros de experiencia.
+              Tickets cerrados dentro del periodo seleccionado y cuántos de ellos corresponden al
+              mes calendario en curso.
             </p>
-            {overview && (
-              <>
-                <p>
-                  Cobertura: {overview.coverage.customer.analyzed} de{" "}
-                  {overview.coverage.customer.eligible} elegibles (
-                  {formatearPorcentaje(overview.coverage.customer.coverage_pct)}).
-                </p>
-                <p>
-                  Frustración alta o crítica: {formatearEntero(sentimiento?.high_frustration)} (
-                  {frustracion}).
-                </p>
-              </>
+            {helpdesk && (
+              <p>
+                Del total del periodo, {formatearEntero(helpdesk.ticketsResolvedThisMonth)} se
+                resolvieron este mes.
+              </p>
             )}
+            <p className="text-slate-400">No aplica filtros de experiencia.</p>
           </>
         }
-        isLoading={isLoadingOverview}
-        error={errorExp}
-        onRetry={reintentarFilaExperiencia}
+        isLoading={isLoadingHelpdesk}
+        error={errorOps}
+        onRetry={reintentarFilaOperativa}
       />
     </div>
   );
