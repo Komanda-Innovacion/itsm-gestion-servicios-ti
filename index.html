@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <title>Gestión TI V3.52</title>
+    <title>Gestión TI V3.53</title>
     <meta name="description" content="Sistema Gestión TI" />
     <meta name="author" content="Sistemas" />
 
@@ -32,14 +32,37 @@
 
     <meta name="twitter:card" content="summary" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Gestión TI V3.52" />
-    <meta name="twitter:title" content="Gestión TI V3.52" />
+    <meta property="og:title" content="Gestión TI V3.53" />
+    <meta name="twitter:title" content="Gestión TI V3.53" />
     <meta property="og:description" content="Sistema Gestión TI" />
     <meta name="twitter:description" content="Sistema Gestión TI" />
   </head>
 
   <body>
     <div id="root"></div>
+    <!-- Userback: el código debe estar en el HTML para que la verificación y el widget funcionen desde la carga inicial. -->
+    <script>
+      (function () {
+        var token = "%VITE_USERBACK_TOKEN%";
+        if (!token || token.indexOf("%VITE_") === 0) return;
+
+        window.Userback = window.Userback || {};
+        window.Userback.access_token = token;
+        window.Userback.widget_settings = {
+          ...(window.Userback.widget_settings || {}),
+          trigger_type: "api",
+        };
+        window.Userback.on_load = function () {
+          window.__userbackReady = true;
+          window.dispatchEvent(new Event("userback:ready"));
+        };
+
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://static.userback.io/widget/v1.js";
+        (document.head || document.body).appendChild(s);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

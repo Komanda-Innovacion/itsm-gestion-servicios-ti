@@ -4,6 +4,7 @@ const USERBACK_TOKEN = (import.meta.env.VITE_USERBACK_TOKEN || "").trim();
 declare global {
   interface Window {
     Userback?: UserbackGlobal;
+    __userbackReady?: boolean;
   }
 }
 
@@ -28,7 +29,7 @@ export interface UserbackGlobal {
   access_token?: string;
   user_data?: UserbackUserData;
   widget_settings?: UserbackWidgetSettings;
-  on_load?: (callback: () => void) => void;
+  on_load?: () => void;
   on_close?: (callback: () => void) => void;
   open?: (
     type?: UserbackFeedbackType,
@@ -99,6 +100,31 @@ const launchFeedback = (instance: UserbackGlobal | undefined): void => {
   instance.openForm?.("general", "form");
 };
 
+const markWidgetReady = (): void => {
+  widgetReady = true;
+  installLauncherHidingStyle();
+};
+
+const waitForWidgetReady = (
+  resolve: (instance: UserbackGlobal | null) => void,
+  timeoutMs = 8000,
+): void => {
+  const start = Date.now();
+  const check = () => {
+    if (window.__userbackReady || widgetReady) {
+      markWidgetReady();
+      resolve(window.Userback ?? null);
+      return;
+    }
+    if (Date.now() - start >= timeoutMs) {
+      resolve(window.Userback ?? null);
+      return;
+    }
+    window.setTimeout(check, 150);
+  };
+  check();
+};
+
 const ensureScriptLoaded = (): Promise<UserbackGlobal | null> => {
   if (typeof window === "undefined" || !USERBACK_TOKEN) return Promise.resolve(null);
   if (scriptLoadingPromise) return scriptLoadingPromise;
@@ -110,50 +136,80 @@ const ensureScriptLoaded = (): Promise<UserbackGlobal | null> => {
     trigger_type: "api",
   };
 
-  window.Userback.on_load = () => {
-    widgetReady = true;
-    installLauncherHidingStyle();
-  };
+  if (window.__userbackReady) {
+    markWidgetReady();
+    scriptLoadingPromise = Promise.resolve(window.Userback ?? null);
+    return scriptLoadingPromise;
+  }
 
   scriptLoadingPromise = new Promise((resolve) => {
+    let settled = false;
+    const finish = (instance: UserbackGlobal | null) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("userback:ready", handleReady);
+      resolve(instance);
+    };
+    const handleReady = () => {
+      markWidgetReady();
+      finish(window.Userback ?? null);
+    };
+
+    window.addEventListener("userback:ready", handleReady);
+
+    const previousOnLoad = window.Userback?.on_load;
+    window.Userback!.on_load = () => {
+      previousOnLoad?.();
+      window.__userbackReady = true;
+      window.dispatchEvent(new Event("userback:ready"));
+    };
+
     const existing = document.querySelector(
       `script[src="${USERBACK_SCRIPT_SRC}"]`,
     ) as HTMLScriptElement | null;
     if (existing) {
-      existing.addEventListener("load", () => resolve(window.Userback ?? null), { once: true });
-      existing.addEventListener("error", () => resolve(null), { once: true });
+      // El script ya está en el HTML: esperamos a que el widget marque "ready".
+      existing.addEventListener("error", () => finish(null), { once: true });
+      waitForWidgetReady(finish);
       return;
     }
 
     const script = document.createElement("script");
     script.async = true;
     script.src = USERBACK_SCRIPT_SRC;
-    script.onload = () => resolve(window.Userback ?? null);
-    script.onerror = () => resolve(null);
+    script.onload = () => waitForWidgetReady(finish);
+    script.onerror = () => finish(null);
     (document.head || document.body).appendChild(script);
   });
 
   return scriptLoadingPromise;
 };
 
-export const initializeUserback = (userData: UserbackUserData): Promise<UserbackGlobal | null> => {
-  if (typeof window === "undefined") return Promise.resolve(null);
+export const initializeUserback = async (
+  userData: UserbackUserData,
+): Promise<UserbackGlobal | null> => {
+  if (typeof window === "undefined") return null;
 
   if (!USERBACK_TOKEN) {
     // Sin token el widget queda desactivado: no inyectamos el script externo.
-    return Promise.resolve(null);
+    return null;
   }
 
   window.Userback = window.Userback || {};
   window.Userback.access_token = USERBACK_TOKEN;
 
-  if (widgetReady) {
+  if (widgetReady || window.__userbackReady) {
+    markWidgetReady();
     identifyUserbackUser(userData);
-  } else {
-    window.Userback.user_data = userData;
+    return window.Userback ?? null;
   }
 
-  return ensureScriptLoaded();
+  window.Userback.user_data = userData;
+  const instance = await ensureScriptLoaded();
+  if (instance) {
+    identifyUserbackUser(userData);
+  }
+  return instance;
 };
 
 const pollForWidget = (timeoutMs = 8000): Promise<UserbackGlobal | null> => {
