@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -831,16 +832,14 @@ function VaultBoard() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
-                          <Button
+                          <CopyButton
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-primary hover:bg-primary/10 hover:text-primary"
                             title="Copiar contraseña"
                             aria-label={`Copiar contraseña de "${item.title}"`}
-                            onClick={() => copyText(item, "Contraseña", item.password_plain)}
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
+                            onCopy={() => copyText(item, "Contraseña", item.password_plain)}
+                          />
                           <Button
                             variant="ghost"
                             size="icon"
@@ -926,14 +925,14 @@ function VaultBoard() {
                       >
                         <Eye className="h-3.5 w-3.5" /> Ver
                       </Button>
-                      <Button
+                      <CopyButton
                         variant="default"
                         size="sm"
                         className="flex-1 gap-1.5"
-                        onClick={() => copyText(item, "Contraseña", item.password_plain)}
+                        onCopy={() => copyText(item, "Contraseña", item.password_plain)}
                       >
-                        <Copy className="h-3.5 w-3.5" /> Copiar clave
-                      </Button>
+                        Copiar clave
+                      </CopyButton>
                       <RowMenu
                         item={item}
                         onReveal={() => openReveal(item)}

@@ -3,8 +3,8 @@
  * La apertura ya quedó auditada (REVEAL) por el llamante.
  */
 import { useEffect, useState } from "react";
-import { Copy, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ShieldCheck } from "lucide-react";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -58,16 +58,14 @@ function Field({
         >
           {value}
         </span>
-        <Button
+        <CopyButton
           variant="ghost"
           size="icon"
           className="h-8 w-8 shrink-0"
           title={`Copiar ${label}`}
           aria-label={`Copiar ${label}`}
-          onClick={onCopy}
-        >
-          <Copy className="h-4 w-4" />
-        </Button>
+          onCopy={onCopy}
+        />
       </div>
     </div>
   );
@@ -177,20 +175,19 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
                     <span className="flex-1 font-mono text-lg font-bold tracking-[0.2em] tabular-nums">
                       {totp}
                     </span>
-                    <Button
+                    <CopyButton
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 shrink-0"
                       title="Copiar código TOTP"
                       aria-label="Copiar código TOTP"
-                      onClick={() => onCopy("código TOTP", totp)}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
+                      onCopy={() => onCopy("código TOTP", totp)}
+                    />
                   </div>
                   <Progress
                     value={(remaining / 30) * 100}
                     className="h-1"
+                    indicatorClassName="duration-1000 ease-linear"
                     aria-label={`El código TOTP cambia en ${remaining} segundos`}
                   />
                 </div>
