@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { AlertTriangle, FileText, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Check, Copy, FileText, ShieldCheck } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -18,10 +19,13 @@ import {
   type SentimentIA,
   type SpeakerRoleIA,
 } from "@/types/customerExperience";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { InfoTooltip } from "./InfoTooltip";
 
 export interface EvidenceDialogData {
   title: string;
+  ticketId?: string | null;
   subtitle?: string;
   speakerRole?: SpeakerRoleIA | null;
   occurredAt?: string | null;
@@ -59,19 +63,145 @@ function formatearFecha(iso?: string | null): string {
   }
 }
 
-function Chip({ children, tono = "neutral" }: { children: ReactNode; tono?: "neutral" | "acento" | "alerta" }) {
+type TonoChip = "neutral" | "acento" | "alerta" | "negativo" | "positivo";
+
+const CLASES_CHIP: Record<TonoChip, string> = {
+  neutral: "bg-white/[0.06] text-slate-300",
+  acento: "bg-[#6366F1]/15 text-indigo-200",
+  alerta: "border border-amber-400/20 bg-amber-400/10 text-amber-200",
+  negativo: "border border-red-500/20 bg-red-500/10 text-red-400",
+  positivo: "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+};
+
+function Chip({ children, tono = "neutral" }: { children: ReactNode; tono?: TonoChip }) {
   return (
     <span
-      className={
-        tono === "acento"
-          ? "inline-flex items-center rounded-md bg-[#6366F1]/15 px-2 py-1 text-[11px] font-medium text-indigo-200"
-          : tono === "alerta"
-            ? "inline-flex items-center rounded-md bg-amber-400/10 px-2 py-1 text-[11px] font-medium text-amber-200"
-            : "inline-flex items-center rounded-md bg-white/[0.06] px-2 py-1 text-[11px] font-medium text-slate-300"
-      }
+      className={cn(
+        "inline-flex items-center rounded-md px-2 py-1 text-[11px] font-medium",
+        CLASES_CHIP[tono],
+      )}
     >
       {children}
     </span>
+  );
+}
+
+function tonoSentimiento(sentimiento: SentimentIA): TonoChip {
+  if (sentimiento === "negative") return "negativo";
+  if (sentimiento === "positive") return "positivo";
+  if (sentimiento === "mixed") return "alerta";
+  return "neutral";
+}
+
+function tonoRiesgo(nivel: NivelIA): TonoChip {
+  if (nivel === "high" || nivel === "critical") return "negativo";
+  if (nivel === "medium") return "alerta";
+  return "neutral";
+}
+
+function tonoFrustracion(nivel: NivelIA): TonoChip {
+  if (nivel === "critical") return "negativo";
+  if (nivel === "high") return "alerta";
+  return "neutral";
+}
+
+function tonoUrgencia(nivel: NivelIA): TonoChip {
+  if (nivel === "critical") return "negativo";
+  if (nivel === "high") return "alerta";
+  return "neutral";
+}
+
+async function copiarAlPortapapeles(texto: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch {
+    // Se intenta el fallback con selección temporal.
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = texto;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const copiado = document.execCommand("copy");
+    document.body.removeChild(area);
+    return copiado;
+  } catch {
+    return false;
+  }
+}
+
+function EvidenciaFooter({
+  data,
+  onOpenChange,
+}: {
+  data: EvidenceDialogData;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const navigate = useNavigate();
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    setCopiado(false);
+  }, [data.recommendation]);
+
+  useEffect(() => {
+    if (!copiado) return;
+    const temporizador = window.setTimeout(() => setCopiado(false), 2000);
+    return () => window.clearTimeout(temporizador);
+  }, [copiado]);
+
+  const copiar = async () => {
+    if (!data.recommendation) return;
+    const ok = await copiarAlPortapapeles(data.recommendation);
+    if (ok) setCopiado(true);
+  };
+
+  const abrirTicket = () => {
+    if (!data.ticketId) return;
+    onOpenChange(false);
+    navigate(`/helpdesk/tickets/${data.ticketId}`);
+  };
+
+  return (
+    <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 pb-4 pt-4">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => void copiar()}
+        disabled={!data.recommendation}
+        className="ki-focus-ring h-9 gap-2 rounded-lg border-white/[0.08] bg-white/[0.03] px-3 text-xs font-medium text-slate-200 shadow-none hover:bg-white/[0.06] hover:text-slate-50"
+      >
+        {copiado ? (
+          <>
+            <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            Copiado
+          </>
+        ) : (
+          <>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            Copiar recomendación
+          </>
+        )}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        onClick={abrirTicket}
+        disabled={!data.ticketId}
+        title={!data.ticketId ? "Ticket no disponible" : undefined}
+        className="ki-focus-ring h-9 gap-2 rounded-lg bg-[#6366F1] px-3 text-xs font-medium text-white shadow-none hover:bg-[#7C7FF5] focus-visible:ring-0 disabled:bg-white/[0.06] disabled:text-slate-400"
+      >
+        Abrir ticket
+        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </Button>
+    </div>
   );
 }
 
@@ -125,20 +255,26 @@ export function InteractionEvidenceDialog({ open, onOpenChange, data }: Props) {
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
           <div className="flex flex-wrap gap-1.5">
             {data.speakerRole && <Chip>{SPEAKER_LABEL[data.speakerRole]}</Chip>}
-            {data.sentiment && <Chip>{SENTIMENT_LABEL[data.sentiment]}</Chip>}
+            {data.sentiment && (
+              <Chip tono={tonoSentimiento(data.sentiment)}>{SENTIMENT_LABEL[data.sentiment]}</Chip>
+            )}
             {typeof data.sentimentScore === "number" && (
               <Chip tono="acento">Score {Math.round(data.sentimentScore)}/100</Chip>
             )}
             {data.frustration && data.frustration !== "unknown" && (
-              <Chip tono={data.frustration === "critical" || data.frustration === "high" ? "alerta" : "neutral"}>
+              <Chip tono={tonoFrustracion(data.frustration)}>
                 Frustración {NIVEL_LABEL[data.frustration].toLowerCase()}
               </Chip>
             )}
             {data.urgency && data.urgency !== "unknown" && (
-              <Chip>Urgencia {NIVEL_LABEL[data.urgency].toLowerCase()}</Chip>
+              <Chip tono={tonoUrgencia(data.urgency)}>
+                Urgencia {NIVEL_LABEL[data.urgency].toLowerCase()}
+              </Chip>
             )}
             {data.experienceRisk && data.experienceRisk !== "unknown" && (
-              <Chip>Riesgo {NIVEL_LABEL[data.experienceRisk].toLowerCase()}</Chip>
+              <Chip tono={tonoRiesgo(data.experienceRisk)}>
+                Riesgo {NIVEL_LABEL[data.experienceRisk].toLowerCase()}
+              </Chip>
             )}
             <Chip>Confianza {confianza}</Chip>
           </div>
@@ -222,7 +358,7 @@ export function InteractionEvidenceDialog({ open, onOpenChange, data }: Props) {
           </div>
 
           {data.recommendation && (
-            <div className="space-y-1.5 rounded-xl bg-[#6366F1]/10 p-4">
+            <div className="space-y-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.06] p-4">
               <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-200">
                 Recomendación
               </p>
@@ -231,17 +367,19 @@ export function InteractionEvidenceDialog({ open, onOpenChange, data }: Props) {
               </p>
             </div>
           )}
+
+          <div className="flex items-center justify-between gap-3 text-[11px] text-slate-400">
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              Sugerencia para revisión humana
+            </span>
+            <InfoTooltip label="Ver ficha técnica del análisis" align="end" side="top">
+              <FichaTecnica data={data} />
+            </InfoTooltip>
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3">
-          <span className="flex items-center gap-2 text-[11px] text-slate-400">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-            Sugerencia para revisión humana
-          </span>
-          <InfoTooltip label="Ver ficha técnica del análisis" align="end" side="top">
-            <FichaTecnica data={data} />
-          </InfoTooltip>
-        </div>
+        <EvidenciaFooter data={data} onOpenChange={onOpenChange} />
       </DialogContent>
     </Dialog>
   );

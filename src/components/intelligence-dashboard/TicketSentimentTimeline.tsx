@@ -58,7 +58,7 @@ function fecha(iso?: string | null): string {
   if (!iso) return "—";
   try {
     return format(parseISO(iso), "dd MMM yyyy, HH:mm", { locale: es });
-  } catch (_error) {
+  } catch {
     return iso;
   }
 }
@@ -101,6 +101,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
   const abrirEvidencia = (item: CustomerExperienceTimelineItem) => {
     setEvidencia({
       title: `${SPEAKER_LABEL[item.speaker_role]} · ${etiquetaCanal(item.channel)}`,
+      ticketId,
       subtitle: fecha(item.occurred_at),
       speakerRole: item.speaker_role,
       occurredAt: item.occurred_at,

@@ -149,6 +149,7 @@ export function CustomerRiskList({ tickets, isLoading, error, onRetry, onOpenEvi
                 if (puedeVerEvidencia) {
                   onOpenEvidence({
                     title: `${ticket.ticket_number} · ${titulo}`,
+                    ticketId: ticket.ticket_id,
                     subtitle: cliente,
                     speakerRole: "customer",
                     occurredAt: ticket.last_customer_at,

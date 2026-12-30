@@ -240,6 +240,7 @@ export function ExperienceAlerts({
                         onClick={() =>
                           onOpenEvidence({
                             title: alerta.title,
+                            ticketId: alerta.ticket_id,
                             subtitle: ticket?.ticket_number
                               ? `${ticket.ticket_number}${cliente ? ` · ${cliente}` : ""}`
                               : (cliente ?? undefined),
