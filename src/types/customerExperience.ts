@@ -1,15 +1,20 @@
 /** Tipos de Komanda Intelligence Dashboard — Customer Experience Intelligence. */
 
+import {
+  CANAL_HISTORICO_LABEL,
+  CANAL_LABEL,
+  type CanalAlmacenado,
+  type CanalOficial,
+} from "./channels";
+
 export type SentimentIA = "positive" | "neutral" | "negative" | "mixed" | "undetermined";
 export type NivelIA = "low" | "medium" | "high" | "critical" | "unknown";
 export type SpeakerRoleIA = "customer" | "agent" | "system" | "internal" | "unknown";
-export type CanalInteraccion =
-  | "email"
-  | "ticket_comment"
-  | "phone"
-  | "whatsapp"
-  | "in_person"
-  | "other";
+
+/** Canal oficial para filtros y métricas nuevas. */
+export type CanalInteraccion = CanalOficial;
+/** Canal almacenado en registros; incluye valores históricos de solo lectura. */
+export type CanalInteraccionAlmacenado = CanalAlmacenado;
 export type SolucionPercepcion =
   | "confirmed"
   | "partial"
@@ -204,7 +209,7 @@ export interface CustomerExperienceAlert {
 export interface CustomerExperienceTimelineItem {
   interaction_id: string;
   ticket_id: string;
-  channel: CanalInteraccion;
+  channel: CanalInteraccionAlmacenado;
   source_type: string;
   source_id: string;
   speaker_role: SpeakerRoleIA;
@@ -312,13 +317,10 @@ export const ALERT_TYPE_LABEL: Record<string, string> = {
   experience_risk: "Riesgo de experiencia",
 };
 
-export const CHANNEL_LABEL: Record<CanalInteraccion, string> = {
-  email: "Correo electrónico",
-  ticket_comment: "Comentario de ticket",
-  phone: "Llamada telefónica",
-  whatsapp: "WhatsApp",
-  in_person: "Atención presencial",
-  other: "Otro canal",
+/** Etiquetas visibles: catálogo oficial en español + etiquetas históricas. */
+export const CHANNEL_LABEL: Record<CanalInteraccionAlmacenado, string> = {
+  ...CANAL_LABEL,
+  ...CANAL_HISTORICO_LABEL,
 };
 
 export const SPEAKER_LABEL: Record<SpeakerRoleIA, string> = {

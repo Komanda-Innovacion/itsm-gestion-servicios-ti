@@ -317,18 +317,20 @@ export function CreateTicketDialog({
               />
             </div>
 
-            {/* Origen de la comunicación documentada (opcional, solo experiencia) */}
+            {/* Clasificación explícita de la comunicación documentada (opcional) */}
             <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
               <div>
                 <p className="text-sm font-medium">Comunicación con el cliente (opcional)</p>
                 <p className="text-xs text-muted-foreground">
-                  Si documentaste una llamada, WhatsApp o atención presencial, indícalo para que
-                  se analice como experiencia. No se asume por defecto en tickets manuales.
+                  Si documentaste un correo, llamada, WhatsApp o atención presencial, selecciona
+                  el canal real para que se analice como experiencia. Si no indicas canal y rol,
+                  la descripción no se analizará como experiencia. El canal Manual no implica
+                  voz del cliente por sí solo.
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="interaction_channel">Canal de origen</Label>
+                  <Label htmlFor="interaction_channel">Canal de atención</Label>
                   <Select
                     value={formData.interaction_channel || "unspecified"}
                     onValueChange={(value) =>
@@ -379,7 +381,7 @@ export function CreateTicketDialog({
               <p className="text-xs text-muted-foreground">
                 Solo se analiza como voz del cliente cuando se indica un canal y que la
                 descripción documenta una comunicación del cliente. Las notas internas no se
-                analizan.
+                analizan; el canal y el rol se guardan de forma independiente.
               </p>
             </div>
 

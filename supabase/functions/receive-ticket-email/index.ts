@@ -1147,6 +1147,7 @@ serve(async (req) => {
       priority: priority as any,
       category_id: categoryId,
       categoria_sugerida_id: categoryId,
+      channel: "email",
       sender_email: normalizedFromEmail,
       sender_name: parsedFromName,
       ...calculatedFields,

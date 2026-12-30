@@ -9,6 +9,22 @@ import type {
   CustomerExperienceRiskTicket,
   CustomerExperienceTrendPoint,
 } from "@/types/customerExperience";
+import {
+  CANALES_OFICIALES,
+  esCanalOficial,
+  type CanalOficial,
+} from "@/types/channels";
+
+/** Valida el filtro de canal antes de consultar RPC o copiloto. */
+export function validarCanalFiltro(canal: unknown): CanalOficial | null {
+  if (canal === null || canal === undefined || canal === "") return null;
+  if (!esCanalOficial(canal)) {
+    throw new Error(
+      `Canal inválido. Valores permitidos: ${CANALES_OFICIALES.join(", ")}.`,
+    );
+  }
+  return canal;
+}
 
 export interface RangoExperiencia {
   from: string;
@@ -33,7 +49,7 @@ function parametrosRpc(filters: CustomerExperienceFilterState) {
     p_to: rango.to,
     p_client_id: filters.clientId,
     p_branch_id: filters.branchId,
-    p_channel: filters.channel,
+    p_channel: validarCanalFiltro(filters.channel),
     p_sentiment: filters.sentiment,
     p_risk: filters.risk,
     p_agent_id: filters.agentId,
@@ -101,6 +117,7 @@ export const customerExperienceService = {
 
   async fetchAlerts(filters: CustomerExperienceFilterState): Promise<CustomerExperienceAlert[]> {
     const rango = construirRangoExperiencia(filters);
+    const canal = validarCanalFiltro(filters.channel);
     const { data, error } = await supabase.rpc(
       "customer_experience_alerts_feed" as never,
       {
@@ -108,7 +125,7 @@ export const customerExperienceService = {
         p_to: rango.to,
         p_client_id: filters.clientId,
         p_branch_id: filters.branchId,
-        p_channel: filters.channel,
+        p_channel: canal,
         p_sentiment: filters.sentiment,
         p_risk: filters.risk,
         p_agent_id: filters.agentId,
@@ -217,6 +234,7 @@ export const customerExperienceService = {
     filters: CustomerExperienceFilterState,
   ): Promise<CustomerExperienceCopilotResponse> {
     const rango = construirRangoExperiencia(filters);
+    const canal = validarCanalFiltro(filters.channel);
     const { data, error } = await supabase.functions.invoke("intelligence-copilot", {
       body: {
         question,
@@ -224,7 +242,7 @@ export const customerExperienceService = {
         to: rango.to,
         client_id: filters.clientId,
         branch_id: filters.branchId,
-        channel: filters.channel,
+        channel: canal,
         sentiment: filters.sentiment,
         risk: filters.risk,
         agent_id: filters.agentId,

@@ -30,6 +30,7 @@ import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { helpdeskClientService } from "@/services/helpdeskClientService";
 import { contactService } from "@/services/contactService";
 import { ticketService } from "@/services/ticketService";
+import { etiquetaCanal } from "@/types/channels";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -67,6 +68,7 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
     !ticket.client_id &&
     !ticket.contact_id &&
     (!!ticket.sender_email || !!ticket.sender_name);
+  const canalVisible = ticket.interaction_channel ?? ticket.channel ?? null;
 
   const { data: categories = [] } = useQuery({
     queryKey: ["ticket-categories"],
@@ -425,6 +427,18 @@ export function TicketInfo({ ticket, onTicketUpdated }: TicketInfoProps) {
             </Popover>
           </div>
         </div>
+
+        {canalVisible && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm">
+              <Tag className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">Canal:</span>
+            </div>
+            <div className="pl-6">
+              <Badge variant="outline">{etiquetaCanal(canalVisible)}</Badge>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm">

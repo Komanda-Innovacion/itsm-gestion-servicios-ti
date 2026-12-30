@@ -34,6 +34,11 @@ import {
   sanitizarErrorParaRegistro,
   sanitizarRespuestaCopilotoIA,
 } from "../_shared/customer-experience.ts";
+import {
+  CANALES_OFICIALES,
+  CANALES_OFICIALES_SET,
+  MENSAJE_CANAL_INVALIDO,
+} from "../_shared/canales.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
@@ -41,14 +46,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "
 
 const ROLES_STAFF = new Set(["admin", "owner", "tecnico", "auditor"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CANALES = new Set([
-  "email",
-  "ticket_comment",
-  "phone",
-  "whatsapp",
-  "in_person",
-  "other",
-]);
+const CANALES = new Set<string>(CANALES_OFICIALES);
 const SENTIMIENTOS = new Set(["positive", "neutral", "negative", "mixed", "undetermined"]);
 const RIESGOS = new Set(["low", "medium", "high", "critical"]);
 
@@ -174,9 +172,14 @@ async function manejarCopiloto(req: Request): Promise<Response> {
   const clientId = uuidONull(cuerpo.client_id);
   const branchId = uuidONull(cuerpo.branch_id);
   const agentId = uuidONull(cuerpo.agent_id);
-  const canal = typeof cuerpo.channel === "string" && CANALES.has(cuerpo.channel)
-    ? cuerpo.channel
-    : null;
+  const canalCrudo = cuerpo.channel;
+  let canal: string | null = null;
+  if (canalCrudo !== undefined && canalCrudo !== null && canalCrudo !== "") {
+    if (typeof canalCrudo !== "string" || !CANALES_OFICIALES_SET.has(canalCrudo)) {
+      return respuestaJson(400, { error: MENSAJE_CANAL_INVALIDO }, cors.cabeceras);
+    }
+    canal = canalCrudo;
+  }
 
   const sentimientoCrudo = cuerpo.sentiment;
   if (

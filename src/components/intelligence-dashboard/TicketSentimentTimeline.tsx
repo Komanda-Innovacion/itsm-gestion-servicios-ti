@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTicketExperienceTimeline } from "@/hooks/useCustomerInteractionAnalysis";
 import {
-  CHANNEL_LABEL,
   EVOLUTION_LABEL,
   NIVEL_LABEL,
   SENTIMENT_LABEL,
@@ -18,6 +17,7 @@ import {
   type EvolucionTicket,
   type SentimentIA,
 } from "@/types/customerExperience";
+import { etiquetaCanal } from "@/types/channels";
 import { InteractionEvidenceDialog, type EvidenceDialogData } from "./InteractionEvidenceDialog";
 
 interface Props {
@@ -98,7 +98,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
 
   const abrirEvidencia = (item: CustomerExperienceTimelineItem) => {
     setEvidencia({
-      title: `${SPEAKER_LABEL[item.speaker_role]} · ${CHANNEL_LABEL[item.channel] ?? item.channel}`,
+      title: `${SPEAKER_LABEL[item.speaker_role]} · ${etiquetaCanal(item.channel)}`,
       subtitle: fecha(item.occurred_at),
       speakerRole: item.speaker_role,
       occurredAt: item.occurred_at,
@@ -208,7 +208,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                             {SPEAKER_LABEL[item.speaker_role]}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {CHANNEL_LABEL[item.channel] ?? item.channel} · {fecha(item.occurred_at)}
+                            {etiquetaCanal(item.channel)} · {fecha(item.occurred_at)}
                           </span>
                         </div>
                         {analizado ? (

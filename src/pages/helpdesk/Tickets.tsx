@@ -231,7 +231,7 @@ export default function Tickets() {
                 variant="outline"
               >
                 <Phone className="h-4 w-4" />
-                Atención telefónica
+                Registrar llamada
               </Button>
             </>
           )}
