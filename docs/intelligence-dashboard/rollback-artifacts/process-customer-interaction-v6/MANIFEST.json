@@ -1,0 +1,67 @@
+{
+  "function": "process-customer-interaction",
+  "deployed_version": 6,
+  "status": "ACTIVE",
+  "verify_jwt": true,
+  "function_id": "9addf58a-cc64-4726-989f-c0f7dcb3d00a",
+  "remote_created_at_ms": 1798600786389,
+  "remote_updated_at_ms": 1798611468516,
+  "remote_ezbr_sha256": "9217f7426b47ff90cf6e8db98d28efbf8fa6bf84d146f8f7ba7d6e90cccc5e99",
+  "captured_at_utc": "2026-12-30T10:37:42Z",
+  "source_capture_method": "supabase functions download process-customer-interaction --remote=rpcivoqkuwwkyfmqprcz --use-api (cwd temporal aislado /tmp)",
+  "observed_source_constants": {
+    "PROMPT_VERSION": "1.1",
+    "SCHEMA_VERSION": "1.0",
+    "SANITIZER_VERSION": "2.0",
+    "SANITIZER_VERSION_LEGACY": "1.0"
+  },
+  "restore_note": "Contiene el árbol supabase/functions tal como lo descargó la CLI para el slug/versión indicados; no incluye secretos ni variables de entorno. Para redeploy debe copiarse sobre un worktree limpio autorizado conservando el layout supabase/functions y verificarse contra la metadata remota antes de desplegar.",
+  "files": [
+    {
+      "path": "supabase/functions/_shared/ai-proveedores.ts",
+      "sha256": "c9be2551a80ad3542e8ee0480f18a4278c970bebcd0f9e08c0a55f4a124df976",
+      "bytes": 28253
+    },
+    {
+      "path": "supabase/functions/_shared/cors.ts",
+      "sha256": "36d1a4c598a3c7efcf5a7ffaa2261d7eede15c097e90d6d63ba1a9ce2f2e6e5c",
+      "bytes": 6636
+    },
+    {
+      "path": "supabase/functions/_shared/customer-experience.ts",
+      "sha256": "f1e0d593128ce2610bed729f1dffdfb3e8c4702f8b4a25e44394dd2bb0fdc76b",
+      "bytes": 41036
+    },
+    {
+      "path": "supabase/functions/_shared/customer-interaction-processor.ts",
+      "sha256": "71781409c38c2da3da9fc44bbf452c9fd1dbab1384ad18b26c0a388424f5e154",
+      "bytes": 4771
+    },
+    {
+      "path": "supabase/functions/_shared/edge-auth.ts",
+      "sha256": "abc508d81d8287bb45cff978e49c1e6525978768e6ada6e633ae3987c5290228",
+      "bytes": 2822
+    },
+    {
+      "path": "supabase/functions/_shared/jwt-role.ts",
+      "sha256": "8480cda4c6fc915210e813af2f706a73ba077b5e15b0177eac9fcbe0e4faa0eb",
+      "bytes": 1431
+    },
+    {
+      "path": "supabase/functions/_shared/sanitizacion-ia.ts",
+      "sha256": "7f5014eecbe7677eecc38db9de8caada84987a0c8ac160d3d2c919c60955371a",
+      "bytes": 57516
+    },
+    {
+      "path": "supabase/functions/_shared/telemetria.ts",
+      "sha256": "bef682fad900089d8a6505ede5b352d2d1442a2848ef2d9f898461187518dab3",
+      "bytes": 4972
+    },
+    {
+      "path": "supabase/functions/process-customer-interaction/index.ts",
+      "sha256": "e8a4119a3c07e26f30b6b5f7f6862ad8b70fa835077d8f0bc32a158ce39c107a",
+      "bytes": 19838
+    }
+  ],
+  "tree_sha256": "79fb734d6acc8237ae8425e07de4635bd176766c81b9bee53544642d9187e75e"
+}

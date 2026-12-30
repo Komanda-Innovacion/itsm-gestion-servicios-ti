@@ -32,6 +32,7 @@ import { ConvertToKnowledgeDialog } from "@/components/ai-assistant/ConvertToKno
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { CalculatedPriority, getCalculatedPriorityConfig, formatSLADueAt } from "@/types/helpdesk";
+import { TicketSentimentTimeline } from "@/components/intelligence-dashboard/TicketSentimentTimeline";
 
 const priorityConfig: Record<string, { label: string; className: string }> = {
   baja: {
@@ -80,7 +81,7 @@ export default function TicketDetail() {
   };
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isAdmin, isTechnician } = useAuth();
+  const { isAdmin, isTechnician, canViewIntelligence } = useAuth();
   const [showConvertDialog, setShowConvertDialog] = useState(false);
   const canEdit = isAdmin || isTechnician;
 
@@ -426,6 +427,8 @@ export default function TicketDetail() {
           )}
         </div>
       )}
+
+      <TicketSentimentTimeline ticketId={ticket.id} canView={canViewIntelligence} />
 
       {/* Main Content Grid */}
       <div className="grid gap-6 min-w-0 lg:grid-cols-3">

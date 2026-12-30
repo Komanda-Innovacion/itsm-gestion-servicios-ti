@@ -173,6 +173,44 @@ describe("llamadaChatIA", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("detecta respuesta vacía en OpenAI-compatible y Anthropic", async () => {
+    const cfgOpenAI: ConfigProveedorResuelta = {
+      proveedor: "openai",
+      modelo: "gpt-4o-mini",
+      apiKey: "sk-test",
+      baseUrl: "https://api.openai.com/v1",
+      origenApiKey: "configuracion",
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes("/messages")) {
+        return new Response(
+          JSON.stringify({
+            content: [{ type: "text", text: "   " }],
+            stop_reason: "end_turn",
+            usage: { input_tokens: 1, output_tokens: 0 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 1, completion_tokens: 0, total_tokens: 1 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const abierto = await llamadaChatIA(cfgOpenAI, [{ role: "user", content: "Hola" }]);
+    expect(abierto.ok).toBe(false);
+    if (!abierto.ok) expect(abierto.motivo).toContain("Respuesta vacía del proveedor");
+
+    const anthropic = await llamadaChatIA(cfgAnthropic, [{ role: "user", content: "Hola" }]);
+    expect(anthropic.ok).toBe(false);
+    if (!anthropic.ok) expect(anthropic.motivo).toContain("Respuesta vacía del proveedor");
+  });
+
   it("el cuerpo OpenAI-compatible conserva messages y tools", () => {
     const cfg: ConfigProveedorResuelta = {
       proveedor: "openai",

@@ -1,0 +1,88 @@
+-- ============================================================================
+-- Escenarios reproducibles H-23-06 (concurrencia) — NO EJECUTADOS en Fase 2.4
+-- Ejecutar solo en PostgreSQL local efímero o staging autorizado, con datos
+-- sintéticos. No usar producción ni datos reales.
+-- ============================================================================
+--
+-- Precondiciones: esquema de inteligencia + migración de versionado aplicados;
+-- fixtures sintéticos en customer_interactions/customer_interaction_jobs;
+-- sesiones con auth.uid() NULL (service_role/backend) o admin sintético.
+--
+-- Para pruebas de dos sesiones usar dos conexiones psql simultáneas
+-- (SESION_A / SESION_B) y BEGIN ... ROLLBACK; nunca COMMIT sobre datos reales.
+
+-- ----------------------------------------------------------------------------
+-- Escenario A — Worker procesando mientras inicia un reproceso administrativo
+-- ----------------------------------------------------------------------------
+-- SESION_A (worker, simula claim):
+--   BEGIN;
+--   SELECT public.reclamar_customer_interaction_job('worker-test');
+--   -- job queda status='processing', interaction='processing'
+--   -- mantener transacción abierta brevemente para simular vuelo.
+-- SESION_B (admin):
+--   BEGIN;
+--   SELECT public.reprocesar_customer_experience(50, true, false);
+--   -- Esperado: el trabajo en processing se omite (omitidos_ocupados >= 1);
+--   -- status='processing', attempts y locked_by del worker no cambian.
+--   ROLLBACK;
+-- SESION_A: ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- Escenario B — Dos reprocesos administrativos simultáneos
+-- ----------------------------------------------------------------------------
+-- SESION_A:
+--   BEGIN;
+--   SELECT public.reprocesar_customer_experience(50, true, false);
+--   -- sin COMMIT aún; mantiene locks FOR UPDATE SKIP LOCKED.
+-- SESION_B:
+--   BEGIN;
+--   SELECT public.reprocesar_customer_experience(50, true, false);
+--   -- Esperado: SESION_B no actualiza las mismas filas (omitidos_ocupados > 0
+--   -- o reencolados sin duplicar); no hay error de deadlock ni doble reset.
+--   ROLLBACK;
+-- SESION_A: ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- Escenario C — Dos workers concurrentes
+-- ----------------------------------------------------------------------------
+-- Dos sesiones llaman a reclamar_customer_interaction_job('worker-1') y
+-- reclamar_customer_interaction_job('worker-2') sobre un único job pending.
+-- Esperado: solo una recibe el job; la otra devuelve NULL (SKIP LOCKED).
+-- Verificar que attempts se incrementa una sola vez y no hay doble análisis.
+
+-- ----------------------------------------------------------------------------
+-- Escenario D — Reintento de trabajo bloqueado
+-- ----------------------------------------------------------------------------
+-- Fixture: job status='pending', attempts=3, available_at <= now().
+-- Ejecutar reprocesar_customer_experience(..., true, false).
+-- Esperado: sigue pending con attempts=3 (no se reinicia a 0), versiones
+-- objetivo actualizadas y available_at=now(); si luego falla, conserva el
+-- presupuesto de intentos. Para un trabajo 'completed'/'error' reencolado
+-- explícitamente, attempts pasa a 0 solo con el job bloqueado.
+
+-- ----------------------------------------------------------------------------
+-- Escenario E — Trabajo dead-letter
+-- ----------------------------------------------------------------------------
+-- Fixture: interaction.processing_status='dead_letter' y job.status='dead_letter'.
+-- 1) SELECT public.reprocesar_customer_experience(50, true, false);
+--    Esperado: NO se toca (dead_letter_rehabilitados=0, sin reencolar).
+-- 2) SELECT public.reprocesar_customer_experience(50, true, true);
+--    Esperado: reencolado explícito permitido (dead_letter_rehabilitados>=1),
+--    attempts=0, status='pending'; no ocurre de forma automática.
+
+-- ----------------------------------------------------------------------------
+-- Escenario F — Fallo transaccional durante reprocesamiento
+-- ----------------------------------------------------------------------------
+-- BEGIN;
+--   SELECT public.reprocesar_customer_experience(50, true, false);
+--   -- Forzar error dentro de la misma transacción, p. ej.:
+--   SELECT 1 / 0;
+-- ROLLBACK;
+-- Esperado: ningún estado parcial de reproceso persiste (job/interaction
+-- vuelven a su estado previo), sin trabajos pendientes huérfanos ni reseed.
+
+-- Verificación de trabajos huérfanos (registrar_customer_interaction):
+-- Si existe análisis vigente para la interacción, un job pending/error del
+-- mismo content_hash debe quedar 'completed' con
+-- last_error='Análisis vigente ya disponible'; nunca se toca processing ni
+-- dead_letter.

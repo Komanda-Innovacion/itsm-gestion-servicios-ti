@@ -107,6 +107,29 @@ export const aiConfigService = {
     return { config, claves };
   },
 
+  /**
+   * Activa/desactiva explícitamente el procesamiento de experiencia y
+   * programa/desprograma su cron en el backend (solo admin/owner).
+   */
+  async configurarProcesamientoExperiencia(habilitado: boolean): Promise<{
+    habilitado: boolean;
+    cron_programado: boolean;
+    motivo?: string | null;
+    trabajos_pendientes?: number;
+  }> {
+    const { data, error } = await supabase.rpc(
+      "configurar_procesamiento_experiencia" as never,
+      { p_habilitado: habilitado } as never,
+    );
+    if (error) throw error;
+    return (data ?? { habilitado, cron_programado: false }) as {
+      habilitado: boolean;
+      cron_programado: boolean;
+      motivo?: string | null;
+      trabajos_pendientes?: number;
+    };
+  },
+
   /** Quita la clave guardada de un proveedor (vuelve a la del servidor). */
   async quitarClaveProveedor(proveedor: ProveedorIA): Promise<void> {
     await this.update(CLAVE_API_KEY(proveedor), "");
