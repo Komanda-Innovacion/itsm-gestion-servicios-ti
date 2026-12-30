@@ -8,6 +8,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { InstallPWA } from "./components/pwa/InstallPWA";
+import UserbackProvider from "./components/feedback/UserbackProvider";
 import useWebVitals from "./hooks/useWebVitals";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -141,6 +142,7 @@ const App = () => {
           <Sonner />
           <BrowserRouter>
             <AuthProvider>
+              <UserbackProvider />
               <Suspense fallback={<PageLoader />}>
                 <Routes>
                   <Route path="/auth" element={<Auth />} />

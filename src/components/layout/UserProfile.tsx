@@ -12,7 +12,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Shield, User, MessageSquareHeart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { initializeUserback, openUserbackFeedback } from "@/services/userbackService";
+import {
+  initializeUserback,
+  isUserbackEnabled,
+  openUserbackFeedback,
+} from "@/services/userbackService";
 import { toast } from "sonner";
 
 const UserProfile: React.FC = () => {
@@ -64,14 +68,18 @@ const UserProfile: React.FC = () => {
 
   const handleFeedbackClick = async () => {
     if (!user) return;
+    if (!isUserbackEnabled()) {
+      toast.error("El módulo de feedback no está configurado.");
+      return;
+    }
     setFeedbackLoading(true);
     try {
       const userData = {
         id: user.id,
         info: {
-          name: profile?.full_name || user.email || "Administrador",
+          name: profile?.full_name || user.email || "Usuario",
           email: user.email || "",
-          role: profile?.role || "admin",
+          ...(profile?.role ? { role: profile.role } : {}),
         },
       };
       await initializeUserback(userData);
