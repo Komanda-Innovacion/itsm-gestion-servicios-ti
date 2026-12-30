@@ -211,6 +211,7 @@ export function IntelligenceDashboardHome({ children }: { children?: ReactNode }
 
       <IntelligenceCopilot
         filters={filters}
+        options={optionsQuery.data}
         open={copilotoAbierto}
         onOpenChange={setCopilotoAbierto}
       />

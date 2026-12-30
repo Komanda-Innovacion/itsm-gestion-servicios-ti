@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -54,6 +54,7 @@ export function IntelligenceFiltersPopover({
   onChange,
   options,
 }: IntelligenceFiltersPopoverProps) {
+  const [abierto, setAbierto] = useState(false);
   const activos = contarFiltrosActivos(filters);
   const actualizar = (parcial: Partial<CustomerExperienceFilterState>) =>
     onChange({ ...filters, ...parcial });
@@ -70,7 +71,7 @@ export function IntelligenceFiltersPopover({
     });
 
   return (
-    <Popover>
+    <Popover open={abierto} onOpenChange={setAbierto}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -98,7 +99,7 @@ export function IntelligenceFiltersPopover({
         align="end"
         sideOffset={8}
         collisionPadding={12}
-        className="ki-portal w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-[#171C2A] p-4 text-slate-100 shadow-2xl shadow-black/40"
+        className="ki-portal w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-[#171C2A] p-4 text-slate-100 shadow-2xl shadow-black/80"
       >
         <div className="flex items-center justify-between gap-3 pb-3">
           <div>
@@ -107,15 +108,30 @@ export function IntelligenceFiltersPopover({
               {activos === 0 ? "Sin filtros activos" : `${activos} ${activos === 1 ? "filtro activo" : "filtros activos"}`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={limpiar}
-            disabled={activos === 0}
-            className="ki-focus-ring inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-slate-100 disabled:pointer-events-none disabled:opacity-40"
-          >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            Limpiar
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={limpiar}
+              disabled={activos === 0}
+              className={cn(
+                "ki-focus-ring inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
+                activos > 0
+                  ? "text-indigo-400 hover:bg-indigo-500/10 hover:text-indigo-300"
+                  : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100",
+              )}
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              Limpiar
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbierto(false)}
+              aria-label="Cerrar filtros de experiencia"
+              className="ki-focus-ring inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="grid gap-3 border-t border-white/[0.06] pt-4 sm:grid-cols-2">

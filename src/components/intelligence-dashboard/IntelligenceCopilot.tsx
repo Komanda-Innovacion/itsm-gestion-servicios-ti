@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Bot, Loader2, Send, Sparkles, User } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Bot, CalendarDays, Loader2, Send, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -9,10 +9,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { customerExperienceService } from "@/services/customerExperienceService";
-import type {
-  CustomerExperienceCopilotResponse,
-  CustomerExperienceFilterState,
+import { customerExperienceService, construirRangoExperiencia } from "@/services/customerExperienceService";
+import { CANAL_LABEL } from "@/types/channels";
+import {
+  NIVEL_LABEL,
+  SENTIMENT_LABEL,
+  type CustomerExperienceCopilotResponse,
+  type CustomerExperienceFilterOptions,
+  type CustomerExperienceFilterState,
 } from "@/types/customerExperience";
 import { cn } from "@/lib/utils";
 import { InfoTooltip } from "./InfoTooltip";
@@ -20,6 +24,7 @@ import { formatearRangoCompacto } from "./intelligenceFormat";
 
 interface Props {
   filters: CustomerExperienceFilterState;
+  options?: CustomerExperienceFilterOptions;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -92,6 +97,52 @@ function DetalleAnalisis({ respuesta }: { respuesta: CustomerExperienceCopilotRe
   );
 }
 
+function construirResumenContexto(
+  filters: CustomerExperienceFilterState,
+  options?: CustomerExperienceFilterOptions,
+): string[] {
+  const rango = construirRangoExperiencia(filters);
+  const items = [formatearRangoCompacto(rango.from, rango.to)];
+
+  if (filters.clientId) {
+    const cliente = options?.clientes.find((item) => item.id === filters.clientId)?.nombre;
+    items.push(`Cliente: ${cliente ?? "Seleccionado"}`);
+  }
+  if (filters.branchId) {
+    const sucursal = options?.sucursales.find((item) => item.id === filters.branchId)?.nombre;
+    items.push(`Sucursal: ${sucursal ?? "Seleccionada"}`);
+  }
+  if (filters.agentId) {
+    const agente = options?.agentes.find((item) => item.id === filters.agentId)?.nombre;
+    items.push(`Agente: ${agente ?? "Seleccionado"}`);
+  }
+  if (filters.channel) items.push(`Canal: ${CANAL_LABEL[filters.channel]}`);
+  if (filters.sentiment) items.push(`Sentimiento: ${SENTIMENT_LABEL[filters.sentiment]}`);
+  if (filters.risk) items.push(`Riesgo: ${NIVEL_LABEL[filters.risk]}`);
+
+  if (items.length === 1) items.push("Sin filtros adicionales");
+  return items;
+}
+
+function ContextoBadge({ items }: { items: string[] }) {
+  return (
+    <div className="flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-white/[0.06] bg-white/[0.04] px-2.5 py-1.5 text-[11px] leading-4 text-slate-300">
+      <span className="inline-flex items-center gap-1.5 font-medium text-slate-200 tabular-nums">
+        <CalendarDays className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+        {items[0]}
+      </span>
+      {items.slice(1).map((item) => (
+        <span key={item} className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className="text-slate-500">
+            ·
+          </span>
+          <span>{item}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function MetadatosRespuesta({ respuesta }: { respuesta: CustomerExperienceCopilotResponse }) {
   const datos = respuesta.registros_utilizados;
   return (
@@ -126,12 +177,16 @@ function MetadatosRespuesta({ respuesta }: { respuesta: CustomerExperienceCopilo
  * Copiloto en panel lateral. El estado de la conversación vive aquí y no
  * dentro del portal, para conservar los mensajes al cerrar y volver a abrir.
  */
-export function IntelligenceCopilot({ filters, open, onOpenChange }: Props) {
+export function IntelligenceCopilot({ filters, options, open, onOpenChange }: Props) {
   const [texto, setTexto] = useState("");
   const [mensajes, setMensajes] = useState<MensajeCopiloto[]>([]);
   const listaRef = useRef<HTMLDivElement>(null);
   const contadorRef = useRef(0);
   const consultando = mensajes.some((mensaje) => mensaje.cargando);
+  const resumenContexto = useMemo(
+    () => construirResumenContexto(filters, options),
+    [filters, options],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -189,10 +244,17 @@ export function IntelligenceCopilot({ filters, open, onOpenChange }: Props) {
         </SheetHeader>
 
         <div ref={listaRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite">
+          <div className="space-y-2.5">
+            <p className="text-xs text-slate-400">
+              Pregunta sobre los datos del periodo y filtros actuales.
+            </p>
+            <ContextoBadge items={resumenContexto} />
+          </div>
+
           {mensajes.length === 0 ? (
-            <div className="space-y-4">
-              <p className="text-xs text-slate-400">
-                Pregunta sobre los datos del periodo y filtros actuales.
+            <div className="mt-5 space-y-2">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                Sugerencias
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {PREGUNTAS_SUGERIDAS.map((pregunta) => (
@@ -201,15 +263,19 @@ export function IntelligenceCopilot({ filters, open, onOpenChange }: Props) {
                     type="button"
                     disabled={consultando}
                     onClick={() => enviar(pregunta)}
-                    className="ki-focus-ring rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-left text-xs leading-snug text-slate-300 transition-colors hover:border-[#6366F1]/40 hover:bg-[#6366F1]/10 hover:text-slate-100 disabled:pointer-events-none disabled:opacity-50"
+                    className="ki-focus-ring group inline-flex items-start gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-left text-xs leading-snug text-slate-300 transition-colors hover:border-[#6366F1]/40 hover:bg-[#6366F1]/10 hover:text-slate-100 disabled:pointer-events-none disabled:opacity-50"
                   >
-                    {pregunta}
+                    <span>{pregunta}</span>
+                    <ArrowUpRight
+                      className="mt-0.5 h-3 w-3 shrink-0 text-indigo-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      aria-hidden="true"
+                    />
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="mt-5 space-y-6">
               {mensajes.map((mensaje) => (
                 <div key={mensaje.id} className="space-y-3">
                   <div className="flex items-start gap-2.5">

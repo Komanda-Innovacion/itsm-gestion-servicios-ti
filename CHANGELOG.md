@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.58] - 2026-12-30
+
+
+
+### Chore
+
+- chore: bump to v3.58
+
 ## [v3.57] - 2026-12-30
 
 
