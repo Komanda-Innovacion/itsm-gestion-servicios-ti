@@ -27,10 +27,38 @@ export {
   type CodigoExclusionPrivacidad,
 } from "./sanitizacion-ia.ts";
 
-export const PROMPT_VERSION = "1.1";
-export const SCHEMA_VERSION = "1.0";
+/**
+ * Versión 1.2 del prompt: exige explicación breve y verificable por evidencia,
+ * extracto contextualizado, categorías por indicador y semántica explícita de
+ * null/unknown/insufficient_evidence.
+ *
+ * Versión 1.1 del esquema: cada evidencia requiere explicación no vacía y el
+ * extracto debe tener contexto mínimo; no cambia la forma persistida.
+ *
+ * Impacto al desplegar: los nuevos análisis se registrarán con 1.2/1.1/2.1
+ * (sanitizador endurecido en Fase 4.18). Los 7 análisis existentes
+ * 1.1/1.0/2.0 no se reescriben y requieren una actualización coordinada de
+ * `knowledge_config`/migración en una fase de despliegue autorizada; en
+ * Fase 4.18 no se modifica producción.
+ */
+export const PROMPT_VERSION = "1.2";
+export const SCHEMA_VERSION = "1.1";
 export const MAX_CONTENT_CHARS = 12000;
 export const MAX_QUESTION_CHARS = 2000;
+
+/**
+ * Contrato mínimo de evidencias. El extracto debe ser literal y conservar
+ * contexto suficiente; la explicación es obligatoria, concreta y relacionada
+ * con el extracto. En contenido insuficiente se usa `insufficient_evidence`.
+ */
+export const EVIDENCE_MIN_EXCERPT_CHARS = 15;
+export const EVIDENCE_MIN_EXCERPT_WORDS = 2;
+export const EVIDENCE_MIN_EXPLANATION_CHARS = 12;
+export const EVIDENCE_MIN_EXPLANATION_WORDS = 3;
+export const EVIDENCE_MAX_ITEMS = 5;
+const EVIDENCE_MAX_EXCERPT_CHARS = 400;
+const EVIDENCE_MAX_CATEGORY_CHARS = 60;
+const EVIDENCE_MAX_EXPLANATION_CHARS = 300;
 
 export interface VersionesProcesamiento {
   prompt_version: string;
@@ -93,9 +121,19 @@ export type SolutionPerception =
   | "not_confirmed"
   | "insufficient_evidence";
 
+/**
+ * Semántica de estados:
+ * - `null`: campo no aplicable al rol o ausencia de dato.
+ * - `unknown`: valor no determinable con el contenido disponible.
+ * - `insufficient_evidence=true`: el contenido no permite sustentar una
+ *   conclusión; se fuerza `undetermined/unknown` y no se inventan niveles.
+ */
 export interface EvidenceItem {
+  /** Extracto textual literal del contenido, con contexto suficiente. */
   excerpt: string;
+  /** Categoría del indicador que respalda el extracto (sin forzar diversidad). */
   category: string;
+  /** Motivo concreto y verificable que conecta el extracto con el indicador. */
   explanation: string;
 }
 
@@ -118,6 +156,7 @@ export interface CommunicationAnalysis {
   topics: string[];
   evidence: EvidenceItem[];
   recommendation: string | null;
+  /** Estimación subjetiva 0-1; no es una certeza objetiva ni probabilidad calibrada. */
   confidence: number;
   insufficient_evidence: boolean;
 }
@@ -126,9 +165,11 @@ export type ResultadoValidacion =
   | { ok: true; value: CommunicationAnalysis }
   | { ok: false; error: string };
 
+export type CodigoErrorExtraccion = "respuesta_vacia" | "json_invalido";
+
 export type ResultadoExtraccion =
   | { ok: true; value: unknown }
-  | { ok: false; error: string };
+  | { ok: false; error: string; codigo: CodigoErrorExtraccion };
 
 const SENTIMENTS: Sentiment[] = ["positive", "neutral", "negative", "mixed", "undetermined"];
 const LEVELS: Level[] = ["low", "medium", "high", "critical", "unknown"];
@@ -183,12 +224,23 @@ export function normalizarParaComparar(texto: string): string {
 
 export function extraerJsonDeRespuesta(texto: string): ResultadoExtraccion {
   if (typeof texto !== "string" || !texto.trim()) {
-    return { ok: false, error: "Respuesta vacía del proveedor" };
+    return {
+      ok: false,
+      error: "Respuesta vacía del proveedor",
+      codigo: "respuesta_vacia",
+    };
   }
   const sinFences = texto
     .replace(/^\s*```(?:json)?\s*/i, "")
     .replace(/\s*```\s*$/i, "")
     .trim();
+  if (!sinFences) {
+    return {
+      ok: false,
+      error: "Respuesta vacía del proveedor",
+      codigo: "respuesta_vacia",
+    };
+  }
   const candidatos = [sinFences];
   const primerLlave = sinFences.indexOf("{");
   const ultimaLlave = sinFences.lastIndexOf("}");
@@ -202,13 +254,152 @@ export function extraerJsonDeRespuesta(texto: string): ResultadoExtraccion {
       // intenta el siguiente candidato
     }
   }
-  return { ok: false, error: "La respuesta del modelo no es JSON válido" };
+  return {
+    ok: false,
+    error: "JSON inválido en la respuesta del modelo",
+    codigo: "json_invalido",
+  };
+}
+
+/**
+ * Normaliza formatos alternativos seguros de `evidence` antes de Zod:
+ * - arreglo con elementos string → arreglo de objetos `{ excerpt }`;
+ * - string aislado → arreglo de un objeto `{ excerpt }`;
+ * - objeto aislado → arreglo de un objeto.
+ * No sintetiza evidencia: el extracto se valida después contra el contenido
+ * sanitizado y debe aparecer literalmente en él.
+ */
+export function normalizarEvidenciaAnalisis(valor: unknown): unknown {
+  if (valor === undefined) return undefined;
+  if (Array.isArray(valor)) {
+    return valor.map((item) => (typeof item === "string" ? { excerpt: item } : item));
+  }
+  if (typeof valor === "string") {
+    return [{ excerpt: valor }];
+  }
+  if (esObjeto(valor)) {
+    return [valor];
+  }
+  return valor;
+}
+
+/**
+ * Campos de nivel opcionales/nullables que el contrato acepta.
+ * El modelo puede expresar ausencia como `"none"` (inglés, p. ej. DeepSeek en
+ * Fase 4.11-B.1); se normaliza únicamente ese alias a `null` antes de Zod.
+ * No se infiere un nivel (`low`/`medium`/etc.) ni se aceptan otros textos.
+ */
+const CAMPOS_NIVEL_NULABLES = [
+  "frustration_level",
+  "urgency_level",
+  "experience_risk",
+  "customer_effort",
+] as const;
+const ALIAS_AUSENCIA_NIVEL = new Set(["none"]);
+
+function normalizarNivelAnalisisBruto(valor: unknown): unknown {
+  if (typeof valor !== "string") return valor;
+  return ALIAS_AUSENCIA_NIVEL.has(valor.trim().toLowerCase()) ? null : valor;
+}
+
+/**
+ * Aplica la normalización segura de evidencia y de alias de ausencia de nivel
+ * sobre la salida cruda del modelo, antes de Zod. El resto de valores se deja
+ * intacto para que la validación fail-closed los rechace si son inválidos.
+ */
+export function normalizarSalidaAnalisisBruta(valor: unknown): unknown {
+  if (!esObjeto(valor)) return valor;
+  const salida: Record<string, unknown> = { ...valor };
+  if (Object.prototype.hasOwnProperty.call(valor, "evidence")) {
+    salida.evidence = normalizarEvidenciaAnalisis(valor.evidence);
+  }
+  for (const campo of CAMPOS_NIVEL_NULABLES) {
+    if (Object.prototype.hasOwnProperty.call(valor, campo)) {
+      salida[campo] = normalizarNivelAnalisisBruto(valor[campo]);
+    }
+  }
+  return salida;
+}
+
+function contarPalabrasEvidencia(texto: string): number {
+  return (texto.match(/[\p{L}\p{N}]+/gu) ?? []).length;
+}
+
+function normalizarTextoSinAcentos(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+const PALABRAS_VACIAS_EVIDENCIA = new Set([
+  "para", "como", "porque", "cuando", "donde", "desde", "hasta", "sobre",
+  "entre", "este", "esta", "esto", "estos", "estas", "aquel", "aquella",
+  "tiene", "tienen", "hace", "hacen", "puede", "pueden", "todo", "toda",
+  "todos", "todas", "otro", "otra", "otros", "otras", "mismo", "misma",
+  "cada", "cual", "cuales", "quien", "quienes", "segun", "tras", "ante",
+  "bajo", "contra", "durante", "mediante", "sino", "aunque", "mientras",
+]);
+
+function tokensClaveEvidencia(texto: string): string[] {
+  const tokens = normalizarTextoSinAcentos(texto).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return tokens
+    .filter((token) => token.length >= 4 && !PALABRAS_VACIAS_EVIDENCIA.has(token))
+    .map((token) => token.slice(0, 4));
+}
+
+const TERMINOS_INDICADOR_EVIDENCIA = [
+  "sentimiento", "frustracion", "urgencia", "riesgo", "esfuerzo", "claridad",
+  "empatia", "profesionalismo", "resolucion", "proximos pasos", "percepcion",
+  "problema", "solicitud", "queja", "impacto", "compromiso", "seguimiento",
+  "solucion", "tono", "contexto", "acuerdo", "contacto",
+];
+
+const EXPLICACIONES_GENERICAS = new Set([
+  "evidencia", "texto", "cita", "dato", "explicacion", "justificacion", "soporte",
+  "evidencia del analisis", "evidencia de analisis", "evidencia relevante",
+  "texto relevante", "fragmento relevante", "cita relevante", "dato relevante",
+  "texto de evidencia", "evidencia del cliente", "texto del analisis",
+  "el texto es relevante", "la evidencia es relevante",
+  "indica el sentimiento", "indica sentimiento", "muestra el sentimiento",
+  "refleja el sentimiento", "indica el riesgo", "muestra el riesgo",
+  "indica la frustracion", "muestra la frustracion", "indica la urgencia",
+  "muestra la urgencia", "indica la claridad", "indica los proximos pasos",
+]);
+
+function esExplicacionGenerica(texto: string): boolean {
+  const norm = normalizarTextoSinAcentos(texto)
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!norm) return true;
+  if (EXPLICACIONES_GENERICAS.has(norm)) return true;
+  if (
+    /^(?:indica|muestra|refleja|demuestra|sugiere|evidencia|sustenta)\s+(?:el|la|los|las)\s+(?:sentimiento|riesgo|frustracion|urgencia|claridad|empatia|profesionalismo|resolucion|proximos pasos|esfuerzo|percepcion)(?:\s+(?:del cliente|de la interaccion|del analisis|de la evidencia))?$/.test(
+      norm,
+    )
+  ) {
+    return true;
+  }
+  return /^(?:evidencia|texto|fragmento|cita|dato|explicacion|justificacion)\s+(?:del|de la|relevante|analisis|evidencia)(?:\s+(?:del|de la)?\s*(?:analisis|evidencia|cliente|interaccion))?$/.test(
+    norm,
+  );
+}
+
+function explicacionRelacionadaConExtracto(explicacion: string, extracto: string): boolean {
+  const norm = normalizarTextoSinAcentos(explicacion);
+  if (TERMINOS_INDICADOR_EVIDENCIA.some((termino) => norm.includes(termino))) {
+    return true;
+  }
+  const tokensExplicacion = new Set(tokensClaveEvidencia(explicacion));
+  return tokensClaveEvidencia(extracto).some((token) => tokensExplicacion.has(token));
 }
 
 /**
  * Validación semántica del JSON ya parseado por Zod (o directo en pruebas).
  * Corrige atributos incompatibles con el rol, exige evidencia textual presente
- * en el contenido y aplica el estado `undetermined/unknown` sin sustento.
+ * en el contenido con explicación concreta y verificable, y aplica el estado
+ * `undetermined/unknown` sin sustento.
  */
 export function validarAnalisisComunicacion(
   bruto: unknown,
@@ -284,25 +475,95 @@ export function validarAnalisisComunicacion(
   const insufficient = bruto.insufficient_evidence === true;
 
   // Evidencia: arreglo de objetos con extracto + categoría + explicación.
-  if (bruto.evidence !== undefined && !Array.isArray(bruto.evidence)) {
-    return { ok: false, error: "evidence debe ser un arreglo" };
+  const evidenciaNormalizada = normalizarEvidenciaAnalisis(bruto.evidence);
+  if (evidenciaNormalizada !== undefined && !Array.isArray(evidenciaNormalizada)) {
+    return { ok: false, error: "evidence debe ser un arreglo de objetos con excerpt" };
   }
-  const evidenciaBruta = Array.isArray(bruto.evidence) ? bruto.evidence.slice(0, 5) : [];
+  const evidenciaBruta = Array.isArray(evidenciaNormalizada)
+    ? evidenciaNormalizada.slice(0, EVIDENCE_MAX_ITEMS)
+    : [];
   const contenidoNorm = normalizarParaComparar(opciones.content);
   const evidence: EvidenceItem[] = [];
+  const extractosVistos = new Set<string>();
   for (const item of evidenciaBruta) {
-    if (!esObjeto(item)) return { ok: false, error: "Elemento de evidence inválido" };
-    const excerpt = textoONull(item.excerpt, 400);
-    const category = textoONull(item.category, 60) ?? "general";
-    const explanation = textoONull(item.explanation, 300) ?? "";
-    if (!excerpt || excerpt.length < 3) {
+    if (!esObjeto(item)) {
+      return { ok: false, error: "Elemento de evidence inválido: debe ser un objeto con excerpt" };
+    }
+    if (typeof item.excerpt !== "string") {
+      return { ok: false, error: "Extracto de evidencia inválido" };
+    }
+    const excerpt = textoONull(item.excerpt, EVIDENCE_MAX_EXCERPT_CHARS);
+    if (!excerpt) {
       return { ok: false, error: "Extracto de evidencia vacío o demasiado corto" };
+    }
+    if (
+      excerpt.length < EVIDENCE_MIN_EXCERPT_CHARS ||
+      contarPalabrasEvidencia(excerpt) < EVIDENCE_MIN_EXCERPT_WORDS
+    ) {
+      return {
+        ok: false,
+        error:
+          `Extracto de evidencia demasiado corto o sin contexto suficiente ` +
+          `(mínimo ${EVIDENCE_MIN_EXCERPT_CHARS} caracteres y ${EVIDENCE_MIN_EXCERPT_WORDS} palabras)`,
+      };
     }
     const excerptNorm = normalizarParaComparar(excerpt).replace(/^["'“”]+|["'“”]+$/g, "");
     if (!contenidoNorm.includes(excerptNorm)) {
       return { ok: false, error: "Evidencia no verificable: el extracto no aparece en el contenido" };
     }
+    if (extractosVistos.has(excerptNorm)) {
+      return { ok: false, error: "Evidencia duplicada: no repitas el mismo extracto en el análisis" };
+    }
+    extractosVistos.add(excerptNorm);
+
+    const category = textoONull(item.category, EVIDENCE_MAX_CATEGORY_CHARS) ?? "general";
+    if (typeof item.explanation !== "string") {
+      return { ok: false, error: "Explicación de evidencia obligatoria para cada evidencia" };
+    }
+    const explanation = textoONull(item.explanation, EVIDENCE_MAX_EXPLANATION_CHARS);
+    if (!explanation) {
+      return {
+        ok: false,
+        error: "Explicación de evidencia vacía; debes explicar por qué el extracto respalda el indicador",
+      };
+    }
+    if (esExplicacionGenerica(explanation)) {
+      return {
+        ok: false,
+        error: "Explicación de evidencia genérica no permitida; describe por qué el extracto respalda el indicador",
+      };
+    }
+    if (
+      explanation.length < EVIDENCE_MIN_EXPLANATION_CHARS ||
+      contarPalabrasEvidencia(explanation) < EVIDENCE_MIN_EXPLANATION_WORDS
+    ) {
+      return {
+        ok: false,
+        error:
+          `Explicación de evidencia demasiado corta ` +
+          `(mínimo ${EVIDENCE_MIN_EXPLANATION_CHARS} caracteres y ${EVIDENCE_MIN_EXPLANATION_WORDS} palabras)`,
+      };
+    }
+    if (normalizarParaComparar(explanation) === normalizarParaComparar(excerpt)) {
+      return {
+        ok: false,
+        error: "Explicación de evidencia inválida: debe explicar el vínculo con el indicador, no repetir el extracto",
+      };
+    }
+    if (!explicacionRelacionadaConExtracto(explanation, excerpt)) {
+      return {
+        ok: false,
+        error: "Explicación de evidencia sin relación verificable con el fragmento",
+      };
+    }
     evidence.push({ excerpt, category, explanation });
+  }
+
+  if (!insufficient && evidence.length === 0) {
+    return {
+      ok: false,
+      error: "Análisis sin evidencia verificable: aporta al menos una evidencia o marca insufficient_evidence=true",
+    };
   }
 
   const topicsBrutos = Array.isArray(bruto.topics) ? bruto.topics : [];
@@ -323,8 +584,8 @@ export function validarAnalisisComunicacion(
       speaker_role: role,
       sentiment: "undetermined",
       sentiment_score: null,
-      frustration_level: "unknown",
-      urgency_level: "unknown",
+      frustration_level: esCliente ? "unknown" : null,
+      urgency_level: esCliente ? "unknown" : null,
       experience_risk: "unknown",
       intent: textoONull(bruto.intent, 300),
       customer_effort: esCliente ? "unknown" : null,
@@ -374,6 +635,27 @@ export function validarAnalisisComunicacion(
   return sanitizarAnalisisDerivado(analisis);
 }
 
+function aplicarCoherenciaRol(analisis: CommunicationAnalysis): CommunicationAnalysis {
+  if (analisis.speaker_role === "agent") {
+    return {
+      ...analisis,
+      frustration_level: null,
+      urgency_level: null,
+      customer_effort: null,
+      solution_perception: null,
+    };
+  }
+  return {
+    ...analisis,
+    clarity_score: null,
+    empathy_score: null,
+    professionalism_score: null,
+    resolution_orientation_score: null,
+    next_steps_clarity_score: null,
+    follow_up_commitment: null,
+  };
+}
+
 /**
  * Segunda barrera sobre la salida del modelo: aunque el prompt solo contiene
  * texto sanitizado, los campos derivados que se persisten pasan de nuevo por
@@ -381,47 +663,54 @@ export function validarAnalisisComunicacion(
  * arrastrados. Si falla, la respuesta se rechaza (no se persiste).
  */
 function sanitizarAnalisisDerivado(analisis: CommunicationAnalysis): ResultadoValidacion {
+  const coherente = aplicarCoherenciaRol(analisis);
   const sanitizarCampo = (
     valor: string | null,
     maxChars: number,
   ): { ok: true; valor: string | null } | { ok: false } => {
-    if (valor === null) return { ok: true, valor: null };
+    if (valor === null || valor === "") return { ok: true, valor };
     const resultado = sanitizarTextoParaIA(valor, { maxChars });
     return resultado.ok ? { ok: true, valor: resultado.texto } : { ok: false };
   };
 
-  const intent = sanitizarCampo(analisis.intent, 300);
-  const recommendation = sanitizarCampo(analisis.recommendation, 600);
+  const intent = sanitizarCampo(coherente.intent, 300);
+  const recommendation = sanitizarCampo(coherente.recommendation, 600);
   if (!intent.ok || !recommendation.ok) {
     return { ok: false, error: "Salida IA no sanitizable con seguridad" };
   }
 
   const topics: string[] = [];
-  for (const topic of analisis.topics) {
+  for (const topic of coherente.topics) {
     const resultado = sanitizarTextoParaIA(topic, { maxChars: 60 });
     if (!resultado.ok) return { ok: false, error: "Salida IA no sanitizable con seguridad" };
     if (resultado.texto) topics.push(resultado.texto);
   }
 
   const evidence: EvidenceItem[] = [];
-  for (const item of analisis.evidence) {
-    const excerpt = sanitizarTextoParaIA(item.excerpt, { maxChars: 400 });
-    const category = sanitizarTextoParaIA(item.category, { maxChars: 60 });
-    const explanation = sanitizarTextoParaIA(item.explanation, { maxChars: 300 });
-    if (!excerpt.ok || !category.ok || !explanation.ok) {
+  for (const item of coherente.evidence) {
+    const excerpt = sanitizarCampo(item.excerpt, EVIDENCE_MAX_EXCERPT_CHARS);
+    const category = sanitizarCampo(item.category, EVIDENCE_MAX_CATEGORY_CHARS);
+    const explanation = sanitizarCampo(item.explanation, EVIDENCE_MAX_EXPLANATION_CHARS);
+    if (
+      !excerpt.ok ||
+      !category.ok ||
+      !explanation.ok ||
+      !excerpt.valor ||
+      !explanation.valor
+    ) {
       return { ok: false, error: "Salida IA no sanitizable con seguridad" };
     }
     evidence.push({
-      excerpt: excerpt.texto,
-      category: category.texto,
-      explanation: explanation.texto,
+      excerpt: excerpt.valor,
+      category: category.valor ?? "general",
+      explanation: explanation.valor,
     });
   }
 
   return {
     ok: true,
     value: {
-      ...analisis,
+      ...coherente,
       intent: intent.valor,
       recommendation: recommendation.valor,
       topics: topics.slice(0, 8),
@@ -479,15 +768,18 @@ export function prepararAnalisisComunicacion(
     "3) No confundas urgencia con frustración: una urgencia alta puede expresarse con neutralidad.",
     "4) Detecta sarcasmo o ambigüedad como fuente de incertidumbre y baja confianza.",
     "5) Diferencia un compromiso de seguimiento de una solución realmente confirmada.",
-    "6) Si el texto es demasiado corto, ambiguo o no hay evidencia suficiente, marca insufficient_evidence=true y usa sentiment='undetermined', niveles 'unknown' y scores null.",
-    "7) La evidencia debe ser un extracto textual breve y literal presente en el contenido; no parafrasees el extracto.",
-    "8) Responde SOLO con un objeto JSON válido, sin markdown ni texto adicional.",
+    "6) Semántica: null significa campo no aplicable o ausencia de dato; unknown significa valor no determinable con el contenido; si el texto es demasiado corto, ambiguo o no hay evidencia suficiente, marca insufficient_evidence=true, usa sentiment='undetermined', niveles 'unknown' y scores null, y deja evidence vacío. No conviertas ausencia o desconocimiento en low, neutral o positive.",
+    `7) Cada elemento de evidence debe contener un excerpt textual literal del contenido, con contexto suficiente (mínimo ${EVIDENCE_MIN_EXCERPT_CHARS} caracteres y ${EVIDENCE_MIN_EXCERPT_WORDS} palabras); no parafrasees, no completes ni reconstruyas el extracto.`,
+    "8) Cada evidencia debe incluir category (categoría concreta del indicador que respalda, por ejemplo problema, solicitud, impacto, tono, acuerdo, seguimiento, resolucion, riesgo, contexto u otro) y explanation obligatoria, breve y concreta (mínimo 3 palabras) que explique por qué ese fragmento respalda el indicador usando términos del propio fragmento. No uses explicaciones genéricas como 'Evidencia del análisis', 'Texto relevante' o 'Indica el sentimiento', ni agregues hechos, emociones o intenciones sin respaldo textual.",
+    "9) No repitas el mismo extracto en evidence ni dupliques evidencias para aparentar diversidad; usa categorías distintas solo cuando el contenido respalde indicadores distintos.",
+    "10) La confianza (0-1) es una estimación subjetiva, no una certeza objetiva; debe ser coherente con la cantidad y calidad de la evidencia.",
+    "11) Responde SOLO con un objeto JSON válido, sin markdown ni texto adicional.",
     esCliente
       ? "Analizas un mensaje del CLIENTE. Completa: sentiment (positive|neutral|negative|mixed|undetermined), sentiment_score (0-100, 0 muy negativo, 50 neutral, 100 muy positivo), frustration_level, urgency_level, experience_risk, intent, customer_effort, solution_perception (confirmed|partial|not_confirmed|insufficient_evidence), topics, evidence, recommendation, confidence (0-1), insufficient_evidence. Los campos de calidad del agente deben ir null."
       : "Analizas una RESPUESTA DE UN AGENTE de Komanda destinada al cliente. Completa: clarity_score, empathy_score, professionalism_score, resolution_orientation_score, next_steps_clarity_score (0-100 cada uno), follow_up_commitment (boolean), experience_risk, topics, evidence, recommendation, confidence (0-1), insufficient_evidence. No evalúes personalidad, intención, actitud real ni estado psicológico del agente; evalúa solo la comunicación observable. El análisis es orientativo y no constituye una evaluación laboral automática ni una decisión de desempeño. sentiment puede describir el tono factual del mensaje. Los campos frustration_level, urgency_level, customer_effort y solution_perception deben ir null.",
     'Forma JSON: {"speaker_role":"' +
       entrada.role +
-      '","sentiment":"neutral","sentiment_score":50,"frustration_level":null,"urgency_level":null,"experience_risk":"unknown","intent":null,"customer_effort":null,"clarity_score":null,"empathy_score":null,"professionalism_score":null,"resolution_orientation_score":null,"next_steps_clarity_score":null,"follow_up_commitment":null,"solution_perception":null,"topics":[],"evidence":[],"recommendation":null,"confidence":0.5,"insufficient_evidence":false}',
+      '","sentiment":"neutral","sentiment_score":50,"frustration_level":null,"urgency_level":null,"experience_risk":"unknown","intent":null,"customer_effort":null,"clarity_score":null,"empathy_score":null,"professionalism_score":null,"resolution_orientation_score":null,"next_steps_clarity_score":null,"follow_up_commitment":null,"solution_perception":null,"topics":[],"evidence":[{"excerpt":"[fragmento literal del contenido]","category":"problema","explanation":"[motivo concreto que conecta el fragmento con el indicador]"}],"recommendation":null,"confidence":0.5,"insufficient_evidence":false}',
   ].join("\n");
 
   const contexto = [
@@ -773,6 +1065,23 @@ export function construirMensajeUsuarioCopiloto(
   }
 }
 
+/**
+ * Segunda barrera sobre la salida del proveedor del copiloto: la respuesta
+ * final se sanitiza y valida antes de devolverla. Si deja residuos sensibles o
+ * no puede sanearse con seguridad, se rechaza (fail-closed) sin propagar el
+ * texto original.
+ */
+export function sanitizarRespuestaCopilotoIA(
+  texto: string,
+  maxChars = 4000,
+): { ok: true; texto: string } | { ok: false; codigo: CodigoExclusionPrivacidad } {
+  const resultado = sanitizarTextoParaIA(texto, { maxChars });
+  if (!resultado.ok) return { ok: false, codigo: resultado.codigo };
+  const limpio = resultado.texto.trim();
+  if (!limpio) return { ok: false, codigo: "entrada_invalida" };
+  return { ok: true, texto: limpio };
+}
+
 export interface EvidenciaCopiloto {
   tipo: string;
   id: string;
@@ -799,6 +1108,37 @@ function objetoPlano(valor: unknown): Record<string, unknown> {
  * deshabilitada (valor por defecto). No invoca proveedores externos ni
  * interpreta: solo resume métricas ya calculadas por las RPC con su cobertura.
  */
+/**
+ * Umbrales de advertencia operativa del copiloto determinista. No son
+ * criterios estadísticos aprobados ni una calibración del modelo; solo evitan
+ * presentar muestras pequeñas o de baja cobertura como conclusiones generales.
+ */
+const COPILOT_MUESTRA_MINIMA_ADVERTENCIA = 20;
+const COPILOT_COBERTURA_BAJA_PCT = 50;
+
+function porcentajeTextoCopiloto(valor: number | null): string {
+  return valor === null ? "sin dato" : `${valor}%`;
+}
+
+function enteroConteoDisponible(valor: unknown, maximo: number | null = null): number | null {
+  if (typeof valor !== "number" || !Number.isInteger(valor) || valor < 0) return null;
+  if (maximo !== null && valor > maximo) return null;
+  return valor;
+}
+
+function sumarConteosDisponibles(...valores: Array<number | null>): number | null {
+  let total = 0;
+  for (const valor of valores) {
+    if (valor === null) return null;
+    total += valor;
+  }
+  return total;
+}
+
+function textoConteoDisponible(valor: number | null): string {
+  return valor === null ? "no disponible" : String(valor);
+}
+
 export function construirRespuestaCopilotoSinIA(entrada: EntradaRespuestaCopilotoSinIA) {
   const coverage = objetoPlano(entrada.overview.coverage);
   const cliente = objetoPlano(coverage.customer);
@@ -815,6 +1155,27 @@ export function construirRespuestaCopilotoSinIA(entrada: EntradaRespuestaCopilot
   const analizadas = analizadasCliente + analizadasAgente;
   const coberturaCliente = numeroONull(cliente.coverage_pct);
   const coberturaAgente = numeroONull(agente.coverage_pct);
+
+  const maxAnalizadasCliente = enteroConteoDisponible(cliente.analyzed);
+  const maxAnalizadasAgente = enteroConteoDisponible(agente.analyzed);
+  const undeterminedCliente = enteroConteoDisponible(
+    distribucion.undetermined,
+    maxAnalizadasCliente,
+  );
+  // La RPC de overview solo expone la distribución de sentimiento del rol
+  // customer. No existe un conteo de undetermined por agente en el contrato
+  // actual; no se infiere ni se asume cero.
+  const undeterminedAgente: number | null = null;
+  const undeterminedTotal = sumarConteosDisponibles(undeterminedCliente, undeterminedAgente);
+  const insufficientCliente = enteroConteoDisponible(
+    cliente.insufficient_evidence,
+    maxAnalizadasCliente,
+  );
+  const insufficientAgente = enteroConteoDisponible(
+    agente.insufficient_evidence,
+    maxAnalizadasAgente,
+  );
+  const insufficientTotal = sumarConteosDisponibles(insufficientCliente, insufficientAgente);
 
   const ticketsMostrados = Math.min(entrada.ticketsRiesgo.length, 15);
   const alertasMostradas = Math.min(entrada.alertas.length, 15);
@@ -842,6 +1203,17 @@ export function construirRespuestaCopilotoSinIA(entrada: EntradaRespuestaCopilot
   );
 
   lineas.push(
+    `Análisis con sentimiento undetermined: cliente ${textoConteoDisponible(undeterminedCliente)}, ` +
+      `agente ${textoConteoDisponible(undeterminedAgente)}, total ${textoConteoDisponible(undeterminedTotal)}. ` +
+      "Undetermined no equivale a insufficient_evidence.",
+  );
+
+  lineas.push(
+    `Análisis con insufficient_evidence=true: cliente ${textoConteoDisponible(insufficientCliente)}, ` +
+      `agente ${textoConteoDisponible(insufficientAgente)}, total ${textoConteoDisponible(insufficientTotal)}.`,
+  );
+
+  lineas.push(
     `Experiencia: ${Math.trunc(numeroONull(experiencia.risky_tickets) ?? 0)} tickets en riesgo, ` +
       `${Math.trunc(numeroONull(experiencia.clients_at_risk) ?? 0)} clientes con señales de riesgo, ` +
       `${Math.trunc(numeroONull(experiencia.tickets_deteriorating) ?? 0)} con deterioro, ` +
@@ -864,6 +1236,45 @@ export function construirRespuestaCopilotoSinIA(entrada: EntradaRespuestaCopilot
   if ((coberturaAgente ?? 0) < 100) {
     limitaciones.push("Cobertura parcial del análisis de respuestas de agente en el periodo.");
   }
+  const coberturaBaja =
+    (coberturaCliente !== null && coberturaCliente < COPILOT_COBERTURA_BAJA_PCT) ||
+    (coberturaAgente !== null && coberturaAgente < COPILOT_COBERTURA_BAJA_PCT);
+  if (coberturaBaja) {
+    limitaciones.push(
+      `Cobertura baja (cliente ${porcentajeTextoCopiloto(coberturaCliente)}, agente ` +
+        `${porcentajeTextoCopiloto(coberturaAgente)}): los resultados no representan al total de interacciones elegibles.`,
+    );
+  }
+  if (elegiblesCliente > 0 && analizadasCliente === 0) {
+    limitaciones.push("Sin análisis de cliente en el periodo/filtros; no hay evidencia para ese rol.");
+  }
+  if (elegiblesAgente > 0 && analizadasAgente === 0) {
+    limitaciones.push("Sin análisis de agente en el periodo/filtros; no hay evidencia para ese rol.");
+  }
+  if (analizadas < COPILOT_MUESTRA_MINIMA_ADVERTENCIA) {
+    limitaciones.push(
+      `Muestra insuficiente o pequeña (${analizadas} análisis): no permite conclusiones generales ni representativas.`,
+    );
+  }
+  limitaciones.push(
+    "No se dispone de conteo de tickets independientes ni de cruce rol-canal en las métricas actuales; " +
+      "no puede descartarse concentración de la muestra ni confusión entre rol y canal.",
+  );
+  limitaciones.push(
+    "No existen etiquetas humanas de referencia en las métricas; esta respuesta no acredita concordancia IA-humano.",
+  );
+  if (undeterminedAgente === null || undeterminedTotal === null) {
+    limitaciones.push(
+      "El conteo de sentimiento undetermined por agente no está disponible en las métricas actuales; " +
+        "no se asume cero ni se calcula un total parcial.",
+    );
+  }
+  if (insufficientTotal === null) {
+    limitaciones.push(
+      "El conteo de insufficient_evidence no está disponible para todos los roles; " +
+        "no se asume cero ni se calcula un total parcial.",
+    );
+  }
   limitaciones.push("Las asociaciones mostradas son descriptivas y no implican causalidad.");
 
   return {
@@ -877,6 +1288,12 @@ export function construirRespuestaCopilotoSinIA(entrada: EntradaRespuestaCopilot
       cobertura_agente_pct: coberturaAgente,
       tickets_riesgo_mostrados: ticketsMostrados,
       alertas_mostradas: alertasMostradas,
+      analisis_undetermined_cliente: undeterminedCliente,
+      analisis_undetermined_agente: undeterminedAgente,
+      analisis_undetermined_total: undeterminedTotal,
+      analisis_insufficient_evidence_cliente: insufficientCliente,
+      analisis_insufficient_evidence_agente: insufficientAgente,
+      analisis_insufficient_evidence_total: insufficientTotal,
     },
     evidencia: entrada.evidencia,
     limitaciones,

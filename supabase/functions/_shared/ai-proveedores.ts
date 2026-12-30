@@ -563,6 +563,9 @@ export async function llamadaChatIA(
           .filter((b: any) => b?.type === "text" && typeof b.text === "string")
           .map((b: any) => b.text)
           .join("");
+        if (!contenido.trim()) {
+          return { ok: false, motivo: "Respuesta vacía del proveedor" };
+        }
         const herramientaPedidas = bloques
           .filter((b: any) => b?.type === "tool_use")
           .map((b: any) => ({
@@ -591,6 +594,10 @@ export async function llamadaChatIA(
       if (!mensaje || typeof mensaje !== "object") {
         return { ok: false, motivo: "Respuesta del proveedor sin message válido." };
       }
+      const contenido = textoDeContenidoCompatible(mensaje.content);
+      if (!contenido.trim()) {
+        return { ok: false, motivo: "Respuesta vacía del proveedor" };
+      }
       const herramientaPedidas = (Array.isArray(mensaje.tool_calls) ? mensaje.tool_calls : []).map(
         (tc: any) => ({
           id: String(tc?.id ?? ""),
@@ -601,7 +608,7 @@ export async function llamadaChatIA(
       );
       return {
         ok: true,
-        contenido: textoDeContenidoCompatible(mensaje.content),
+        contenido,
         herramientaPedidas,
         uso: {
           promptTokens: datos.usage?.prompt_tokens ?? null,

@@ -32,6 +32,7 @@ import {
   construirRespuestaCopilotoSinIA,
   ErrorSanitizacionIA,
   sanitizarErrorParaRegistro,
+  sanitizarRespuestaCopilotoIA,
 } from "../_shared/customer-experience.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -463,6 +464,17 @@ async function manejarCopiloto(req: Request): Promise<Response> {
     }, cors.cabeceras);
   }
 
+  // Fail-closed: la salida del modelo también se valida antes de devolverla.
+  const respuestaSegura = sanitizarRespuestaCopilotoIA(contenidoRespuesta);
+  if (!respuestaSegura.ok) {
+    console.warn(
+      `intelligence-copilot: respuesta excluida por privacidad: ${respuestaSegura.codigo}`,
+    );
+    return respuestaJson(502, {
+      error: "No se pudo obtener una respuesta segura del copiloto de IA. Intenta nuevamente.",
+    }, cors.cabeceras);
+  }
+
   const limitaciones: string[] = [];
   if (Number(clienteCob?.coverage_pct ?? 0) < 100) {
     limitaciones.push("Cobertura parcial del análisis de mensajes de cliente en el periodo.");
@@ -476,7 +488,7 @@ async function manejarCopiloto(req: Request): Promise<Response> {
   }
 
   return respuestaJson(200, {
-    respuesta: contenidoRespuesta,
+    respuesta: respuestaSegura.texto,
     respondido_por_ia: true,
     periodo: { from: desde.toISOString(), to: hasta.toISOString() },
     registros_utilizados: {

@@ -34,8 +34,15 @@ import {
   type ConfigProveedorResuelta,
 } from "../_shared/ai-proveedores.ts";
 import {
+  interpretarSolicitudProcesador,
+  reclamarTrabajo,
+  type ClienteRpcReclamo,
+} from "../_shared/customer-interaction-processor.ts";
+import {
   derivarAlertasExperiencia,
+  EVIDENCE_MIN_EXCERPT_CHARS,
   extraerJsonDeRespuesta,
+  normalizarSalidaAnalisisBruta,
   prepararAnalisisComunicacion,
   PROMPT_VERSION,
   SANITIZER_VERSION,
@@ -100,9 +107,18 @@ const rawAnalysisSchema = z
     evidence: z
       .array(
         z.object({
-          excerpt: z.string(),
-          category: z.string().optional(),
-          explanation: z.string().optional(),
+          excerpt: z
+            .string()
+            .trim()
+            .min(
+              EVIDENCE_MIN_EXCERPT_CHARS,
+              `El extracto debe tener al menos ${EVIDENCE_MIN_EXCERPT_CHARS} caracteres de contexto`,
+            ),
+          category: z.string().trim().min(1).optional(),
+          explanation: z
+            .string()
+            .trim()
+            .min(1, "La explicación de evidencia es obligatoria"),
         }),
       )
       .optional(),
@@ -251,20 +267,21 @@ async function intentarConProveedor(
   const extraido = extraerJsonDeRespuesta(respuesta.contenido);
   if (!extraido.ok) return { ok: false, error: extraido.error };
 
-  const zod = rawAnalysisSchema.safeParse(extraido.value);
+  const normalizado = normalizarSalidaAnalisisBruta(extraido.value);
+  const zod = rawAnalysisSchema.safeParse(normalizado);
   if (!zod.success) {
     const detalle = zod.error.issues
       .slice(0, 3)
       .map((issue) => `${issue.path.join(".") || "raíz"}: ${issue.message}`)
       .join("; ");
-    return { ok: false, error: `Salida IA inválida (Zod): ${detalle}` };
+    return { ok: false, error: `Esquema incompatible: ${detalle}` };
   }
 
   const validado = validarAnalisisComunicacion(zod.data, {
     expectedRole: role,
     content: contenido,
   });
-  if (!validado.ok) return { ok: false, error: validado.error };
+  if (!validado.ok) return { ok: false, error: `Análisis rechazado: ${validado.error}` };
 
   return {
     ok: true,
@@ -419,14 +436,17 @@ async function manejarProcesador(req: Request): Promise<Response> {
     );
   }
 
-  let batchSize = 5;
+  let cuerpo: unknown = {};
   try {
-    const cuerpo = (await req.json().catch(() => ({}))) as { batch_size?: unknown };
-    const n = Number(cuerpo?.batch_size);
-    if (Number.isFinite(n)) batchSize = Math.min(20, Math.max(1, Math.trunc(n)));
-  } catch (_error) {
-    batchSize = 5;
+    cuerpo = await req.json();
+  } catch {
+    cuerpo = {};
   }
+  const solicitud = interpretarSolicitudProcesador(cuerpo);
+  if (!solicitud.ok) {
+    return respuestaJson(400, { ok: false, error: solicitud.error }, cors.cabeceras);
+  }
+  const { jobId, batchSize } = solicitud.solicitud;
 
   const admin = crearClienteAdmin();
 
@@ -459,18 +479,53 @@ async function manejarProcesador(req: Request): Promise<Response> {
   const proveedoresUsados = new Set<string>();
 
   for (let i = 0; i < batchSize; i++) {
-    let job: { job_id: string; interaction_id: string } | null = null;
-    try {
-      const { data, error } = await admin.rpc("reclamar_customer_interaction_job", {
-        p_worker_id: workerId,
-      });
-      if (error) throw new Error(`No se pudo reclamar trabajo: ${error.message}`);
-      job = (data ?? null) as { job_id: string; interaction_id: string } | null;
-    } catch (error) {
-      console.error("process-customer-interaction: error reclamando trabajo:", sanitizarErrorParaRegistro(error));
+    const reclamo = await reclamarTrabajo(
+      admin as unknown as ClienteRpcReclamo,
+      workerId,
+      jobId,
+    );
+    if (!reclamo.ok) {
+      console.error(
+        "process-customer-interaction: error reclamando trabajo:",
+        sanitizarErrorParaRegistro(reclamo.error),
+      );
+      if (jobId) {
+        return respuestaJson(
+          500,
+          {
+            ok: false,
+            error: "No se pudo reclamar el trabajo solicitado",
+            procesados: 0,
+            completados: 0,
+            fallidos: 0,
+            excluidos_privacidad: 0,
+            proveedores: [],
+          },
+          cors.cabeceras,
+        );
+      }
       break;
     }
-    if (!job) break;
+    const job = reclamo.job;
+    if (!job) {
+      if (jobId) {
+        return respuestaJson(
+          200,
+          {
+            ok: true,
+            omitido: "job_no_elegible",
+            job_id: jobId,
+            procesados: 0,
+            completados: 0,
+            fallidos: 0,
+            excluidos_privacidad: 0,
+            proveedores: [],
+          },
+          cors.cabeceras,
+        );
+      }
+      break;
+    }
 
     try {
       const resultado = await procesarTrabajo(admin, config, job.job_id, job.interaction_id);

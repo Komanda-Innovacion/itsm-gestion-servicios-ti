@@ -19,7 +19,7 @@
  * NER ni anonimización completa. Ver privacy-pseudonymization-proposal.md.
  */
 
-export const SANITIZER_VERSION = "2.0";
+export const SANITIZER_VERSION = "2.1";
 /** Versión legacy del sanitizador (procesadores previos a Fase 2.2). */
 export const SANITIZER_VERSION_LEGACY = "1.0";
 
@@ -86,6 +86,13 @@ const RE_EMAIL_OFUSCADO = new RegExp(
 );
 const RE_EMAIL_OFUSCADO_TEST = new RegExp(RE_EMAIL_OFUSCADO.source, "iu");
 
+// Correos parcialmente ocultos con máscaras ("bre***@ejemplo.invalid",
+// "brenda@ejemplo.***"). No son correos válidos completos, pero revelan
+// dominio o parte del identificador; se enmascaran igualmente.
+const RE_CORREO_PARCIAL =
+  /(?:[\p{L}\p{N}._%+-]*[*•●]{1,}[\p{L}\p{N}._%+-]*@[\p{L}\p{N}.*•●-]+(?:\.[\p{L}]{2,})?|[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.*•●-]*[*•●][\p{L}\p{N}.*•●-]*)/gu;
+const RE_CORREO_PARCIAL_TEST = new RegExp(RE_CORREO_PARCIAL.source, "u");
+
 const RE_CURP =
   /\b[A-Z][AEIOUX][A-Z]{2}\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d\b/gi;
 const RE_CURP_TEST =
@@ -97,8 +104,11 @@ const RE_TARJETA =
   /(?<![\d-])(?:\d[ -]?){16,19}(?![\d-])/g;
 const RE_CLABE = /(?<![\d-])\d{18}(?![\d-])/g;
 
+// Teléfono estructurado: prefijo opcional, área opcional entre paréntesis y
+// grupos de 1–4 dígitos separados por un único separador. Evita capturar de
+// forma codiciosa varios números o importes separados por espacios/puntos.
 const RE_TELEFONO =
-  /(?<![\w+])(\+?\d(?:[\d \t().-]{6,}\d))(?:\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6})?(?![\w])/gi;
+  /(?<![\p{L}\p{N}+])(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{1,4}(?:[\s.-]?\d{1,4}){1,5}(?:\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6})?(?![\p{L}\p{N}])/giu;
 
 // Teléfonos locales de 7 a 9 dígitos con contexto explícito de teléfono.
 // Se excluyen contextos de serie/folio/modelo para no confundir números de
@@ -107,13 +117,26 @@ const RE_TELEFONO_CONTEXTO =
   /\b(tel[eé]fono|tel\.?|cel(?:ular)?|m[oó]vil|whatsapp|ll[aá]m(?:ame|ar)(?:\s+al)?|contact(?:[oó]|ar[aá]?)|comunicarse|marcar|mi\s+n[uú]mero|n[uú]mero\s+(?:de\s+contacto|telef[oó]nico))\b([^;\n]{0,60}?)(?:es|al|a|:|#|=)?\s*([+]?\d(?:[\d \t().-]{4,}\d))/giu;
 const RE_TELEFONO_CONTEXTO_TEST = new RegExp(RE_TELEFONO_CONTEXTO.source, "iu");
 
-// Número local aislado de 7 a 9 dígitos: se enmascara salvo que sea fecha/
-// versión o esté etiquetado como serie/folio/ticket/modelo.
-const RE_NUMERO_LOCAL = /(?<![\w+.-])\d{7,9}(?![\w.-])/g;
-const RE_NUMERO_LOCAL_TEST = /(?<![\w+.-])\d{7,9}(?![\w.-])/;
+// Teléfonos parcialmente ocultos con máscaras: "+52 55 **** 5678".
+const RE_TELEFONO_PARCIAL =
+  /(?<![\p{L}\p{N}+])\+?\d(?:[\d \t().*-]|[•●]){4,}\d(?![\p{L}\p{N}])/gu;
 
-const RE_URL = /https?:\/\/[^\s<>"']+/gi;
-const RE_URL_TEST = /https?:\/\/[^\s<>"']+/i;
+function esTelefonoParcialSensible(candidato: string): boolean {
+  const digitos = candidato.replace(/\D/g, "");
+  return digitos.length >= 6 && /[*•●]{2,}/.test(candidato);
+}
+
+// Número local de 7 a 9 dígitos con límites de letra/dígito. Los signos de
+// puntuación adyacentes no bloquean la detección (p. ej. "123456789." o
+// "+123456789"); el contexto decide si es fecha, cantidad decimal o
+// referencia operativa permitida.
+const RE_NUMERO_LOCAL = /(?<![\p{L}\p{N}_])\d{7,9}(?![\p{L}\p{N}_])/gu;
+
+// URLs con esquema/www o dominios desnudos que incluyan ruta/query (se
+// enmascaran solo si `urlSensible` detecta credenciales, tokens o rutas de
+// cuenta; las URLs técnicas públicas se conservan).
+const RE_URL =
+  /(?:https?:\/\/|www\.)[^\s<>"']+|(?<![\w@.-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/?])[^\s<>"']+/gi;
 
 const RE_BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const RE_BEARER_TEST = /\bBearer\s+[A-Za-z0-9._~+/=-]+/i;
@@ -121,9 +144,9 @@ const RE_AUTH_HEADER =
   /\bAuthorization\s*[:=]\s*(?:Bearer\s+)?[^\s,;]+/gi;
 const RE_AUTH_HEADER_TEST = /\bAuthorization\s*[:=]\s*(?:Bearer\s+)?[^\s,;]+/i;
 const RE_LLAVE_PREFIJO =
-  /\b(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b/g;
+  /\b(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|sbp_[A-Za-z0-9]{16,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]{8,}|glpat-[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{16,}|pypi-[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9]{16,}|dop_v1_[A-Za-z0-9]{16,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b/g;
 const RE_LLAVE_PREFIJO_TEST =
-  /\b(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b/i;
+  /\b(?:sk-(?:ant-)?[A-Za-z0-9_-]{8,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|sbp_[A-Za-z0-9]{16,}|sb_(?:secret|publishable)_[A-Za-z0-9_-]{8,}|glpat-[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{16,}|pypi-[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9]{16,}|dop_v1_[A-Za-z0-9]{16,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})\b/i;
 const RE_SECRETO_KV =
   /\b(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token|token|secret|secreto|password|passwd|pwd|contrase[nñ]a|clave)\b["']?\s*[:=]\s*["']?[^\s"',;]{3,}["']?/gi;
 const RE_SECRETO_KV_TEST =
@@ -135,9 +158,17 @@ const RE_HEX_LARGO = /\b[a-fA-F0-9]{32,}\b/g;
 const RE_HEX_LARGO_TEST = /\b[a-fA-F0-9]{32,}\b/;
 
 const RE_ID_PERSONAL =
-  /\b(?:n[uú]mero|nro\.?|no\.?)\s+de\s+(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|contrato|seguridad\s+social|nss|imss)\s*(?:es|:|=)?\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|nss|imss|seguridad\s+social|pasaporte|passport|matr[ií]cula|matricula)\s*(?:id|n[uú]mero|nro\.?|no\.?)?\s*[:=#]\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:mi|el)\s+(?:id|identificador)\s+(?:de\s+(?:cliente|empleado|usuario))?\s*(?:es|:)?\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b|\b(?:id|identificador|matr[ií]cula|matricula)\s*[:=]\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b/gi;
+  /\b(?:n[uú]mero|nro\.?|no\.?)\s+de\s+(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|contrato|seguridad\s+social|nss|imss)\s*(?:es|:|=)?\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|nss|imss|seguridad\s+social|pasaporte|passport|matr[ií]cula|matricula)\s*(?:id|n[uú]mero|nro\.?|no\.?)?\s*[:=#]\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:mi|el)\s+(?:id|identificador)\s+(?:de\s+(?:cliente|empleado|usuario))?\s*(?:es|:)?\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b|\b(?:id|identificador|matr[ií]cula|matricula)\s*[:=]\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b|\b(?:id|identificador|cuenta|contrato)\s+(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{6,}\b/gi;
 const RE_ID_PERSONAL_TEST =
-  /\b(?:n[uú]mero|nro\.?|no\.?)\s+de\s+(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|contrato|seguridad\s+social|nss|imss)\s*(?:es|:|=)?\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|nss|imss|seguridad\s+social|pasaporte|passport|matr[ií]cula|matricula)\s*(?:id|n[uú]mero|nro\.?|no\.?)?\s*[:=#]\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:mi|el)\s+(?:id|identificador)\s+(?:de\s+(?:cliente|empleado|usuario))?\s*(?:es|:)?\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b|\b(?:id|identificador|matr[ií]cula|matricula)\s*[:=]\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b/i;
+  /\b(?:n[uú]mero|nro\.?|no\.?)\s+de\s+(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|contrato|seguridad\s+social|nss|imss)\s*(?:es|:|=)?\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:empleado|cuenta|cliente|socio|p[oó]liza|expediente|nss|imss|seguridad\s+social|pasaporte|passport|matr[ií]cula|matricula)\s*(?:id|n[uú]mero|nro\.?|no\.?)?\s*[:=#]\s*[A-Za-z0-9][A-Za-z0-9-]{2,}\b|\b(?:mi|el)\s+(?:id|identificador)\s+(?:de\s+(?:cliente|empleado|usuario))?\s*(?:es|:)?\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b|\b(?:id|identificador|matr[ií]cula|matricula)\s*[:=]\s*[A-Za-z0-9][A-Za-z0-9-]{3,}\b|\b(?:id|identificador|cuenta|contrato)\s+(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{6,}\b/i;
+
+const RE_ID_PARCIAL =
+  /\b(?:id|identificador|cuenta|contrato)\s*(?:n[uú]mero|no\.?|#|:|=)?\s*[*•●]{2,}\s*[A-Za-z0-9*•●-]*\d[A-Za-z0-9*•●-]*/gi;
+const RE_ID_PARCIAL_TEST = new RegExp(RE_ID_PARCIAL.source, "iu");
+
+const RE_UUID =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi;
+const RE_UUID_TEST = /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i;
 
 const VIA =
   "(?:Calle(?:j[oó]n)?|Avenida|Av\\.?|Boulevard|Blvd\\.?|Calzada|Calz\\.?|Privada|Priv\\.?|Cerrada|Circuito|Cto\\.?|Paseo|Prolongaci[oó]n|Prol\\.?|Carretera|Carr\\.?|Camino|Andador|Retorno|Perif[eé]rico|Eje|Diagonal|Traves[ií]a)";
@@ -231,6 +262,7 @@ const PALABRAS_NO_NOMBRE = new Set([
   "hola", "buenos", "buenas", "días", "dias", "tardes", "noches", "gracias", "muchas",
   "por", "favor", "de", "del", "la", "las", "los", "el", "un", "una", "unos", "unas",
   "y", "o", "que", "con", "sin", "para", "como", "más", "mas", "muy", "no", "sí", "si",
+  "al",
   "estimado", "estimada", "estimados", "estimadas", "señor", "señora", "señorita",
   "caballero", "caballeros", "cliente", "clientes", "usuario", "usuarios", "equipo",
   "estimado/a", "atentamente", "cordialmente", "saludos", "cordiales", "quedo", "atento",
@@ -313,6 +345,40 @@ const FRASES_NO_NOMBRE = new Set([
   "alto riesgo", "bajo riesgo", "riesgo medio", "riesgo alto", "riesgo crítico", "riesgo critico",
 ]);
 
+// Acrónimos y términos técnicos que pueden aparecer en mayúsculas antes de un
+// verbo de reporte sin ser nombres personales. Es una lista explícita: no se
+// infiere que todo token en mayúsculas sea técnico.
+const ACRONIMOS_TECNICOS = new Set([
+  // Sistemas de negocio y gestión
+  "erp", "crm", "srm", "scm", "wms", "mes", "plm", "eam", "hcm", "bpm", "rpa", "pmo",
+  "cms", "lms", "hris", "bi", "etl", "dw", "oltp", "kpi", "sla", "roi", "itil", "cmdb",
+  // Infraestructura, redes y desarrollo
+  "api", "sdk", "cli", "ui", "ux", "db", "sql", "nosql", "http", "https", "ftp", "sftp",
+  "ssh", "tls", "ssl", "dns", "dhcp", "vpn", "lan", "wan", "wifi", "ip", "tcp", "udp",
+  "smtp", "imap", "pop", "rest", "soap", "grpc", "json", "xml", "yaml", "csv", "html",
+  "css", "js", "ts", "php", "jwt", "oauth", "saml", "sso", "mfa", "rbac", "ldap", "ad",
+  "gpo", "aws", "gcp", "saas", "paas", "iaas", "rmm", "edr", "xdr", "siem", "soc", "noc",
+  "ci", "cd", "devops", "qa", "bios", "uefi", "os", "vm", "cpu", "ram", "gpu", "ssd",
+  "hdd", "usb", "nas", "san", "raid", "ups", "pdu", "voip", "pbx", "sap",
+  // Plataformas y tecnologías frecuentes en soporte
+  "vmware", "citrix", "fortinet", "cisco", "meraki", "linux", "ubuntu", "debian", "centos",
+  "redhat", "postgres", "postgresql", "mysql", "mariadb", "mongodb", "redis", "docker",
+  "kubernetes", "k8s", "terraform", "ansible", "jenkins", "gitlab", "github", "jira",
+  "confluence", "slack", "teams", "office", "azure", "windows",
+]);
+
+/**
+ * Clasificación compartida entre `sanitizarNombres` y `tieneResiduoSensible`:
+ * stopwords, términos técnicos y acrónimos explícitos no son nombres.
+ * Los nombres conocidos nunca se consideran términos técnicos.
+ */
+function esTerminoTecnicoONoNombre(token: string): boolean {
+  const bajo = token.toLowerCase();
+  if (NOMBRE_CONOCIDO_SET.has(bajo)) return false;
+  if (PALABRAS_NO_NOMBRE.has(bajo) || FRASES_NO_NOMBRE.has(bajo)) return true;
+  return ACRONIMOS_TECNICOS.has(bajo);
+}
+
 const RE_NOMBRE_GENERAL =
   /(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])((?:[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})(?:\s+(?:(?:de|del|la|las|los|y)\s+){0,2}[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,}){1,2})(?![A-Za-zÁÉÍÓÚÑáéíóúñü])/g;
 const RE_NOMBRE_GENERAL_SIN_G = new RegExp(RE_NOMBRE_GENERAL.source);
@@ -338,13 +404,20 @@ const RE_HONORIFICO = new RegExp(
 );
 const RE_HONORIFICO_SIN_G = new RegExp(RE_HONORIFICO.source, "iu");
 
-const RE_INTRO =
-  /\b(me\s+llamo|mi\s+nombre\s+es|soy|habla|te\s+habla|escribi[oó]|se\s+llama|atendido\s+por|contacto\s+es|firma\s*:?|representante\s+es)(\s+)([A-Za-zÁÉÍÓÚÑáéíóúñü]+(?:\s+(?:(?:de|del|la|las|los|y)\s+){0,2}[A-Za-zÁÉÍÓÚÑáéíóúñü]+){0,4})/gi;
-const RE_INTRO_SIN_G = new RegExp(RE_INTRO.source, "i");
+const TOKEN_INTRO =
+  "[A-Za-zÁÉÍÓÚÑáéíóúñü][A-Za-zÁÉÍÓÚÑáéíóúñü'’_-]*(?:\\.[A-Za-zÁÉÍÓÚÑáéíóúñü0-9_-]+)*";
+const RE_INTRO = new RegExp(
+  `\\b(me\\s+llamo|mi\\s+nombre\\s+es|soy|habla|te\\s+habla|escribi[oó]|se\\s+llama|atendido\\s+por|contacto\\s+es|firma\\s*:?|representante\\s+es|respuesta\\s+de|mensaje\\s+de|correo\\s+de|enviado\\s+por|enviada\\s+por|firmado\\s+por|de\\s+parte\\s+de|cita\\s+de|llamar\\s+a|contactar\\s+a|escribir\\s+a|avisar\\s+a|responder\\s+a|autor\\s*:?|remitente\\s*:?)(\\s+)(${TOKEN_INTRO}(?:\\s+(?:(?:de|del|la|las|los|y)\\s+){0,2}${TOKEN_INTRO}){0,4})`,
+  "giu",
+);
+const RE_INTRO_SIN_G = new RegExp(RE_INTRO.source, "iu");
 
 const RE_SALUDO =
   /\b(Hola|Buenos\s+d[ií]as|Buenas\s+tardes|Buenas\s+noches|Estimado|Estimada|Estimados|Estimadas)([,\s]+)([A-Za-zÁÉÍÓÚÑáéíóúñü]+(?:\s+(?:(?:de|del|la|las|los|y)\s+){0,2}[A-Za-zÁÉÍÓÚÑáéíóúñü]+){0,4})/giu;
 const RE_SALUDO_SIN_G = new RegExp(RE_SALUDO.source, "iu");
+// Vocativo en minúsculas con separador explícito: "Hola, brenda, ...".
+const RE_SALUDO_MINUSCULA =
+  /\b(Hola|Buenos\s+d[ií]as|Buenas\s+tardes|Buenas\s+noches)([,\s]+)([a-záéíóúñü]{2,})(?=\s*[,:;!])/giu;
 
 // Iniciales con punto: "J. Pérez", "J. M. Pérez".
 const RE_NOMBRE_INICIALES =
@@ -367,7 +440,91 @@ const RE_NOMBRE_CONTEXTO_REPORTE_TEST = new RegExp(
   "iu",
 );
 const RE_NOMBRE_DESPUES_DE =
-  /(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])(?:reportado|atendido|registrado|creado|asignado|contactado|solicitado|firmado|enviado|escrito)\s+por\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})(?![A-Za-zÁÉÍÓÚÑáéíóúñü])/giu;
+  /(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])(?:reportado|atendido|registrado|creado|asignado|contactado|solicitado|firmado|enviado|enviada|recibido|respondido|escrito)\s+por\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})(?![A-Za-zÁÉÍÓÚÑáéíóúñü])/giu;
+
+// Encabezados explícitos de remitente/contacto. Un nombre de una sola palabra
+// fuera del léxico (p. ej. "De: Brenda") antes no se detectaba porque
+// `RE_NOMBRE_GENERAL` exige al menos dos palabras capitalizadas.
+const RE_ENCABEZADO_PERSONA =
+  /(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])((?:\*{0,2})(?:De|From|Remitente|Enviado\s+por|Enviada\s+por|Autor|Autora|Firmado\s+por|Firma|Usuario(?:\s+remitente)?|Sender|Nombre(?:\s+completo)?|Contacto|Cliente|Solicitante)(?:\*{0,2})\s*:\s*(?:\*{0,2})\s*)([^\n]*)/giu;
+
+// Nombre visible inmediatamente antes de un correo ya reemplazado por
+// `[CORREO]`: "Brenda <brenda@ejemplo>" -> "Brenda [CORREO]".
+const RE_NOMBRE_ANTES_CORREO =
+  /(?<![\p{L}\p{N}_])((?:\p{L}[\p{L}\p{N}'’.-]{1,})(?:\s+(?:de|del|la|las|los|y)\s+|\s+)?(?:\p{L}[\p{L}\p{N}'’.-]{1,}){0,3})\s+(?=(?:<)?\[CORREO\](?:>)?)/gu;
+
+function tokensAntesDeCorreoParecenNombre(tokens: string[]): boolean {
+  if (tokens.length === 0) return false;
+  const todosNoNombre = tokens.every((token) =>
+    esTerminoTecnicoONoNombre(token.replace(/[.,;:]+$/, "")),
+  );
+  if (todosNoNombre) return false;
+  return tokens.some(
+    (token) =>
+      /^[A-ZÁÉÍÓÚÑ]/.test(token) ||
+      NOMBRE_CONOCIDO_SET.has(token.toLowerCase()) ||
+      /[._\d]/.test(token),
+  );
+}
+
+function esIntroAltoConfianza(verbo: string): boolean {
+  return /^(?:me\s+llamo|mi\s+nombre\s+es|se\s+llama|firma\s*:?|contacto\s+es|atendido\s+por|representante\s+es|escribi[oó]|respuesta\s+de|mensaje\s+de|correo\s+de|enviado\s+por|enviada\s+por|firmado\s+por|de\s+parte\s+de|cita\s+de|llamar\s+a|contactar\s+a|escribir\s+a|avisar\s+a|responder\s+a|autor\s*:?|remitente\s*:?)$/i.test(
+    verbo.trim(),
+  );
+}
+
+function esTokenNombreEncabezado(token: string, permitirMinusculas: boolean): boolean {
+  const limpio = token.replace(/^[("'¿¡]+/, "").replace(/[)"',;:]+$/, "");
+  if (!limpio) return false;
+  if (/^(?:<|@|\[)/.test(limpio)) return false;
+  if (esTerminoTecnicoONoNombre(limpio)) return false;
+  const bajo = limpio.toLowerCase();
+  if (NOMBRE_CONOCIDO_SET.has(bajo)) return true;
+  if (/^[A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñü'’.-]+$/.test(limpio)) return true;
+  if (
+    /^[A-Za-z0-9]*[A-Za-z][A-Za-z0-9._-]{1,}$/.test(limpio) &&
+    /[._\d-]/.test(limpio) &&
+    /^[a-záéíóúñü0-9._-]+$/.test(limpio)
+  ) {
+    return true;
+  }
+  return permitirMinusculas && /^[a-záéíóúñü][a-záéíóúñü'’.-]+$/.test(limpio);
+}
+
+function extraerNombreDeEncabezado(frase: string): { consumido: string } | null {
+  const limpio = frase.trimStart();
+  if (!limpio) return null;
+  if (/^\[[A-ZÁÉÍÓÚ_]+\]/.test(limpio)) return null;
+  const tokens = limpio.split(/\s+/);
+  // En una línea corta sin puntuación de oración permitimos también nombres en
+  // minúsculas (p. ej. "brenda salgado"); en frases largas solo tokens con
+  // forma clara de nombre/usuario.
+  const resto = limpio.replace(/[.!?]+$/, "");
+  const permitirMinusculas = tokens.length <= 4 && !/[.!?]/.test(resto);
+  const esConector = (token: string) => /^(?:de|del|la|las|los|y)$/i.test(token);
+
+  const consumidos: string[] = [];
+  for (let indice = 0; indice < tokens.length && consumidos.length < 5; indice++) {
+    const token = tokens[indice];
+    if (indice > 0 && esConector(token)) {
+      consumidos.push(token);
+      continue;
+    }
+    if (indice === 0 && /^\[[A-ZÁÉÍÓÚ_]+\]/.test(token)) break;
+    const esNombre = esTokenNombreEncabezado(token, permitirMinusculas);
+    if (!esNombre) {
+      if (consumidos.length > 0 && esConector(token)) continue;
+      break;
+    }
+    consumidos.push(token);
+  }
+  // No dejamos conectores colgando al final.
+  while (consumidos.length > 0 && esConector(consumidos[consumidos.length - 1])) {
+    consumidos.pop();
+  }
+  if (consumidos.length === 0) return null;
+  return { consumido: consumidos.join(" ") };
+}
 
 /* ───────────────────────── Utilidades internas ───────────────────────── */
 
@@ -441,7 +598,14 @@ function limpiarHtml(texto: string): string {
     .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
     .replace(/<(?:br|\/p|\/div|\/li)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^>]+>/g, (etiqueta) =>
+      // Conserva únicamente correos simples entre ángulos
+      // ("Nombre <correo@dominio>") para que pasen por la sanitización de
+      // correo; cualquier otra etiqueta HTML se elimina.
+      /^<[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}>$/u.test(etiqueta)
+        ? etiqueta
+        : " ",
+    )
     .replace(/^\s*\*\*(?:Respuesta|Recibido) por correo (?:de|IMAP de):\*\*.*$/gim, " ")
     .replace(/^\s*\*\*Referencia a ticket previo:\*\*.*$/gim, " ");
 }
@@ -531,6 +695,21 @@ function pareceBloqueFirma(restoLinea: string, restantes: string[]): boolean {
   }
   if (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+/.test(texto)) return true;
   if (RE_NOMBRE_CONOCIDO_TEST.test(texto)) return true;
+  // Nombre de una sola palabra tras el cierre: "Atentamente,\nBrenda".
+  const lineas = texto
+    .split("\n")
+    .map((linea) => linea.trim())
+    .filter(Boolean);
+  if (lineas.length === 0) return false;
+  if (
+    lineas.every((linea) =>
+      /^(?:[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+|[A-ZÁÉÍÓÚÑ]{2,})(?:\s+(?:[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+|[A-ZÁÉÍÓÚÑ]{2,})){0,3}$/.test(
+        linea,
+      )
+    )
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -549,6 +728,13 @@ function extraerNombreAlInicio(
     if (NOMBRE_CONOCIDO_SET.has(bajo)) return true;
     if (PALABRAS_NO_NOMBRE.has(bajo)) return false;
     if (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,}$/.test(limpio)) return true;
+    if (
+      permitirMinusculasDesconocidas &&
+      /[._\d]/.test(limpio) &&
+      /^[a-záéíóúñü][a-záéíóúñü0-9._-]+$/.test(limpio)
+    ) {
+      return true;
+    }
     return (
       permitirMinusculasDesconocidas &&
       /^[a-záéíóúñü]{2,}$/.test(limpio)
@@ -612,6 +798,7 @@ function sanitizarCredenciales(texto: string): string {
 
 function sanitizarIdentificadores(texto: string): string {
   let salida = texto;
+  salida = salida.replace(RE_UUID, MARCADORES.identificador);
   salida = salida.replace(RE_CURP, MARCADORES.identificador);
   salida = salida.replace(RE_RFC, MARCADORES.identificador);
   salida = salida.replace(RE_CLABE, (candidato) => {
@@ -628,6 +815,7 @@ function sanitizarIdentificadores(texto: string): string {
       : candidato;
   });
   salida = salida.replace(RE_ID_PERSONAL, MARCADORES.identificador);
+  salida = salida.replace(RE_ID_PARCIAL, MARCADORES.identificador);
   return salida;
 }
 
@@ -643,18 +831,54 @@ function esFechaHoraOVersion(candidato: string): boolean {
   return false;
 }
 
+// Referencias operativas explícitas que pueden conservar números de 7-8
+// dígitos. Se excluyen contextos de identificadores personales (id, cuenta,
+// contrato, identificador) para que no escapen como si fueran series técnicas.
 function esContextoDeSerie(antes: string): boolean {
-  return /(?:serie|serial|modelo|folio|ticket|orden|pedido|factura|contrato|cuenta|extensi[oó]n|versi[oó]n|error|c[oó]digo|incidente|evento|id|identificador)\s*(?:n[uú]mero|no\.?|#|:|=)?\s*$/i.test(
+  return /(?:serie|serial|modelo|folio|ticket|orden|pedido|factura|versi[oó]n|error|c[oó]digo|incidente|evento)\s*(?:n[uú]mero|no\.?|#|:|=)?\s*$/i.test(
     antes,
   );
 }
 
-function esContextoDeSerieParaNumero(antes: string, prefijoCoincidencia: string): boolean {
+function esContextoDeSerieParaNumero(
+  antes: string,
+  prefijoCoincidencia: string,
+  longitudDigitos = 0,
+): boolean {
+  if (longitudDigitos > 8) return false;
   return esContextoDeSerie(antes) || esContextoDeSerie(prefijoCoincidencia.trimEnd());
 }
 
+// Cantidades decimales legítimas (importes/mediciones). Evita convertirlas en
+// teléfono cuando tienen 7-9 dígitos enteros.
+function esCantidadDecimalEnTexto(texto: string, inicio: number, fin: number): boolean {
+  let ini = inicio;
+  let f = fin;
+  while (ini > 0 && /[\d.,]/.test(texto[ini - 1] ?? "")) ini--;
+  while (f < texto.length && /[\d.,]/.test(texto[f] ?? "")) f++;
+  const token = texto.slice(ini, f).replace(/[.,]+$/, "");
+  if (!/[.,]\d{1,4}$/.test(token)) return false;
+  return /^\d{1,3}(?:[.,]\d{3})*[.,]\d{1,4}$/.test(token) || /^\d+[.,]\d{1,4}$/.test(token);
+}
+
+function esReferenciaNumericaPermitida(
+  texto: string,
+  inicio: number,
+  fin: number,
+  candidato: string,
+): boolean {
+  if (esFechaHoraOVersion(candidato)) return true;
+  if (esCantidadDecimalEnTexto(texto, inicio, fin)) return true;
+  const antes = texto.slice(Math.max(0, inicio - 60), inicio);
+  if (candidato.length <= 8 && esContextoDeSerie(antes)) return true;
+  return false;
+}
+
 function sanitizarTelefonos(texto: string): string {
-  let salida = texto.replace(
+  let salida = texto.replace(RE_TELEFONO_PARCIAL, (candidato) =>
+    esTelefonoParcialSensible(candidato) ? MARCADORES.telefono : candidato,
+  );
+  salida = salida.replace(
     RE_TELEFONO_CONTEXTO,
     (
       coincidencia,
@@ -667,36 +891,50 @@ function sanitizarTelefonos(texto: string): string {
       const antes = String(origen).slice(Math.max(0, Number(offset) - 40), Number(offset));
       const inicioNumero = coincidencia.lastIndexOf(numero);
       const prefijo = inicioNumero >= 0 ? coincidencia.slice(0, inicioNumero) : "";
+      const digitos = numero.replace(/\D/g, "");
       // Evaluar el contexto de serie sobre el texto inmediatamente anterior al
       // número (p. ej. "Contacto para el ticket "), no solo antes de la palabra
       // clave completa.
-      if (esContextoDeSerieParaNumero(antes, prefijo)) return coincidencia;
+      if (esContextoDeSerieParaNumero(antes, prefijo, digitos.length)) return coincidencia;
       if (esFechaHoraOVersion(numero)) return coincidencia;
-      const digitos = numero.replace(/\D/g, "");
       if (digitos.length < 7 || digitos.length > 15) return coincidencia;
       return `${prefijo}${MARCADORES.telefono}`;
     },
   );
 
-  salida = salida.replace(RE_TELEFONO, (candidato) => {
-    const sinExtension = candidato.replace(
-      /\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6}$/i,
-      "",
-    );
-    if (esFechaHoraOVersion(sinExtension)) return candidato;
-    const digitos = sinExtension.replace(/\D/g, "");
-    if (digitos.length < 7 || digitos.length > 15) return candidato;
-    const tieneSeparador =
-      /[+()\s.-]/.test(sinExtension) && /[+()\s.-]/.test(sinExtension.slice(1));
-    if (digitos.length >= 10) return MARCADORES.telefono;
-    if (digitos.length >= 8 && tieneSeparador) return MARCADORES.telefono;
-    return candidato;
-  });
+  salida = salida.replace(
+    RE_TELEFONO,
+    (candidato, offset: number, origen: string) => {
+      const sinExtension = candidato.replace(
+        /\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6}$/i,
+        "",
+      );
+      if (esFechaHoraOVersion(sinExtension)) return candidato;
+      if (
+        esCantidadDecimalEnTexto(
+          String(origen),
+          Number(offset),
+          Number(offset) + candidato.length,
+        )
+      ) {
+        return candidato;
+      }
+      const digitos = sinExtension.replace(/\D/g, "");
+      if (digitos.length < 7 || digitos.length > 15) return candidato;
+      const tieneSeparador =
+        /[+()\s.-]/.test(sinExtension) && /[+()\s.-]/.test(sinExtension.slice(1));
+      if (digitos.length >= 10) return MARCADORES.telefono;
+      if (digitos.length >= 8 && tieneSeparador) return MARCADORES.telefono;
+      return candidato;
+    },
+  );
 
   salida = salida.replace(RE_NUMERO_LOCAL, (candidato, offset: number, origen: string) => {
-    const antes = String(origen).slice(Math.max(0, Number(offset) - 40), Number(offset));
-    if (esContextoDeSerie(antes)) return candidato;
-    if (esFechaHoraOVersion(candidato)) return candidato;
+    const inicio = Number(offset);
+    const fin = inicio + candidato.length;
+    if (esReferenciaNumericaPermitida(String(origen), inicio, fin, candidato)) {
+      return candidato;
+    }
     return MARCADORES.telefono;
   });
   return salida;
@@ -738,6 +976,26 @@ function sanitizarDirecciones(texto: string): string {
 function sanitizarNombres(texto: string): string {
   let salida = texto;
 
+  // Encabezados explícitos de remitente/contacto (incluye negritas markdown).
+  salida = reemplazarConNombre(salida, RE_ENCABEZADO_PERSONA, (grupos, coincidencia) => {
+    const etiqueta = grupos[0] ?? "";
+    const contenido = grupos[1] ?? "";
+    const extraido = extraerNombreDeEncabezado(contenido);
+    if (!extraido) return coincidencia;
+    const indice = contenido.indexOf(extraido.consumido);
+    if (indice < 0) return coincidencia;
+    return `${etiqueta}${contenido.slice(0, indice)}${MARCADORES.nombre}${
+      contenido.slice(indice + extraido.consumido.length)
+    }`;
+  });
+
+  // Nombre visible junto al correo ya marcado: "Brenda [CORREO]".
+  salida = salida.replace(RE_NOMBRE_ANTES_CORREO, (coincidencia) => {
+    const tokens = coincidencia.trim().split(/\s+/).filter(Boolean);
+    if (!tokensAntesDeCorreoParecenNombre(tokens)) return coincidencia;
+    return `${MARCADORES.nombre} `;
+  });
+
   salida = reemplazarConNombre(salida, RE_HONORIFICO, (grupos) => {
     const titulo = grupos[0];
     const frase = grupos[1] ?? "";
@@ -750,10 +1008,7 @@ function sanitizarNombres(texto: string): string {
     const verbo = grupos[0];
     const espacio = grupos[1];
     const frase = grupos[2] ?? "";
-    const altoConfianza =
-      /^(?:me\s+llamo|mi\s+nombre\s+es|se\s+llama|firma\s*:?|contacto\s+es|atendido\s+por|representante\s+es|escribi[oó])$/i.test(
-        verbo.trim(),
-      );
+    const altoConfianza = esIntroAltoConfianza(verbo);
     const extraido = extraerNombreAlInicio(frase, altoConfianza);
     if (!extraido) return `${verbo}${espacio}${frase}`;
     return `${verbo}${espacio}${MARCADORES.nombre}${frase.slice(extraido.consumido.length)}`;
@@ -768,13 +1023,25 @@ function sanitizarNombres(texto: string): string {
     return `${saludo}${separador}${MARCADORES.nombre}${frase.slice(extraido.consumido.length)}`;
   });
 
+  salida = salida.replace(
+    RE_SALUDO_MINUSCULA,
+    (coincidencia, saludo: string, separador: string, nombre: string) => {
+      if (esTerminoTecnicoONoNombre(String(nombre))) return coincidencia;
+      return `${saludo}${separador}${MARCADORES.nombre}`;
+    },
+  );
+
   salida = salida.replace(RE_NOMBRE_INICIALES, MARCADORES.nombre);
 
   salida = salida.replace(RE_NOMBRE_CONTEXTO_REPORTE, (coincidencia, nombre: string) => {
-    const bajo = String(nombre).toLowerCase();
-    if (PALABRAS_NO_NOMBRE.has(bajo) || FRASES_NO_NOMBRE.has(bajo)) return coincidencia;
-    if (/^[A-ZÁÉÍÓÚÑ]{2,}$/.test(String(nombre))) return coincidencia;
-    const resto = coincidencia.slice(String(nombre).length);
+    const token = String(nombre);
+    const bajo = token.toLowerCase();
+    if (esTerminoTecnicoONoNombre(token)) return coincidencia;
+    // Token en mayúsculas no reconocido como término técnico:
+    // - si es nombre conocido, se enmascara;
+    // - si es ambiguo, se deja para que la validación final fail-closed lo bloquee.
+    if (/^[A-ZÁÉÍÓÚÑ]{2,}$/.test(token) && !NOMBRE_CONOCIDO_SET.has(bajo)) return coincidencia;
+    const resto = coincidencia.slice(token.length);
     return `${MARCADORES.nombre}${resto}`;
   });
 
@@ -817,7 +1084,8 @@ function contarMarcadores(texto: string): Record<TipoMarcador, number> {
 }
 
 function tieneSospechaPersonalNoResuelta(texto: string): boolean {
-  const marcadorSiguiente = /^\s*\[[A-ZÁÉÍÓÚ_]+\]/;
+  // Acepta comillas o paréntesis alrededor del marcador ya sanitizado.
+  const marcadorSiguiente = /^\s*["'“”‘’(]?\s*\[[A-ZÁÉÍÓÚ_]+\]/;
 
   const declaracion = /\b(?:mi|el|la)\s+(?:nombre|correo(?:\s+electr[oó]nico)?|tel[eé]fono|celular|domicilio|direcci[oó]n|n[uú]mero(?:\s+de\s+contacto)?|rfc|curp)\s*(?:es|:|=)\s*([\s\S]{1,120})/i.exec(
     texto,
@@ -845,8 +1113,11 @@ function tieneSospechaPersonalNoResuelta(texto: string): boolean {
 function tieneResiduoSensible(texto: string): boolean {
   if (RE_EMAIL_TEST.test(texto)) return true;
   if (RE_EMAIL_OFUSCADO_TEST.test(texto)) return true;
+  if (RE_CORREO_PARCIAL_TEST.test(texto)) return true;
+  if (RE_ID_PARCIAL_TEST.test(texto)) return true;
   if (RE_CURP_TEST.test(texto)) return true;
   if (RE_RFC_TEST.test(texto)) return true;
+  if (RE_UUID_TEST.test(texto)) return true;
   if (RE_BEARER_TEST.test(texto)) return true;
   if (RE_AUTH_HEADER_TEST.test(texto)) return true;
   if (RE_LLAVE_PREFIJO_TEST.test(texto)) return true;
@@ -858,22 +1129,30 @@ function tieneResiduoSensible(texto: string): boolean {
   if (RE_COLONIA_TEST.test(texto)) return true;
   if (RE_DIRECCION_TEST.test(texto)) return true;
   if (RE_NOMBRE_INICIALES_TEST.test(texto)) return true;
+  if (RE_NOMBRE_CONOCIDO_TEST.test(texto)) return true;
   const contextoDireccion = RE_DIRECCION_CONTEXTO_TEST.exec(texto);
   if (contextoDireccion) {
     const contenido = contextoDireccion[2] ?? "";
     if (!/^\s*\[[A-ZÁÉÍÓÚ_]+\]/.test(contenido)) return true;
   }
 
-  const urlMatch = texto.match(RE_URL_TEST);
-  if (urlMatch && urlSensible(urlMatch[0])) return true;
+  for (const urlMatch of texto.matchAll(new RegExp(RE_URL.source, "gi"))) {
+    if (urlSensible(urlMatch[0])) return true;
+  }
 
-  for (const coincidencia of texto.matchAll(new RegExp(RE_TELEFONO.source, "gi"))) {
+  for (const coincidencia of texto.matchAll(new RegExp(RE_TELEFONO_PARCIAL.source, "gu"))) {
+    if (esTelefonoParcialSensible(coincidencia[0])) return true;
+  }
+
+  for (const coincidencia of texto.matchAll(new RegExp(RE_TELEFONO.source, "giu"))) {
     const candidato = coincidencia[0];
+    const indice = coincidencia.index ?? 0;
     const sinExtension = candidato.replace(
       /\s*(?:ext\.?|extensi[oó]n|extension|x)\s*\d{1,6}$/i,
       "",
     );
     if (esFechaHoraOVersion(sinExtension)) continue;
+    if (esCantidadDecimalEnTexto(texto, indice, indice + candidato.length)) continue;
     const digitos = sinExtension.replace(/\D/g, "");
     if (digitos.length >= 10 && digitos.length <= 15) return true;
   }
@@ -888,29 +1167,48 @@ function tieneResiduoSensible(texto: string): boolean {
     const prefijo = inicioNumero >= 0 ? coincidencia.slice(0, inicioNumero) : "";
     const digitos = numero.replace(/\D/g, "");
     if (
-      !esContextoDeSerieParaNumero(antes, prefijo) &&
+      !esContextoDeSerieParaNumero(antes, prefijo, digitos.length) &&
       digitos.length >= 7 &&
       digitos.length <= 15
     ) {
       return true;
     }
   }
-  for (const coincidencia of texto.matchAll(new RegExp(RE_NUMERO_LOCAL.source, "g"))) {
+  for (const coincidencia of texto.matchAll(new RegExp(RE_NUMERO_LOCAL.source, "gu"))) {
     const candidato = coincidencia[0];
     const indice = coincidencia.index ?? 0;
-    const antes = texto.slice(Math.max(0, indice - 40), indice);
-    if (esContextoDeSerie(antes)) continue;
-    if (esFechaHoraOVersion(candidato)) continue;
-    if (RE_NUMERO_LOCAL_TEST.test(candidato)) return true;
+    if (
+      esReferenciaNumericaPermitida(
+        texto,
+        indice,
+        indice + candidato.length,
+        candidato,
+      )
+    ) {
+      continue;
+    }
+    return true;
+  }
+
+  // Residuos de remitente/contacto o nombre junto a correo.
+  for (const coincidencia of texto.matchAll(new RegExp(RE_ENCABEZADO_PERSONA.source, "giu"))) {
+    const contenido = coincidencia[2] ?? "";
+    if (extraerNombreDeEncabezado(contenido)) return true;
+  }
+  for (const coincidencia of texto.matchAll(new RegExp(RE_NOMBRE_ANTES_CORREO.source, "gu"))) {
+    const tokens = coincidencia[1].trim().split(/\s+/).filter(Boolean);
+    if (tokensAntesDeCorreoParecenNombre(tokens)) return true;
+  }
+
+  for (const coincidencia of texto.matchAll(new RegExp(RE_SALUDO_MINUSCULA.source, "giu"))) {
+    const nombre = String(coincidencia[3] ?? "");
+    if (nombre && !esTerminoTecnicoONoNombre(nombre)) return true;
   }
 
   const coincidenciaIntro = RE_INTRO_SIN_G.exec(texto);
   if (coincidenciaIntro) {
     const verbo = (coincidenciaIntro[1] ?? "").trim();
-    const altoConfianza =
-      /^(?:me\s+llamo|mi\s+nombre\s+es|se\s+llama|firma\s*:?|contacto\s+es|atendido\s+por|representante\s+es|escribi[oó])$/i.test(
-        verbo,
-      );
+    const altoConfianza = esIntroAltoConfianza(verbo);
     const frase = coincidenciaIntro[3] ?? "";
     if (extraerNombreAlInicio(frase, altoConfianza)) return true;
   }
@@ -926,8 +1224,8 @@ function tieneResiduoSensible(texto: string): boolean {
   }
   const contextoReporte = RE_NOMBRE_CONTEXTO_REPORTE_TEST.exec(texto);
   if (contextoReporte) {
-    const nombre = String(contextoReporte[1] ?? "").toLowerCase();
-    if (!PALABRAS_NO_NOMBRE.has(nombre) && !FRASES_NO_NOMBRE.has(nombre)) return true;
+    const nombre = String(contextoReporte[1] ?? "");
+    if (!esTerminoTecnicoONoNombre(nombre)) return true;
   }
   const general = RE_NOMBRE_GENERAL_SIN_G.exec(texto);
   if (general) {
@@ -970,6 +1268,7 @@ export function sanitizarTextoParaIA(
     salida = sanitizarUrls(salida);
     salida = sanitizarCredenciales(salida);
     salida = salida.replace(RE_EMAIL_OFUSCADO, MARCADORES.correo);
+    salida = salida.replace(RE_CORREO_PARCIAL, MARCADORES.correo);
     salida = salida.replace(RE_EMAIL, MARCADORES.correo);
     salida = sanitizarIdentificadores(salida);
     salida = sanitizarTelefonos(salida);
