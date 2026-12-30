@@ -6503,6 +6503,8 @@ export type Database = {
           description_html: string | null
           id: string
           incident_severity: string | null
+          interaction_channel: string | null
+          interaction_role: string | null
           merged_at: string | null
           merged_into: string | null
           policy_tier_snapshot: string | null
@@ -6534,6 +6536,8 @@ export type Database = {
           description_html?: string | null
           id?: string
           incident_severity?: string | null
+          interaction_channel?: string | null
+          interaction_role?: string | null
           merged_at?: string | null
           merged_into?: string | null
           policy_tier_snapshot?: string | null
@@ -6564,6 +6568,8 @@ export type Database = {
           description_html?: string | null
           id?: string
           incident_severity?: string | null
+          interaction_channel?: string | null
+          interaction_role?: string | null
           merged_at?: string | null
           merged_into?: string | null
           policy_tier_snapshot?: string | null

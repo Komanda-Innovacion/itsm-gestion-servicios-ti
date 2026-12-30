@@ -194,6 +194,8 @@ export const ticketCrudService = {
         requires_admin_clearance,
         incident_severity,
         channel,
+        interaction_channel,
+        interaction_role,
         branch_id,
         contact_id,
         ticket_categories(id, name, color, description, requires_asset),

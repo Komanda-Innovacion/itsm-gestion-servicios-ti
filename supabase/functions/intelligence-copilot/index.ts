@@ -41,7 +41,14 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "
 
 const ROLES_STAFF = new Set(["admin", "owner", "tecnico", "auditor"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CANALES = new Set(["email", "ticket_comment", "phone"]);
+const CANALES = new Set([
+  "email",
+  "ticket_comment",
+  "phone",
+  "whatsapp",
+  "in_person",
+  "other",
+]);
 const SENTIMIENTOS = new Set(["positive", "neutral", "negative", "mixed", "undetermined"]);
 const RIESGOS = new Set(["low", "medium", "high", "critical"]);
 
