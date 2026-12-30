@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
-import { Activity, AlertTriangle, FileSearch, MessageSquare, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, ChevronDown, FileSearch, MessageSquare, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTicketExperienceTimeline } from "@/hooks/useCustomerInteractionAnalysis";
 import {
@@ -83,6 +84,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
   const { data, isLoading, error, refetch } = useTicketExperienceTimeline(ticketId, canView);
   const [evidencia, setEvidencia] = useState<EvidenceDialogData | null>(null);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [expandida, setExpandida] = useState(false);
 
   const items = useMemo(
     () =>
@@ -133,30 +135,44 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="h-4 w-4 text-primary" />
-                Evolución de experiencia del ticket
-              </CardTitle>
-              <CardDescription>
-                Timeline cronológico de mensajes de cliente y respuestas de agente analizadas.
-                Mensajes internos, de sistema y de autor desconocido se excluyen.
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">
-                {analizadas} de {items.length} analizadas
-              </Badge>
-              <Badge variant="secondary">
-                Evolución: {EVOLUTION_LABEL[evolucion]}
-              </Badge>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
+      <Collapsible open={expandida} onOpenChange={setExpandida}>
+        <Card>
+          <CardHeader className="p-0">
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                aria-expanded={expandida}
+                className="flex w-full flex-wrap items-start justify-between gap-2 rounded-t-lg px-6 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Evolución de experiencia del ticket
+                  </CardTitle>
+                  <CardDescription>
+                    Timeline cronológico de mensajes de cliente y respuestas de agente analizadas.
+                    Mensajes internos, de sistema y de autor desconocido se excluyen.
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">
+                    {analizadas} de {items.length} analizadas
+                  </Badge>
+                  <Badge variant="secondary">
+                    Evolución: {EVOLUTION_LABEL[evolucion]}
+                  </Badge>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
+                      expandida ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </div>
+              </button>
+            </CollapsibleTrigger>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent>
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -340,8 +356,10 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
               sustituyen la revisión del caso ni constituyen evaluación de desempeño laboral.
             </p>
           )}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
 
       <InteractionEvidenceDialog
         open={dialogoAbierto}
