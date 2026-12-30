@@ -1,5 +1,86 @@
 # Pruebas
 
+## Ejecutadas tras Fase 2.4 de corrección de hallazgos (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
+
+Validaciones exclusivamente locales, con datos sintéticos, sin operaciones
+remotas, sin aplicar migraciones y sin llamadas reales a proveedores IA.
+
+```bash
+npx vitest run tests/sanitizacionIA.test.ts tests/customerExperience.test.ts tests/customerExperiencePrivacyVersioning.test.ts
+# 3 archivos, 86 pruebas pasaron.
+
+npx vitest run
+# 631 pasaron, 2 fallos preexistentes ajenos al cambio (633 total):
+# tests/ticketEmailTemplates.test.ts (URL base) y tests/transferService.test.ts (orden).
+
+npm run build
+# Exitoso.
+
+npx tsc -p tsconfig.app.json --noEmit
+# 0 errores en archivos auditados; persisten 128 errores preexistentes en otros módulos.
+
+npm run lint
+# 0 errores nuevos en archivos auditados; persisten 2 errores preexistentes en AuditDashboard.tsx
+# (líneas 486 y 520) y warnings preexistentes.
+
+docker run --rm -v "$PWD":/work:ro -w /work denoland/deno:latest \
+  deno check --no-lock supabase/functions/_shared/sanitizacion-ia.ts \
+  supabase/functions/_shared/customer-experience.ts \
+  supabase/functions/_shared/ai-proveedores.ts \
+  supabase/functions/process-customer-interaction/index.ts \
+  supabase/functions/intelligence-copilot/index.ts
+# exit 0.
+```
+
+### Cobertura nueva Fase 2.4
+
+- **H-23-01:** contrato SQL/TS de versionado (`tests/customerExperiencePrivacyVersioning.test.ts`):
+  payload sin `sanitizer_version` → legacy `'1.0'` (nunca `'2.0'`), payload
+  `1.0`/`2.0`, registro histórico sin versión, detección de obsoletos,
+  idempotencia/UPSERT y migración aplicada antes de actualizar Edge Functions.
+  Escenarios SQL reproducibles en
+  `tests/sql/customer-experience/escenarios_versionado_h23_01.sql` (no
+  ejecutados).
+- **H-23-02:** nombres antes de verbos acentuados (`Zulema reportó`, `José
+  reportó`, `María informó`) y tras “por” (`Reportado por José`, `reportado
+  por Ángel`) sin fragmentos residuales.
+- **H-23-03:** `sanitizarErrorParaRegistro` con `Error`, string, `null`,
+  `undefined`, símbolo, función, `BigInt`, objeto con `toString/valueOf` que
+  lanza, `Error` con getter `message` que lanza y objeto sin prototipo; nunca
+  lanza ni filtra contenido.
+- **H-23-04:** preserva IP/de red, `monitor`/`proceso` no son nombres,
+  profesiones tras “soy” (`desarrollador`, `contador`), número de ticket y
+  código de error no se confunden con teléfono; teléfonos reales siguen
+  protegidos.
+- **H-23-05/06/07:** contrato SQL de alertas activas actualizadas/resueltas con
+  trazabilidad, bloqueo `FOR UPDATE SKIP LOCKED`, omisión de `processing`,
+  preservación de `attempts` en `pending`, cierre de trabajos huérfanos y
+  `NOTIFY pgrst`. Escenarios de concurrencia reproducibles en
+  `tests/sql/customer-experience/escenarios_concurrencia_h23_06.sql` (no
+  ejecutados).
+- **H-23-08:** homóglifos Unicode en correos (`[CORREO]`), nombres aislados y
+  apodos desconocidos (límite documentado), nombres en minúsculas con contexto,
+  referencias implícitas, IPv4/IPv6 y datos técnicos preservados. No se
+  promete anonimización completa.
+- **H-25-01/02 (Fase 2.6):** idempotencia de alertas en reintentos (sin
+  `UPDATE`/evento si no cambia `analysis_id` o campos relevantes), cambio real
+  con un solo evento, resolución automática/manual respetada, concurrencia y
+  contrato de permisos de `registrar_customer_interaction` (owner `postgres`
+  únicamente). Escenarios SQL reproducibles en
+  `tests/sql/customer-experience/escenarios_alertas_h25_01.sql` y
+  `escenarios_permisos_h25_02.sql`, validados en PostgreSQL 16 local efímero
+  según `privacy-security-audit-phase-2-6.md`.
+- **Fase 2.8 (consolidación):** pruebas nuevas `tests/cors.test.ts`
+  (`_shared/cors.ts`: compatibilidad producción/local, orígenes explícitos y
+  múltiples sin comodines, staging estricto `APP_ENV=staging` con rechazo de
+  `*`/vacío/origen ajeno, sin credenciales CORS) y
+  `tests/vercelCspStaging.test.ts` (`scripts/vercel-csp-staging.mjs`: CSP de
+  staging sin el host de producción, sin mutar `vercel.json` y rechazo de
+  producción/placeholders/HTTP). Resultados Fase 2.8: focalizadas 100/100;
+  suite completa 645 PASS / 2 fallos preexistentes; build PASS; 128 errores
+  TypeScript preexistentes; 2 errores lint preexistentes; Deno check exit 0 en
+  módulos modificados y dependencias. Sin operaciones remotas ni commits.
+
 ## Ejecutadas tras Fase 2.2 de privacidad (2026-12-29, rama `feature/komanda-intelligence-dashboard`)
 
 Todas las validaciones fueron locales, con datos sintéticos y sin operaciones

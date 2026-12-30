@@ -25,6 +25,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { autorizarLlamada, respuestaNoAutorizado } from "../_shared/edge-auth.ts";
+import { evaluarCors } from "../_shared/cors.ts";
 import { conTelemetriaEdge } from "../_shared/telemetria.ts";
 import {
   llamadaChatIA,
@@ -48,15 +49,12 @@ import {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") || "*";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function respuestaJson(status: number, cuerpo: unknown): Response {
+function respuestaJson(
+  status: number,
+  cuerpo: unknown,
+  corsHeaders: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(cuerpo), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -390,17 +388,32 @@ async function procesarTrabajo(
 }
 
 async function manejarProcesador(req: Request): Promise<Response> {
+  const cors = evaluarCors(req);
+  if (cors.estado === 503 && cors.motivoError) {
+    console.error(`process-customer-interaction: CORS: ${cors.motivoError}`);
+  }
+  if (cors.bloqueada) {
+    return respuestaJson(
+      cors.estado ?? 403,
+      { error: cors.mensaje ?? "Origen no permitido" },
+      cors.cabeceras,
+    );
+  }
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: cors.cabeceras });
   }
   if (req.method !== "POST") {
-    return respuestaJson(405, { error: "Método no permitido" });
+    return respuestaJson(405, { error: "Método no permitido" }, cors.cabeceras);
   }
 
   const autorizacion = await autorizarLlamada(req);
-  if (!autorizacion.autorizado) return respuestaNoAutorizado(corsHeaders);
+  if (!autorizacion.autorizado) return respuestaNoAutorizado(cors.cabeceras);
   if (autorizacion.rol !== "service_role") {
-    return respuestaJson(403, { error: "No autorizado: el procesador es interno" });
+    return respuestaJson(
+      403,
+      { error: "No autorizado: el procesador es interno" },
+      cors.cabeceras,
+    );
   }
 
   let batchSize = 5;
@@ -419,7 +432,11 @@ async function manejarProcesador(req: Request): Promise<Response> {
     config = await cargarConfiguracionIA(admin);
   } catch (error) {
     console.error("process-customer-interaction: error leyendo configuración:", sanitizarErrorParaRegistro(error));
-    return respuestaJson(500, { error: "No se pudo leer la configuración de IA" });
+    return respuestaJson(
+      500,
+      { error: "No se pudo leer la configuración de IA" },
+      cors.cabeceras,
+    );
   }
 
   if (!config.habilitado) {
@@ -429,7 +446,7 @@ async function manejarProcesador(req: Request): Promise<Response> {
       procesados: 0,
       completados: 0,
       fallidos: 0,
-    });
+    }, cors.cabeceras);
   }
 
   const workerId = `processor:${crypto.randomUUID().slice(0, 8)}`;
@@ -498,7 +515,7 @@ async function manejarProcesador(req: Request): Promise<Response> {
     fallidos,
     excluidos_privacidad: excluidosPrivacidad,
     proveedores: Array.from(proveedoresUsados),
-  });
+  }, cors.cabeceras);
 }
 
 async function manejarProcesadorSeguro(req: Request): Promise<Response> {
@@ -511,7 +528,11 @@ async function manejarProcesadorSeguro(req: Request): Promise<Response> {
       "process-customer-interaction: error interno no controlado:",
       sanitizarErrorParaRegistro(error),
     );
-    return respuestaJson(500, { error: "Error interno del procesador de experiencia" });
+    return respuestaJson(
+      500,
+      { error: "Error interno del procesador de experiencia" },
+      evaluarCors(req).cabeceras,
+    );
   }
 }
 

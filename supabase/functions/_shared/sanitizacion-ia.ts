@@ -20,6 +20,8 @@
  */
 
 export const SANITIZER_VERSION = "2.0";
+/** Versión legacy del sanitizador (procesadores previos a Fase 2.2). */
+export const SANITIZER_VERSION_LEGACY = "1.0";
 
 export const MARCADORES = {
   nombre: "[NOMBRE]",
@@ -62,8 +64,10 @@ export class ErrorSanitizacionIA extends Error {
 
 /* ─────────────────────────── Patrones base ─────────────────────────── */
 
-const RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const RE_EMAIL_TEST = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+// Se aceptan letras Unicode en local y dominio para cubrir homóglifos
+// (p. ej. cirílico/griego) que NFKC no pliega a latino.
+const RE_EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
+const RE_EMAIL_TEST = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/u;
 
 // Variantes ofuscadas: (arroba)/(punto), [arroba]/[punto], at/dot,
 // (at)/(dot), arroba/punto como palabras. La normalización Unicode previa
@@ -157,8 +161,11 @@ const RE_CP = /\b(?:C\.?P\.?|CP)\s*\d{4,5}\b/gi;
 const RE_CP_TEST = /\b(?:C\.?P\.?|CP)\s*\d{4,5}\b/i;
 
 // Dirección contextual sin palabra clave de vía: "Vivo en Reforma 123, Centro".
+// Excluye "dirección de red/IP/MAC/web/URL/correo electrónico/memoria" para no
+// confundir datos técnicos con direcciones físicas.
 const RE_DIRECCION_CONTEXTO =
-  /\b(vivo|vive|vivimos|resido|reside|me\s+encuentro|domicilio|direcci[oó]n)\b\s*(?::|en)?\s*([^.;\n]{3,120})/giu;
+  /\b(vivo|vive|vivimos|resido|reside|me\s+encuentro|domicilio|direcci[oó]n)\b(?!\s+(?:de\s+)?(?:red|ip|mac|web|url|correo|electr[oó]nica|electronica|memoria))\s*(?::|en)?\s*([^.;\n]{3,120})/giu;
+const RE_DIRECCION_CONTEXTO_TEST = new RegExp(RE_DIRECCION_CONTEXTO.source, "iu");
 
 // Dirección sin vía ni introductor explícito, con número y colonia/ciudad
 // separada por coma: "Reforma 123, Centro". Se filtra por términos técnicos.
@@ -229,7 +236,16 @@ const PALABRAS_NO_NOMBRE = new Set([
   "estimado/a", "atentamente", "cordialmente", "saludos", "cordiales", "quedo", "atento",
   "atenta", "best", "regards", "kind", "yo", "él", "ella", "nosotros", "ellos", "ellas",
   "persona", "personas", "contacto", "contactos", "remitente", "destinatario", "autor",
+  // Profesiones y roles comunes: no son nombres propios por aparecer tras "soy".
+  "desarrollador", "desarrolladora", "programador", "programadora", "contador", "contadora",
+  "abogado", "abogada", "medico", "médico", "enfermera", "enfermero", "docente", "profesor",
+  "profesora", "estudiante", "diseñador", "disenador", "diseñadora", "disenadora", "arquitecto",
+  "arquitecta", "operador", "operadora", "recepcionista", "secretaria", "secretario", "vendedor",
+  "vendedora",
   // Términos técnicos y operativos frecuentes
+  "monitor", "monitores", "proceso", "procesos", "dispositivo", "dispositivos", "agente",
+  "agentes", "aplicativo", "componente", "componentes", "controlador", "controladores",
+  "navegador", "navegadores",
   "windows", "server", "servidor", "servidores", "microsoft", "google", "chrome", "firefox",
   "edge", "office", "outlook", "teams", "sharepoint", "azure", "active", "directory", "sql",
   "database", "base", "datos", "portal", "panel", "control", "soporte", "técnico", "tecnico",
@@ -339,8 +355,11 @@ const RE_NOMBRE_INICIALES_TEST = new RegExp(RE_NOMBRE_INICIALES.source);
 // típico de reporte/comunicación: "Brayan reportó la falla", "brayan reportó".
 const VERBOS_REPORTE =
   "(?:report[oó]|reporta|inform[oó]|informa|indica|indic[oó]|coment[oó]|comenta|dijo|dice|escribi[oó]|solicit[oó]|solicita|pidi[oó]|pide|llam[oó]|llama|contact[oó]|contacta|respondi[oó]|responde|atenci[oó]|atiende|confirm[oó]|confirma|mencion[oó]|menciona|manifest[oó]|manifiesta|expres[oó]|expresa|reclam[oó]|reclama|envi[oó]|env[ií]a|firm[oó]|firma)";
+// Límite final con aserción Unicode explícita: en JavaScript `\b` es ASCII y
+// falla tras verbos acentuados ("reportó", "informó"), lo que dejaba nombres
+// sin enmascarar. Se usa el mismo criterio para el nombre tras "… por".
 const RE_NOMBRE_CONTEXTO_REPORTE = new RegExp(
-  `(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])([A-Za-zÁÉÍÓÚÑáéíóúñü]{2,24})\\s+${VERBOS_REPORTE}\\b`,
+  `(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])([A-Za-zÁÉÍÓÚÑáéíóúñü]{2,24})\\s+${VERBOS_REPORTE}(?![A-Za-zÁÉÍÓÚÑáéíóúñü])`,
   "giu",
 );
 const RE_NOMBRE_CONTEXTO_REPORTE_TEST = new RegExp(
@@ -348,7 +367,7 @@ const RE_NOMBRE_CONTEXTO_REPORTE_TEST = new RegExp(
   "iu",
 );
 const RE_NOMBRE_DESPUES_DE =
-  /\b(?:reportado|atendido|registrado|creado|asignado|contactado|solicitado|firmado|enviado|escrito)\s+por\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})\b/gi;
+  /(?<![A-Za-zÁÉÍÓÚÑáéíóúñü])(?:reportado|atendido|registrado|creado|asignado|contactado|solicitado|firmado|enviado|escrito)\s+por\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñü]{1,})(?![A-Za-zÁÉÍÓÚÑáéíóúñü])/giu;
 
 /* ───────────────────────── Utilidades internas ───────────────────────── */
 
@@ -625,9 +644,13 @@ function esFechaHoraOVersion(candidato: string): boolean {
 }
 
 function esContextoDeSerie(antes: string): boolean {
-  return /(?:serie|serial|modelo|folio|ticket|orden|pedido|factura|contrato|cuenta|extensi[oó]n|versi[oó]n)\s*(?:n[uú]mero|no\.?|#|:|=)?\s*$/i.test(
+  return /(?:serie|serial|modelo|folio|ticket|orden|pedido|factura|contrato|cuenta|extensi[oó]n|versi[oó]n|error|c[oó]digo|incidente|evento|id|identificador)\s*(?:n[uú]mero|no\.?|#|:|=)?\s*$/i.test(
     antes,
   );
+}
+
+function esContextoDeSerieParaNumero(antes: string, prefijoCoincidencia: string): boolean {
+  return esContextoDeSerie(antes) || esContextoDeSerie(prefijoCoincidencia.trimEnd());
 }
 
 function sanitizarTelefonos(texto: string): string {
@@ -642,12 +665,15 @@ function sanitizarTelefonos(texto: string): string {
       origen: string,
     ) => {
       const antes = String(origen).slice(Math.max(0, Number(offset) - 40), Number(offset));
-      if (esContextoDeSerie(antes)) return coincidencia;
+      const inicioNumero = coincidencia.lastIndexOf(numero);
+      const prefijo = inicioNumero >= 0 ? coincidencia.slice(0, inicioNumero) : "";
+      // Evaluar el contexto de serie sobre el texto inmediatamente anterior al
+      // número (p. ej. "Contacto para el ticket "), no solo antes de la palabra
+      // clave completa.
+      if (esContextoDeSerieParaNumero(antes, prefijo)) return coincidencia;
       if (esFechaHoraOVersion(numero)) return coincidencia;
       const digitos = numero.replace(/\D/g, "");
       if (digitos.length < 7 || digitos.length > 15) return coincidencia;
-      const inicioNumero = coincidencia.lastIndexOf(numero);
-      const prefijo = inicioNumero >= 0 ? coincidencia.slice(0, inicioNumero) : "";
       return `${prefijo}${MARCADORES.telefono}`;
     },
   );
@@ -832,11 +858,9 @@ function tieneResiduoSensible(texto: string): boolean {
   if (RE_COLONIA_TEST.test(texto)) return true;
   if (RE_DIRECCION_TEST.test(texto)) return true;
   if (RE_NOMBRE_INICIALES_TEST.test(texto)) return true;
-  const contextoDireccion = /\b(?:vivo|vive|vivimos|resido|reside|me\s+encuentro|domicilio|direcci[oó]n)\b\s*(?::|en)?\s*([^.;\n]{3,120})/iu.exec(
-    texto,
-  );
+  const contextoDireccion = RE_DIRECCION_CONTEXTO_TEST.exec(texto);
   if (contextoDireccion) {
-    const contenido = contextoDireccion[1] ?? "";
+    const contenido = contextoDireccion[2] ?? "";
     if (!/^\s*\[[A-ZÁÉÍÓÚ_]+\]/.test(contenido)) return true;
   }
 
@@ -857,8 +881,19 @@ function tieneResiduoSensible(texto: string): boolean {
   const contextoTelefono = RE_TELEFONO_CONTEXTO_TEST.exec(texto);
   if (contextoTelefono) {
     const numero = contextoTelefono[3] ?? "";
+    const coincidencia = contextoTelefono[0] ?? "";
+    const offset = contextoTelefono.index ?? 0;
+    const antes = texto.slice(Math.max(0, offset - 40), offset);
+    const inicioNumero = coincidencia.lastIndexOf(numero);
+    const prefijo = inicioNumero >= 0 ? coincidencia.slice(0, inicioNumero) : "";
     const digitos = numero.replace(/\D/g, "");
-    if (digitos.length >= 7 && digitos.length <= 15) return true;
+    if (
+      !esContextoDeSerieParaNumero(antes, prefijo) &&
+      digitos.length >= 7 &&
+      digitos.length <= 15
+    ) {
+      return true;
+    }
   }
   for (const coincidencia of texto.matchAll(new RegExp(RE_NUMERO_LOCAL.source, "g"))) {
     const candidato = coincidencia[0];

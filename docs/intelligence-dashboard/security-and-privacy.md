@@ -27,8 +27,10 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   internas `SECURITY DEFINER` con `EXECUTE` revocado de `PUBLIC`, `anon` y
   `authenticated` (`registrar_customer_interaction`, `clasificar_*`, helpers,
   cola y backfill).
-- `registrar_customer_interaction` solo lo invocan triggers/funciones internas;
-  no es ejecutable por PostgREST. Las funciones `SECURITY DEFINER` nuevas usan
+- `registrar_customer_interaction` solo lo invocan triggers y funciones
+  internas `SECURITY DEFINER` como owner `postgres`; no tiene `EXECUTE` directo
+  para `anon`, `authenticated` ni `service_role` y no es ejecutable por
+  PostgREST. Las funciones `SECURITY DEFINER` nuevas usan
   `SET search_path = pg_catalog, public` y validan parámetros.
 - Las vistas/RPCs de métricas son `SECURITY INVOKER`, por lo que las políticas
   RLS del llamador se aplican además de los filtros explícitos.
@@ -50,6 +52,17 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 - `intelligence-copilot`: `verify_jwt = true`; valida sesión con
   `autorizarLlamada()` (`getUser()`), rechaza `anon`/`service_role` y verifica
   rol staff en `profiles`. Consulta datos con el JWT del usuario.
+- **CORS:** ambas funciones usan `_shared/cors.ts`. `ALLOWED_ORIGIN` admite un
+  origen exacto o lista separada por comas y nunca refleja orígenes ajenos ni
+  envía `Access-Control-Allow-Credentials`. En staging es obligatorio definir
+  `APP_ENV=staging` y un `ALLOWED_ORIGIN` explícito: el fallback `*` y la
+  configuración ausente/inválida fallan cerrado (`503`), y un origen no
+  permitido se rechaza (`403`). Sin `APP_ENV=staging` se conserva el
+  comportamiento histórico para no afectar despliegues existentes.
+- **CSP frontend staging:** el `vercel.json` versionado conserva la CSP de
+  producción; para staging se prepara una configuración local derivada con
+  `scripts/vercel-csp-staging.mjs` usando `STAGING_SUPABASE_URL`, sin modificar
+  el archivo versionado ni inventar project-ref.
 - `receive-ticket-email`: sin cambios en validación de webhook, deduplicación
   ni idempotencia. La IA de experiencia nunca se llama en su camino crítico.
 - Ninguna función expone `SUPABASE_SERVICE_ROLE_KEY` ni claves de proveedores.
@@ -83,16 +96,20 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
   no JSON/cíclica/demasiado profunda o error en el copiloto bloquean el envío.
   Nunca se envía el texto original como alternativa. Los errores técnicos se
   registran sin contenido.
-- La capa actual (Fase 2.2, `SANITIZER_VERSION = 2.0`) detecta nombres
-  comunes/poco comunes/minúsculas/apodos/iniciales, direcciones con o sin
-  palabra clave de vía, correos ofuscados/Unicode invisible, teléfonos
-  nacionales/locales, RFC con guiones, CURP, identificadores, firmas,
-  credenciales, URLs sensibles con códigos cortos y HTML; las estructuras JSON
-  sanitizan claves y valores con límites y rechazan tipos incompatibles.
+- La capa actual (Fases 2.2/2.4, `SANITIZER_VERSION = 2.0`) detecta nombres
+  comunes/poco comunes/minúsculas/apodos/iniciales, incluidos nombres antes de
+  verbos acentuados (`reportó`, `informó`) y tras “por” con aserciones Unicode;
+  direcciones con o sin palabra clave de vía sin capturar direcciones IP/de red;
+  correos ofuscados/Unicode invisible/homóglifos; teléfonos nacionales/locales
+  sin confundir números de ticket/error/serie; RFC con guiones, CURP,
+  identificadores, firmas, credenciales, URLs sensibles con códigos cortos y
+  HTML; las estructuras JSON sanitizan claves y valores con límites y rechazan
+  tipos incompatibles. `sanitizarErrorParaRegistro` nunca lanza con valores
+  hostiles (getters/toString que fallan, nulos, objetos sin prototipo).
   **No es anonimización completa:** no reconoce todos los nombres desconocidos
-  aislados sin contexto, apodos fuera del léxico, referencias implícitas ni
-  otros datos sensibles escritos de forma no convencional. Ver
-  `privacy-pseudonymization-proposal.md`.
+  aislados sin contexto, apodos fuera del léxico, texto no latino ni
+  referencias implícitas; la cobertura de estos límites es sintética y quedó
+  documentada en pruebas Fase 2.4. Ver `privacy-pseudonymization-proposal.md`.
 - **Perímetro:** esta protección aplica únicamente a
   `process-customer-interaction` y `intelligence-copilot` (Fase 2.2). Las
   rutas `ai-chat`, `ai-portal-chat`, `ai-playground-chat`, `eos-ai`,
@@ -148,8 +165,13 @@ El rol efectivo se deriva del JWT + `public.profiles` (nunca del body).
 
 ## Auditoría
 
-- `customer_experience_alert_events` registra creación, cambios de estado y
-  asignación con `actor_id = auth.uid()`.
+- `customer_experience_alert_events` registra creación, cambios de estado,
+  asignación y, desde Fase 2.4, actualización de una alerta activa al análisis
+  vigente y cierre automático de alertas que dejaron de estar justificadas
+  (`motivo = reprocesamiento_version` / `alerta_obsoleta_por_reprocesamiento`)
+  con `actor_id = auth.uid()` (o `NULL` en procesos backend). La alerta activa
+  queda ligada al análisis vigente; el historial de análisis, alertas y eventos
+  se conserva.
 - Las tablas existentes de auditoría del ITSM (`audit_log`, triggers de
   auditoría integral) no se desactivan.
 - El backfill histórico es manual y solo admin/owner.
@@ -191,8 +213,10 @@ La política y el detalle de reglas están en
   pendiente de aplicar agrega `sanitizer_version` a análisis y trabajos, la
   incluye en la unicidad y provee RPC de reprocesamiento controlado
   (`reprocesar_customer_experience`, `customer_experience_analyses_obsoletas`);
-  los `dead_letter` no se reactivan automáticamente. La migración no fue
-  ejecutada en esta fase (ver
+  los `dead_letter` no se reactivan automáticamente. Un payload sin
+  `sanitizer_version` se registra como legacy `'1.0'`, nunca `'2.0'`
+  (H-23-01); el orden seguro de despliegue está en `deployment.md`. La
+  migración no fue ejecutada en esta fase (ver
   `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`).
 - **Logs:** solo IDs internos, estados y códigos técnicos; no se registran
   payloads completos, nombres, correos ni el contenido original. Las
@@ -212,6 +236,15 @@ La política y el detalle de reglas están en
 - El proveedor IA externo procesa el texto sanitizado; la selección del
   proveedor y su política de retención/entrenamiento debe alinearse con las
   políticas de tratamiento de datos de Komanda.
+- **RLS y alcance mono-organización (Fase 2.4, H-23-09):** el esquema actual
+  **no es multi-tenant** y no contiene `organization_id` ni tabla de
+  organizaciones; no existe ni se afirma aislamiento multi-organización. La RLS
+  existente separa staff de soporte vs clientes del Portal mediante
+  `portal_is_support_staff()`/`is_technician_or_admin()` y `service_role` para
+  backend; no se modificó el diseño de RLS en Fase 2.4. Las políticas y
+  privilegios solo se revisaron estáticamente: **no existe validación real en
+  base de datos ni en staging** con JWT/roles reales; queda pendiente de
+  staging con autorización explícita.
 - No hay cuota por organización implementada porque el sistema no es
   multi-tenant; existe límite de lote (1–20 trabajos por invocación), reintentos
   acotados y `max_tokens` configurable. La activación es explícita y puede

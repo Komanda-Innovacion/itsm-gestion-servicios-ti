@@ -20,10 +20,30 @@ autorizado** mientras la validación en staging siga pendiente.
   `privacy-pseudonymization-proposal.md`, `security-and-privacy.md` y
   `privacy-security-audit-phase-2-2.md`; la capa NER avanzada sigue
   **pendiente** y no es anonimización completa.
-- La migración de versionado de Fase 2.2
+- La migración de versionado de Fase 2.2/2.4
   (`20261229210000_customer_experience_privacy_versioning.sql`) es un archivo
   local **no ejecutado** aún; debe validarse primero en staging con autorización
   explícita.
+- **Orden seguro de transición de versiones (H-23-01):** desactivar primero la
+  IA (`select public.configurar_procesamiento_experiencia(false);`) si está
+  activa; después desplegar las Edge Functions nuevas (que envían
+  `sanitizer_version = '2.0'`) y aplicar la migración; finalmente reactivar la
+  IA si corresponde. Alternativamente, si se aplica la migración antes de
+  desplegar funciones, mantener la IA desactivada hasta desplegar las funciones
+  nuevas. Un payload de la Edge antigua sin `sanitizer_version` se guarda como
+  versión legacy `'1.0'` (nunca `'2.0'`) y queda detectado como obsoleto por
+  `customer_experience_analyses_obsoletas`/`reprocesar_customer_experience`.
+- **Ventana de bloqueo (H-23-07):** la migración hace `DROP/ADD CONSTRAINT`
+  sobre `customer_sentiment_analyses` para ampliar la clave única; toma bloqueo
+  fuerte y valida el índice único. Ejecutar en ventana controlada, medir
+  duración con volumen representativo en staging y verificar tras aplicar que
+  `NOTIFY pgrst, 'reload schema'` refrescó PostgREST.
+- **Git/hook pre-commit (H-23-10):** el hook `.githooks/pre-commit` ejecuta
+  `scripts/bump-version.sh minor` y agrega automáticamente `VERSION`,
+  `index.html`, `src/components/layout/AppSidebar.tsx` y `CHANGELOG.md` al
+  commit. Para commits técnicos sin bump de versión usar
+  `SKIP_VERSION_BUMP=1 git commit ...` y revisar el staged para evitar incluir
+  esos archivos accidentalmente. No se modificó el hook en esta fase.
 
 ## 1. Verificación previa (solo producción, tras autorización)
 
@@ -38,16 +58,10 @@ Revisar el plan: debe listar únicamente
 `20261229210000_customer_experience_privacy_versioning.sql` (en ese orden) y las
 migraciones pendientes que ya estuvieran aprobadas en `main`.
 
-## 2. Aplicar migración (con autorización)
+## 2. Desplegar Edge Functions nuevas (con autorización)
 
-```bash
-supabase db push --include-all --project-ref rpcivoqkuwwkyfmqprcz
-```
-
-La migración es idempotente en tablas/índices/triggers/configuración, pero
-`db push` solo debe ejecutarse tras aprobación humana.
-
-## 3. Desplegar Edge Functions (con autorización)
+Con la IA desactivada o pausada, desplegar primero las funciones nuevas (que
+incluyen `sanitizer_version = '2.0'`):
 
 ```bash
 supabase functions deploy process-customer-interaction --project-ref rpcivoqkuwwkyfmqprcz
@@ -56,10 +70,29 @@ supabase functions deploy intelligence-copilot --project-ref rpcivoqkuwwkyfmqprc
 
 `verify_jwt = true` ya está declarado en `supabase/config.toml`.
 
+La Edge nueva es compatible con el esquema anterior: el campo adicional
+`sanitizer_version` se ignora hasta aplicar la migración. Si se elige el orden
+inverso (migración primero), no reactivar la IA hasta completar el despliegue
+de las funciones; los análisis guardados con la Edge antigua quedarán como
+versión legacy `'1.0'` y se marcarán obsoletos, nunca como `'2.0'`.
+
+## 3. Aplicar migración (con autorización)
+
+```bash
+supabase db push --include-all --project-ref rpcivoqkuwwkyfmqprcz
+```
+
+La migración es idempotente en tablas/funciones/triggers/configuración, pero
+`db push` solo debe ejecutarse tras aprobación humana y en ventana controlada
+por el `DROP/ADD CONSTRAINT` único. El script termina con
+`NOTIFY pgrst, 'reload schema'`.
+
 ## 4. Activar cron y procesamiento de forma explícita (solo admin/owner)
 
+Tras desplegar funciones y aplicar la migración, reactivar de forma explícita.
 La migración **no** crea el cron ni habilita la IA: `ia_experiencia_habilitado`
-queda en `false`. Para habilitar el cron cada 5 minutos se necesita que existan
+queda en `false` (o conserva el estado previo si se pausó manualmente; en
+staging/producción nueva inicia en `false`). Para habilitar el cron cada 5 minutos se necesita que existan
 `pg_cron` y `pg_net` y los secretos de Vault (crearlos fuera del repo, solo con
 autorización y sin escribir valores reales en git):
 
@@ -103,6 +136,34 @@ En Configuración → Proveedores IA:
 
 Sin claves válidas, los trabajos quedan en reintento/dead-letter sin afectar
 correos, tickets ni comentarios.
+
+### Comportamiento de modelos IA (F-27-02)
+
+- **Defaults del adaptador (`ai-proveedores.ts`):** OpenAI `gpt-4o-mini`,
+  Anthropic `claude-sonnet-4-6`, OpenRouter `tencent/hy3:free`.
+- **Experiencia del cliente:** si `ia_experiencia_proveedor` está vacío o es
+  inválido, hereda el proveedor/modelo del asistente (`ia_proveedor_activo`,
+  `ia_modelo_*`/`modelo_openrouter`). Si se fija proveedor, el modelo se
+  resuelve en este orden: `ia_experiencia_modelo_<proveedor>`,
+  `ia_modelo_<proveedor>` (o `modelo_openrouter` para OpenRouter) y el default
+  del adaptador. En una base nueva, `modelo_openrouter` heredado de migraciones
+  anteriores es `tencent/hy3:free`.
+- **Clasificación operativa:** `classify-ticket` y `receive-ticket-email` usan
+  `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`, pero están fuera del
+  perímetro de Customer Experience Intelligence; no es el modelo por defecto
+  del adaptador ni de la experiencia.
+- **Sin configuración:** la IA de experiencia permanece deshabilitada por
+  defecto (`ia_experiencia_habilitado=false`); no se programa cron ni se llama
+  al proveedor hasta activación explícita de `admin`/`owner`. Si se habilita
+  sin modelo explícito, aplica la herencia/default anterior.
+- **Proveedor sin respuesta/error:** el adaptador sanitiza el error, reintenta
+  una vez ante 429/5xx/red y devuelve fallo; el procesador usa fallback solo si
+  `ia_experiencia_fallback_proveedor` está configurado y luego registra el
+  fallo del job para backoff/dead-letter. El copiloto responde 502 controlado.
+- **Decisión:** el administrador debe fijar explícitamente
+  `ia_experiencia_proveedor` y `ia_experiencia_modelo_<proveedor>` en staging
+  (y antes de producción); no se asume disponibilidad actual de modelos
+  gratuitos y no se cambió el modelo por defecto del código en Fase 2.8.
 
 ## 6. Backfill histórico opcional (no automático)
 

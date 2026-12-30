@@ -1,10 +1,16 @@
 # Sanitización y seudonimización para proveedores IA
 
-**Estado:** capa determinista de sanitización **actualizada en Fase 2.2**
+**Estado:** capa determinista de sanitización **actualizada en Fases 2.2/2.4**
 (`SANITIZER_VERSION = 2.0`, trabajo local en
-`feature/komanda-intelligence-dashboard`). La capa NER avanzada y el servicio
-privado de seudonimización descritos como alternativas **no están
-implementados**. No se declara anonimización completa.
+`feature/komanda-intelligence-dashboard`). Fase 2.4 corrige nombres ante
+verbos acentuados y tras “por”, homóglifos Unicode en correos, falsos
+positivos técnicos (IP/de red, monitor/proceso, profesiones, ticket/error) y
+endurece `sanitizarErrorParaRegistro` ante objetos hostiles. La capa NER
+avanzada y el servicio privado de seudonimización descritos como alternativas
+**no están implementados**. No se declara anonimización completa; los límites
+residuales (nombres desconocidos aislados, apodos fuera del léxico, texto no
+latino, referencias implícitas) siguen vigentes y se prueban y documentan en
+`privacy-security-audit-phase-2-4.md` y `testing.md`.
 
 **Fecha:** 2026-12-29
 **Alcance autorizado:** contenido enviado a proveedores IA desde

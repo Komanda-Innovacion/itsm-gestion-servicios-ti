@@ -108,12 +108,18 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 
 - **Idempotencia y versionado:** `UNIQUE(source_type, source_id)` en
   interacciones; `UNIQUE(interaction_id, content_hash, prompt_version,
-  schema_version, sanitizer_version)` en análisis (migración local de Fase 2.2
-  pendiente de aplicar); `dedupe_key` único en alertas;
+  schema_version, sanitizer_version)` en análisis (migración local Fases
+  2.2/2.4 pendiente de aplicar); `dedupe_key` único en alertas;
   `UNIQUE(interaction_id, content_hash)` en trabajos con columnas de versión
   objetivo. Un reintento hace UPSERT; un cambio de versión de sanitizador no
   reutiliza análisis anteriores y puede reprocesarse de forma controlada con
   `reprocesar_customer_experience` (sin reactivar dead-letter automáticamente).
+  Un payload sin `sanitizer_version` se registra como legacy `'1.0'`, nunca
+  como `'2.0'` (H-23-01). Al reprocesar, la alerta activa se actualiza al
+  análisis vigente con trazabilidad en eventos y las alertas que dejan de estar
+  justificadas se resuelven automáticamente (H-23-05). El reproceso
+  administrativo bloquea trabajo e interacción con `FOR UPDATE SKIP LOCKED`,
+  omite `processing` y no reinicia intentos de trabajos `pending` (H-23-06).
 - **Edición de contenido:** si se edita un comentario/descripción, cambia el
   hash, se marca el trabajo anterior como superado y se encola uno nuevo; el
   análisis anterior queda en histórico por `content_hash`.
@@ -125,17 +131,21 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 - **Privacidad:** antes de construir cualquier payload hacia el proveedor, el
   contenido y la categoría pasan por `sanitizarTextoParaIA` (marcadores
   `[NOMBRE]`, `[CORREO]`, `[TELEFONO]`, `[DIRECCION]`, `[IDENTIFICADOR]`,
-  `[DATO_SENSIBLE]`). Fase 2.2 agrega normalización Unicode, eliminación de
-  invisibles, correos ofuscados, teléfonos locales contextuales, RFC con
-  guiones, iniciales, direcciones sin vía, URLs con códigos cortos y
-  fail-closed ante sospecha no resuelta. Si el sanitizador falla o deja un
-  residuo/sospecha, no se llama al proveedor: el trabajo queda terminal con
-  `excluido_por_privacidad:<codigo>` o el copiloto responde 422. El copiloto
-  además sanitiza recursivamente claves y valores de su contexto agregado con
-  límites de JSON. Los dos flujos capturan excepciones no controladas antes de
-  `conTelemetriaEdge` y registran solo errores sanitizados. No hay tabla de
-  correspondencia ni persistencia del texto original. Ver
-  `privacy-pseudonymization-proposal.md` y `security-and-privacy.md`.
+  `[DATO_SENSIBLE]`). Fases 2.2/2.4 agregan normalización Unicode, eliminación
+  de invisibles, correos ofuscados (incluidos homóglifos Unicode),
+  teléfonos locales contextuales sin confundir tickets/errores técnicos,
+  nombres con verbos acentuados y tras “por”, RFC con guiones, iniciales,
+  direcciones sin vía (sin capturar direcciones IP/de red), URLs con códigos
+  cortos y fail-closed ante sospecha no resuelta. Si el sanitizador falla o
+  deja un residuo/sospecha, no se llama al proveedor: el trabajo queda terminal
+  con `excluido_por_privacidad:<codigo>` o el copiloto responde 422.
+  `sanitizarErrorParaRegistro` nunca propaga excepciones ni invoca `toString`
+  de objetos hostiles. El copiloto además sanitiza recursivamente claves y
+  valores de su contexto agregado con límites de JSON. Los dos flujos capturan
+  excepciones no controladas antes de `conTelemetriaEdge` y registran solo
+  errores sanitizados. No hay tabla de correspondencia ni persistencia del
+  texto original. Ver `privacy-pseudonymization-proposal.md` y
+  `security-and-privacy.md`.
 - **Perímetro Fase 2.2:** solo cubre `process-customer-interaction` e
   `intelligence-copilot` (y módulos compartidos necesarios). `ai-chat`,
   `ai-portal-chat`, `ai-playground-chat`, `eos-ai`, `classify-ticket`,
@@ -149,10 +159,12 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 
 1. **No existe multiorganización en el esquema actual.** No hay tabla
    `organizations` ni columna `organization_id`. Se respeta el aislamiento
-   real: staff de soporte vs clientes del Portal, con RLS mediante
-   `portal_is_support_staff()` / `portal_can_view_ticket()`. Si en el futuro se
-   introduce multi-tenant, las tablas nuevas deberán recibir la clave
-   organizacional y políticas equivalentes.
+   documentado: staff de soporte vs clientes del Portal, con RLS mediante
+   `portal_is_support_staff()` / `portal_can_view_ticket()`; no existe
+   aislamiento multi-tenant ni se afirma. En Fase 2.4 no se modificó RLS y no
+   hubo validación real en base de datos ni staging (solo revisión estática).
+   Si en el futuro se introduce multi-tenant, las tablas nuevas deberán recibir
+   la clave organizacional y políticas equivalentes.
 2. **Llamadas telefónicas (GoTo):** no se implementó captura/análisis en el MVP.
    No se verificó disponibilidad de API de grabaciones en el plan contratado;
    no se asume ni se inventa. El canal `phone` queda reservado en el modelo y
@@ -169,7 +181,7 @@ Trigger SQL ──► customer_interactions ──► customer_interaction_jobs 
 ## Archivos principales
 
 - Migración base: `supabase/migrations/20261229180000_customer_experience_intelligence.sql`
-- Migración local pendiente de aplicar (Fase 2.2):
+- Migración local pendiente de aplicar (Fases 2.2/2.4):
   `supabase/migrations/20261229210000_customer_experience_privacy_versioning.sql`
 - Edge Functions: `supabase/functions/process-customer-interaction/index.ts`,
   `supabase/functions/intelligence-copilot/index.ts`

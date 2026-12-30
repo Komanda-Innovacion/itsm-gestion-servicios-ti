@@ -3,7 +3,7 @@
 **Estado:** lista de requisitos preparada; **ninguna comprobación remota
 ejecutada** y **ningún proyecto staging confirmado**.
 **Fecha:** 2026-12-29
-**Rama:** `feature/komanda-intelligence-dashboard` (commit base `3750195`)
+**Rama:** `feature/komanda-intelligence-dashboard` (HEAD base `304dff1`; los cambios locales de Fases 2.4–2.6 no están incluidos en ese commit y requieren un commit/empaquetado futuro aprobado antes de ejecutar staging)
 **Referencia de producción (prohibida para staging):** `rpcivoqkuwwkyfmqprcz`
 
 > Esta lista es una puerta de entrada. Mientras algún requisito obligatorio

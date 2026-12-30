@@ -13,7 +13,7 @@
  * (cron, webhooks de correo) y, en ese caso, no hay `user_id` que atribuir.
  */
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 /** Umbral por defecto (ms) para considerar lenta una Edge Function. */
 export const UMBRAL_LENTO_EDGE_MS = 2000;

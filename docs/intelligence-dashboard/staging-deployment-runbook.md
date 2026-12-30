@@ -1,8 +1,8 @@
 # Runbook de despliegue controlado en staging
 
-**Estado:** procedimiento preparado, **no ejecutado**.
-**Fecha:** 2026-12-29
-**Rama:** `feature/komanda-intelligence-dashboard` (commit base `3750195`)
+**Estado:** procedimiento preparado, **no ejecutado**. Actualizado en Fase 2.7 (alistamiento para staging).
+**Fecha:** 2026-12-29 / 2026-12-30 (UTC)
+**Rama:** `feature/komanda-intelligence-dashboard` (HEAD de referencia `304dff1`; los cambios locales de Fases 2.4–2.6 requieren commit/aprobación antes de ejecutar)
 **Project-ref de producción prohibido en este runbook:** `rpcivoqkuwwkyfmqprcz`
 
 > **Puerta obligatoria:** no ejecutar ningún paso hasta completar
@@ -11,6 +11,11 @@
 > ninguna operación remota. No ejecutar `supabase db reset` en staging ni en
 > producción, no usar credenciales de producción, no tocar la rama IMAP y no
 > hacer merge ni PR.
+>
+> **Referencias Fase 2.6/2.7:** `privacy-security-audit-phase-2-6.md`
+> (H-25-01/H-25-02 corregidos y validados localmente),
+> `staging-readiness-audit-phase-2-7.md` (alistamiento y bloqueos) y
+> `staging-validation-matrix.md` (casos, resultados esperados y evidencia).
 
 ## 0. Guardas globales
 
@@ -81,8 +86,12 @@ explícita recibida.
    ```bash
    git status --short
    git branch --show-current   # debe ser feature/komanda-intelligence-dashboard
-   git log --oneline -1        # esperado: 3750195 o el commit aprobado posterior
+   git log --oneline -1        # esperado: 304dff1 o commit aprobado posterior que incluya Fases 2.4–2.6
    ```
+   Antes de ejecutar, los cambios locales de Fases 2.4–2.6 deben estar en un
+   commit revisado y aprobado (o empaquetado autorizado). Desplegar desde el
+   HEAD `304dff1` sin esos cambios omitiría las correcciones de versionado,
+   sanitización, idempotencia H-25-01 y contrato H-25-02.
 5. Confirmar que la rama/worktree IMAP no se modifica y que no hay merge/PR.
 6. Confirmar que el frontend de staging usará variables `VITE_*` de staging.
 
@@ -175,7 +184,14 @@ esquema base incompatible, detener y reconciliar antes de continuar.
 staging sin activar IA ni cron.
 
 **Precondiciones:** pasos 1–3 aprobados y autorización explícita para aplicar la
-migración en staging.
+migración en staging. La IA debe estar desactivada
+(`configurar_procesamiento_experiencia(false)`) o pausada durante la ventana de
+migración/despliegue. Orden recomendado (H-23-01): desplegar primero las Edge
+Functions nuevas y después aplicar la migración; si se aplica antes, mantener la
+IA desactivada hasta el paso 5. La migración incluye `NOTIFY pgrst, 'reload
+schema'` y un `DROP/ADD CONSTRAINT` único que requiere ventana controlada
+(H-23-07): medir duración/bloqueo con volumen representativo y verificar que la
+caché de esquema de PostgREST se recargó.
 
 **Acciones planificadas:**
 
@@ -236,6 +252,11 @@ supabase functions deploy intelligence-copilot --project-ref "$STAGING_PROJECT_R
    la configuración desplegada exige JWT.
 3. Comprobar que las respuestas y logs no exponen `service_role` ni claves.
 4. Probar una llamada sin JWT y confirmar rechazo (401) antes de continuar.
+5. Si la migración se aplicó antes que las funciones (orden no recomendado),
+   verificar que los análisis generados en la ventana quedaron con
+   `sanitizer_version = '1.0'` (legacy) y aparecen como obsoletos; nunca deben
+   figurar como `'2.0'` (H-23-01). Si se siguió el orden recomendado, reactivar
+   la IA solo después de este paso.
 
 **Criterios de éxito:**
 
@@ -271,10 +292,23 @@ límite de gasto; autorización explícita para crear secretos en staging.
    Elegir una sola fuente canónica para staging y documentarla; no duplicar
    claves de producción.
 3. Configurar proveedor/modelo de experiencia de pruebas, temperatura y tokens
-   dentro de los límites acordados.
-4. Verificar solo por nombre que los secretos existen (`supabase secrets list`
+   dentro de los límites acordados. Fijar explícitamente
+   `ia_experiencia_proveedor` y `ia_experiencia_modelo_<proveedor>` en staging
+   (no asumir el modelo por defecto del código ni la disponibilidad actual de
+   `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`; ver observación de
+   Fase 2.7).
+4. Configurar CORS estricto de staging: `APP_ENV=staging` y `ALLOWED_ORIGIN`
+   con el origen exacto del frontend de staging (admite lista separada por
+   comas; no usar `*`). Con `APP_ENV=staging` las Edge Functions rechazan
+   orígenes no permitidos (403) o configuración ausente/inválida (503) en lugar
+   de caer al fallback `*`. Verificar que el CSP del frontend staging permite
+   conectarse a la URL de staging y no contiene el host de producción; puede
+   generarse localmente con
+   `STAGING_SUPABASE_URL=https://<staging> node scripts/vercel-csp-staging.mjs --out <ruta-fuera-del-repo>/vercel.json`
+   sin modificar el `vercel.json` versionado.
+5. Verificar solo por nombre que los secretos existen (`supabase secrets list`
    o consulta de nombres en Vault); no imprimir valores.
-5. Confirmar que ningún secreto quedó en logs, historial de shell, archivos del
+6. Confirmar que ningún secreto quedó en logs, historial de shell, archivos del
    repo ni variables del frontend.
 
 **Criterios de éxito:**
@@ -316,12 +350,23 @@ staging creados.
    - `read_only` interno y de otro cliente: 0 filas y sin acceso a timeline;
    - cliente portal: 0 filas en tablas/vistas/RPCs de inteligencia;
    - `anon`: rechazo 401/403 en tablas, RPCs y Edge Functions.
-5. Invocar funciones internas (`registrar_customer_interaction`,
-   `clasificar_*`, cola/backfill) con `anon`/`authenticated`: deben estar
-   revocadas; con `service_role` de staging deben funcionar.
+5. Verificar el contrato real de permisos (H-25-02) con roles de staging y
+   `has_function_privilege` / pruebas reales:
+   - `registrar_customer_interaction`, `clasificar_*` y helpers internos:
+     `EXECUTE` revocado de `PUBLIC`, `anon`, `authenticated` y **también
+     denegado para `service_role`**; solo los invocan triggers y funciones
+     `SECURITY DEFINER` como owner `postgres`.
+   - Cola/backfill/métricas administrativas (`reclamar`, `liberar`, `fallar`,
+     `completar`, `encolar_interacciones_historicas`,
+     `customer_experience_analyses_obsoletas`, `reprocesar_customer_experience`,
+     `configurar_procesamiento_experiencia`): `service_role` puede ejecutar; las
+     administrativas exigen `admin`/`owner` cuando hay `authenticated`.
+   - `anon` no debe poder ejecutar ninguna RPC de inteligencia.
 6. Probar `process-customer-interaction` con usuario autenticado (403) y con
    `service_role` de staging (permitido); probar `intelligence-copilot` con
-   staff (200), portal/read_only (403) y anon (401).
+   staff (200), portal/read_only (403) y anon (401). Probar que un flujo por
+   trigger (alta de ticket/comentario) invoca `registrar_customer_interaction`
+   correctamente sin exponerla a `service_role` ni a PostgREST.
 7. Comparar `profiles`/JWT y revisar que ninguna respuesta exponga
    `service_role` ni claves.
 

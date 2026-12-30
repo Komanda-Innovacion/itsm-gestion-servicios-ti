@@ -11,6 +11,7 @@
 import {
   ErrorSanitizacionIA,
   SANITIZER_VERSION,
+  SANITIZER_VERSION_LEGACY,
   sanitizarEstructuraParaIA,
   sanitizarTextoParaIA,
   type CodigoExclusionPrivacidad,
@@ -20,6 +21,7 @@ export {
   ErrorSanitizacionIA,
   MARCADORES,
   SANITIZER_VERSION,
+  SANITIZER_VERSION_LEGACY,
   sanitizarEstructuraParaIA,
   sanitizarTextoParaIA,
   type CodigoExclusionPrivacidad,
@@ -771,12 +773,42 @@ export function construirMensajeUsuarioCopiloto(
   }
 }
 
-/** Limpia mensajes de error antes de persistirlos (sin contenido sensible). */
+/**
+ * Limpia mensajes de error antes de persistirlos (sin contenido sensible).
+ * Nunca propaga excepciones ni invoca `toString`/getters de objetos hostiles:
+ * cualquier valor no reconocido se reduce a un código técnico controlado.
+ */
 export function sanitizarErrorParaRegistro(error: unknown): string {
-  const texto = error instanceof Error ? error.message : String(error ?? "");
-  const resultado = sanitizarTextoParaIA(texto, { maxChars: 400 });
-  if (!resultado.ok) return `error_sanitizado:${resultado.codigo}`;
-  return resultado.texto
-    .replace(/https?:\/\/\S+/gi, "[url]")
-    .slice(0, 400);
+  const generico = "error_sanitizado:error_interno_sanitizacion";
+  try {
+    let texto: string | null = null;
+
+    if (typeof error === "string") {
+      texto = error;
+    } else if (error !== null && error !== undefined && typeof error === "object") {
+      if (error instanceof Error) {
+        try {
+          texto = typeof error.message === "string" ? error.message : null;
+        } catch (_errorGetter) {
+          return generico;
+        }
+      } else {
+        // Objetos arbitrarios (incluidos los que lanzan en toString/valueOf o
+        // proxys rotos): no se inspeccionan ni se convierten a string.
+        return "error_sanitizado:valor_no_soportado";
+      }
+    } else if (typeof error === "number" || typeof error === "boolean") {
+      texto = String(error);
+    }
+
+    if (!texto) return "error_sanitizado:sin_detalle";
+    const resultado = sanitizarTextoParaIA(texto, { maxChars: 400 });
+    if (!resultado.ok) return `error_sanitizado:${resultado.codigo}`;
+    return (
+      resultado.texto.replace(/https?:\/\/\S+/gi, "[url]").slice(0, 400) ||
+      "error_sanitizado:sin_detalle"
+    );
+  } catch (_error) {
+    return generico;
+  }
 }

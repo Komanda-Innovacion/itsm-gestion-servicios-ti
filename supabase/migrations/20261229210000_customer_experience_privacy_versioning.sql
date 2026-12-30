@@ -1,5 +1,5 @@
 -- ============================================================================
--- Komanda Intelligence Dashboard — Fase 2.2 (privacidad)
+-- Komanda Intelligence Dashboard — Fase 2.2 / correcciones Fase 2.4
 -- Versionado del sanitizador, idempotencia y reprocesamiento controlado
 -- ============================================================================
 --
@@ -7,25 +7,49 @@
 -- (staging primero, con respaldo y autorización explícita) mediante
 -- `supabase db push --dry-run`/`db push --project-ref <staging>`.
 --
--- Objetivo (P21-03):
+-- OBJETIVO (P21-03 / H-23-01, H-23-05, H-23-06, H-23-07):
 --   1. Persistir `sanitizer_version` en análisis y trabajos.
 --   2. Incluir `sanitizer_version` en la identidad única del análisis.
 --   3. No reutilizar análisis de versiones anteriores al registrar/reprocesar.
---   4. Exponer identificación de análisis obsoletos y una RPC administrativa
---      explícita de reprocesamiento controlado.
---   5. No reactivar automáticamente trabajos `dead_letter` (en especial los
+--   4. No certificar como '2.0' un análisis cuyo payload no declara versión:
+--      la ausencia de `sanitizer_version` se registra como versión legacy
+--      '1.0' (procesador anterior a Fase 2.2), nunca como la versión objetivo.
+--   5. Mantener las alertas activas asociadas al análisis vigente: al
+--      reprocesar se actualizan evidencia/recomendación con trazabilidad en
+--      `customer_experience_alert_events`; las alertas que dejan de estar
+--      justificadas se resuelven automáticamente sin borrar historial.
+--   6. Reprocesamiento administrativo seguro ante concurrencia: bloqueo de
+--      filas con `FOR UPDATE SKIP LOCKED`, sin tocar trabajos `processing` ni
+--      reiniciar `attempts` de trabajos en curso.
+--   7. No reactivar automáticamente trabajos `dead_letter` (en especial los
 --      excluidos por privacidad): solo una acción administrativa explícita
 --      con `p_incluir_dead_letter = true` puede reencolarlos.
 --
--- Impacto:
---   * Agrega columnas con valor por defecto (sin reescribir datos históricos
---     de forma destructiva; los análisis previos quedan como versión '1.0').
---   * Reemplaza la restricción única de `customer_sentiment_analyses`.
+-- TRANSICIÓN DE VERSIONES (orden seguro documentado en deployment.md):
+--   * Pausar IA (`configurar_procesamiento_experiencia(false)`) o desplegar
+--     primero las Edge Functions nuevas (que envían `sanitizer_version='2.0'`)
+--     antes de aplicar esta migración. Si se aplica esta migración con la
+--     Edge Function antigua aún activa, sus payloads sin versión se guardan
+--     como '1.0' y se marcan obsoletos/reprocesables; nunca como '2.0'.
+--   * Un análisis con `sanitizer_version='1.0'` (o versión distinta de la
+--     objetivo) no es vigente para '2.0' y lo detectan
+--     `customer_experience_analyses_obsoletas`/`reprocesar_customer_experience`.
+--
+-- IMPACTO Y BLOQUEO:
+--   * Agrega columnas con DEFAULT '1.0' (sin reescribir datos históricos;
+--     los análisis/trabajos previos quedan como versión legacy '1.0').
+--   * Reemplaza la restricción única de `customer_sentiment_analyses`
+--     (DROP/ADD CONSTRAINT). Requiere ventana controlada: la operación toma
+--     bloqueo fuerte sobre la tabla y valida el índice único. Revisar
+--     duración con volumen representativo en staging antes de producción.
+--   * La restricción única crea el índice único nuevo; no se crean índices
+--     adicionales innecesarios sobre columnas de versión.
 --   * Reemplaza funciones RPC existentes (`registrar_customer_interaction`,
 --     `completar_customer_interaction_job`, `encolar_interacciones_historicas`)
 --     y agrega tres funciones administrativas/internas nuevas.
 --   * No elimina ni modifica el contenido original de tickets/comentarios ni
 --     tablas de análisis existentes. No crea tablas de correspondencia.
+--   * Termina con NOTIFY pgrst para recargar la caché de esquema de PostgREST.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -123,8 +147,9 @@ DECLARE
   v_sanitizer_version text;
   v_tiene_analisis_vigente boolean;
 BEGIN
-  -- Función interna (solo triggers/definer). Aun así valida parámetros
-  -- antes de escribir; el EXECUTE está revocado de PUBLIC/anon/authenticated.
+  -- Función interna (solo owner postgres, triggers y funciones SECURITY
+  -- DEFINER). No se expone por PostgREST: el EXECUTE está revocado de
+  -- PUBLIC/anon/authenticated y no se concede a service_role.
   IF p_ticket_id IS NULL OR p_source_id IS NULL THEN
     RAISE EXCEPTION 'Interacción de experiencia sin ticket o fuente' USING ERRCODE = '22023';
   END IF;
@@ -236,6 +261,20 @@ BEGIN
       SET processing_status = 'completed', last_error = NULL, updated_at = now()
       WHERE id = v_id
         AND processing_status <> 'completed';
+
+      -- Evita trabajos pendientes/error huérfanos cuando ya existe análisis
+      -- vigente. No toca trabajos `processing` ni `dead_letter`.
+      UPDATE public.customer_interaction_jobs
+      SET status = 'completed',
+          completed_at = now(),
+          last_error = 'Análisis vigente ya disponible',
+          locked_at = NULL,
+          locked_by = NULL,
+          updated_at = now()
+      WHERE interaction_id = v_id
+        AND content_hash = v_hash
+        AND status IN ('pending', 'error');
+
       RETURN v_id;
     END IF;
 
@@ -272,9 +311,9 @@ BEGIN
         OR (
           status = 'pending'
           AND (
-            prompt_version <> v_prompt_version
-            OR schema_version <> v_schema_version
-            OR sanitizer_version <> v_sanitizer_version
+            prompt_version IS DISTINCT FROM v_prompt_version
+            OR schema_version IS DISTINCT FROM v_schema_version
+            OR sanitizer_version IS DISTINCT FROM v_sanitizer_version
           )
         )
       );
@@ -307,15 +346,26 @@ DECLARE
   v_analysis_id uuid;
   v_alert jsonb;
   v_inserted_alerts integer := 0;
+  v_updated_alerts integer := 0;
+  v_obsolete_alerts integer := 0;
   v_alert_id uuid;
   v_severity text;
   v_dedupe text;
+  v_alert_type text;
   v_prompt_version text;
   v_schema_version text;
   v_sanitizer_version text;
-  v_target_prompt text;
-  v_target_schema text;
-  v_target_sanitizer text;
+  v_existente public.customer_experience_alerts%ROWTYPE;
+  v_old_analysis_id uuid;
+  v_old_prompt_version text;
+  v_old_schema_version text;
+  v_old_sanitizer_version text;
+  v_new_severity text;
+  v_new_title text;
+  v_new_description text;
+  v_new_evidence jsonb;
+  v_new_recommendation text;
+  v_tipos_vigentes text[] := '{}'::text[];
 BEGIN
   SELECT * INTO v_job
   FROM public.customer_interaction_jobs
@@ -348,12 +398,26 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO v_target_prompt, v_target_schema, v_target_sanitizer
-  FROM public.customer_experience_processing_versions();
-
-  v_prompt_version := COALESCE(NULLIF(p_analysis->>'prompt_version', ''), v_target_prompt, '1.0');
-  v_schema_version := COALESCE(NULLIF(p_analysis->>'schema_version', ''), v_target_schema, '1.0');
-  v_sanitizer_version := COALESCE(NULLIF(p_analysis->>'sanitizer_version', ''), v_target_sanitizer, '1.0');
+  -- Integridad de versionado (H-23-01):
+  --   * Si el payload no declara `sanitizer_version` (Edge Function anterior a
+  --     Fase 2.2), se registra como versión legacy '1.0'. Nunca se certifica la
+  --     versión objetivo '2.0' que ese procesador no utilizó.
+  --   * El fallback de prompt/esquema usa la versión del propio trabajo o
+  --     '1.0', no la versión objetivo.
+  v_prompt_version := COALESCE(
+    NULLIF(btrim(p_analysis->>'prompt_version'), ''),
+    NULLIF(btrim(v_job.prompt_version), ''),
+    '1.0'
+  );
+  v_schema_version := COALESCE(
+    NULLIF(btrim(p_analysis->>'schema_version'), ''),
+    NULLIF(btrim(v_job.schema_version), ''),
+    '1.0'
+  );
+  v_sanitizer_version := COALESCE(
+    NULLIF(btrim(p_analysis->>'sanitizer_version'), ''),
+    '1.0'
+  );
 
   INSERT INTO public.customer_sentiment_analyses (
     interaction_id, ticket_id, speaker_role, sentiment, sentiment_score,
@@ -434,33 +498,180 @@ BEGIN
     updated_at = now()
   RETURNING id INTO v_analysis_id;
 
+  -- Alertas (H-23-05): una alerta activa por interacción + tipo. Al
+  -- reprocesar con una nueva versión se actualiza la alerta activa (análisis,
+  -- evidencia, recomendación, severidad) sin crear duplicados, dejando
+  -- trazabilidad en `customer_experience_alert_events`. Las alertas activas
+  -- que el análisis vigente ya no justifica se resuelven automáticamente.
   FOR v_alert IN SELECT * FROM jsonb_array_elements(COALESCE(p_alerts, '[]'::jsonb))
   LOOP
+    v_alert_type := COALESCE(NULLIF(v_alert->>'alert_type', ''), 'experience_risk');
+    v_tipos_vigentes := array_append(v_tipos_vigentes, v_alert_type);
     v_severity := COALESCE(v_alert->>'severity', 'medium');
     v_dedupe := COALESCE(
       NULLIF(v_alert->>'dedupe_key', ''),
-      'interaction:' || v_interaction.id::text || ':' || COALESCE(v_alert->>'alert_type', 'experience_risk')
+      'interaction:' || v_interaction.id::text || ':' || v_alert_type
     );
-    INSERT INTO public.customer_experience_alerts (
-      ticket_id, interaction_id, analysis_id, alert_type, severity, title,
-      description, evidence, recommendation, dedupe_key
-    ) VALUES (
-      v_interaction.ticket_id,
-      v_interaction.id,
-      v_analysis_id,
-      COALESCE(NULLIF(v_alert->>'alert_type', ''), 'experience_risk'),
-      v_severity,
-      COALESCE(NULLIF(v_alert->>'title', ''), 'Alerta de experiencia'),
-      COALESCE(NULLIF(v_alert->>'description', ''), 'Revisar la interacción analizada.'),
-      COALESCE(v_alert->'evidence', p_analysis->'evidence', '[]'::jsonb),
-      NULLIF(btrim(v_alert->>'recommendation'), ''),
-      v_dedupe
-    )
-    ON CONFLICT (dedupe_key) DO NOTHING
-    RETURNING id INTO v_alert_id;
-    IF v_alert_id IS NOT NULL THEN
-      v_inserted_alerts := v_inserted_alerts + 1;
+    v_alert_id := NULL;
+
+    SELECT * INTO v_existente
+    FROM public.customer_experience_alerts a
+    WHERE a.interaction_id = v_interaction.id
+      AND a.alert_type = v_alert_type
+      AND a.status IN ('new', 'acknowledged', 'in_progress')
+    ORDER BY a.created_at DESC
+    LIMIT 1
+    FOR UPDATE;
+
+    IF v_existente.id IS NOT NULL THEN
+      v_old_analysis_id := v_existente.analysis_id;
+      SELECT sa.prompt_version, sa.schema_version, sa.sanitizer_version
+      INTO v_old_prompt_version, v_old_schema_version, v_old_sanitizer_version
+      FROM public.customer_sentiment_analyses sa
+      WHERE sa.id = v_old_analysis_id;
+
+      v_new_severity := v_severity;
+      v_new_title := COALESCE(NULLIF(v_alert->>'title', ''), 'Alerta de experiencia');
+      v_new_description := COALESCE(
+        NULLIF(v_alert->>'description', ''),
+        'Revisar la interacción analizada.'
+      );
+      v_new_evidence := COALESCE(v_alert->'evidence', p_analysis->'evidence', '[]'::jsonb);
+      v_new_recommendation := NULLIF(btrim(v_alert->>'recommendation'), '');
+
+      -- H-25-01: un reintento idéntico no es un cambio efectivo. Se comparan
+      -- todos los campos relevantes de forma NULL-safe; si nada cambió no se
+      -- ejecuta UPDATE (updated_at estable), no se inserta evento y no se
+      -- incrementa alerts_updated.
+      IF v_existente.analysis_id IS NOT DISTINCT FROM v_analysis_id
+         AND v_existente.severity IS NOT DISTINCT FROM v_new_severity
+         AND v_existente.title IS NOT DISTINCT FROM v_new_title
+         AND v_existente.description IS NOT DISTINCT FROM v_new_description
+         AND v_existente.evidence IS NOT DISTINCT FROM v_new_evidence
+         AND v_existente.recommendation IS NOT DISTINCT FROM v_new_recommendation THEN
+        CONTINUE;
+      END IF;
+
+      UPDATE public.customer_experience_alerts
+      SET analysis_id = v_analysis_id,
+          severity = v_new_severity,
+          title = v_new_title,
+          description = v_new_description,
+          evidence = v_new_evidence,
+          recommendation = v_new_recommendation,
+          updated_at = now()
+      WHERE id = v_existente.id;
+
+      INSERT INTO public.customer_experience_alert_events (
+        alert_id, actor_id, action, note, metadata
+      ) VALUES (
+        v_existente.id,
+        auth.uid(),
+        'updated',
+        'Alerta actualizada al análisis vigente',
+        jsonb_build_object(
+          'motivo', CASE
+            WHEN v_old_analysis_id IS DISTINCT FROM v_analysis_id
+              THEN 'reprocesamiento_version'
+            ELSE 'actualizacion_mismo_analisis'
+          END,
+          'analysis_id_anterior', v_old_analysis_id,
+          'analysis_id_nuevo', v_analysis_id,
+          'prompt_version_anterior', v_old_prompt_version,
+          'schema_version_anterior', v_old_schema_version,
+          'sanitizer_version_anterior', v_old_sanitizer_version,
+          'prompt_version_nueva', v_prompt_version,
+          'schema_version_nueva', v_schema_version,
+          'sanitizer_version_nueva', v_sanitizer_version
+        )
+      );
+      v_updated_alerts := v_updated_alerts + 1;
+    ELSE
+      -- Si existe una alerta histórica cerrada para esta interacción/tipo y
+      -- ya refleja el mismo análisis, no se duplica ni se reabre.
+      SELECT * INTO v_existente
+      FROM public.customer_experience_alerts a
+      WHERE a.interaction_id = v_interaction.id
+        AND a.alert_type = v_alert_type
+        AND a.status IN ('resolved', 'dismissed')
+      ORDER BY a.updated_at DESC, a.created_at DESC
+      LIMIT 1
+      FOR UPDATE;
+
+      IF v_existente.id IS NOT NULL AND v_existente.analysis_id = v_analysis_id THEN
+        CONTINUE;
+      END IF;
+
+      IF v_existente.id IS NOT NULL THEN
+        -- Alerta histórica cerrada por revisión humana: se conserva y se crea
+        -- una alerta activa nueva ligada al análisis vigente con clave única.
+        v_dedupe := v_dedupe || ':analysis:' || v_analysis_id::text;
+      END IF;
+
+      INSERT INTO public.customer_experience_alerts (
+        ticket_id, interaction_id, analysis_id, alert_type, severity, title,
+        description, evidence, recommendation, dedupe_key
+      ) VALUES (
+        v_interaction.ticket_id,
+        v_interaction.id,
+        v_analysis_id,
+        v_alert_type,
+        v_severity,
+        COALESCE(NULLIF(v_alert->>'title', ''), 'Alerta de experiencia'),
+        COALESCE(NULLIF(v_alert->>'description', ''), 'Revisar la interacción analizada.'),
+        COALESCE(v_alert->'evidence', p_analysis->'evidence', '[]'::jsonb),
+        NULLIF(btrim(v_alert->>'recommendation'), ''),
+        v_dedupe
+      )
+      ON CONFLICT (dedupe_key) DO NOTHING
+      RETURNING id INTO v_alert_id;
+
+      IF v_alert_id IS NOT NULL THEN
+        v_inserted_alerts := v_inserted_alerts + 1;
+      END IF;
     END IF;
+  END LOOP;
+
+  -- Alertas activas de esta interacción que el análisis vigente ya no
+  -- justifica: se resuelven automáticamente conservando alerta y eventos.
+  FOR v_existente IN
+    SELECT a.*
+    FROM public.customer_experience_alerts a
+    WHERE a.interaction_id = v_interaction.id
+      AND a.status IN ('new', 'acknowledged', 'in_progress')
+      AND NOT (a.alert_type = ANY (v_tipos_vigentes))
+    FOR UPDATE
+  LOOP
+    v_old_analysis_id := v_existente.analysis_id;
+    SELECT sa.prompt_version, sa.schema_version, sa.sanitizer_version
+    INTO v_old_prompt_version, v_old_schema_version, v_old_sanitizer_version
+    FROM public.customer_sentiment_analyses sa
+    WHERE sa.id = v_old_analysis_id;
+
+    UPDATE public.customer_experience_alerts
+    SET status = 'resolved',
+        resolved_at = now(),
+        updated_at = now()
+    WHERE id = v_existente.id;
+
+    INSERT INTO public.customer_experience_alert_events (
+      alert_id, actor_id, action, from_status, to_status, note, metadata
+    ) VALUES (
+      v_existente.id,
+      auth.uid(),
+      'updated',
+      v_existente.status,
+      'resolved',
+      'Alerta cerrada automáticamente: el análisis vigente ya no la justifica',
+      jsonb_build_object(
+        'motivo', 'alerta_obsoleta_por_reprocesamiento',
+        'analysis_id_anterior', v_old_analysis_id,
+        'analysis_id_nuevo', v_analysis_id,
+        'sanitizer_version_anterior', v_old_sanitizer_version,
+        'sanitizer_version_nueva', v_sanitizer_version
+      )
+    );
+    v_obsolete_alerts := v_obsolete_alerts + 1;
   END LOOP;
 
   UPDATE public.customer_interactions
@@ -485,6 +696,8 @@ BEGIN
     'ok', true,
     'analysis_id', v_analysis_id,
     'alerts_inserted', v_inserted_alerts,
+    'alerts_updated', v_updated_alerts,
+    'alerts_obsolete', v_obsolete_alerts,
     'sanitizer_version', v_sanitizer_version
   );
 END;
@@ -667,9 +880,9 @@ AS $$
   FROM latest
   CROSS JOIN versions v
   WHERE (
-      latest.prompt_version <> v.prompt_version
-      OR latest.schema_version <> v.schema_version
-      OR latest.sanitizer_version <> v.sanitizer_version
+      latest.prompt_version IS DISTINCT FROM v.prompt_version
+      OR latest.schema_version IS DISTINCT FROM v.schema_version
+      OR latest.sanitizer_version IS DISTINCT FROM v.sanitizer_version
     )
     AND (
       (auth.uid() IS NOT NULL AND public.is_admin())
@@ -690,6 +903,12 @@ GRANT EXECUTE ON FUNCTION public.customer_experience_analyses_obsoletas(integer)
 --    * p_incluir_dead_letter = false por defecto: nunca reactiva dead_letter
 --      automáticamente; debe pedirse de forma explícita.
 --    * No borra análisis anteriores; crea una nueva versión del análisis.
+--    * Concurrencia (H-23-06): se bloquea primero el trabajo con
+--      `FOR UPDATE SKIP LOCKED` (mismo orden que `completar`/`fallar`), se
+--      omite cualquier trabajo/interacción en `processing` y nunca se reinician
+--      `attempts`/locks de un trabajo reclamado por un worker. Dos reprocesos
+--      simultáneos se excluyen entre sí; un trabajo `pending` conserva sus
+--      intentos.
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.reprocesar_customer_experience(
   p_limite integer DEFAULT 200,
@@ -707,9 +926,14 @@ DECLARE
   v_schema_version text;
   v_sanitizer_version text;
   v_fila record;
+  v_job_id uuid;
+  v_job_status text;
+  v_interaction_status text;
+  v_tiene_vigente boolean;
   v_reencolados integer := 0;
   v_dead_letter_rehabilitados integer := 0;
   v_obsoletos integer := 0;
+  v_omitidos_ocupados integer := 0;
 BEGIN
   IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
     RAISE EXCEPTION 'No autorizado: se requiere rol admin u owner' USING ERRCODE = '42501';
@@ -719,60 +943,173 @@ BEGIN
   FROM public.customer_experience_processing_versions();
 
   FOR v_fila IN
-    SELECT i.id, i.content_hash, i.processing_status,
-           EXISTS (
-             SELECT 1 FROM public.customer_sentiment_analyses sa
-             WHERE sa.interaction_id = i.id
-               AND sa.content_hash = i.content_hash
-               AND sa.prompt_version = v_prompt_version
-               AND sa.schema_version = v_schema_version
-               AND sa.sanitizer_version = v_sanitizer_version
-           ) AS tiene_vigente
+    SELECT i.id, i.content_hash
     FROM public.customer_interactions i
+    LEFT JOIN public.customer_interaction_jobs j
+      ON j.interaction_id = i.id
+     AND j.content_hash = i.content_hash
     WHERE i.speaker_role IN ('customer', 'agent')
       AND i.processing_status IN ('pending', 'completed', 'error', 'dead_letter', 'skipped')
       AND (
         COALESCE(p_incluir_dead_letter, false)
         OR i.processing_status <> 'dead_letter'
       )
+      AND (j.id IS NULL OR j.status <> 'processing')
     ORDER BY i.updated_at ASC
     LIMIT v_limit
   LOOP
-    IF COALESCE(p_solo_obsoletos, true) AND v_fila.tiene_vigente AND v_fila.processing_status <> 'dead_letter' THEN
+    v_job_id := NULL;
+    v_job_status := NULL;
+
+    -- 1) Bloquear primero el trabajo (si existe) con SKIP LOCKED. Un trabajo
+    --    en `processing` nunca se toca, aunque haya sido reclamado justo
+    --    después de la lectura inicial.
+    SELECT j.id, j.status
+    INTO v_job_id, v_job_status
+    FROM public.customer_interaction_jobs j
+    WHERE j.interaction_id = v_fila.id
+      AND j.content_hash = v_fila.content_hash
+    FOR UPDATE SKIP LOCKED;
+
+    IF NOT FOUND THEN
+      -- Distinguir "no existe trabajo" de "existe pero está bloqueado".
+      IF EXISTS (
+        SELECT 1 FROM public.customer_interaction_jobs j
+        WHERE j.interaction_id = v_fila.id
+          AND j.content_hash = v_fila.content_hash
+      ) THEN
+        v_omitidos_ocupados := v_omitidos_ocupados + 1;
+        CONTINUE;
+      END IF;
+
+      -- Sin trabajo: bloquear la interacción para evitar carrera con otro
+      -- reproceso/registro que la modifique al mismo tiempo.
+      SELECT i.processing_status INTO v_interaction_status
+      FROM public.customer_interactions i
+      WHERE i.id = v_fila.id
+      FOR UPDATE SKIP LOCKED;
+      IF NOT FOUND THEN
+        v_omitidos_ocupados := v_omitidos_ocupados + 1;
+        CONTINUE;
+      END IF;
+    ELSE
+      IF v_job_status = 'processing' THEN
+        v_omitidos_ocupados := v_omitidos_ocupados + 1;
+        CONTINUE;
+      END IF;
+
+      -- 2) Con el trabajo bloqueado, bloquear la interacción en el mismo
+      --    orden que `completar`/`fallar`.
+      SELECT i.processing_status INTO v_interaction_status
+      FROM public.customer_interactions i
+      WHERE i.id = v_fila.id
+      FOR UPDATE;
+      IF NOT FOUND THEN
+        v_omitidos_ocupados := v_omitidos_ocupados + 1;
+        CONTINUE;
+      END IF;
+    END IF;
+
+    IF v_interaction_status = 'processing' THEN
+      v_omitidos_ocupados := v_omitidos_ocupados + 1;
       CONTINUE;
     END IF;
-    IF NOT v_fila.tiene_vigente THEN
+    IF v_interaction_status = 'dead_letter' AND NOT COALESCE(p_incluir_dead_letter, false) THEN
+      v_omitidos_ocupados := v_omitidos_ocupados + 1;
+      CONTINUE;
+    END IF;
+
+    SELECT EXISTS (
+      SELECT 1 FROM public.customer_sentiment_analyses sa
+      WHERE sa.interaction_id = v_fila.id
+        AND sa.content_hash = v_fila.content_hash
+        AND sa.prompt_version = v_prompt_version
+        AND sa.schema_version = v_schema_version
+        AND sa.sanitizer_version = v_sanitizer_version
+    ) INTO v_tiene_vigente;
+
+    IF COALESCE(p_solo_obsoletos, true)
+       AND v_tiene_vigente
+       AND v_interaction_status <> 'dead_letter' THEN
+      CONTINUE;
+    END IF;
+
+    IF NOT v_tiene_vigente THEN
       v_obsoletos := v_obsoletos + 1;
     END IF;
-    IF v_fila.processing_status = 'dead_letter' THEN
+    IF v_interaction_status = 'dead_letter' THEN
       v_dead_letter_rehabilitados := v_dead_letter_rehabilitados + 1;
     END IF;
 
-    INSERT INTO public.customer_interaction_jobs (
-      interaction_id, content_hash, prompt_version, schema_version, sanitizer_version,
-      status, available_at, attempts, locked_at, locked_by, last_error, completed_at
-    ) VALUES (
-      v_fila.id, v_fila.content_hash, v_prompt_version, v_schema_version, v_sanitizer_version,
-      'pending', now(), 0, NULL, NULL, NULL, NULL
-    )
-    ON CONFLICT (interaction_id, content_hash) DO UPDATE SET
-      prompt_version = EXCLUDED.prompt_version,
-      schema_version = EXCLUDED.schema_version,
-      sanitizer_version = EXCLUDED.sanitizer_version,
-      status = 'pending',
-      available_at = now(),
-      attempts = 0,
-      locked_at = NULL,
-      locked_by = NULL,
-      last_error = NULL,
-      completed_at = NULL,
-      updated_at = now();
+    IF v_job_id IS NOT NULL THEN
+      IF v_job_status = 'pending' THEN
+        -- Trabajo aún no reclamado: conservar attempts y solo actualizar
+        -- versiones objetivo/disponibilidad.
+        UPDATE public.customer_interaction_jobs
+        SET prompt_version = v_prompt_version,
+            schema_version = v_schema_version,
+            sanitizer_version = v_sanitizer_version,
+            available_at = now(),
+            updated_at = now()
+        WHERE id = v_job_id
+          AND status = 'pending';
+      ELSE
+        -- completed/error/dead_letter reencolado explícitamente: reinicio de
+        -- intentos permitido solo aquí y con el trabajo bloqueado.
+        UPDATE public.customer_interaction_jobs
+        SET prompt_version = v_prompt_version,
+            schema_version = v_schema_version,
+            sanitizer_version = v_sanitizer_version,
+            status = 'pending',
+            available_at = now(),
+            attempts = 0,
+            locked_at = NULL,
+            locked_by = NULL,
+            last_error = NULL,
+            completed_at = NULL,
+            updated_at = now()
+        WHERE id = v_job_id
+          AND status <> 'processing';
+      END IF;
+    ELSE
+      INSERT INTO public.customer_interaction_jobs (
+        interaction_id, content_hash, prompt_version, schema_version, sanitizer_version,
+        status, available_at, attempts, locked_at, locked_by, last_error, completed_at
+      ) VALUES (
+        v_fila.id, v_fila.content_hash, v_prompt_version, v_schema_version, v_sanitizer_version,
+        'pending', now(), 0, NULL, NULL, NULL, NULL
+      )
+      ON CONFLICT (interaction_id, content_hash) DO UPDATE SET
+        prompt_version = EXCLUDED.prompt_version,
+        schema_version = EXCLUDED.schema_version,
+        sanitizer_version = EXCLUDED.sanitizer_version,
+        status = 'pending',
+        available_at = now(),
+        attempts = CASE
+          WHEN public.customer_interaction_jobs.status = 'pending'
+            THEN public.customer_interaction_jobs.attempts
+          ELSE 0
+        END,
+        locked_at = NULL,
+        locked_by = NULL,
+        last_error = NULL,
+        completed_at = NULL,
+        updated_at = now()
+      WHERE public.customer_interaction_jobs.status <> 'processing'
+      RETURNING id INTO v_job_id;
+
+      IF v_job_id IS NULL THEN
+        v_omitidos_ocupados := v_omitidos_ocupados + 1;
+        CONTINUE;
+      END IF;
+    END IF;
 
     UPDATE public.customer_interactions
     SET processing_status = 'pending',
         last_error = NULL,
         updated_at = now()
-    WHERE id = v_fila.id;
+    WHERE id = v_fila.id
+      AND processing_status <> 'processing';
 
     v_reencolados := v_reencolados + 1;
   END LOOP;
@@ -781,6 +1118,7 @@ BEGIN
     'reencolados', v_reencolados,
     'obsoletos_detectados', v_obsoletos,
     'dead_letter_rehabilitados', v_dead_letter_rehabilitados,
+    'omitidos_ocupados', v_omitidos_ocupados,
     'versions', jsonb_build_object(
       'prompt_version', v_prompt_version,
       'schema_version', v_schema_version,
@@ -798,10 +1136,17 @@ GRANT EXECUTE ON FUNCTION public.reprocesar_customer_experience(integer, boolean
 -- ----------------------------------------------------------------------------
 -- 8. Verificación de privilegios (defensa en profundidad)
 -- ----------------------------------------------------------------------------
--- Las funciones internas siguen siendo ejecutables solo por sus dueños,
--- triggers y service_role; se reafirma el REVOKE de las RPCs reemplazadas.
+-- Las funciones internas siguen siendo ejecutables solo por su dueño
+-- (postgres) a través de triggers y funciones SECURITY DEFINER; service_role
+-- no requiere ni recibe EXECUTE directo sobre `registrar_customer_interaction`
+-- (ningún flujo Edge/PostgREST la invoca). Se reafirma el REVOKE.
 REVOKE ALL ON FUNCTION public.registrar_customer_interaction(
   uuid, text, uuid, text, text, text, uuid, timestamptz, text
 ) FROM PUBLIC, anon, authenticated;
 
--- Fin de la migración local (no ejecutada en Fase 2.2).
+-- Recarga de la caché de esquema de PostgREST (H-23-07) tras agregar columnas,
+-- restricción única y funciones RPC.
+NOTIFY pgrst, 'reload schema';
+
+-- Fin de la migración local (no ejecutada; pendiente de staging con
+-- autorización explícita).

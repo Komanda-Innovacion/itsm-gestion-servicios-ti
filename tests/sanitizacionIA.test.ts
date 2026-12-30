@@ -1288,3 +1288,146 @@ describe("Integración de flujos de inteligencia con proveedor simulado", () => 
     expect(resultado.value.recommendation).toContain("[NOMBRE]");
   });
 });
+
+describe("Fase 2.4 — correcciones de auditoría H-23-02/03/04/08", () => {
+  it("H-23-02: enmascara nombres antes de verbos acentuados y tras 'por' sin fragmentos", () => {
+    const casos: Array<[string, string[]]> = [
+      ["Zulema reportó la falla", ["Zulema"]],
+      ["zulema informó el problema", ["zulema"]],
+      ["Reportado por José", ["José"]],
+      ["José reportó el problema", ["José"]],
+      ["María informó la incidencia", ["María"]],
+      ["El problema fue reportado por Ángel", ["Ángel"]],
+    ];
+    for (const [entrada, originales] of casos) {
+      const salida = sanitizarOk(entrada);
+      expect(salida).toContain(MARCADORES.nombre);
+      for (const original of originales) expect(salida).not.toContain(original);
+      expect(salida).not.toMatch(/\[NOMBRE\][A-Za-zÁÉÍÓÚÑáéíóúñü]/);
+    }
+  });
+
+  it("H-23-03: sanitizarErrorParaRegistro nunca lanza con valores hostiles", () => {
+    const lanzador = {
+      toString() {
+        throw new Error("PII secreta en toString");
+      },
+      valueOf() {
+        throw new Error("PII secreta en valueOf");
+      },
+    };
+    const errorGetter = new Error("inocuo");
+    Object.defineProperty(errorGetter, "message", {
+      get() {
+        throw new Error("PII secreta en getter");
+      },
+    });
+    const objetoSinPrototipo = Object.create(null) as Record<string, unknown>;
+    objetoSinPrototipo.dato = "PII secreta";
+
+    const casos: Array<[unknown, string]> = [
+      [lanzador, "error_sanitizado:valor_no_soportado"],
+      [errorGetter, "error_sanitizado:error_interno_sanitizacion"],
+      [objetoSinPrototipo, "error_sanitizado:valor_no_soportado"],
+      [null, "error_sanitizado:sin_detalle"],
+      [undefined, "error_sanitizado:sin_detalle"],
+      [Symbol("secreto"), "error_sanitizado:sin_detalle"],
+      [() => "PII secreta", "error_sanitizado:sin_detalle"],
+      [10n, "error_sanitizado:sin_detalle"],
+    ];
+    for (const [valor, esperado] of casos) {
+      let salida = "";
+      expect(() => {
+        salida = sanitizarErrorParaRegistro(valor);
+      }).not.toThrow();
+      expect(salida).toBe(esperado);
+      expect(salida).not.toContain("PII secreta");
+    }
+
+    const cadena = sanitizarErrorParaRegistro("Falla con juan@cliente.mx");
+    expect(cadena).toContain("[CORREO]");
+    expect(cadena).not.toContain("juan@cliente.mx");
+    const estandar = sanitizarErrorParaRegistro(new Error("Error técnico 500"));
+    expect(estandar).toContain("Error técnico 500");
+  });
+
+  it("H-23-04: preserva texto técnico y evita falsos positivos", () => {
+    const ip = sanitizarOk("La dirección de red es 192.168.1.10");
+    expect(ip).toContain("192.168.1.10");
+    expect(ip).not.toContain(MARCADORES.direccion);
+
+    const monitor = sanitizarOk("El monitor reporta una falla");
+    expect(monitor).toContain("El monitor reporta una falla");
+    expect(monitor).not.toContain(MARCADORES.nombre);
+
+    const proceso = sanitizarOk("El proceso reporta un error");
+    expect(proceso).toContain("El proceso reporta un error");
+    expect(proceso).not.toContain(MARCADORES.nombre);
+
+    const desarrollador = sanitizarOk("Soy desarrollador y necesito acceso");
+    expect(desarrollador).toContain("Soy desarrollador y necesito acceso");
+    expect(desarrollador).not.toContain(MARCADORES.nombre);
+
+    const contador = sanitizarOk("Soy contador y requiero soporte");
+    expect(contador).toContain("Soy contador y requiero soporte");
+
+    const ticket = sanitizarOk("Contacto para el ticket 1234567");
+    expect(ticket).toContain("ticket 1234567");
+    expect(ticket).not.toContain(MARCADORES.telefono);
+
+    const codigoError = sanitizarOk("El error 1234567 aparece en el log");
+    expect(codigoError).toContain("1234567");
+    expect(codigoError).not.toContain(MARCADORES.telefono);
+
+    // Teléfonos reales de 7–9 dígitos siguen protegidos con contexto.
+    const telefono = sanitizarOk("Mi teléfono es 5512345678");
+    expect(telefono).toContain(MARCADORES.telefono);
+    expect(telefono).not.toContain("5512345678");
+    const local = sanitizarOk("Llámame al 1234567");
+    expect(local).toContain(MARCADORES.telefono);
+    expect(local).not.toContain("1234567");
+  });
+
+  it("H-23-08: cubre homóglifos de correo y documenta límites residuales", () => {
+    // Homóglifos cirílicos dentro del correo: se reconocen como correo completo.
+    for (const correo of ["juan@сliente.mx", "juаn@cliente.mx"]) {
+      const salida = sanitizarOk(`Escribe a ${correo} por favor.`);
+      expect(salida).toContain(MARCADORES.correo);
+      expect(salida).not.toContain(correo);
+    }
+
+    // Límites residuales aceptados de la capa determinista (no anonimización completa):
+    // nombre desconocido aislado, apodo fuera del léxico y texto no latino.
+    expect(sanitizarOk("Zxqv")).toContain("Zxqv");
+    expect(sanitizarOk("Tito")).toContain("Tito");
+    expect(sanitizarOk("Иван")).toContain("Иван");
+
+    // Nombres en minúsculas sí se enmascaran cuando hay contexto.
+    const minusculas = sanitizarOk("zulema reportó la falla");
+    expect(minusculas).toContain(MARCADORES.nombre);
+    expect(minusculas).not.toContain("zulema");
+
+    // Referencias implícitas no se tratan como nombre propio.
+    const implicita = sanitizarOk("El usuario reportó el problema y el cliente informó la falla");
+    expect(implicita).toBe("El usuario reportó el problema y el cliente informó la falla");
+    expect(implicita).not.toContain(MARCADORES.nombre);
+
+    // Datos técnicos que no deben eliminarse.
+    const tecnico = sanitizarOk(
+      "IP 192.168.1.10, IPv6 2001:db8::1, error 500, ticket TCK-900001, versión v2.4.1, puerto 5432, ruta /var/log/app.log.",
+    );
+    for (const esperado of [
+      "192.168.1.10",
+      "2001:db8::1",
+      "error 500",
+      "TCK-900001",
+      "v2.4.1",
+      "5432",
+      "/var/log/app.log",
+    ]) {
+      expect(tecnico).toContain(esperado);
+    }
+    expect(tecnico).not.toContain(MARCADORES.nombre);
+    expect(tecnico).not.toContain(MARCADORES.telefono);
+  });
+});
