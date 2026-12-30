@@ -12,6 +12,7 @@ import {
   SANITIZER_VERSION,
   sanitizarEstructuraParaIA,
   sanitizarErrorParaRegistro,
+  sanitizarRespuestaCopilotoIA,
   sanitizarTextoParaIA,
   VERSIONES_ACTUALES,
   validarAnalisisComunicacion,
@@ -589,7 +590,7 @@ describe("sanitización de datos personales para proveedores IA", () => {
           {
             excerpt: "Llevo tres días sin poder acceder al sistema",
             category: "problema",
-            explanation: "Caso de Juan Pérez",
+            explanation: "El cliente Juan Pérez indica que lleva tres días sin poder acceder al sistema.",
           },
         ],
         recommendation: "Llamar a Juan Pérez al +52 55 1234 5678",
@@ -929,7 +930,7 @@ describe("Integración de flujos de inteligencia con proveedor simulado", () => 
         {
           excerpt: "El servicio está caído desde ayer",
           category: "problema",
-          explanation: "Caso de Brayan atendido por J. Pérez",
+          explanation: "Brayan reporta que el servicio está caído desde ayer; J. Pérez atendió.",
         },
       ],
       recommendation: "Llamar al 12345678 a Brayan y escribir a juan@cliente.mx",
@@ -1023,9 +1024,9 @@ describe("Integración de flujos de inteligencia con proveedor simulado", () => 
       topics: ["seguimiento Brayan"],
       evidence: [
         {
-          excerpt: "[NOMBRE]",
+          excerpt: "Te contactará [NOMBRE] al [TELEFONO]",
           category: "contacto",
-          explanation: "Se ofreció contacto por J. Pérez",
+          explanation: "La respuesta indica que J. Pérez contactará al 12345678.",
         },
       ],
       recommendation: "Confirmar con Brayan al 12345678",
@@ -1252,7 +1253,7 @@ describe("Integración de flujos de inteligencia con proveedor simulado", () => 
           {
             excerpt: "El servicio está caído",
             category: "problema",
-            explanation: "Brayan reportó; J. Pérez atendió; RFC GODE-561231-GR8.",
+            explanation: "Brayan reportó que el servicio está caído; J. Pérez atendió. RFC GODE-561231-GR8.",
           },
         ],
         recommendation: "Escribir a juan(at)cliente.mx o llamar al 12345678 a Lupita",
@@ -1429,5 +1430,576 @@ describe("Fase 2.4 — correcciones de auditoría H-23-02/03/04/08", () => {
     }
     expect(tecnico).not.toContain(MARCADORES.nombre);
     expect(tecnico).not.toContain(MARCADORES.telefono);
+  });
+});
+
+describe("Fase 4.4 — coherencia entre enmascarado y residuo de nombres/acrónimos", () => {
+  it("conserva acrónimos técnicos antes de verbos de reporte sin marcarlos como residuo", () => {
+    const casos: Array<[string, string]> = [
+      ["ERP reportó la falla en el módulo de compras.", "ERP"],
+      ["CRM indicó un error de sincronización.", "CRM"],
+      ["SISTEMA comentó una alerta de disco.", "SISTEMA"],
+    ];
+    for (const [entrada, conservado] of casos) {
+      const resultado = sanitizarTextoParaIA(entrada);
+      expect(resultado.ok).toBe(true);
+      if (!resultado.ok) continue;
+      expect(resultado.texto).toContain(conservado);
+      expect(resultado.texto).not.toContain(MARCADORES.nombre);
+
+      const preparado = prepararAnalisisComunicacion({
+        role: "customer",
+        channel: "email",
+        content: entrada,
+      });
+      expect(preparado.ok).toBe(true);
+    }
+  });
+
+  it("enmascara nombres personales en mayúsculas o mixtos antes de verbos de reporte", () => {
+    const casos: Array<[string, string]> = [
+      ["BRAYAN reportó la falla del servicio.", "BRAYAN"],
+      ["Zulema indicó el problema de acceso.", "Zulema"],
+      ["brayan comentó la incidencia.", "brayan"],
+    ];
+    for (const [entrada, original] of casos) {
+      const resultado = sanitizarTextoParaIA(entrada);
+      expect(resultado.ok).toBe(true);
+      if (!resultado.ok) continue;
+      expect(resultado.texto).toContain(MARCADORES.nombre);
+      expect(resultado.texto).not.toContain(original);
+
+      const preparado = prepararAnalisisComunicacion({
+        role: "agent",
+        channel: "ticket_comment",
+        content: entrada,
+      });
+      expect(preparado.ok).toBe(true);
+      if (preparado.ok) {
+        expect(preparado.contenidoSanitizado).toContain(MARCADORES.nombre);
+        expect(preparado.contenidoSanitizado).not.toContain(original);
+      }
+    }
+  });
+
+  it("mantiene fail-closed ante token en mayúsculas ambiguo antes de verbo de reporte", () => {
+    const resultado = sanitizarTextoParaIA("ZXQV reportó la falla del servicio.");
+    expect(resultado).toEqual({ ok: false, codigo: "residuo_sensible_detectado" });
+
+    const preparado = prepararAnalisisComunicacion({
+      role: "customer",
+      channel: "email",
+      content: "ZXQV reportó la falla del servicio.",
+    });
+    expect(preparado.ok).toBe(false);
+    if (!preparado.ok) expect(preparado.codigo).toBe("residuo_sensible_detectado");
+  });
+
+  it("no marca ni altera texto sin nombres ni acrónimos", () => {
+    const entrada = "El servicio de correo presenta latencia desde ayer.";
+    const resultado = sanitizarTextoParaIA(entrada);
+    expect(resultado.ok).toBe(true);
+    if (resultado.ok) {
+      expect(resultado.texto).toBe(entrada);
+      expect(resultado.marcadores).toEqual({
+        nombre: 0,
+        correo: 0,
+        telefono: 0,
+        direccion: 0,
+        identificador: 0,
+        datoSensible: 0,
+      });
+    }
+  });
+
+  it("mantiene fail-closed en declaraciones personales ambiguas", () => {
+    for (const entrada of [
+      "Mi RFC es pendiente de captura.",
+      "Mi teléfono es por definir.",
+      "Mi nombre es pendiente de confirmar.",
+    ]) {
+      expect(sanitizarTextoParaIA(entrada)).toEqual({
+        ok: false,
+        codigo: "residuo_sensible_detectado",
+      });
+    }
+  });
+
+  it("sanitiza múltiples patrones sensibles en una misma descripción sin residuos", () => {
+    const entrada =
+      "Ana Prueba reportó la falla; correo ana.prueba@ejemplo.invalid, teléfono +52 55 0000 0000, RFC PRUE000101AB1, dirección Calle Ejemplo 123, Centro.";
+    const resultado = sanitizarTextoParaIA(entrada);
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    for (const marcador of [
+      MARCADORES.nombre,
+      MARCADORES.correo,
+      MARCADORES.telefono,
+      MARCADORES.identificador,
+      MARCADORES.direccion,
+    ]) {
+      expect(resultado.texto).toContain(marcador);
+    }
+    for (const original of [
+      "Ana Prueba",
+      "ana.prueba@ejemplo.invalid",
+      "55 0000 0000",
+      "PRUE000101AB1",
+      "Calle Ejemplo 123",
+    ]) {
+      expect(resultado.texto).not.toContain(original);
+    }
+
+    const preparado = prepararAnalisisComunicacion({
+      role: "customer",
+      channel: "email",
+      content: entrada,
+    });
+    expect(preparado.ok).toBe(true);
+  });
+});
+
+describe("Fase 4.18 — endurecimiento del sanitizador (datos sintéticos)", () => {
+  it("reproduce y corrige los tres tipos de residuos detectados en Fase 4.17", () => {
+    // Clase 1: nombre de remitente de una sola palabra fuera del léxico.
+    const clase1 = sanitizarOk("De: Brenda\nEl sistema no responde.");
+    expect(clase1).toContain("[NOMBRE]");
+    expect(clase1).not.toContain("Brenda");
+
+    // Clase 2: identificador/usuario de remitente y número de 9 dígitos.
+    const clase2 = sanitizarOk("Remitente: brenda.salgado\nID 123456789");
+    expect(clase2).not.toContain("brenda");
+    expect(clase2).not.toContain("salgado");
+    expect(clase2).not.toContain("123456789");
+    expect(clase2).toContain("[NOMBRE]");
+    expect(clase2).toContain("[IDENTIFICADOR]");
+
+    // Clase 3: número de 9 dígitos seguido de punto o en contexto de folio.
+    const clase3 = sanitizarOk("La referencia es 123456789.");
+    expect(clase3).not.toContain("123456789");
+    expect(clase3).toContain(MARCADORES.telefono);
+
+    const folio = sanitizarOk("El folio 123456789.");
+    expect(folio).not.toContain("123456789");
+    expect(folio).toContain(MARCADORES.telefono);
+  });
+
+  it("enmascara nombres de remitente, encabezados, citas, firmas y usuarios", () => {
+    const casos: Array<[string, string[]]> = [
+      ["**De:** Brenda <brenda.sintetica@ejemplo.invalid>", ["Brenda", "brenda.sintetica"]],
+      ["Remitente: brenda.salgado\nHola, necesito apoyo.", ["brenda.salgado"]],
+      ["Enviado por brenda el 12/12/2026.", ["brenda"]],
+      ["Cita de Brenda: no tengo acceso.", ["Brenda"]],
+      ["El 12/12/2026, Brenda escribió: no tengo acceso.", ["Brenda"]],
+      ["Saludos cordiales,\nAtentamente,\nBrenda", ["Brenda"]],
+      ["El servicio falla.\n\nAtentamente,\nZxqv", ["Zxqv"]],
+      ["Brenda <brenda.sintetica@ejemplo.invalid>", ["Brenda", "brenda.sintetica"]],
+      [
+        'Cita: "Hola, soy Brenda; mi correo es brenda@ejemplo.invalid y mi teléfono es +52 55 0000 0000."',
+        ["Brenda", "brenda@ejemplo.invalid", "55 0000 0000"],
+      ],
+    ];
+    for (const [entrada, originales] of casos) {
+      const salida = sanitizarOk(entrada);
+      expect(salida).toMatch(/\[(?:NOMBRE|CORREO|TELEFONO|DATO_SENSIBLE)\]/);
+      for (const original of originales) expect(salida).not.toContain(original);
+    }
+  });
+
+  it("cubre correos, teléfonos y formatos con separadores o contextos variados", () => {
+    const telefono = sanitizarOk("Teléfono +52 (55) 0000-0000 y 55.0000.0000.");
+    expect(telefono).not.toContain("0000-0000");
+    expect(telefono).not.toContain("55.0000.0000");
+    expect(telefono.match(/\[TELEFONO\]/g)?.length).toBe(2);
+
+    for (const numero of ["123456789", "+123456789", "123456789.", "123456789,"]) {
+      const salida = sanitizarOk(`La referencia es ${numero}`);
+      expect(salida).not.toContain("123456789");
+      expect(salida).toContain(MARCADORES.telefono);
+    }
+
+    const ofuscado = sanitizarOk("Escribe a brenda [at] ejemplo [dot] invalid.");
+    expect(ofuscado).toContain(MARCADORES.correo);
+    expect(ofuscado).not.toContain("brenda");
+
+    const conQuotes = sanitizarOk("Mi correo es \"brenda@ejemplo.invalid\".");
+    expect(conQuotes).toContain(MARCADORES.correo);
+    expect(conQuotes).not.toContain("brenda@ejemplo.invalid");
+  });
+
+  it("conserva números legítimos (fechas, cantidades, versiones y referencias operativas)", () => {
+    const monto = sanitizarOk("El monto es 1234567.89 pesos.");
+    expect(monto).toContain("1234567.89");
+    expect(monto).not.toContain(MARCADORES.telefono);
+
+    const fecha = sanitizarOk("Fecha 20261230 del reporte.");
+    expect(fecha).toContain("20261230");
+
+    const serie = sanitizarOk("Número de serie 12345678 del equipo.");
+    expect(serie).toContain("12345678");
+    expect(serie).not.toContain(MARCADORES.telefono);
+
+    const ticket = sanitizarOk("Contacto para el ticket 1234567");
+    expect(ticket).toContain("ticket 1234567");
+
+    const codigoError = sanitizarOk("El error 1234567 aparece en el log");
+    expect(codigoError).toContain("1234567");
+
+    const tecnico = sanitizarOk(
+      "IP 192.168.1.10, IPv6 2001:db8::1, error 500, ticket TCK-900001, versión v2.4.1, puerto 5432, ruta /var/log/app.log.",
+    );
+    for (const esperado of [
+      "192.168.1.10",
+      "2001:db8::1",
+      "error 500",
+      "TCK-900001",
+      "v2.4.1",
+      "5432",
+      "/var/log/app.log",
+    ]) {
+      expect(tecnico).toContain(esperado);
+    }
+  });
+
+  it("enmascara identificadores numéricos, UUID y referencias internas sensibles", () => {
+    const salida = sanitizarOk(
+      "UUID 123e4567-e89b-42d3-a456-426614174000, ID 123456789 y cuenta 123456789.",
+    );
+    expect(salida).not.toContain("123e4567-e89b-42d3-a456-426614174000");
+    expect(salida).not.toContain("123456789");
+    expect(salida.match(/\[IDENTIFICADOR\]/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("enmascara URLs/dominios sensibles y tokens, pero conserva URLs técnicas públicas", () => {
+    const publica = sanitizarOk("Revisé https://docs.ejemplo.mx/guia/instalacion el 2026-12-29.");
+    expect(publica).toContain("https://docs.ejemplo.mx/guia/instalacion");
+
+    const bareDomain = sanitizarOk("Ingresa a ejemplo.invalid/login?token=abc12345678901234567890");
+    expect(bareDomain).not.toContain("ejemplo.invalid");
+    expect(bareDomain).not.toContain("abc12345678901234567890");
+    expect(bareDomain).toContain(MARCADORES.datoSensible);
+
+    const www = sanitizarOk("Ingresa a www.ejemplo.invalid/login?token=abc12345678901234567890");
+    expect(www).not.toContain("www.ejemplo.invalid");
+    expect(www).toContain(MARCADORES.datoSensible);
+
+    const token = sanitizarOk("La llave es sbp_pruebasintetica0001abcdef");
+    expect(token).toContain(MARCADORES.datoSensible);
+    expect(token).not.toContain("sbp_pruebasintetica0001abcdef");
+
+    const publicPath = sanitizarOk("Ingresa a docs.ejemplo.mx/guia/instalacion");
+    expect(publicPath).toContain("docs.ejemplo.mx/guia/instalacion");
+  });
+
+  it("bloquea entradas ambiguas sin filtrar contenido en el resultado", () => {
+    for (const entrada of [
+      "ZXQV reportó la falla del servicio.",
+      "Mi RFC es pendiente de captura.",
+      "Mi teléfono es por definir.",
+    ]) {
+      const resultado = sanitizarTextoParaIA(entrada);
+      expect(resultado).toEqual({ ok: false, codigo: "residuo_sensible_detectado" });
+      expect(JSON.stringify(resultado)).not.toContain(entrada);
+    }
+    expect(sanitizarTextoParaIA(123 as unknown as string)).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+    expect(sanitizarTextoParaIA("texto válido", { maxChars: 0 })).toEqual({
+      ok: false,
+      codigo: "entrada_invalida",
+    });
+  });
+
+  it("protege evidencias y salidas derivadas de IA con datos sintéticos", () => {
+    const content = "El servicio está caído desde ayer.";
+    const resultado = validarAnalisisComunicacion(
+      {
+        speaker_role: "customer",
+        sentiment: "negative",
+        sentiment_score: 20,
+        frustration_level: "high",
+        urgency_level: "high",
+        experience_risk: "high",
+        intent: "Llamar a Brenda al +123456789",
+        customer_effort: "high",
+        clarity_score: null,
+        empathy_score: null,
+        professionalism_score: null,
+        resolution_orientation_score: null,
+        next_steps_clarity_score: null,
+        follow_up_commitment: null,
+        solution_perception: "not_confirmed",
+        topics: ["De: Brenda", "referencia 123456789"],
+        evidence: [
+          {
+            excerpt: "El servicio está caído desde ayer",
+            category: "problema",
+            explanation: "De: Brenda indica que el servicio está caído desde ayer.",
+          },
+        ],
+        recommendation: "Remitente: brenda.salgado; referencia 123456789.",
+        confidence: 0.85,
+        insufficient_evidence: false,
+      },
+      { expectedRole: "customer", content },
+    );
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    const serializado = JSON.stringify(resultado.value);
+    for (const sensible of ["Brenda", "brenda.salgado", "123456789"]) {
+      expect(serializado).not.toContain(sensible);
+    }
+    expect(serializado).toContain("[NOMBRE]");
+    expect(serializado).toContain("[TELEFONO]");
+
+    const noSanitizable = validarAnalisisComunicacion(
+      {
+        speaker_role: "customer",
+        sentiment: "negative",
+        sentiment_score: 20,
+        frustration_level: "high",
+        urgency_level: "high",
+        experience_risk: "high",
+        intent: "Falla reportada",
+        customer_effort: "high",
+        clarity_score: null,
+        empathy_score: null,
+        professionalism_score: null,
+        resolution_orientation_score: null,
+        next_steps_clarity_score: null,
+        follow_up_commitment: null,
+        solution_perception: "not_confirmed",
+        topics: [],
+        evidence: [
+          {
+            excerpt: "El servicio está caído desde ayer",
+            category: "problema",
+            explanation: "ZXQV reportó la falla del servicio y pide seguimiento.",
+          },
+        ],
+        recommendation: null,
+        confidence: 0.8,
+        insufficient_evidence: false,
+      },
+      { expectedRole: "customer", content },
+    );
+    expect(noSanitizable.ok).toBe(false);
+    if (!noSanitizable.ok) expect(noSanitizable.error).toContain("no sanitizable");
+  });
+
+  it("sanitiza la respuesta del copiloto antes de devolverla y falla cerrado si no es segura", () => {
+    const normal = sanitizarRespuestaCopilotoIA(
+      "HECHO: De: Brenda se contactó; referencia 123456789 y correo brenda@ejemplo.invalid.",
+    );
+    expect(normal.ok).toBe(true);
+    if (!normal.ok) return;
+    for (const sensible of ["Brenda", "123456789", "brenda@ejemplo.invalid"]) {
+      expect(normal.texto).not.toContain(sensible);
+    }
+    expect(normal.texto).toContain("[NOMBRE]");
+    expect(normal.texto).toContain("[TELEFONO]");
+    expect(normal.texto).toContain("[CORREO]");
+
+    const rechazada = sanitizarRespuestaCopilotoIA("Mi RFC es pendiente de captura.");
+    expect(rechazada).toEqual({ ok: false, codigo: "residuo_sensible_detectado" });
+    expect(JSON.stringify(rechazada)).not.toContain("pendiente");
+
+    const vacia = sanitizarRespuestaCopilotoIA("   ");
+    expect(vacia.ok).toBe(false);
+  });
+
+  it("bloquea la invocación al proveedor cuando la preparación de entrada falla", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const preparado = prepararAnalisisComunicacion({
+        role: "customer",
+        channel: "email",
+        content: "ZXQV reportó la falla del servicio.",
+      });
+      expect(preparado.ok).toBe(false);
+      if (!preparado.ok) {
+        expect(preparado.codigo).toBe("residuo_sensible_detectado");
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("mantiene la versión del sanitizador alineada con el endurecimiento 2.1", () => {
+    expect(SANITIZER_VERSION).toBe("2.1");
+    expect(VERSIONES_ACTUALES.sanitizer_version).toBe("2.1");
+  });
+});
+
+describe("Fase 4.19 — validación integral de privacidad (datos sintéticos)", () => {
+  it("A. cubre nombres, remitentes, firmas, correos asociados y contactos", () => {
+    const casos: Array<[string, string[]]> = [
+      ["De: Zxqv\nReporte técnico del servicio.", ["Zxqv"]],
+      ["Remitente: persona.sintetica", ["persona.sintetica"]],
+      ["Enviado por Zxqv el 12/12/2026.", ["Zxqv"]],
+      ["El servicio falla.\n\nAtentamente,\nZxqv", ["Zxqv"]],
+      ["Hola, zxqv, necesito apoyo con el acceso.", ["zxqv"]],
+      ["zxqv reportó la falla del servicio.", ["zxqv"]],
+      ["Brenda <brenda.sintetica@ejemplo.invalid>", ["Brenda", "brenda.sintetica"]],
+      ["<brenda.sintetica@ejemplo.invalid>", ["brenda.sintetica"]],
+      ["Teléfono: +52 55 **** 5678", ["****", "5678"]],
+      ["Contacto: bre***@ejemplo.invalid", ["bre***", "ejemplo.invalid"]],
+      ["Correo juan.***@ejemplo.invalid", ["juan", "ejemplo.invalid"]],
+    ];
+    for (const [entrada, originales] of casos) {
+      const salida = sanitizarOk(entrada);
+      expect(salida).toMatch(/\[(?:NOMBRE|CORREO|TELEFONO|IDENTIFICADOR|DATO_SENSIBLE)\]/);
+      for (const original of originales) expect(salida).not.toContain(original);
+    }
+  });
+
+  it("B. cubre identificadores numéricos, UUID, parciales y referencias personales", () => {
+    const casos: Array<[string, string[]]> = [
+      ["La referencia es 123456789.", ["123456789"]],
+      ["La referencia es +123456789.", ["123456789"]],
+      ["La referencia es 123456789, según el reporte.", ["123456789"]],
+      ["UUID 123e4567-e89b-42d3-a456-426614174000", ["123e4567-e89b-42d3-a456-426614174000"]],
+      ["ID 123456789 del usuario", ["123456789"]],
+      ["cuenta 987654321 del cliente", ["987654321"]],
+      ["contrato 12345678 vigente", ["12345678"]],
+      ["ID ****1234", ["****1234"]],
+      ["cuenta: ****5678", ["****5678"]],
+    ];
+    for (const [entrada, originales] of casos) {
+      const salida = sanitizarOk(entrada);
+      expect(salida).toMatch(/\[(?:TELEFONO|IDENTIFICADOR)\]/);
+      for (const original of originales) expect(salida).not.toContain(original);
+    }
+
+    const operativas = sanitizarOk(
+      "ticket TCK-900001, ticket 1234567, error 1234567, serie 12345678, modelo 87654321, orden 7654321.",
+    );
+    for (const permitido of [
+      "TCK-900001",
+      "ticket 1234567",
+      "error 1234567",
+      "serie 12345678",
+      "modelo 87654321",
+      "orden 7654321",
+    ]) {
+      expect(operativas).toContain(permitido);
+    }
+    expect(operativas).not.toContain(MARCADORES.telefono);
+  });
+
+  it("C. cubre URLs, dominios, tokens, prefijos y fragmentos de secretos", () => {
+    const sensibles: Array<[string, string[]]> = [
+      ["https://app.ejemplo.invalid/reset/clave?token=sintetico1234567890", ["ejemplo.invalid", "sintetico"]],
+      ["app.ejemplo.invalid/login?token=sintetico1234567890", ["ejemplo.invalid", "sintetico"]],
+      ["www.ejemplo.invalid/login?token=sintetico1234567890", ["ejemplo.invalid", "sintetico"]],
+      ["sk-sintetica1234567890", ["sk-sintetica1234567890"]],
+      ["ghp_sintetica1234567890abcd", ["ghp_sintetica1234567890abcd"]],
+      ["glpat-sintetica1234567890abcd", ["glpat-sintetica1234567890abcd"]],
+      ["npm_sintetica1234567890abcd", ["npm_sintetica1234567890abcd"]],
+      ["sbp_sintetica1234567890abcdef", ["sbp_sintetica1234567890abcdef"]],
+      ["sb_secret_sintetica1234567890", ["sb_secret_sintetica1234567890"]],
+      ["AKIASINTETICA0000000", ["AKIASINTETICA0000000"]],
+      [
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzeW50ZXRpY28ifQ.firmaSintetica123456",
+        ["eyJhbGciOiJIUzI1NiJ9"],
+      ],
+      ["Bearer tokenSintetico123456", ["tokenSintetico123456"]],
+      [
+        "-----BEGIN PRIVATE KEY-----\nABC123sintetica\n-----END PRIVATE KEY-----",
+        ["ABC123sintetica"],
+      ],
+      ["api_key=sintetica1234567890", ["sintetica1234567890"]],
+      ["0123456789abcdef0123456789abcdef", ["0123456789abcdef0123456789abcdef"]],
+    ];
+    for (const [entrada, originales] of sensibles) {
+      const salida = sanitizarOk(`Dato sensible: ${entrada}`);
+      expect(salida).toMatch(/\[(?:DATO_SENSIBLE|CORREO|IDENTIFICADOR|TELEFONO)\]/);
+      for (const original of originales) expect(salida).not.toContain(original);
+    }
+
+    const publica = sanitizarOk(
+      "Revisé https://docs.ejemplo.mx/guia/instalacion y docs.ejemplo.mx/guia/instalacion.",
+    );
+    expect(publica).toContain("https://docs.ejemplo.mx/guia/instalacion");
+    expect(publica).toContain("docs.ejemplo.mx/guia/instalacion");
+  });
+
+  it("D. preserva fechas, cantidades, porcentajes, decimales y referencias permitidas", () => {
+    const entrada =
+      "Fecha 2026-12-30 y reporte 20261230; monto $1,234,567.89 (1234567.89); " +
+      "avance 98.5% y variación 0.125; ticket TCK-900001, folio 12345678, " +
+      "error 1234567, serie 12345678, orden 7654321; IP 192.168.1.10, versión v2.4.1, puerto 5432.";
+    const salida = sanitizarOk(entrada);
+    for (const esperado of [
+      "2026-12-30",
+      "20261230",
+      "$1,234,567.89",
+      "1234567.89",
+      "98.5%",
+      "0.125",
+      "TCK-900001",
+      "folio 12345678",
+      "error 1234567",
+      "serie 12345678",
+      "orden 7654321",
+      "192.168.1.10",
+      "v2.4.1",
+      "5432",
+    ]) {
+      expect(salida).toContain(esperado);
+    }
+    expect(salida).not.toContain(MARCADORES.telefono);
+    expect(salida).not.toContain(MARCADORES.identificador);
+  });
+
+  it("E. mezcla información personal y técnica sin filtrar datos ni bloquear referencias legítimas", () => {
+    const entrada =
+      "El servidor 192.168.1.10 falló; De: Zxqv, correo zxqv@ejemplo.invalid, " +
+      "teléfono +52 55 0000 0000, UUID 123e4567-e89b-42d3-a456-426614174000 y ticket TCK-900001.";
+    const salida = sanitizarOk(entrada);
+    for (const sensible of [
+      "Zxqv",
+      "zxqv@ejemplo.invalid",
+      "0000 0000",
+      "123e4567-e89b-42d3-a456-426614174000",
+    ]) {
+      expect(salida).not.toContain(sensible);
+    }
+    for (const tecnico of ["192.168.1.10", "TCK-900001"]) {
+      expect(salida).toContain(tecnico);
+    }
+    expect(salida).toContain(MARCADORES.nombre);
+    expect(salida).toContain(MARCADORES.correo);
+    expect(salida).toContain(MARCADORES.telefono);
+    expect(salida).toContain(MARCADORES.identificador);
+
+    for (const entradaAmbigua of [
+      "ZXQV reportó la falla del servicio.",
+      "Mi RFC es pendiente de captura.",
+      "Mi teléfono es por definir.",
+      "Mi CURP es pendiente de captura.",
+    ]) {
+      expect(sanitizarTextoParaIA(entradaAmbigua)).toEqual({
+        ok: false,
+        codigo: "residuo_sensible_detectado",
+      });
+    }
+  });
+
+  it("protege registros de error con los nuevos patrones sin exponer contenido", () => {
+    const salida = sanitizarErrorParaRegistro(
+      new Error("De: Zxqv; referencia 123456789; contacto bre***@ejemplo.invalid"),
+    );
+    for (const sensible of ["Zxqv", "123456789", "bre***", "ejemplo.invalid"]) {
+      expect(salida).not.toContain(sensible);
+    }
+    const bloqueada = sanitizarErrorParaRegistro(
+      new Error("Mi RFC es pendiente de captura"),
+    );
+    expect(bloqueada).toBe("error_sanitizado:residuo_sensible_detectado");
+    expect(bloqueada).not.toContain("pendiente");
   });
 });

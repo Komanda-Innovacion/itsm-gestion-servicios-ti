@@ -26,3 +26,6 @@ autorizado, con la migración base
 Todas las pruebas usan datos sintéticos; no deben ejecutarse contra producción
 ni contra datos reales. Las pruebas concurrentes H-25-01 se ejecutan con dos
 sesiones `psql` independientes sobre una base efímera (ver informe Fase 2.6).
+- `escenarios_reclamo_job_id.sql`: selección determinista por `p_job_id` en
+  `reclamar_customer_interaction_job` (UUID válido, inexistente, no elegible,
+  agotado, batch sin cambios, recuperación expirada, permisos y concurrencia).

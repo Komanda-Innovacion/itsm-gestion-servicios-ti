@@ -27,9 +27,9 @@ describe("H-23-01 — integridad del versionado del sanitizador (contrato SQL/TS
     expect(MIGRACION).not.toMatch(
       /sanitizer_version[^\n]*v_target_sanitizer/,
     );
-    // Un análisis legacy no es vigente para la versión objetivo 2.0.
+    // Un análisis legacy no es vigente para la versión objetivo actual.
     expect(SANITIZER_VERSION_LEGACY).toBe("1.0");
-    expect(SANITIZER_VERSION).toBe("2.0");
+    expect(SANITIZER_VERSION).toBe("2.1");
     expect(
       esAnalisisVigente({
         prompt_version: PROMPT_VERSION,
@@ -57,20 +57,29 @@ describe("H-23-01 — integridad del versionado del sanitizador (contrato SQL/TS
     ).toBe(true);
   });
 
-  it("C. payload con sanitizer_version=2.0 es vigente e idempotente", () => {
+  it("C. payload con la versión actual del sanitizador es vigente e idempotente", () => {
+    expect(
+      esAnalisisVigente({
+        prompt_version: PROMPT_VERSION,
+        schema_version: SCHEMA_VERSION,
+        sanitizer_version: SANITIZER_VERSION,
+      }),
+    ).toBe(true);
+    expect(claveLogicaAnalisis("int-1", "hash-1")).toBe(
+      claveLogicaAnalisis("int-1", "hash-1", VERSIONES_ACTUALES),
+    );
+    // Un análisis 2.0 histórico sigue siendo conservado, pero deja de ser
+    // vigente frente a 2.1 para exigir reprocesamiento controlado.
     expect(
       esAnalisisVigente({
         prompt_version: PROMPT_VERSION,
         schema_version: SCHEMA_VERSION,
         sanitizer_version: "2.0",
       }),
-    ).toBe(true);
-    expect(claveLogicaAnalisis("int-1", "hash-1")).toBe(
-      claveLogicaAnalisis("int-1", "hash-1", VERSIONES_ACTUALES),
-    );
+    ).toBe(false);
   });
 
-  it("D. registro histórico sin versión se distingue de uno procesado con 2.0", () => {
+  it("D. registro histórico sin versión se distingue de uno procesado con la versión actual", () => {
     expect(MIGRACION).toMatch(
       /ADD COLUMN IF NOT EXISTS sanitizer_version text NOT NULL DEFAULT '1\.0'/,
     );
@@ -84,7 +93,7 @@ describe("H-23-01 — integridad del versionado del sanitizador (contrato SQL/TS
       esAnalisisVigente({
         prompt_version: PROMPT_VERSION,
         schema_version: SCHEMA_VERSION,
-        sanitizer_version: "2.0",
+        sanitizer_version: SANITIZER_VERSION,
       }),
     ).toBe(true);
   });
@@ -105,7 +114,7 @@ describe("H-23-01 — integridad del versionado del sanitizador (contrato SQL/TS
 
   it("F. reintento del mismo análisis conserva clave lógica y UPSERT por versión", () => {
     const clave = claveLogicaAnalisis("int-2", "hash-2");
-    expect(clave).toContain("|2.0");
+    expect(clave).toContain(`|${SANITIZER_VERSION}`);
     expect(clave).toBe(claveLogicaAnalisis("int-2", "hash-2"));
     expect(MIGRACION).toContain(
       "ON CONFLICT (interaction_id, content_hash, prompt_version, schema_version, sanitizer_version)",
@@ -240,5 +249,74 @@ describe("H-23-07 — recarga de esquema y operación de migración", () => {
     expect(MIGRACION).toContain("ADD CONSTRAINT customer_sentiment_analyses_version_unique");
     expect(MIGRACION).toContain("ventana controlada");
     expect(MIGRACION).toContain("TRANSICIÓN DE VERSIONES");
+  });
+});
+
+describe("Fase 4.21-A — migración preparada de versiones objetivo 2.1 (revisión estática)", () => {
+  const MIGRACION_VERSIONES = readFileSync(
+    join(
+      RAIZ,
+      "supabase/migrations/20261230120000_update_customer_experience_processing_versions.sql",
+    ),
+    "utf-8",
+  );
+
+  it("actualiza exclusivamente las tres claves de versión de experiencia mediante upsert idempotente", () => {
+    expect(MIGRACION_VERSIONES).toContain("'ia_experiencia_prompt_version'");
+    expect(MIGRACION_VERSIONES).toContain("'ia_experiencia_schema_version'");
+    expect(MIGRACION_VERSIONES).toContain("'ia_experiencia_sanitizer_version'");
+    expect(MIGRACION_VERSIONES).toMatch(
+      /'ia_experiencia_prompt_version',\s*'1\.2',\s*'texto'/,
+    );
+    expect(MIGRACION_VERSIONES).toMatch(
+      /'ia_experiencia_schema_version',\s*'1\.1',\s*'texto'/,
+    );
+    expect(MIGRACION_VERSIONES).toMatch(
+      /'ia_experiencia_sanitizer_version',\s*'2\.1',\s*'texto'/,
+    );
+    expect(MIGRACION_VERSIONES).toContain("INSERT INTO public.knowledge_config");
+    expect(MIGRACION_VERSIONES).toContain("ON CONFLICT (clave) DO UPDATE SET");
+    expect(MIGRACION_VERSIONES).toContain("valor = EXCLUDED.valor");
+    expect(MIGRACION_VERSIONES).toContain("COALESCE(kc.tipo, EXCLUDED.tipo)");
+    expect(MIGRACION_VERSIONES).toContain("COALESCE(kc.descripcion, EXCLUDED.descripcion)");
+    expect(MIGRACION_VERSIONES).toContain("updated_at = now()");
+  });
+
+  it("redefine la función con fallbacks 1.2/1.1/2.1 y conserva sus controles de seguridad", () => {
+    expect(MIGRACION_VERSIONES).toContain(
+      "CREATE OR REPLACE FUNCTION public.customer_experience_processing_versions()",
+    );
+    expect(MIGRACION_VERSIONES).toContain(
+      "RETURNS TABLE (prompt_version text, schema_version text, sanitizer_version text)",
+    );
+    expect(MIGRACION_VERSIONES).toContain("LANGUAGE sql");
+    expect(MIGRACION_VERSIONES).toContain("STABLE");
+    expect(MIGRACION_VERSIONES).toContain("SECURITY DEFINER");
+    expect(MIGRACION_VERSIONES).toContain("SET search_path = pg_catalog, public");
+    expect(MIGRACION_VERSIONES).toContain("'1.2'");
+    expect(MIGRACION_VERSIONES).toContain("'1.1'");
+    expect(MIGRACION_VERSIONES).toContain("'2.1'");
+    expect(MIGRACION_VERSIONES).not.toContain("'1.0'");
+    expect(MIGRACION_VERSIONES).not.toContain("'2.0'");
+    expect(MIGRACION_VERSIONES).toMatch(
+      /REVOKE ALL ON FUNCTION public\.customer_experience_processing_versions\(\)\s+FROM PUBLIC, anon, authenticated;/,
+    );
+    expect(MIGRACION_VERSIONES).toMatch(
+      /GRANT EXECUTE ON FUNCTION public\.customer_experience_processing_versions\(\)\s+TO service_role;/,
+    );
+    expect(MIGRACION_VERSIONES).toContain("NOTIFY pgrst, 'reload schema';");
+    expect((MIGRACION_VERSIONES.match(/\$\$/g) ?? []).length).toBe(2);
+  });
+
+  it("no contiene operaciones destructivas, cambios operativos ni activación de IA/cron", () => {
+    expect(MIGRACION_VERSIONES).not.toMatch(/\bDELETE\b/i);
+    expect(MIGRACION_VERSIONES).not.toMatch(/\bTRUNCATE\b/i);
+    expect(MIGRACION_VERSIONES).not.toMatch(/\bDROP\b/i);
+    expect(MIGRACION_VERSIONES).not.toMatch(/\bALTER\s+TABLE\b/i);
+    expect(MIGRACION_VERSIONES).not.toMatch(/\bCREATE\s+POLICY\b/i);
+    expect(MIGRACION_VERSIONES).not.toContain("'ia_experiencia_habilitado'");
+    expect(MIGRACION_VERSIONES).not.toMatch(/cron\.(?:schedule|unschedule)/i);
+    expect(MIGRACION_VERSIONES).not.toMatch(/reprocesar_customer_experience/i);
+    expect(MIGRACION_VERSIONES).not.toMatch(/UPDATE\s+public\.(?:customer_sentiment_analyses|customer_interaction_jobs|customer_experience_alerts|customer_interactions|tickets)\b/i);
   });
 });
