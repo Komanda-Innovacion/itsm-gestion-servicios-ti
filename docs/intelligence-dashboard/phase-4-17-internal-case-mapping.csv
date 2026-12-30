@@ -1,0 +1,5 @@
+case_id,analysis_id,interaction_id,ticket_group,role,channel
+EV-01,d537e366-835e-4971-851b-fa4d065bcd1b,e1dbab3d-8678-42d0-94d1-00d2ac3f7b99,G1,agent,ticket_comment
+EV-02,dd6379c8-5eb9-4813-8060-002629f8e51b,3fb3c2a2-ece4-4c80-a069-e0d7e6475ee1,G2,customer,email
+EV-03,322a22ba-9928-48cc-9b63-9ce8a93d44bb,5e9eb121-2db0-4d4b-b84d-7309490c8db9,G1,agent,ticket_comment
+EV-04,1ba0feb8-5e29-4cdb-a35c-e41e74690ae7,6a481b7d-665f-4721-9877-509a89b2edb3,G3,agent,ticket_comment

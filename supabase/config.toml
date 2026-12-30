@@ -210,3 +210,13 @@ otp_exp = 600
 [auth.email.template.magic_link]
 subject = "Tu codigo de acceso - Grupo Horizonte"
 content_path = "./supabase/templates/magic_link.html"
+
+[functions.process-customer-interaction]
+# Procesador asíncrono de experiencia (cola durable). Solo acepta service_role
+# (cron/backend) y además valida el rol dentro de la función.
+verify_jwt = true
+
+[functions.intelligence-copilot]
+# Copiloto de inteligencia sobre métricas deterministas de experiencia. Exige
+# JWT de usuario y verifica rol staff (admin/owner/tecnico/auditor) en profiles.
+verify_jwt = true

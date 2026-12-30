@@ -31,6 +31,7 @@ import { fetchMonthlyPurchaseTrend } from "@/services/purchaseService";
 import { transferStatsService } from "@/services/transferStatsService";
 import { useModules } from "@/hooks/useModules";
 import { pestanasEstadisticasHabilitadas } from "@/config/modules";
+import { IntelligenceDashboardHome } from "@/components/intelligence-dashboard/IntelligenceDashboardHome";
 
 const Dashboard: React.FC = () => {
   const queryClient = useQueryClient();
@@ -254,6 +255,8 @@ const Dashboard: React.FC = () => {
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
       />
+
+      <IntelligenceDashboardHome />
 
       <StatCards stats={stats} />
 

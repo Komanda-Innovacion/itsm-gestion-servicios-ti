@@ -29,11 +29,17 @@
  *
  * Sin APIs de Deno a nivel de módulo (lee el entorno perezosamente):
  * lo consumen las Edge Functions y los tests de Vitest.
+ *
+ * Privacidad: este adaptador no registra payloads ni claves. Los detalles de
+ * error del proveedor se sanitizan antes de devolverlos como motivo para que
+ * nunca arrastren datos personales a logs o a `last_error`.
  */
+
+import { sanitizarTextoParaIA } from "./sanitizacion-ia.ts";
 
 export type ProveedorIA = "openai" | "anthropic" | "openrouter";
 export type ProveedorEmbedding = "openai" | "openrouter";
-export type AmbitoIA = "asistente" | "playground";
+export type AmbitoIA = "asistente" | "playground" | "experiencia";
 
 export const PROVEEDORES_IA: ProveedorIA[] = ["openai", "anthropic", "openrouter"];
 
@@ -175,11 +181,124 @@ function resolverApiKey(
   return { apiKey: "", origenApiKey: "sin_clave" };
 }
 
+function resolverBaseUrlExperiencia(
+  config: Record<string, string>,
+  proveedor: ProveedorIA,
+): string {
+  const propia = textoConfig(config, `ia_experiencia_base_url_${proveedor}`);
+  if (!propia) return resolverBaseUrl(config, proveedor);
+  try {
+    const url = new URL(propia);
+    const esLoopback = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (url.protocol === "https:" || (url.protocol === "http:" && esLoopback)) {
+      return propia.replace(/\/+$/, "");
+    }
+  } catch (_error) {
+    // base URL inválida: cae a la configuración general
+  }
+  return resolverBaseUrl(config, proveedor);
+}
+
+function resolverProveedorExperiencia(
+  config: Record<string, string>,
+): ConfigProveedorResuelta {
+  const crudo = textoConfig(config, "ia_experiencia_proveedor");
+  // Vacío o inválido = hereda el proveedor del asistente (compatibilidad y
+  // configuración mínima). Un proveedor válido es independiente del asistente.
+  if (!esProveedorIA(crudo)) {
+    return resolverProveedorIA(config, "asistente");
+  }
+  const proveedor = crudo;
+  let modelo =
+    textoConfig(config, `ia_experiencia_modelo_${proveedor}`) ||
+    textoConfig(config, `ia_modelo_${proveedor}`);
+  if (!modelo && proveedor === "openrouter") {
+    modelo = textoConfig(config, "modelo_openrouter");
+  }
+  if (!modelo) modelo = MODELO_DEFAULT[proveedor];
+  const { apiKey, origenApiKey } = resolverApiKey(config, proveedor);
+  return {
+    proveedor,
+    modelo,
+    apiKey,
+    baseUrl: resolverBaseUrlExperiencia(config, proveedor),
+    origenApiKey,
+  };
+}
+
+/**
+ * Proveedor/modelo de respaldo para la tarea de experiencia. Solo existe si
+ * `ia_experiencia_fallback_proveedor` es un proveedor válido; no hereda del
+ * asistente para evitar fallbacks silenciosos no autorizados.
+ */
+export function resolverProveedorFallbackExperiencia(
+  config: Record<string, string>,
+): ConfigProveedorResuelta | null {
+  const crudo = textoConfig(config, "ia_experiencia_fallback_proveedor");
+  if (!esProveedorIA(crudo)) return null;
+  const proveedor = crudo;
+  const modelo =
+    textoConfig(config, `ia_experiencia_fallback_modelo_${proveedor}`) ||
+    MODELO_DEFAULT[proveedor];
+  const { apiKey, origenApiKey } = resolverApiKey(config, proveedor);
+  return {
+    proveedor,
+    modelo,
+    apiKey,
+    baseUrl: resolverBaseUrlExperiencia(config, proveedor),
+    origenApiKey,
+  };
+}
+
+function numeroConfig(valor: string, porDefecto: number, minimo: number, maximo: number): number {
+  const n = Number.parseFloat(valor);
+  if (!Number.isFinite(n)) return porDefecto;
+  return Math.min(maximo, Math.max(minimo, n));
+}
+
+export interface ConfigExperienciaIA {
+  habilitado: boolean;
+  principal: ConfigProveedorResuelta;
+  fallback: ConfigProveedorResuelta | null;
+  temperatura: number;
+  maxTokens: number;
+  timeoutMs: number;
+}
+
+/** Configuración completa y acotada de la tarea de experiencia. */
+export function resolverConfigExperiencia(
+  config: Record<string, string>,
+): ConfigExperienciaIA {
+  const habilitadoRaw = textoConfig(config, "ia_experiencia_habilitado").toLowerCase();
+  return {
+    // La clave se siembra en 'true'; si no existe (BD previa a la migración)
+    // se mantiene apagado para no gastar IA sin consentimiento configurado.
+    habilitado: habilitadoRaw === "true",
+    principal: resolverProveedorExperiencia(config),
+    fallback: resolverProveedorFallbackExperiencia(config),
+    temperatura: numeroConfig(
+      textoConfig(config, "ia_experiencia_temperatura"),
+      0.1,
+      0,
+      2,
+    ),
+    maxTokens: Math.round(
+      numeroConfig(textoConfig(config, "ia_experiencia_max_tokens"), 1200, 256, 8000),
+    ),
+    timeoutMs: Math.round(
+      numeroConfig(textoConfig(config, "ia_experiencia_timeout_ms"), 30000, 5000, 120000),
+    ),
+  };
+}
+
 /** Resuelve proveedor/modelo/clave efectivos para un ámbito. */
 export function resolverProveedorIA(
   config: Record<string, string>,
   ambito: AmbitoIA,
 ): ConfigProveedorResuelta {
+  if (ambito === "experiencia") {
+    return resolverProveedorExperiencia(config);
+  }
   const prefijo = ambito === "playground" ? "ia_playground_" : "ia_";
   const claveProveedor = ambito === "playground" ? "ia_playground_proveedor" : "ia_proveedor_activo";
   const crudo = textoConfig(config, claveProveedor);
@@ -251,7 +370,7 @@ interface BloqueAnthropic {
 
 interface MensajeAnthropic {
   role: "user" | "assistant";
-  content: Array<BloqueAnthropic | string>;
+  content: string | Array<BloqueAnthropic | string>;
 }
 
 function parsearArgumentos(texto: string): unknown {
@@ -375,6 +494,11 @@ function urlChat(cfg: ConfigProveedorResuelta): string {
 
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+function detalleErrorProveedorSeguro(texto: string, maxChars = 300): string {
+  const resultado = sanitizarTextoParaIA(texto, { maxChars });
+  return resultado.ok ? resultado.texto : "[detalle omitido]";
+}
+
 function textoDeContenidoCompatible(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
@@ -416,7 +540,7 @@ export async function llamadaChatIA(
       clearTimeout(temporizador);
 
       if (!respuesta.ok) {
-        const detalle = (await respuesta.text()).slice(0, 300);
+        const detalle = detalleErrorProveedorSeguro(await respuesta.text());
         const reintentable = [429, 500, 502, 503, 504].includes(respuesta.status);
         if (reintentable && intento < 2) {
           await dormir(respuesta.status === 429 ? 3000 : 1000);
@@ -439,6 +563,9 @@ export async function llamadaChatIA(
           .filter((b: any) => b?.type === "text" && typeof b.text === "string")
           .map((b: any) => b.text)
           .join("");
+        if (!contenido.trim()) {
+          return { ok: false, motivo: "Respuesta vacía del proveedor" };
+        }
         const herramientaPedidas = bloques
           .filter((b: any) => b?.type === "tool_use")
           .map((b: any) => ({
@@ -467,6 +594,10 @@ export async function llamadaChatIA(
       if (!mensaje || typeof mensaje !== "object") {
         return { ok: false, motivo: "Respuesta del proveedor sin message válido." };
       }
+      const contenido = textoDeContenidoCompatible(mensaje.content);
+      if (!contenido.trim()) {
+        return { ok: false, motivo: "Respuesta vacía del proveedor" };
+      }
       const herramientaPedidas = (Array.isArray(mensaje.tool_calls) ? mensaje.tool_calls : []).map(
         (tc: any) => ({
           id: String(tc?.id ?? ""),
@@ -477,7 +608,7 @@ export async function llamadaChatIA(
       );
       return {
         ok: true,
-        contenido: textoDeContenidoCompatible(mensaje.content),
+        contenido,
         herramientaPedidas,
         uso: {
           promptTokens: datos.usage?.prompt_tokens ?? null,
@@ -487,7 +618,9 @@ export async function llamadaChatIA(
         razonFin: datos.choices?.[0]?.finish_reason ?? null,
       };
     } catch (error) {
-      const fallo = error instanceof Error ? error.message : String(error);
+      const fallo = detalleErrorProveedorSeguro(
+        error instanceof Error ? error.message : String(error),
+      );
       if (intento < 2) {
         await dormir(1000);
         continue;
@@ -617,7 +750,7 @@ export async function generarEmbeddingIA(
       body: JSON.stringify({ model: cfg.modelo, input: entrada }),
     });
     if (!respuesta.ok) {
-      const detalle = (await respuesta.text()).slice(0, 300);
+      const detalle = detalleErrorProveedorSeguro(await respuesta.text());
       throw new Error(`HTTP ${respuesta.status}: ${detalle}`);
     }
     const datos = (await respuesta.json()) as Record<string, any>;

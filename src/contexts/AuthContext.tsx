@@ -50,6 +50,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Solo admin y owner pueden cambiar la configuración de auditoría.
   const canManageAudit = isAdmin || isOwner;
   const canManageUsers = isAdmin || isOwner;
+  // El personal de soporte (incluye auditor en solo lectura) ve la inteligencia
+  // de experiencia. Clientes del portal y usuarios read_only quedan fuera.
+  const canViewIntelligence = isAdmin || isTechnician || isAuditor;
 
   // Comparte la solicitud en curso y evita recargar el perfil del mismo usuario.
   const handleProfileFetch = (userId: string): Promise<void> => {
@@ -199,6 +202,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     canViewAudit,
     canManageAudit,
     canManageUsers,
+    canViewIntelligence,
     signUp,
     signIn,
     signOut,
