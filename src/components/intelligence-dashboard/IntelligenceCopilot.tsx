@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { ArrowUpRight, Bot, CalendarDays, Loader2, Send, Sparkles, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { InfoTooltip } from "./InfoTooltip";
 import { formatearRangoCompacto } from "./intelligenceFormat";
+import { parsearRespuestaCopiloto } from "./copilotMessage";
 
 interface Props {
   filters: CustomerExperienceFilterState;
@@ -50,7 +54,148 @@ function contarONull(valor: number | null | undefined): string {
   return typeof valor === "number" && Number.isFinite(valor) ? String(valor) : "—";
 }
 
-function DetalleAnalisis({ respuesta }: { respuesta: CustomerExperienceCopilotResponse }) {
+const COMPONENTES_MARKDOWN: Components = {
+  p: ({ children }) => (
+    <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200 [&:not(:first-child)]:mt-2">
+      {children}
+    </p>
+  ),
+  strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+  em: ({ children }) => <em className="italic text-slate-200">{children}</em>,
+  ul: ({ children }) => (
+    <ul className="my-2 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-slate-200 marker:text-slate-500 [&:first-child]:mt-0 [&:last-child]:mb-0">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="my-2 list-decimal space-y-1.5 pl-4 text-sm leading-relaxed text-slate-200 marker:text-slate-500 [&:first-child]:mt-0 [&:last-child]:mb-0">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => <li className="whitespace-pre-wrap pl-0.5">{children}</li>,
+  h1: ({ children }) => (
+    <h4 className="mb-1 mt-3 text-sm font-semibold text-white first:mt-0">{children}</h4>
+  ),
+  h2: ({ children }) => (
+    <h4 className="mb-1 mt-3 text-sm font-semibold text-white first:mt-0">{children}</h4>
+  ),
+  h3: ({ children }) => (
+    <h4 className="mb-1 mt-3 text-sm font-semibold text-white first:mt-0">{children}</h4>
+  ),
+  h4: ({ children }) => (
+    <h4 className="mb-1 mt-3 text-sm font-semibold text-white first:mt-0">{children}</h4>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="my-2 rounded-lg bg-white/[0.04] px-3 py-2 text-slate-300">
+      {children}
+    </blockquote>
+  ),
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="text-indigo-300 underline underline-offset-2 hover:text-indigo-200"
+    >
+      {children}
+    </a>
+  ),
+  code: ({ children }) => (
+    <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[12px] text-slate-100">
+      {children}
+    </code>
+  ),
+  hr: () => <hr className="my-3 border-white/[0.08]" />,
+  table: ({ children }) => (
+    <div className="my-2 overflow-x-auto">
+      <table className="w-full border-collapse text-left text-xs">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border-b border-white/[0.08] px-2 py-1.5 font-medium text-slate-300">{children}</th>
+  ),
+  td: ({ children }) => <td className="border-b border-white/[0.05] px-2 py-1.5 text-slate-200">{children}</td>,
+};
+
+function MarkdownCopiloto({ texto }: { texto: string }) {
+  return (
+    <div className="min-w-0 text-sm leading-relaxed text-slate-200">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTES_MARKDOWN}>
+        {texto}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+const LIMITE_EVIDENCIA = 6;
+
+function EvidenciasRespuesta({
+  mensajeId,
+  evidencia,
+  expandida,
+  onToggle,
+}: {
+  mensajeId: string;
+  evidencia: CustomerExperienceCopilotResponse["evidencia"];
+  expandida: boolean;
+  onToggle: (id: string) => void;
+}) {
+  if (evidencia.length === 0) return null;
+  const visibles = expandida ? evidencia : evidencia.slice(0, LIMITE_EVIDENCIA);
+  const ocultas = evidencia.length - LIMITE_EVIDENCIA;
+  const chipBase =
+    "max-w-full rounded-md bg-white/[0.05] px-2 py-1 text-[11px] text-slate-300 transition-colors";
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {visibles.map((item, indice) => {
+        const clave = `${item.id}-${indice}`;
+        const title =
+          item.tipo === "ticket"
+            ? `${item.referencia}: ${item.detalle}`
+            : `${item.referencia} (${item.detalle})`;
+        if (item.tipo === "ticket" && item.id) {
+          return (
+            <Link
+              key={clave}
+              to={`/helpdesk/tickets/${item.id}`}
+              title={title}
+              aria-label={`Abrir ticket ${item.referencia}`}
+              className={`${chipBase} ki-focus-ring inline-flex max-w-full items-center font-medium hover:bg-indigo-500/15 hover:text-indigo-200`}
+            >
+              <span className="truncate">{item.referencia || item.id}</span>
+            </Link>
+          );
+        }
+        return (
+          <span key={clave} title={title} className={`${chipBase} truncate`}>
+            {item.tipo === "ticket"
+              ? item.referencia
+              : `${item.referencia} (${item.detalle})`}
+          </span>
+        );
+      })}
+      {evidencia.length > LIMITE_EVIDENCIA && (
+        <button
+          type="button"
+          onClick={() => onToggle(mensajeId)}
+          aria-expanded={expandida}
+          className={`${chipBase} ki-focus-ring font-medium hover:bg-indigo-500/15 hover:text-indigo-200`}
+        >
+          {expandida ? "Mostrar menos" : `+${ocultas}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function DetalleAnalisis({
+  respuesta,
+  limitacionesRespuesta,
+}: {
+  respuesta: CustomerExperienceCopilotResponse;
+  limitacionesRespuesta: string[];
+}) {
   const datos = respuesta.registros_utilizados;
   const tieneConteos =
     datos.analisis_undetermined_total != null ||
@@ -59,6 +204,16 @@ function DetalleAnalisis({ respuesta }: { respuesta: CustomerExperienceCopilotRe
   return (
     <>
       <p className="font-medium text-slate-100">Detalle del análisis</p>
+      {limitacionesRespuesta.length > 0 && (
+        <div>
+          <p className="font-medium text-slate-100">Limitaciones de la respuesta</p>
+          {limitacionesRespuesta.map((limitacion, indice) => (
+            <p key={`${indice}-${limitacion.slice(0, 24)}`} className="whitespace-pre-wrap">
+              {limitacion}
+            </p>
+          ))}
+        </div>
+      )}
       {tieneConteos ? (
         <>
           <p>
@@ -85,7 +240,7 @@ function DetalleAnalisis({ respuesta }: { respuesta: CustomerExperienceCopilotRe
       )}
       {respuesta.limitaciones.length > 0 && (
         <div>
-          <p className="font-medium text-slate-100">Limitaciones</p>
+          <p className="font-medium text-slate-100">Limitaciones del contexto</p>
           <ul className="mt-1 list-disc space-y-1 pl-4">
             {respuesta.limitaciones.map((limitacion, indice) => (
               <li key={`${indice}-${limitacion.slice(0, 24)}`}>{limitacion}</li>
@@ -143,7 +298,13 @@ function ContextoBadge({ items }: { items: string[] }) {
   );
 }
 
-function MetadatosRespuesta({ respuesta }: { respuesta: CustomerExperienceCopilotResponse }) {
+function MetadatosRespuesta({
+  respuesta,
+  limitacionesRespuesta,
+}: {
+  respuesta: CustomerExperienceCopilotResponse;
+  limitacionesRespuesta: string[];
+}) {
   const datos = respuesta.registros_utilizados;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 tabular-nums">
@@ -163,12 +324,14 @@ function MetadatosRespuesta({ respuesta }: { respuesta: CustomerExperienceCopilo
       <span>
         {datos.interacciones_analizadas}/{datos.interacciones_elegibles} interacciones
       </span>
-      {typeof datos.cobertura_cliente_pct === "number" && (
-        <span>Cobertura {datos.cobertura_cliente_pct}%</span>
-      )}
-      <InfoTooltip label="Ver detalle y limitaciones de la respuesta" side="top">
-        <DetalleAnalisis respuesta={respuesta} />
-      </InfoTooltip>
+      <span className="inline-flex items-center gap-1">
+        {typeof datos.cobertura_cliente_pct === "number"
+          ? `Cobertura ${datos.cobertura_cliente_pct}%`
+          : "Cobertura —"}
+        <InfoTooltip label="Ver detalle y limitaciones de la respuesta" side="top">
+          <DetalleAnalisis respuesta={respuesta} limitacionesRespuesta={limitacionesRespuesta} />
+        </InfoTooltip>
+      </span>
     </div>
   );
 }
@@ -180,6 +343,7 @@ function MetadatosRespuesta({ respuesta }: { respuesta: CustomerExperienceCopilo
 export function IntelligenceCopilot({ filters, options, open, onOpenChange }: Props) {
   const [texto, setTexto] = useState("");
   const [mensajes, setMensajes] = useState<MensajeCopiloto[]>([]);
+  const [evidenciasExpandidas, setEvidenciasExpandidas] = useState<Set<string>>(() => new Set());
   const listaRef = useRef<HTMLDivElement>(null);
   const contadorRef = useRef(0);
   const consultando = mensajes.some((mensaje) => mensaje.cargando);
@@ -215,6 +379,15 @@ export function IntelligenceCopilot({ filters, options, open, onOpenChange }: Pr
         previos.map((item) => (item.id === id ? { ...item, cargando: false, error: mensaje } : item)),
       );
     }
+  };
+
+  const alternarEvidencias = (id: string) => {
+    setEvidenciasExpandidas((previas) => {
+      const siguientes = new Set(previas);
+      if (siguientes.has(id)) siguientes.delete(id);
+      else siguientes.add(id);
+      return siguientes;
+    });
   };
 
   return (
@@ -276,74 +449,70 @@ export function IntelligenceCopilot({ filters, options, open, onOpenChange }: Pr
             </div>
           ) : (
             <div className="mt-5 space-y-6">
-              {mensajes.map((mensaje) => (
-                <div key={mensaje.id} className="space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                        Tú
-                      </p>
-                      <p className="mt-0.5 text-sm font-medium leading-relaxed text-slate-100">
-                        {mensaje.pregunta}
-                      </p>
+              {mensajes.map((mensaje) => {
+                const partes = mensaje.respuesta
+                  ? parsearRespuestaCopiloto(mensaje.respuesta.respuesta)
+                  : null;
+                return (
+                  <div key={mensaje.id} className="space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                          Tú
+                        </p>
+                        <p className="mt-0.5 text-sm font-medium leading-relaxed text-slate-100">
+                          {mensaje.pregunta}
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-start gap-2.5">
-                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
-                    <div className="min-w-0 flex-1 space-y-3">
-                      <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                        Copiloto
-                      </p>
-                      {mensaje.cargando && (
-                        <p className="flex items-center gap-2 text-sm text-slate-400">
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Consultando datos del periodo…
+                    <div className="flex items-start gap-2.5">
+                      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                          Copiloto
                         </p>
-                      )}
-                      {mensaje.error && (
-                        <p className="flex items-start gap-2 text-sm text-red-300">
-                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
-                          {mensaje.error}
-                        </p>
-                      )}
-                      {mensaje.respuesta && (
-                        <>
-                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
-                            {mensaje.respuesta.respuesta}
+                        {mensaje.cargando && (
+                          <p className="flex items-center gap-2 text-sm text-slate-400">
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            Consultando datos del periodo…
                           </p>
-                          <MetadatosRespuesta respuesta={mensaje.respuesta} />
-                          {mensaje.respuesta.evidencia.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {mensaje.respuesta.evidencia.slice(0, 6).map((evidencia, indice) => (
-                                <span
-                                  key={`${evidencia.id}-${indice}`}
-                                  className="max-w-full truncate rounded-md bg-white/[0.05] px-2 py-1 text-[11px] text-slate-300"
-                                  title={
-                                    evidencia.tipo === "ticket"
-                                      ? `${evidencia.referencia}: ${evidencia.detalle}`
-                                      : `${evidencia.referencia} (${evidencia.detalle})`
-                                  }
-                                >
-                                  {evidencia.tipo === "ticket"
-                                    ? evidencia.referencia
-                                    : `${evidencia.referencia} (${evidencia.detalle})`}
-                                </span>
-                              ))}
-                              {mensaje.respuesta.evidencia.length > 6 && (
-                                <span className="rounded-md bg-white/[0.05] px-2 py-1 text-[11px] text-slate-400 tabular-nums">
-                                  +{mensaje.respuesta.evidencia.length - 6}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
+                        )}
+                        {mensaje.error && (
+                          <p className="flex items-start gap-2 text-sm text-red-300">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />
+                            {mensaje.error}
+                          </p>
+                        )}
+                        {mensaje.respuesta && partes && (
+                          <>
+                            {partes.diagnostico && <MarkdownCopiloto texto={partes.diagnostico} />}
+                            {partes.inferencia && (
+                              <div className="mt-3 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.08] p-3">
+                                <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-indigo-200">
+                                  {partes.inferencia.etiqueta}
+                                </p>
+                                <MarkdownCopiloto texto={partes.inferencia.contenido} />
+                              </div>
+                            )}
+                            <MetadatosRespuesta
+                              respuesta={mensaje.respuesta}
+                              limitacionesRespuesta={partes.limitaciones}
+                            />
+                            <EvidenciasRespuesta
+                              mensajeId={mensaje.id}
+                              evidencia={mensaje.respuesta.evidencia}
+                              expandida={evidenciasExpandidas.has(mensaje.id)}
+                              onToggle={alternarEvidencias}
+                            />
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
