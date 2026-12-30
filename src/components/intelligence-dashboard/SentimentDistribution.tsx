@@ -1,7 +1,8 @@
-import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { MessageSquare, RotateCw } from "lucide-react";
 import { SENTIMENT_LABEL, type SentimentIA } from "@/types/customerExperience";
+import { cn } from "@/lib/utils";
+import { InfoTooltip } from "./InfoTooltip";
+import { formatearEntero, formatearPorcentaje } from "./intelligenceFormat";
 
 interface Props {
   distribution: Record<SentimentIA, number>;
@@ -12,25 +13,20 @@ interface Props {
   avgSentimentScore: number | null;
   frustrationIndex: number | null;
   highFrustration: number;
+  isLoading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
 }
 
-const COLORES: Record<SentimentIA, string> = {
-  positive: "#16a34a",
-  neutral: "#64748b",
-  negative: "#dc2626",
-  mixed: "#f59e0b",
-  undetermined: "#94a3b8",
-};
-
-const CLASES_COLOR: Record<SentimentIA, string> = {
-  positive: "bg-green-600",
-  neutral: "bg-slate-500",
-  negative: "bg-red-600",
-  mixed: "bg-amber-500",
-  undetermined: "bg-slate-400",
-};
-
 const ORDEN: SentimentIA[] = ["positive", "neutral", "negative", "mixed", "undetermined"];
+
+const COLOR: Record<SentimentIA, string> = {
+  positive: "#34D399",
+  neutral: "#64748B",
+  negative: "#F87171",
+  mixed: "#818CF8",
+  undetermined: "#475569",
+};
 
 export function SentimentDistribution({
   distribution,
@@ -41,101 +37,146 @@ export function SentimentDistribution({
   avgSentimentScore,
   frustrationIndex,
   highFrustration,
+  isLoading = false,
+  error,
+  onRetry,
 }: Props) {
-  const datos = ORDEN.map((key) => ({
-    key,
-    name: SENTIMENT_LABEL[key],
-    value: distribution[key] ?? 0,
-    pct: percentages[key],
-    color: COLORES[key],
-  })).filter((d) => d.value > 0);
+  const total = ORDEN.reduce((suma, clave) => suma + (distribution[clave] ?? 0), 0);
+  const base = analyzed > 0 ? analyzed : total;
+  const hayError = Boolean(error) && analyzed === 0;
 
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="text-base">Distribución de sentimiento del cliente</CardTitle>
-            <CardDescription>
-              Mensajes auténticos del cliente analizados en el periodo.
-            </CardDescription>
-          </div>
-          <Badge variant="outline">
-            {analyzed} de {eligible} elegibles
-            {coveragePct !== null ? ` · ${coveragePct}% cobertura` : ""}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {analyzed === 0 ? (
-          <div className="flex h-[240px] flex-col items-center justify-center gap-2 text-center">
-            <p className="text-sm font-medium">Sin interacciones analizadas</p>
-            <p className="type-meta max-w-sm">
-              No hay mensajes de cliente analizados para el periodo y filtros seleccionados. Verifica
-              que el análisis de experiencia esté habilitado y que existan interacciones elegibles.
+    <article className="ki-card flex h-full min-w-0 flex-col p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <h3 className="text-sm font-medium text-slate-200">Sentimiento del cliente</h3>
+          <InfoTooltip label="Explicar distribución de sentimiento">
+            <p className="font-medium text-slate-100">Sentimiento del cliente</p>
+            <p>
+              Mensajes auténticos de cliente con análisis de sentimiento en el periodo. Los
+              porcentajes se calculan sobre el total analizado.
             </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="h-[240px] min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={datos}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={55}
-                    outerRadius={88}
-                    paddingAngle={2}
-                  >
-                    {datos.map((entry) => (
-                      <Cell key={entry.key} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value: number, name: string) => [`${value} interacciones`, name]}
-                  />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="space-y-2 self-center">
-              {ORDEN.map((key) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${CLASES_COLOR[key]}`} />
-                    {SENTIMENT_LABEL[key]}
-                  </span>
-                  <span className="text-muted-foreground tabular-nums">
-                    {distribution[key] ?? 0}
-                    {percentages[key] !== null && percentages[key] !== undefined
-                      ? ` · ${percentages[key]}%`
-                      : ""}
-                  </span>
-                </div>
-              ))}
-              <div className="grid grid-cols-2 gap-2 pt-1 text-xs text-muted-foreground">
-                <div className="rounded-md bg-muted/50 p-2">
-                  Score promedio
-                  <div className="text-sm font-semibold text-foreground tabular-nums">
-                    {avgSentimentScore !== null ? `${avgSentimentScore}/100` : "—"}
-                  </div>
-                </div>
-                <div className="rounded-md bg-muted/50 p-2">
-                  Frustración alta/crítica
-                  <div className="text-sm font-semibold text-foreground tabular-nums">
-                    {highFrustration}
-                    {frustrationIndex !== null ? ` · ${frustrationIndex}%` : ""}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+            {base > 0 && (
+              <p>
+                Cobertura: {formatearEntero(analyzed)} de {formatearEntero(eligible)} elegibles (
+                {formatearPorcentaje(coveragePct)}).
+              </p>
+            )}
+            <p>
+              Score promedio: {avgSentimentScore ?? "—"}/100 · Frustración alta o crítica:{" "}
+              {formatearEntero(highFrustration)} (índice {formatearPorcentaje(frustrationIndex)}).
+            </p>
+          </InfoTooltip>
+        </div>
+        {!isLoading && (
+          <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+            {formatearEntero(analyzed)} analizadas
+          </span>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {isLoading ? (
+        <div className="mt-5 flex flex-1 flex-col justify-center gap-5" aria-hidden="true">
+          <div className="space-y-2.5">
+            <div className="h-8 w-20 animate-pulse rounded-lg bg-white/[0.06]" />
+            <div className="h-2.5 w-full animate-pulse rounded-full bg-white/[0.06]" />
+          </div>
+          <div className="space-y-3">
+            {ORDEN.map((clave) => (
+              <div key={clave} className="h-4 w-full animate-pulse rounded bg-white/[0.04]" />
+            ))}
+          </div>
+        </div>
+      ) : hayError ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
+          <p className="text-sm text-slate-300">No se pudo cargar la distribución</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="ki-focus-ring inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-indigo-300 hover:bg-white/[0.05]"
+            >
+              <RotateCw className="h-3 w-3" aria-hidden="true" />
+              Reintentar
+            </button>
+          )}
+        </div>
+      ) : base === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
+          <MessageSquare className="h-5 w-5 text-slate-500" aria-hidden="true" />
+          <p className="text-sm text-slate-300">Sin interacciones analizadas</p>
+          <p className="text-xs text-slate-400">Ajusta el periodo o los filtros.</p>
+        </div>
+      ) : (
+        <div className="mt-5 grid flex-1 grid-cols-1 content-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(200px,0.95fr)] sm:items-center">
+          <div className="min-w-0">
+            <p className="text-3xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
+              {formatearEntero(base)}
+            </p>
+            <p className="mt-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Interacciones analizadas
+            </p>
+            <div
+              className="mt-5 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-white/[0.06]"
+              role="img"
+              aria-label={`Distribución de sentimiento sobre ${base} interacciones analizadas`}
+            >
+              {ORDEN.map((clave) => {
+                const valor = distribution[clave] ?? 0;
+                if (valor <= 0) return null;
+                const proporcion = (valor / base) * 100;
+                const pct = percentages[clave] ?? proporcion;
+                return (
+                  <span
+                    key={clave}
+                    className="h-full first:rounded-l-full last:rounded-r-full"
+                    style={{ width: `${proporcion}%`, backgroundColor: COLOR[clave] }}
+                    title={`${SENTIMENT_LABEL[clave]}: ${valor} (${formatearPorcentaje(pct)})`}
+                  />
+                );
+              })}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400 tabular-nums">
+              <span>
+                Score prom.{" "}
+                <span className="font-medium text-slate-200">
+                  {avgSentimentScore !== null ? `${avgSentimentScore}/100` : "—"}
+                </span>
+              </span>
+              <span>
+                Frustración{" "}
+                <span className="font-medium text-slate-200">
+                  {formatearPorcentaje(frustrationIndex)}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <ul className="min-w-0 divide-y divide-white/[0.05]">
+            {ORDEN.map((clave) => {
+              const valor = distribution[clave] ?? 0;
+              const pct = percentages[clave] ?? (base > 0 ? (valor / base) * 100 : null);
+              return (
+                <li key={clave} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                  <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                    <span
+                      className={cn("h-1.5 w-1.5 shrink-0 rounded-full", valor === 0 && "opacity-30")}
+                      style={{ backgroundColor: COLOR[clave] }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{SENTIMENT_LABEL[clave]}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums text-slate-400">
+                    <span className="font-medium text-slate-200">{formatearEntero(valor)}</span>
+                    <span className="mx-1.5 text-slate-600">·</span>
+                    {formatearPorcentaje(pct)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </article>
   );
 }

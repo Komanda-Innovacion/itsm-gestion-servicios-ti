@@ -7,6 +7,7 @@ import { startOfMonth, endOfMonth, format } from "date-fns";
 
 import StatCards from "@/components/dashboard/StatCards";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import DateRangeSelector from "@/components/dashboard/DateRangeSelector";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import EquipmentByTypeCard from "@/components/dashboard/EquipmentByTypeCard";
 import EquipmentByBusinessCard from "@/components/dashboard/EquipmentByBusinessCard";
@@ -30,6 +31,7 @@ import { fetchMonthlyPurchaseTrend } from "@/services/purchaseService";
 
 import { transferStatsService } from "@/services/transferStatsService";
 import { useModules } from "@/hooks/useModules";
+import { useAuth } from "@/contexts/AuthContext";
 import { pestanasEstadisticasHabilitadas } from "@/config/modules";
 import { IntelligenceDashboardHome } from "@/components/intelligence-dashboard/IntelligenceDashboardHome";
 
@@ -49,10 +51,13 @@ const Dashboard: React.FC = () => {
   // ni se consulta nada (nada de destellos de módulos apagados); si la
   // lectura falla, `estaHabilitado` es fail-open y todo se considera activo.
   const { mapa, cargando: cargandoModulos, estaHabilitado } = useModules();
+  const { canViewIntelligence } = useAuth();
   const modulosListos = !cargandoModulos;
   const mostrarInventario = modulosListos && estaHabilitado("inventario");
   const mostrarCompras = modulosListos && estaHabilitado("compras");
   const mostrarEndpoints = modulosListos && estaHabilitado("endpoints");
+  const mostrarInteligencia =
+    modulosListos && canViewIntelligence && estaHabilitado("helpdesk");
   const categoriasEstadisticas = pestanasEstadisticasHabilitadas(mapa);
 
   const formattedDateRange = useMemo(() => {
@@ -250,13 +255,25 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader
-        onDateChange={setDateRange}
-        onRefresh={handleRefresh}
-        isRefreshing={isRefreshing}
-      />
+      {!mostrarInteligencia && (
+        <DashboardHeader
+          onDateChange={setDateRange}
+          onRefresh={handleRefresh}
+          isRefreshing={isRefreshing}
+        />
+      )}
 
-      <IntelligenceDashboardHome />
+      {mostrarInteligencia && <IntelligenceDashboardHome />}
+
+      {mostrarInteligencia && hayDatosDelPanel && (
+        <div className="flex flex-col gap-3 border-t border-border pt-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="type-section-title">Operación y activos</h2>
+            <p className="type-meta mt-1">Indicadores de inventario, compras y endpoints.</p>
+          </div>
+          <DateRangeSelector onChange={setDateRange} className="mb-0" />
+        </div>
+      )}
 
       <StatCards stats={stats} />
 

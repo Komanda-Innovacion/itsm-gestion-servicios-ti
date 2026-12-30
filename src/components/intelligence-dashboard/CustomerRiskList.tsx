@@ -1,15 +1,21 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowUpRight, FileSearch } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
-  EVOLUTION_LABEL,
-  NIVEL_LABEL,
-  SENTIMENT_LABEL,
-  type CustomerExperienceRiskTicket,
-} from "@/types/customerExperience";
+  AlertOctagon,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Circle,
+  Clock3,
+  FileSearch,
+  RotateCw,
+  ShieldCheck,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { CustomerExperienceRiskTicket } from "@/types/customerExperience";
+import { InfoTooltip } from "./InfoTooltip";
 import type { EvidenceDialogData } from "./InteractionEvidenceDialog";
 
 interface Props {
@@ -20,167 +26,232 @@ interface Props {
   onOpenEvidence: (data: EvidenceDialogData) => void;
 }
 
-function colorRiesgo(nivel: string): string {
-  if (nivel === "critical") return "bg-red-600 text-white border-red-600";
-  if (nivel === "high") return "bg-orange-500/15 text-orange-700 border-orange-400 dark:text-orange-300";
-  if (nivel === "medium") return "bg-amber-500/15 text-amber-700 border-amber-400 dark:text-amber-300";
-  return "bg-muted text-muted-foreground";
+type Severidad = CustomerExperienceRiskTicket["risk_level"];
+
+const SEVERIDAD: Record<
+  Severidad,
+  { etiqueta: string; icono: LucideIcon; iconoClase: string; badgeClase: string }
+> = {
+  critical: {
+    etiqueta: "Crítico",
+    icono: AlertOctagon,
+    iconoClase: "text-red-400",
+    badgeClase: "bg-red-500/12 text-red-200",
+  },
+  high: {
+    etiqueta: "Alto",
+    icono: AlertTriangle,
+    iconoClase: "text-amber-300",
+    badgeClase: "bg-amber-400/12 text-amber-200",
+  },
+  medium: {
+    etiqueta: "Medio",
+    icono: Clock3,
+    iconoClase: "text-slate-300",
+    badgeClase: "bg-white/[0.07] text-slate-300",
+  },
+  low: {
+    etiqueta: "Bajo",
+    icono: Circle,
+    iconoClase: "text-slate-400",
+    badgeClase: "bg-white/[0.05] text-slate-400",
+  },
+};
+
+const MAX_VISIBLES = 5;
+
+function EstadoCarga() {
+  return (
+    <div className="space-y-4 py-1" aria-hidden="true">
+      {[1, 2, 3, 4].map((indice) => (
+        <div key={indice} className="flex items-center gap-3">
+          <div className="h-4 w-4 shrink-0 animate-pulse rounded-full bg-white/[0.06]" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3.5 w-3/4 animate-pulse rounded bg-white/[0.06]" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-white/[0.04]" />
+          </div>
+          <div className="h-5 w-16 animate-pulse rounded-full bg-white/[0.05]" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function CustomerRiskList({ tickets, isLoading, error, onRetry, onOpenEvidence }: Props) {
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Tickets y clientes que requieren seguimiento</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 w-full" />
-          ))}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-          <AlertTriangle className="h-7 w-7 text-amber-500" />
-          <p className="text-sm font-medium">No se pudieron cargar los casos en riesgo</p>
-          {onRetry && (
-            <Button size="sm" variant="outline" onClick={onRetry}>
-              Reintentar
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-    );
-  }
+  const [mostrarTodos, setMostrarTodos] = useState(false);
+  const visibles = mostrarTodos ? tickets : tickets.slice(0, MAX_VISIBLES);
+  const ocultos = Math.max(0, tickets.length - MAX_VISIBLES);
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Tickets y clientes que requieren seguimiento</CardTitle>
-        <CardDescription>
-          Ordenados por severidad y señales detectadas. La evidencia y las recomendaciones requieren
-          revisión humana; no se ejecutan acciones automáticas.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {tickets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
-            <p className="text-sm font-medium">Sin señales de riesgo en el periodo</p>
-            <p className="type-meta max-w-md">
-              No hay tickets con frustración alta, sentimiento negativo recurrente, brecha
-              comunicativa o conversaciones sin respuesta para los filtros seleccionados.
+    <article className="ki-card flex h-full min-w-0 flex-col p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <h3 className="text-sm font-medium text-slate-200">Requieren seguimiento</h3>
+          <InfoTooltip label="Explicar tickets que requieren seguimiento">
+            <p className="font-medium text-slate-100">Tickets en riesgo</p>
+            <p>
+              Casos ordenados por severidad según frustración, sentimiento negativo, deterioro,
+              brecha comunicativa o falta de respuesta.
             </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {tickets.map((t) => {
-              const razones = t.risk_reasons ?? [];
-              const evidencia = t.last_evidence ?? [];
-              const cliente = t.client_name || t.contact_name || "Cliente sin identificar";
-              const puedeVerEvidencia = evidencia.length > 0 || Boolean(t.last_recommendation);
+            <p>
+              <span className="text-slate-100">Ver</span> abre la evidencia y la recomendación de
+              IA para revisión humana.
+            </p>
+          </InfoTooltip>
+        </div>
+        {!isLoading && tickets.length > 0 && (
+          <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+            {tickets.length} {tickets.length === 1 ? "caso" : "casos"}
+          </span>
+        )}
+      </div>
+
+      {isLoading ? (
+        <div className="mt-5 flex-1">
+          <EstadoCarga />
+        </div>
+      ) : error && tickets.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
+          <p className="text-sm text-slate-300">No se pudieron cargar los casos</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="ki-focus-ring inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-indigo-300 hover:bg-white/[0.05]"
+            >
+              <RotateCw className="h-3 w-3" aria-hidden="true" />
+              Reintentar
+            </button>
+          )}
+        </div>
+      ) : tickets.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
+          <ShieldCheck className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+          <p className="text-sm text-slate-300">Sin señales de riesgo</p>
+          <p className="text-xs text-slate-400">No hay tickets en riesgo para estos filtros.</p>
+        </div>
+      ) : (
+        <>
+          <ul className="-mx-1 mt-3 flex-1 divide-y divide-white/[0.05]">
+            {visibles.map((ticket) => {
+              const severidad = SEVERIDAD[ticket.risk_level] ?? SEVERIDAD.medium;
+              const Icono = severidad.icono;
+              const cliente = ticket.client_name || ticket.contact_name || "Cliente sin identificar";
+              const evidencia = ticket.last_evidence ?? [];
+              const puedeVerEvidencia = evidencia.length > 0 || Boolean(ticket.last_recommendation);
+              const meta = `${ticket.ticket_number} · ${cliente}${
+                ticket.branch_name ? ` · ${ticket.branch_name}` : ""
+              }`;
+
+              const abrirEvidencia = () =>
+                onOpenEvidence({
+                  title: `${ticket.ticket_number} · ${ticket.ticket_title}`,
+                  subtitle: cliente,
+                  speakerRole: "customer",
+                  occurredAt: ticket.last_customer_at,
+                  sentiment: ticket.last_sentiment,
+                  frustration: ticket.last_frustration,
+                  experienceRisk: ticket.last_experience_risk,
+                  confidence: ticket.last_confidence,
+                  evidence: evidencia,
+                  recommendation: ticket.last_recommendation,
+                  description: (ticket.risk_reasons ?? []).join(" · "),
+                });
+
               return (
-                <div key={t.ticket_id} className="space-y-2 rounded-lg border p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline" className={colorRiesgo(t.risk_level)}>
-                          Riesgo {NIVEL_LABEL[t.risk_level as keyof typeof NIVEL_LABEL] ?? t.risk_level}
-                        </Badge>
-                        <Link
-                          to={`/helpdesk/tickets/${t.ticket_id}`}
-                          className="font-semibold text-sm hover:underline"
-                        >
-                          {t.ticket_number}
-                        </Link>
-                        <span className="text-sm text-muted-foreground">· {t.ticket_status}</span>
-                      </div>
-                      <p className="text-sm break-words">{t.ticket_title}</p>
-                      <p className="type-meta">
-                        {cliente}
-                        {t.branch_name ? ` · ${t.branch_name}` : ""}
-                        {t.agent_name ? ` · Agente: ${t.agent_name}` : " · Sin agente asignado"}
-                      </p>
-                    </div>
-                    <Button asChild size="sm" variant="outline" className="shrink-0 gap-1">
-                      <Link to={`/helpdesk/tickets/${t.ticket_id}`}>
-                        Ver ticket
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                <li key={ticket.ticket_id} className="flex items-center gap-3 px-1 py-3">
+                  <Icono
+                    className={cn("h-4 w-4 shrink-0", severidad.iconoClase)}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="truncate text-[13px] font-medium leading-5 text-slate-100"
+                      title={ticket.ticket_title}
+                    >
+                      {ticket.ticket_title}
+                    </p>
+                    <p
+                      className="truncate text-[11px] leading-4 text-slate-400 tabular-nums"
+                      title={meta}
+                    >
+                      <Link
+                        to={`/helpdesk/tickets/${ticket.ticket_id}`}
+                        className="ki-focus-ring rounded text-slate-300 underline-offset-2 hover:text-slate-100 hover:underline"
+                      >
+                        {ticket.ticket_number}
                       </Link>
-                    </Button>
+                      <span aria-hidden="true"> · </span>
+                      {cliente}
+                      {ticket.branch_name && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          {ticket.branch_name}
+                        </>
+                      )}
+                    </p>
                   </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {razones.map((razon) => (
-                      <Badge key={razon} variant="secondary" className="font-normal">
-                        {razon}
-                      </Badge>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    {t.last_sentiment && (
-                      <span>
-                        Sentimiento: <strong className="text-foreground">{SENTIMENT_LABEL[t.last_sentiment]}</strong>
-                      </span>
-                    )}
-                    {t.last_frustration && (
-                      <span>
-                        Frustración: <strong className="text-foreground">{NIVEL_LABEL[t.last_frustration]}</strong>
-                      </span>
-                    )}
-                    <span>
-                      Evolución: <strong className="text-foreground">{EVOLUTION_LABEL[t.evolution]}</strong>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
+                        severidad.badgeClase,
+                      )}
+                      title={(ticket.risk_reasons ?? []).join(" · ") || undefined}
+                    >
+                      {severidad.etiqueta}
                     </span>
-                    <span>
-                      Interacciones cliente: <strong className="text-foreground">{t.customer_interactions}</strong>{" "}
-                      ({t.analyzed_customer} analizadas)
-                    </span>
-                    {t.negative_count > 0 && (
-                      <span>
-                        Negativas: <strong className="text-foreground">{t.negative_count}</strong>
-                      </span>
-                    )}
-                  </div>
-
-                  {puedeVerEvidencia && (
-                    <div className="pt-1">
+                    {puedeVerEvidencia ? (
                       <Button
+                        type="button"
                         size="sm"
                         variant="ghost"
-                        className="gap-1.5"
-                        onClick={() =>
-                          onOpenEvidence({
-                            title: `${t.ticket_number} · ${t.ticket_title}`,
-                            subtitle: cliente,
-                            speakerRole: "customer",
-                            occurredAt: t.last_customer_at,
-                            sentiment: t.last_sentiment,
-                            frustration: t.last_frustration,
-                            experienceRisk: t.last_experience_risk,
-                            confidence: t.last_confidence,
-                            evidence: evidencia,
-                            recommendation: t.last_recommendation,
-                            description: razones.join(" · "),
-                          })
-                        }
+                        onClick={abrirEvidencia}
+                        className="ki-focus-ring h-7 gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
                       >
-                        <FileSearch className="h-3.5 w-3.5" />
-                        Ver evidencia y recomendación
+                        <FileSearch className="h-3 w-3" aria-hidden="true" />
+                        Ver
                       </Button>
-                    </div>
-                  )}
-                </div>
+                    ) : (
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="ghost"
+                        className="ki-focus-ring h-7 gap-1 rounded-lg px-2 text-[11px] font-medium text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
+                      >
+                        <Link to={`/helpdesk/tickets/${ticket.ticket_id}`}>
+                          Ver
+                          <span className="sr-only"> ticket {ticket.ticket_number}</span>
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                </li>
               );
             })}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          </ul>
+
+          {ocultos > 0 && (
+            <button
+              type="button"
+              onClick={() => setMostrarTodos((valor) => !valor)}
+              className="ki-focus-ring mt-2 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-white/[0.04] hover:text-slate-200"
+            >
+              {mostrarTodos ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mostrar menos
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ver {ocultos} más
+                </>
+              )}
+            </button>
+          )}
+        </>
+      )}
+    </article>
   );
 }

@@ -12,9 +12,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 type DateRangeSelectorProps = {
   onChange: (range: DateRange | undefined) => void;
+  className?: string;
 };
 
-const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({ onChange }) => {
+const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({ onChange, className }) => {
   // Inicializar con el mes actual
   const today = new Date();
   const [date, setDate] = useState<DateRange | undefined>({
@@ -73,7 +74,7 @@ const DateRangeSelector: React.FC<DateRangeSelectorProps> = ({ onChange }) => {
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-4">
+    <div className={cn("flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-4", className)}>
       <Popover>
         <PopoverTrigger asChild>
           <Button

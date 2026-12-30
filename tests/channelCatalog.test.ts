@@ -58,7 +58,7 @@ const leer = (rel: string) => readFileSync(join(RAIZ, rel), "utf-8");
 const MIGRACION = leer("supabase/migrations/20261230170000_normalize_channel_catalog.sql");
 const COPILOTO = leer("supabase/functions/intelligence-copilot/index.ts");
 const CREAR_TICKET = leer("src/components/helpdesk/CreateTicketDialog.tsx");
-const FILTROS_CE = leer("src/components/intelligence-dashboard/CommunicationFilters.tsx");
+const FILTROS_CE = leer("src/components/intelligence-dashboard/IntelligenceFiltersPopover.tsx");
 const FILTROS_TICKETS = leer("src/components/helpdesk/TicketsFilters.tsx");
 const TIMELINE = leer("src/components/intelligence-dashboard/TicketSentimentTimeline.tsx");
 const TICKET_INFO = leer("src/components/helpdesk/TicketInfo.tsx");
