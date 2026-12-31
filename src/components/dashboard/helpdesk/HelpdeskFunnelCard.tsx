@@ -1,5 +1,6 @@
-import React from "react";
+import React, { type CSSProperties } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { cn } from "@/lib/utils";
 import { TrendingDown } from "lucide-react";
 
@@ -43,7 +44,7 @@ const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
         <CardTitle className="text-sm font-medium">Embudo de Helpdesk</CardTitle>
         <p className="type-meta">Conversión por etapa de resolución</p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-h-[280px]">
         <div className="space-y-3">
           {data.map((item, index) => {
             const widthPercent = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
@@ -51,25 +52,34 @@ const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
 
             return (
               <div key={item.stage} className="relative">
-                <div className="flex items-center justify-between mb-1">
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-xs font-medium">{item.stage}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold">{item.count}</span>
+                  <div className="flex items-center gap-2 tabular-nums">
+                    <AnimatedNumber value={item.count} className="text-sm font-semibold" />
                     {!isFirst && (
                       <div className="flex items-center gap-1 text-muted-foreground">
                         <TrendingDown className="h-3 w-3" />
-                        <span className="text-xs">{item.conversionRate}%</span>
+                        <AnimatedNumber
+                          value={item.conversionRate}
+                          suffix="%"
+                          className="text-xs tabular-nums"
+                        />
                       </div>
                     )}
                   </div>
                 </div>
-                <div className="h-6 bg-muted/30 rounded-md overflow-hidden">
+                <div className="h-6 overflow-hidden rounded-md bg-white/[0.06]">
                   <div
+                    key={`${item.stage}-${item.count}`}
                     className={cn(
-                      "h-full rounded-md transition-all duration-500 ease-out",
+                      "bar-grow h-full w-full origin-left rounded-md",
                       STAGE_COLORS[item.stage] || "bg-gray-500",
                     )}
-                    style={{ width: `${widthPercent}%` }}
+                    style={
+                      {
+                        "--bar-scale": Math.min(1, Math.max(0, widthPercent / 100)),
+                      } as CSSProperties
+                    }
                   />
                 </div>
               </div>
@@ -77,19 +87,26 @@ const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
           })}
         </div>
 
-        <div className="mt-4 pt-3 border-t">
+        <div className="mt-4 border-t border-white/[0.06] pt-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Total en embudo</span>
-            <span className="font-semibold text-foreground">{data[0]?.count || 0} tickets</span>
+            <span className="flex items-baseline gap-1 font-semibold text-foreground tabular-nums">
+              <AnimatedNumber value={data[0]?.count || 0} />
+              <span>tickets</span>
+            </span>
           </div>
           {data.length > 1 && (
-            <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+            <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
               <span>Tasa de cierre</span>
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                {data[data.length - 1]?.count && data[0]?.count
-                  ? Math.round((data[data.length - 1].count / data[0].count) * 100)
-                  : 0}
-                %
+              <span className="font-semibold text-emerald-400 tabular-nums">
+                <AnimatedNumber
+                  value={
+                    data[data.length - 1]?.count && data[0]?.count
+                      ? Math.round((data[data.length - 1].count / data[0].count) * 100)
+                      : 0
+                  }
+                  suffix="%"
+                />
               </span>
             </div>
           )}

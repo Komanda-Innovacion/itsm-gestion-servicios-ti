@@ -1,4 +1,8 @@
+import { useMemo, type CSSProperties } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { chartAnimation } from "@/lib/motion";
 import {
   PieChart,
   Pie,
@@ -62,19 +66,32 @@ export function HelpdeskCategoryCharts({
   ticketsByPriority,
   ticketsByStatus,
 }: CategoryChartsProps) {
-  const priorityData = ticketsByPriority.map((item) => ({
-    name: priorityLabels[item.priority] || item.priority,
-    value: item.count,
-    color: priorityColors[item.priority] || "#94A3B8",
-  }));
+  const reduceMotion = useReducedMotion();
 
-  const statusData = ticketsByStatus.map((item) => ({
-    name: statusLabels[item.status] || item.status,
-    value: item.count,
-    color: statusColors[item.status] || "#94A3B8",
-  }));
+  const priorityData = useMemo(
+    () =>
+      ticketsByPriority.map((item) => ({
+        name: priorityLabels[item.priority] || item.priority,
+        value: item.count,
+        color: priorityColors[item.priority] || "#94A3B8",
+      })),
+    [ticketsByPriority],
+  );
 
-  const categoryTotal = ticketsByCategory.reduce((sum, item) => sum + item.count, 0);
+  const statusData = useMemo(
+    () =>
+      ticketsByStatus.map((item) => ({
+        name: statusLabels[item.status] || item.status,
+        value: item.count,
+        color: statusColors[item.status] || "#94A3B8",
+      })),
+    [ticketsByStatus],
+  );
+
+  const categoryTotal = useMemo(
+    () => ticketsByCategory.reduce((sum, item) => sum + item.count, 0),
+    [ticketsByCategory],
+  );
 
   return (
     <div className="space-y-3">
@@ -88,9 +105,11 @@ export function HelpdeskCategoryCharts({
           </CardHeader>
           <CardContent>
             {ticketsByCategory.length === 0 ? (
-              <p className="text-xs text-slate-400">Sin tickets en el periodo</p>
+              <div className="flex h-[250px] items-center text-xs text-slate-400">
+                Sin tickets en el periodo
+              </div>
             ) : (
-              <div className="max-h-[250px] space-y-3 overflow-y-auto pr-1">
+              <div className="h-[250px] space-y-3 overflow-y-auto pr-1">
                 {ticketsByCategory.map((item) => {
                   const share =
                     categoryTotal > 0 ? Math.round((item.count / categoryTotal) * 100) : 0;
@@ -101,20 +120,30 @@ export function HelpdeskCategoryCharts({
                           {item.name}
                         </span>
                         <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
-                          <span className="font-medium text-slate-100">{item.count}</span>
+                          <AnimatedNumber
+                            value={item.count}
+                            className="font-medium text-slate-100 tabular-nums"
+                          />
                           <span className="mx-1 text-slate-600" aria-hidden="true">
                             ·
                           </span>
-                          {share}%
+                          <AnimatedNumber
+                            value={share}
+                            suffix="%"
+                            className="text-slate-400 tabular-nums"
+                          />
                         </span>
                       </div>
                       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                         <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${share}%`,
-                            backgroundColor: item.color || "#6366F1",
-                          }}
+                          key={`${item.name}-${item.count}`}
+                          className="bar-grow h-full w-full origin-left rounded-full"
+                          style={
+                            {
+                              "--bar-scale": Math.min(1, Math.max(0, share / 100)),
+                              backgroundColor: item.color || "#6366F1",
+                            } as CSSProperties
+                          }
                         />
                       </div>
                     </div>
@@ -153,7 +182,16 @@ export function HelpdeskCategoryCharts({
                     labelStyle={{ color: "#E2E8F0" }}
                     itemStyle={{ color: "#E2E8F0" }}
                   />
-                  <Bar dataKey="value" name="Tickets" radius={[0, 4, 4, 0]} maxBarSize={28}>
+                  <Bar
+                    dataKey="value"
+                    name="Tickets"
+                    radius={[0, 4, 4, 0]}
+                    maxBarSize={28}
+                    isAnimationActive={!reduceMotion}
+                    animationDuration={chartAnimation.duration}
+                    animationEasing={chartAnimation.easing}
+                    animationBegin={chartAnimation.begin}
+                  >
                     {priorityData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
@@ -182,6 +220,10 @@ export function HelpdeskCategoryCharts({
                     outerRadius={76}
                     paddingAngle={2}
                     dataKey="value"
+                    isAnimationActive={!reduceMotion}
+                    animationDuration={chartAnimation.duration}
+                    animationEasing={chartAnimation.easing}
+                    animationBegin={chartAnimation.begin}
                   >
                     {statusData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />

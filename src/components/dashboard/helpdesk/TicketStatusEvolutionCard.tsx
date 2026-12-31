@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { chartAnimation } from "@/lib/motion";
 import {
   AreaChart,
   Area,
@@ -28,6 +30,17 @@ const STATUS_NAMES = {
 };
 
 const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ data }) => {
+  const reduceMotion = useReducedMotion();
+
+  const chartData = useMemo(
+    () =>
+      (data ?? []).map((item) => ({
+        ...item,
+        date: new Date(item.date).toLocaleDateString("es-MX", { day: "numeric", month: "short" }),
+      })),
+    [data],
+  );
+
   if (!data || data.length === 0) {
     return (
       <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
@@ -40,11 +53,6 @@ const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ d
       </Card>
     );
   }
-
-  const chartData = data.map((item) => ({
-    ...item,
-    date: new Date(item.date).toLocaleDateString("es-MX", { day: "numeric", month: "short" }),
-  }));
 
   return (
     <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
@@ -80,6 +88,10 @@ const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ d
                   stroke={STATUS_COLORS[status]}
                   fill={STATUS_COLORS[status]}
                   fillOpacity={0.8}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={chartAnimation.duration}
+                  animationEasing={chartAnimation.easing}
+                  animationBegin={chartAnimation.begin}
                 />
               ))}
             </AreaChart>

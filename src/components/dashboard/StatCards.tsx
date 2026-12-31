@@ -1,4 +1,4 @@
-import { motion, type Variants } from "framer-motion";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { parseAnimatedValue } from "@/lib/animatedValue";
@@ -17,6 +17,7 @@ type StatCardProps = {
 };
 
 const StatCards: React.FC<StatCardProps> = ({ stats }) => {
+  const reduceMotion = useReducedMotion();
   const equipmentStats = stats.filter((stat) => stat.section === "equipment");
   const financialStats = stats.filter((stat) => stat.section === "financial");
   const tonerStats = stats.filter((stat) => stat.section === "toner");
@@ -39,21 +40,25 @@ const StatCards: React.FC<StatCardProps> = ({ stats }) => {
     };
   };
 
-  const listVariants: Variants = {
-    hidden: {},
-    visible: {
-      transition: { staggerChildren: staggerStep, delayChildren: 0.04 },
-    },
-  };
+  const listVariants: Variants = reduceMotion
+    ? { hidden: {}, visible: {} }
+    : {
+        hidden: {},
+        visible: {
+          transition: { staggerChildren: staggerStep, delayChildren: 0.04 },
+        },
+      };
 
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: enterTransition,
-    },
-  };
+  const itemVariants: Variants = reduceMotion
+    ? { hidden: { opacity: 1, y: 0 }, visible: { opacity: 1, y: 0 } }
+    : {
+        hidden: { opacity: 0, y: 10 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: enterTransition,
+        },
+      };
 
   const renderKPI = (stat: (typeof stats)[0]) => {
     const changeData = formatChange(stat.change);
@@ -121,7 +126,7 @@ const StatCards: React.FC<StatCardProps> = ({ stats }) => {
   const renderSection = (sectionStats: typeof stats, title: string) => (
     <motion.div
       className="bento"
-      initial="hidden"
+      initial={reduceMotion ? false : "hidden"}
       animate="visible"
       variants={{
         hidden: {},

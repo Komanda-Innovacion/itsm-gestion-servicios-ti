@@ -65,7 +65,7 @@ const TicketFlowSankeyCard: React.FC<TicketFlowSankeyCardProps> = ({ data }) => 
         <CardTitle className="text-sm font-medium text-slate-200">Flujo de Tickets</CardTitle>
         <p className="text-xs text-slate-400">Categoría → Estado (conteos reales por ticket)</p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-h-[160px]">
         {rows.length === 0 ? (
           <p className="text-xs text-slate-400">Sin datos de flujo</p>
         ) : (

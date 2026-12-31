@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { chartAnimation } from "@/lib/motion";
 import {
   BarChart,
   Bar,
@@ -28,6 +30,22 @@ interface SatisfactionLikertCardProps {
 const COLORS = ["#dc2626", "#f97316", "#eab308", "#84cc16", "#22c55e"];
 
 const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data }) => {
+  const reduceMotion = useReducedMotion();
+
+  const chartData = useMemo(
+    () =>
+      (data ?? []).map((item) => {
+        const entry: Record<string, string | number> = { name: item.category };
+        let total = 0;
+        item.responses.forEach((r) => (total += r.count));
+        item.responses.forEach((r) => {
+          entry[r.rating] = total > 0 ? Math.round((r.count / total) * 100) : 0;
+        });
+        return entry;
+      }),
+    [data],
+  );
+
   if (!data || data.length === 0) {
     return (
       <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
@@ -40,16 +58,6 @@ const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data })
       </Card>
     );
   }
-
-  const chartData = data.map((item) => {
-    const entry: any = { name: item.category };
-    let total = 0;
-    item.responses.forEach((r) => (total += r.count));
-    item.responses.forEach((r) => {
-      entry[r.rating] = total > 0 ? Math.round((r.count / total) * 100) : 0;
-    });
-    return entry;
-  });
 
   const labels = ["Muy Malo", "Malo", "Regular", "Bueno", "Excelente"];
 
@@ -90,6 +98,10 @@ const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data })
                   stackId="a"
                   fill={COLORS[index]}
                   name={labels[index]}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={chartAnimation.duration}
+                  animationEasing={chartAnimation.easing}
+                  animationBegin={chartAnimation.begin}
                 />
               ))}
             </BarChart>
