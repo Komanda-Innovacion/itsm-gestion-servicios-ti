@@ -12,6 +12,7 @@ import {
   type ImapCutoverApplyResult,
   type ImapCutoverRequest,
 } from "../_shared/imap-cutover.ts";
+import { cleanInboundEmailBody } from "../_shared/inbound-email.ts";
 import {
   buildAttachmentKey,
   buildAttachmentStoragePath,
@@ -926,6 +927,7 @@ async function ejecutar(req: Request): Promise<Response> {
       try {
         const fetched = await session.fetchPeek(uid);
         const email = parseImapEmail(fetched.raw);
+        const cleanedEmail = cleanInboundEmailBody(email.textBody || "");
         attachmentsDownloaded += email.attachments.length;
 
         // P0-8: verificar adjuntos bloqueados antes de cualquier otro procesamiento.
@@ -1093,7 +1095,9 @@ async function ejecutar(req: Request): Promise<Response> {
             cc: email.cc,
             subject: email.subject,
             message_date: email.messageDate,
-            text_body: email.textBody,
+            text_body: cleanedEmail.cleanReply,
+            quoted_text: cleanedEmail.quotedText,
+            email_id: cleanedEmail.emailId,
             html_body: email.htmlBody,
             size_bytes: email.sizeBytes,
           },

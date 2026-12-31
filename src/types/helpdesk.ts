@@ -389,10 +389,11 @@ export function formatSLADueAt(slaDueAt: string | null | undefined): { text: str
 export interface TicketComment {
   id: string;
   ticket_id: string;
-  user_id?: string;
+  user_id?: string | null;
   comment: string;
   is_internal: boolean;
   created_at?: string;
+  metadata?: Record<string, unknown> | null;
   profiles?: {
     full_name?: string;
     username?: string;

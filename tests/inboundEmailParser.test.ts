@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { parseInboundEmailComment } from "../src/utils/inboundEmail.ts";
+import { cleanInboundEmailBody } from "../supabase/functions/_shared/inbound-email.ts";
 
 describe("parseInboundEmailComment", () => {
   it("limpia comentarios HTML, entidades y prefijo, y separa el hilo citado", () => {
@@ -36,5 +37,45 @@ describe("parseInboundEmailComment", () => {
     );
     expect(parsed.newReply).toBe("Solo una respuesta breve");
     expect(parsed.quotedHistory).toBe("");
+  });
+});
+
+describe("cleanInboundEmailBody (utilidad compartida)", () => {
+  it("devuelve email_id, cleanReply y quotedText separados del cuerpo visible", () => {
+    const raw = `**Respuesta por correo de:** cliente@ejemplo.com
+
+Hola &lt;equipo&gt;, sigo con el problema &amp; necesito apoyo.&nbsp;
+
+--
+Cliente
+
+---------- Mensaje original ----------
+Asunto: Re: TCK-000025
+
+<!-- email_id:abc123 -->`;
+    const result = cleanInboundEmailBody(raw);
+
+    expect(Object.keys(result).sort()).toEqual(["cleanReply", "emailId", "quotedText"]);
+    expect(result.emailId).toBe("abc123");
+    expect(result.cleanReply).toBe("Hola <equipo>, sigo con el problema & necesito apoyo.");
+    expect(result.cleanReply).not.toContain("email_id");
+    expect(result.cleanReply).not.toContain("Mensaje original");
+    expect(result.quotedText).toContain("Mensaje original");
+    expect(result.quotedText).toContain("Asunto: Re: TCK-000025");
+  });
+
+  it("detecta bloques de notificación propios y respuestas en inglés", () => {
+    const propio = cleanInboundEmailBody(
+      `**Respuesta por correo de:** cliente@ejemplo.com\n\nQuedo atento.\n\nSoporte Komanda\nVer ticket completo Ir al Portal`,
+    );
+    expect(propio.cleanReply).toBe("Quedo atento.");
+    expect(propio.quotedText).toContain("Soporte Komanda");
+    expect(propio.quotedText).toContain("Ver ticket completo Ir al Portal");
+
+    const ingles = cleanInboundEmailBody(
+      `**Respuesta por correo de:** cliente@ejemplo.com\n\nThanks!\n\nOn Tue, Dec 30, 2026 at 10:00 AM Soporte <soporte@komanda.mx> wrote:\n> previous`,
+    );
+    expect(ingles.cleanReply).toBe("Thanks!");
+    expect(ingles.quotedText).toContain("On Tue, Dec 30, 2026");
   });
 });

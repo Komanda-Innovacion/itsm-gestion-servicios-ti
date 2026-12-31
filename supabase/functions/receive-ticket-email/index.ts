@@ -19,6 +19,7 @@ import {
   type ConfiguracionCorreosTicket,
 } from "../_shared/ticket-email-settings.ts";
 import { verifyResendWebhookSignature } from "../_shared/resend-webhook.ts";
+import { cleanInboundEmailBody } from "../_shared/inbound-email.ts";
 
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -915,14 +916,30 @@ serve(async (req) => {
         .maybeSingle();
 
       if (threadedTicket) {
+        const cleanedEmail = cleanInboundEmailBody(textBody || "");
         const replyBody =
-          (textBody || "").slice(0, 5000) || "(respuesta por correo sin contenido de texto)";
-        const { error: threadCommentError } = await supabase.from("ticket_comments").insert({
-          ticket_id: (threadedTicket as any).id,
-          user_id: null,
-          comment: `**Respuesta por correo de:** ${normalizedFromEmail}\n\n${replyBody}${emailId ? `\n\n<!-- email_id:${emailId} -->` : ""}`,
-          is_internal: false,
-        });
+          cleanedEmail.cleanReply.slice(0, 5000) ||
+          "(respuesta por correo sin contenido de texto)";
+        const effectiveEmailId = cleanedEmail.emailId ?? emailId ?? null;
+        const commentMetadata = {
+          origen: "email",
+          origin: "email",
+          canal: "email-inbound",
+          sender_email: normalizedFromEmail,
+          email_id: effectiveEmailId,
+          quoted_text: cleanedEmail.quotedText,
+        };
+        const { data: threadedComment, error: threadCommentError } = await supabase
+          .from("ticket_comments")
+          .insert({
+            ticket_id: (threadedTicket as any).id,
+            user_id: null,
+            comment: replyBody,
+            is_internal: false,
+            metadata: commentMetadata,
+          })
+          .select("id")
+          .single();
 
         if (!threadCommentError) {
           try {
@@ -933,7 +950,8 @@ serve(async (req) => {
               actor_tipo: "email",
               accion: "comentario",
               detalle: `Respuesta por correo de ${normalizedFromEmail}: ${replyBody.slice(0, 140)}`,
-              metadata: { canal: "email-inbound", email_id: emailId ?? null },
+              comment_id: (threadedComment as { id?: string } | null)?.id ?? null,
+              metadata: commentMetadata,
             });
           } catch (histError) {
             console.error("Error registrando historial de respuesta por correo:", histError);
@@ -969,7 +987,8 @@ serve(async (req) => {
                   valor_nuevo: "abierto",
                   metadata: {
                     canal: "email-inbound",
-                    email_id: emailId ?? null,
+                    origen: "email",
+                    email_id: effectiveEmailId,
                     days_closed: daysClosed,
                   },
                 });

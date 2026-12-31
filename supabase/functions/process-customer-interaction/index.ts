@@ -39,6 +39,7 @@ import {
   type ClienteRpcReclamo,
 } from "../_shared/customer-interaction-processor.ts";
 import {
+  construirAnalisisIndeterminado,
   derivarAlertasExperiencia,
   EVIDENCE_MIN_EXCERPT_CHARS,
   extraerJsonDeRespuesta,
@@ -53,6 +54,7 @@ import {
   type CodigoExclusionPrivacidad,
   type CommunicationAnalysis,
 } from "../_shared/customer-experience.ts";
+import { cleanInboundEmailBody } from "../_shared/inbound-email.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -317,6 +319,52 @@ async function analizarConFallback(
   throw new Error(ultimoError);
 }
 
+async function guardarAnalisisIndeterminado(
+  admin: ClienteAdmin,
+  jobId: string,
+  role: AnalizableRole,
+): Promise<{ analysisId: string; provider: string; model: string; alerts: number }> {
+  const analysis = construirAnalisisIndeterminado(role);
+  const payloadAnalisis = {
+    ...analysis,
+    provider: "sin_proveedor",
+    model: "indeterminate",
+    prompt_version: PROMPT_VERSION,
+    schema_version: SCHEMA_VERSION,
+    sanitizer_version: SANITIZER_VERSION,
+    tokens_prompt: 0,
+    tokens_completion: 0,
+    tokens_total: 0,
+    latency_ms: 0,
+  };
+
+  const { data: guardado, error: guardarError } = await admin.rpc(
+    "completar_customer_interaction_job",
+    {
+      p_job_id: jobId,
+      p_analysis: payloadAnalisis,
+      p_alerts: [],
+    },
+  );
+  if (guardarError) {
+    throw new Error(`No se pudo guardar el análisis indeterminado: ${guardarError.message}`);
+  }
+  const respuesta = (guardado ?? {}) as {
+    analysis_id?: string;
+    alerts_inserted?: number;
+    obsoleto?: boolean;
+  };
+  if (respuesta.obsoleto) {
+    return { analysisId: "", provider: "sin_proveedor", model: "indeterminate", alerts: 0 };
+  }
+  return {
+    analysisId: respuesta.analysis_id ?? "",
+    provider: "sin_proveedor",
+    model: "indeterminate",
+    alerts: respuesta.alerts_inserted ?? 0,
+  };
+}
+
 async function procesarTrabajo(
   admin: ClienteAdmin,
   config: ConfigExperienciaIA,
@@ -338,12 +386,16 @@ async function procesarTrabajo(
   const role = fila.speaker_role as AnalizableRole;
 
   const { contenido, ticket, categoriaNombre } = await obtenerContenidoInteraccion(admin, fila);
+  const cleaned = cleanInboundEmailBody(contenido);
+  if (!cleaned.cleanReply.trim()) {
+    return guardarAnalisisIndeterminado(admin, jobId, role);
+  }
   const preparado = prepararAnalisisComunicacion({
     role,
     channel: fila.channel,
     ticketStatus: ticket.status,
     categoryName: categoriaNombre,
-    content: contenido,
+    content: cleaned.cleanReply,
   });
   if (!preparado.ok) {
     // Fail-closed: no se construye payload ni se llama al proveedor.
@@ -531,7 +583,9 @@ async function manejarProcesador(req: Request): Promise<Response> {
       const resultado = await procesarTrabajo(admin, config, job.job_id, job.interaction_id);
       if (resultado.analysisId) {
         completados += 1;
-        proveedoresUsados.add(`${resultado.provider}/${resultado.model}`);
+        if (resultado.provider !== "sin_proveedor") {
+          proveedoresUsados.add(`${resultado.provider}/${resultado.model}`);
+        }
       }
     } catch (error) {
       fallidos += 1;

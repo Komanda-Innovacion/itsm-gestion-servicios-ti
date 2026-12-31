@@ -77,6 +77,16 @@ function formatEventDate(iso?: string): string {
   }
 }
 
+function esMetadataCorreo(meta: Record<string, unknown> | null | undefined): boolean {
+  if (!meta) return false;
+  const valores = [meta.canal, meta.origen, meta.origin, meta.source]
+    .filter((valor): valor is string => typeof valor === "string")
+    .map((valor) => valor.trim().toLowerCase());
+  return valores.some(
+    (valor) => valor === "email" || valor === "email-inbound" || valor === "imap",
+  );
+}
+
 function EmailCommentBody({ parsed }: { parsed: ParsedInboundEmailComment }) {
   const [showQuoted, setShowQuoted] = useState(false);
 
@@ -166,6 +176,16 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
     enabled: assigneeIds.length > 0,
     staleTime: 5 * 60 * 1000,
   });
+
+  const commentHistoryMeta = useMemo(() => {
+    const map = new Map<string, Record<string, unknown>>();
+    for (const h of history ?? []) {
+      if (h.accion !== "comentario" || !h.comment_id) continue;
+      const meta = h.metadata && typeof h.metadata === "object" ? h.metadata : null;
+      if (esMetadataCorreo(meta)) map.set(h.comment_id, meta as Record<string, unknown>);
+    }
+    return map;
+  }, [history]);
 
   const feed = useMemo(() => {
     const commentItems = (comments ?? []).map((c) => ({
@@ -362,12 +382,40 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
           {feed.map((item) => {
             if (item.kind === "comment") {
               const comment = item.comment;
-              const isInbound = isInboundEmailComment(comment.comment);
-              const parsedEmail = isInbound ? parseInboundEmailComment(comment.comment) : null;
+              const metaDirecta =
+                comment.metadata && typeof comment.metadata === "object"
+                  ? (comment.metadata as Record<string, unknown>)
+                  : null;
+              const emailMeta = esMetadataCorreo(metaDirecta)
+                ? metaDirecta
+                : commentHistoryMeta.get(comment.id) ?? null;
+              const isEmailComment =
+                Boolean(emailMeta) || isInboundEmailComment(comment.comment);
+              const parsedEmail = isEmailComment
+                ? parseInboundEmailComment(comment.comment)
+                : null;
+              const senderEmail =
+                typeof emailMeta?.sender_email === "string" && emailMeta.sender_email.trim()
+                  ? emailMeta.sender_email.trim()
+                  : parsedEmail?.senderEmail ||
+                    (emailMeta && typeof emailMeta.actor_nombre === "string"
+                      ? emailMeta.actor_nombre
+                      : null);
+              const quotedHistory =
+                typeof emailMeta?.quoted_text === "string" && emailMeta.quoted_text.trim()
+                  ? emailMeta.quoted_text
+                  : parsedEmail?.quotedHistory || "";
+              const emailBody = parsedEmail
+                ? {
+                    ...parsedEmail,
+                    newReply: parsedEmail.newReply || comment.comment,
+                    quotedHistory,
+                  }
+                : null;
               const displayName =
                 comment.profiles?.full_name ||
                 comment.profiles?.username ||
-                parsedEmail?.senderEmail ||
+                senderEmail ||
                 "Correo entrante";
               const avatarFallback =
                 (displayName || "?").replace(/[^\p{L}\p{N}]/gu, "").charAt(0).toUpperCase() || "?";
@@ -384,7 +432,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                     <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className="font-medium text-sm break-words">{displayName}</span>
-                        {parsedEmail && (
+                        {isEmailComment && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-slate-400">
                             <Mail className="h-3 w-3" />
                             Vía correo
@@ -412,8 +460,8 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                         </span>
                       </span>
                     </div>
-                    {parsedEmail ? (
-                      <EmailCommentBody parsed={parsedEmail} />
+                    {emailBody ? (
+                      <EmailCommentBody parsed={emailBody} />
                     ) : (
                       <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                         {comment.comment}

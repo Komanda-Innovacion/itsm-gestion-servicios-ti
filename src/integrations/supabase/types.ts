@@ -6085,6 +6085,7 @@ export type Database = {
           created_at: string | null
           id: string
           is_internal: boolean | null
+          metadata: Record<string, unknown> | null
           ticket_id: string
           user_id: string | null
         }
@@ -6094,6 +6095,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_internal?: boolean | null
+          metadata?: Record<string, unknown> | null
           ticket_id: string
           user_id?: string | null
         }
@@ -6102,6 +6104,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_internal?: boolean | null
+          metadata?: Record<string, unknown> | null
           ticket_id?: string
           user_id?: string | null
         }

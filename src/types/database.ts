@@ -63,29 +63,32 @@ export interface DatabaseTables {
     Row: {
       id: string;
       ticket_id: string;
-      user_id: string;
+      user_id: string | null;
       comment: string;
       is_internal: boolean;
       created_at: string;
       updated_at: string;
+      metadata?: Record<string, unknown> | null;
     };
     Insert: {
       id?: string;
       ticket_id: string;
-      user_id: string;
+      user_id: string | null;
       comment: string;
       is_internal?: boolean;
       created_at?: string;
       updated_at?: string;
+      metadata?: Record<string, unknown> | null;
     };
     Update: {
       id?: string;
       ticket_id?: string;
-      user_id?: string;
+      user_id?: string | null;
       comment?: string;
       is_internal?: boolean;
       created_at?: string;
       updated_at?: string;
+      metadata?: Record<string, unknown> | null;
     };
   };
 

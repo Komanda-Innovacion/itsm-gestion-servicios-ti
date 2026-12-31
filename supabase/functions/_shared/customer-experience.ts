@@ -161,6 +161,38 @@ export interface CommunicationAnalysis {
   insufficient_evidence: boolean;
 }
 
+/**
+ * Análisis indeterminado para mensajes sin texto analizable después de la
+ * limpieza (p. ej. respuestas de correo que solo contienen historial citado).
+ * No llama al proveedor ni consume tokens; se persiste como evidencia
+ * insuficiente con sentimiento `undetermined`.
+ */
+export function construirAnalisisIndeterminado(role: AnalizableRole): CommunicationAnalysis {
+  const esCliente = role === "customer";
+  return {
+    speaker_role: role,
+    sentiment: "undetermined",
+    sentiment_score: null,
+    frustration_level: esCliente ? "unknown" : null,
+    urgency_level: esCliente ? "unknown" : null,
+    experience_risk: "unknown",
+    intent: null,
+    customer_effort: esCliente ? "unknown" : null,
+    clarity_score: null,
+    empathy_score: null,
+    professionalism_score: null,
+    resolution_orientation_score: null,
+    next_steps_clarity_score: null,
+    follow_up_commitment: null,
+    solution_perception: esCliente ? "insufficient_evidence" : null,
+    topics: [],
+    evidence: [],
+    recommendation: null,
+    confidence: 0,
+    insufficient_evidence: true,
+  };
+}
+
 export type ResultadoValidacion =
   | { ok: true; value: CommunicationAnalysis }
   | { ok: false; error: string };
