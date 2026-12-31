@@ -174,7 +174,7 @@ function formularioDesdeConfig(config: Record<string, string>): FormularioIA {
     proveedorExperiencia,
     modelosExperiencia,
     experienciaTemperatura: valor(config, "ia_experiencia_temperatura", "0.1"),
-    experienciaMaxTokens: valor(config, "ia_experiencia_max_tokens", "1200"),
+    experienciaMaxTokens: valor(config, "ia_experiencia_max_tokens", "2048"),
     proveedorFallback,
     modelosFallback,
   };

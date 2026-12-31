@@ -94,7 +94,11 @@ Cada alerta incluye evidencia, recomendación, severidad, dedupe
   - `improving`: último − primero ≥ +15;
   - `deteriorating`: último − primero ≤ −15;
   - `stable`: diferencia menor;
-  - `indeterminate`: menos de 2 análisis con score.
+  - `baseline`: exactamente 1 análisis con score (línea base, sin tendencia);
+  - `indeterminate`: 0 análisis con score.
+- Las métricas de tendencia del overview (`tickets_with_evolution`,
+  `tickets_improving`, `tickets_deteriorating`) solo cuentan tickets con 2 o más
+  scores para no inflar tendencias reales.
 - No se infiere resolución técnica por lenguaje positivo ni mala experiencia
   por criticidad del incidente.
 

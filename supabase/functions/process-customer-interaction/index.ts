@@ -260,6 +260,10 @@ async function intentarConProveedor(
     maxTokens: opciones.maxTokens,
     temperature: opciones.temperatura,
     timeoutMs: opciones.timeoutMs,
+    // Análisis estructurado en JSON: no requiere razonamiento extendido y,
+    // con modelos que razonan por defecto (DeepSeek V4.1 Flash), este consume
+    // el presupuesto de tokens y deja la respuesta final vacía.
+    reasoningEffort: "none",
   });
   const latencyMs = Date.now() - inicio;
   if (!respuesta.ok) {

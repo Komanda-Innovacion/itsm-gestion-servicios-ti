@@ -103,6 +103,13 @@ export interface OpcionesChat {
   topP?: number;
   tools?: HerramientaDefinida[];
   timeoutMs?: number;
+  /**
+   * Esfuerzo de razonamiento para modelos de razonamiento (OpenRouter).
+   * `none` desactiva el razonamiento para tareas estructuradas: sin esto,
+   * modelos como DeepSeek V4.1 Flash consumen todo `max_tokens` en el
+   * razonamiento y devuelven `content` vacío.
+   */
+  reasoningEffort?: "none" | "low" | "medium" | "high";
 }
 
 export interface UsoTokens {
@@ -283,7 +290,7 @@ export function resolverConfigExperiencia(
       2,
     ),
     maxTokens: Math.round(
-      numeroConfig(textoConfig(config, "ia_experiencia_max_tokens"), 1200, 256, 8000),
+      numeroConfig(textoConfig(config, "ia_experiencia_max_tokens"), 2048, 256, 8000),
     ),
     timeoutMs: Math.round(
       numeroConfig(textoConfig(config, "ia_experiencia_timeout_ms"), 30000, 5000, 120000),
@@ -483,6 +490,12 @@ export function construirCuerpoChat(
   if (opciones.topP !== undefined) cuerpo.top_p = opciones.topP;
   if (opciones.stream) cuerpo.stream = true;
   if (opciones.tools?.length) cuerpo.tools = opciones.tools;
+  // OpenRouter acepta `reasoning.effort`; los modelos con razonamiento
+  // activado por defecto (p. ej. DeepSeek V4.1 Flash, effort `high`) pueden
+  // agotar `max_tokens` razonando y devolver contenido vacío.
+  if (cfg.proveedor === "openrouter" && opciones.reasoningEffort !== undefined) {
+    cuerpo.reasoning = { effort: opciones.reasoningEffort };
+  }
   return cuerpo;
 }
 
