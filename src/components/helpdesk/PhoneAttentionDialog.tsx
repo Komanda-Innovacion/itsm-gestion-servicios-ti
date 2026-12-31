@@ -294,9 +294,14 @@ export function PhoneAttentionDialog({
                       label: `${b.branch_name} (${b.account_name})`,
                     })) || []
                   }
-                  placeholder="Seleccionar sucursal"
+                  placeholder={
+                    formData.contact_id
+                      ? "Seleccionar sucursal"
+                      : "Selecciona primero un contacto"
+                  }
                   searchPlaceholder="Buscar sucursal..."
                   emptyText="No hay sucursales accesibles para este contacto"
+                  disabled={!formData.contact_id}
                   className={cn(TICKET_SELECT_TRIGGER, "w-full justify-between font-normal")}
                 />
               </div>
