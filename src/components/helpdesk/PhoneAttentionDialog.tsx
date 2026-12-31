@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   TicketChannel,
+  TicketCategory,
   PhoneAttentionResult,
   PhoneAttentionType,
   Contact,
@@ -34,6 +35,7 @@ import {
 } from "@/types/helpdesk";
 import { phoneAttentionService } from "@/services/phoneAttentionService";
 import { contactService } from "@/services/contactService";
+import { ticketCategoryService } from "@/services/ticketCategoryService";
 import {
   TICKET_BUTTON_OUTLINE,
   TICKET_BUTTON_PRIMARY,
@@ -155,13 +157,22 @@ export function PhoneAttentionDialog({
     queryFn: () => phoneAttentionService.fetchTechnicians(),
   });
 
-  // Calculado duración automáticamente cuando hay horarios
+  // Categorías del ticket (opcional)
+  const { data: categories } = useQuery({
+    queryKey: ["ticket-categories"],
+    queryFn: () => ticketCategoryService.fetchCategories(),
+    enabled: open,
+  });
+
+  // Calculado duración automáticamente cuando hay horarios.
+  // Si la hora fin es menor que la de inicio, la llamada cruzó medianoche.
   const calculatedDuration = useMemo(() => {
     if (formData.call_start_time && formData.call_end_time) {
       const start = new Date(`1970-01-01T${formData.call_start_time}`);
       const end = new Date(`1970-01-01T${formData.call_end_time}`);
-      const diffMs = end.getTime() - start.getTime();
-      return Math.round(diffMs / 60000);
+      let diffMinutes = Math.round((end.getTime() - start.getTime()) / 60000);
+      if (diffMinutes < 0) diffMinutes += 1440;
+      return diffMinutes;
     }
     return null;
   }, [formData.call_start_time, formData.call_end_time]);
@@ -190,19 +201,27 @@ export function PhoneAttentionDialog({
   }, [formData.contact_id, formData.branch_id, accessibleBranches]);
 
   const createMutation = useMutation({
-    mutationFn: (data: PhoneAttentionFormData) =>
-      phoneAttentionService.createTicketWithPhoneAttention({
+    mutationFn: (data: PhoneAttentionFormData) => {
+      const manualDuration =
+        data.call_duration_minutes !== "" && data.call_duration_minutes !== null
+          ? Number(data.call_duration_minutes)
+          : null;
+      const duration =
+        manualDuration !== null && Number.isFinite(manualDuration)
+          ? manualDuration
+          : calculatedDuration;
+      return phoneAttentionService.createTicketWithPhoneAttention({
         contact_id: data.contact_id,
         branch_id: data.branch_id,
         title: data.title,
         description: data.description,
-        category_id: data.category_id,
+        category_id: data.category_id || null,
         incident_severity: data.incident_severity,
         assigned_to: data.assigned_to || undefined,
         call_date: data.call_date,
         call_start_time: data.call_start_time || undefined,
         call_end_time: data.call_end_time || undefined,
-        call_duration_minutes: calculatedDuration || undefined,
+        call_duration_minutes: duration !== null && duration >= 0 ? duration : undefined,
         receiver_technician_id: data.receiver_technician_id || undefined,
         attention_type: data.attention_type,
         result: data.result,
@@ -210,7 +229,8 @@ export function PhoneAttentionDialog({
         activities_performed: data.activities_performed || undefined,
         solution_applied: data.solution_applied || undefined,
         notes: data.notes || undefined,
-      }),
+      });
+    },
     onSuccess: () => {
       toast.success("Llamada registrada");
       onTicketCreated();
@@ -249,6 +269,10 @@ export function PhoneAttentionDialog({
     }
     if (!formData.title.trim()) {
       toast.error("El título es obligatorio");
+      return;
+    }
+    if (!formData.description.trim()) {
+      toast.error("La descripción es obligatoria");
       return;
     }
     createMutation.mutate(formData);
@@ -332,6 +356,40 @@ export function PhoneAttentionDialog({
                   rows={4}
                   className={TICKET_TEXTAREA}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="category" className={TICKET_LABEL}>Categoría</Label>
+                <Select
+                  value={formData.category_id || "none"}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, category_id: v === "none" ? "" : v })
+                  }
+                >
+                  <SelectTrigger id="category" className={TICKET_SELECT_TRIGGER}>
+                    <SelectValue placeholder="Sin categoría" />
+                  </SelectTrigger>
+                  <SelectContent className={TICKET_SELECT_CONTENT}>
+                    <SelectItem value="none" className={TICKET_SELECT_ITEM}>
+                      Sin categoría
+                    </SelectItem>
+                    {categories?.map((category: TicketCategory) => (
+                      <SelectItem
+                        key={category.id}
+                        value={category.id}
+                        className={TICKET_SELECT_ITEM}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: category.color || "#888" }}
+                          />
+                          {category.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

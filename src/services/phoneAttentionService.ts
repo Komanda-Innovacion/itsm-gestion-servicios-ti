@@ -23,7 +23,7 @@ export interface CreatePhoneTicketData {
   branch_id: string;
   title: string;
   description: string;
-  category_id: string;
+  category_id?: string | null;
   incident_severity?: "critical" | "high" | "medium" | "low";
   assigned_to?: string;
   asset_id?: string;
@@ -65,7 +65,7 @@ export const phoneAttentionService = {
         p_branch_id: data.branch_id,
         p_title: data.title,
         p_description: data.description,
-        p_category_id: data.category_id,
+        p_category_id: data.category_id || null,
         p_incident_severity: data.incident_severity || "medium",
         p_assigned_to: data.assigned_to || null,
         p_asset_id: data.asset_id || null,

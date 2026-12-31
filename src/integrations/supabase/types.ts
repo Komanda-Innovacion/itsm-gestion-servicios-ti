@@ -7389,7 +7389,7 @@ export type Database = {
           p_call_duration_minutes?: number
           p_call_end_time?: string
           p_call_start_time?: string
-          p_category_id: string
+          p_category_id?: string | null
           p_contact_id: string
           p_description: string
           p_diagnosis?: string
