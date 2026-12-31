@@ -52,7 +52,7 @@ export function Combobox({
           aria-expanded={disabled ? false : open}
           disabled={disabled}
           className={cn(
-            "w-full justify-between rounded-lg border-white/[0.08] bg-[#0B0E14] font-normal text-slate-200 hover:bg-[#0B0E14] hover:text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:ring-offset-0 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 active:bg-[#0B0E14] data-[state=open]:border-indigo-500/40 data-[state=open]:bg-[#0B0E14] data-[state=open]:text-slate-200 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full justify-between rounded-lg border-white/[0.08] bg-[#0B0E14] font-normal text-slate-100 hover:bg-[#0B0E14] hover:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:ring-offset-0 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 active:bg-[#0B0E14] data-[state=open]:border-indigo-500 data-[state=open]:bg-[#0B0E14] data-[state=open]:text-slate-100 data-[state=open]:ring-2 data-[state=open]:ring-indigo-500/20 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-50",
             className,
           )}
         >

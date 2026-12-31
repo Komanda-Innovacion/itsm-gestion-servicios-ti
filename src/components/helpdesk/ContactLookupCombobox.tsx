@@ -238,7 +238,7 @@ export function ContactLookupCombobox({
             aria-expanded={showDropdown}
             aria-controls={inputId ? `${inputId}-listbox` : undefined}
             aria-autocomplete="list"
-            className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] pl-9 pr-9 text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] pl-9 pr-9 text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
           />
           {isSearching && (
             <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400" />

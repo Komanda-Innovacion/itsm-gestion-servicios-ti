@@ -16,6 +16,7 @@ import {
   validarFormularioCreacion,
   DatosCreacionAlVuelo,
 } from "./quickCreateHelpers";
+import { TICKET_INPUT } from "./ticketModalStyles";
 
 const ROLES_CONTACTO: { value: Contact["role"]; label: string }[] = [
   { value: "operator", label: "Operador" },
@@ -151,7 +152,7 @@ export function QuickCreateContactForm({
   };
 
   const selectClassName =
-    "flex h-9 w-full items-center rounded-lg border border-white/[0.08] bg-[#0B0E14] px-3 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 [&>option]:bg-[#171C2A] [&>option]:text-slate-100";
+    "flex h-9 w-full items-center rounded-lg border border-white/[0.08] bg-[#0B0E14] px-3 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 [&>option]:bg-[#171C2A] [&>option]:text-slate-100";
 
   return (
     <div className="space-y-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 text-slate-100">
@@ -182,7 +183,7 @@ export function QuickCreateContactForm({
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Ej: María González"
             autoFocus
-            className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={TICKET_INPUT}
           />
         </div>
         <div className="space-y-1.5">
@@ -211,7 +212,7 @@ export function QuickCreateContactForm({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Ej: +52 55 1234 5678"
-            className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={TICKET_INPUT}
           />
         </div>
         <div className="space-y-1.5">
@@ -222,7 +223,7 @@ export function QuickCreateContactForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Ej: maria@empresa.com"
-            className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={TICKET_INPUT}
           />
         </div>
       </div>
@@ -256,7 +257,7 @@ export function QuickCreateContactForm({
                 onChange={(e) => setAccountQuery(e.target.value)}
                 placeholder="Buscar cuenta por nombre o RFC..."
                 autoComplete="off"
-                className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className={TICKET_INPUT}
               />
               {searchingAccounts && (
                 <p className="flex items-center gap-2 text-xs text-slate-400">
@@ -303,7 +304,7 @@ export function QuickCreateContactForm({
               onChange={(e) => setNewAccountName(e.target.value)}
               placeholder="Nombre comercial de la cuenta nueva"
               autoComplete="off"
-              className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={TICKET_INPUT}
             />
             <button
               type="button"
@@ -340,7 +341,7 @@ export function QuickCreateContactForm({
               onChange={(e) => setNewBranchName(e.target.value)}
               placeholder="Nombre de la sucursal nueva"
               aria-label="Nombre de la sucursal nueva"
-              className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className={TICKET_INPUT}
             />
           )}
         </div>
@@ -354,7 +355,7 @@ export function QuickCreateContactForm({
             value={newBranchName}
             onChange={(e) => setNewBranchName(e.target.value)}
             placeholder="Nombre de la sucursal (ej: Matriz, Sucursal Centro)"
-            className="h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={TICKET_INPUT}
           />
           <p className="text-xs text-slate-400">
             La sucursal se crea operativa; su póliza/SLA se configura después en Ajustes.
