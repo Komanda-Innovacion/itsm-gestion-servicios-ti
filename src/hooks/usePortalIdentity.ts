@@ -3,9 +3,10 @@ import { portalService } from "@/services/portalService";
 import type { PortalIdentity } from "@/types/portal";
 
 /**
- * Identidad de portal del usuario autenticado (fila en helpdesk_clients).
+ * Identidad de portal del usuario autenticado (contacto B2B en contacts,
+ * con respaldo legacy en helpdesk_clients).
  * `data === null` significa "autenticado pero sin registro de cliente":
- * ve el Centro de Ayuda pero no puede crear ni consultar solicitudes.
+ * ve el Centro de Ayuda; si es staff interno se ofrece vista previa.
  */
 export function usePortalIdentity() {
   return useQuery({
