@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AcuerdoDetail } from "@/components/acuerdos/AcuerdoDetail";
 import { acuerdoService } from "@/services/acuerdoService";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 
 export default function AcuerdosDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +19,15 @@ export default function AcuerdosDetailPage() {
     queryFn: () => acuerdoService.fetchById(id!),
     enabled: !!id,
   });
+
+  useDetalleUbicacion(
+    acuerdo
+      ? {
+          etiqueta: acuerdo.folio || acuerdo.titulo,
+          copiar: acuerdo.folio || acuerdo.id,
+        }
+      : null,
+  );
 
   if (isLoading) {
     return (

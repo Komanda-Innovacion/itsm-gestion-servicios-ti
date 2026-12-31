@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { nowUTC } from "@/config/timezone";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -114,6 +115,15 @@ const FacturaDetail: React.FC = () => {
     },
     enabled: !!factura,
   });
+
+  useDetalleUbicacion(
+    factura
+      ? {
+          etiqueta: factura.folio || factura.numero_factura || id || "Factura",
+          copiar: factura.folio || factura.id,
+        }
+      : null,
+  );
 
   const deliverMutation = useMutation({
     mutationFn: async () => {

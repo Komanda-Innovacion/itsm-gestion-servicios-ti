@@ -9,6 +9,7 @@ import { StatusBadge, PriorityBadge } from "@/components/portal/PortalBadges";
 import { TicketComments } from "@/components/helpdesk/TicketComments";
 import { TicketAttachments } from "@/components/helpdesk/TicketAttachments";
 import { portalService } from "@/services/portalService";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -33,6 +34,15 @@ export default function PortalTicketDetail() {
 
   const miTicket =
     ticket && (ticket.client_id === identity?.clientId || ticket.sender_email === identity?.email);
+
+  useDetalleUbicacion(
+    ticket
+      ? {
+          etiqueta: ticket.ticket_number,
+          copiar: ticket.ticket_number,
+        }
+      : null,
+  );
 
   if (!identity) {
     return (

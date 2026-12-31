@@ -9,6 +9,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import type { ActionItemStatus, MeetingAttendee } from "@/types/meetings";
 
 export default function MeetingMinutesDetail() {
@@ -50,6 +51,15 @@ export default function MeetingMinutesDetail() {
     queryFn: () => acuerdoService.fetchByMinutaId(id!),
     enabled: !!id,
   });
+
+  useDetalleUbicacion(
+    meeting
+      ? {
+          etiqueta: meeting.title,
+          copiar: meeting.id,
+        }
+      : null,
+  );
 
   const syncMutation = useMutation({
     mutationFn: () => meetingMinutesService.syncActionItemsToAcuerdos(id!),

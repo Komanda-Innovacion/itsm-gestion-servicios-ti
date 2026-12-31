@@ -7,6 +7,7 @@ import AppFooter from "@/components/common/AppFooter";
 import ModuleAccessGuard from "@/components/auth/ModuleAccessGuard";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
+import { LocationProvider } from "@/contexts/LocationContext";
 
 // Botón flotante para abrir/cerrar sidebar en móvil
 const MobileSidebarToggle = () => {
@@ -44,19 +45,21 @@ const MobileSidebarToggle = () => {
 const AppLayout: React.FC = () => {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background" data-app-shell>
-        <AppSidebar />
-        <div className="flex-1 flex flex-col min-w-0">
-          <Header />
-          <main className="flex-1 overflow-y-auto p-4 md:p-6">
-            <ModuleAccessGuard>
-              <Outlet />
-            </ModuleAccessGuard>
-          </main>
-          <AppFooter variant="app" />
+      <LocationProvider>
+        <div className="min-h-screen flex w-full bg-background" data-app-shell>
+          <AppSidebar />
+          <div className="flex-1 flex flex-col min-w-0">
+            <Header />
+            <main className="flex-1 overflow-y-auto p-4 md:p-6">
+              <ModuleAccessGuard>
+                <Outlet />
+              </ModuleAccessGuard>
+            </main>
+            <AppFooter variant="app" />
+          </div>
+          <MobileSidebarToggle />
         </div>
-        <MobileSidebarToggle />
-      </div>
+      </LocationProvider>
     </SidebarProvider>
   );
 };

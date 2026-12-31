@@ -111,6 +111,33 @@ function dateForImap(value: string): string {
   }).replace(/ /g, "-");
 }
 
+function escaparHtmlBasico(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Construye el aviso visible que se añade al texto del correo cuando la
+ * política de adjuntos omite uno o más archivos: el mensaje sí genera ticket
+ * o comentario, pero el usuario debe saber que faltó el adjunto.
+ */
+function construirAvisoAdjuntosOmitidos(
+  razones: Array<{ fileName: string; reason: string }>,
+  total: number,
+): string {
+  if (total <= 0) return "";
+  const detalle = razones
+    .slice(0, 5)
+    .map((item) => `${item.fileName || "adjunto"} (${item.reason})`)
+    .join("; ");
+  const restantes = razones.length > 5 ? `; y ${razones.length - 5} más` : "";
+  return `[Aviso: ${total} adjunto(s) omitido(s) por política de seguridad: ${detalle}${restantes}]`
+    .slice(0, 1000);
+}
+
 /**
  * Búsqueda de los UIDs que el corte marcaría como excluidos (solo lectura).
  * El modo recovery no excluye mensajes: devuelve vacío.
@@ -1039,13 +1066,16 @@ async function ejecutar(req: Request): Promise<Response> {
         const cleanedEmail = cleanInboundEmailBody(email.textBody || "");
         attachmentsDownloaded += email.attachments.length;
 
-        // P0-8: verificar adjuntos bloqueados antes de cualquier otro procesamiento.
-        // Si el mensaje contiene adjuntos que incumplen IMAP_BLOCKED_EXTENSIONS,
-        // tamaño superior a maxAttachmentBytes, o tipos MIME bloqueados, se rechaza
-        // completamente: sin ticket, sin receipts, sin avance de cursor.
+        // Política de adjuntos en correo entrante: un adjunto bloqueado se
+        // omite individualmente (nunca se almacena), pero el correo continúa
+        // su curso para generar ticket o comentario con un aviso visible y
+        // auditoría. Misma conducta que el webhook de Resend.
+        let textoMensaje = cleanedEmail.cleanReply;
+        let htmlMensaje = email.htmlBody;
         if (email.hadBlockedAttachments) {
           const blockedReasons = JSON.stringify(
             email.blockedAttachmentReasons.map((reason) => ({
+              fileName: reason.fileName,
               extension: reason.extension,
               contentType: reason.contentType,
               reason: reason.reason,
@@ -1054,28 +1084,27 @@ async function ejecutar(req: Request): Promise<Response> {
           blockedMessages += 1;
           attachmentsRejected += Number(email.blockedAttachmentCount ?? 0);
 
-          await supabase.from("imap_processed_messages").upsert({
-            mailbox: MAILBOX,
-            uidvalidity: Number(state.uidValidity),
-            uid: Number(uid),
-            message_id: email.messageId,
-            status: "skipped",
-            outcome: "blocked_attachment",
-            error_stage: "mime_policy",
-            error_message: `Adjuntos bloqueados (${email.blockedAttachmentCount}): ${blockedReasons}`,
-            processed_at: new Date().toISOString(),
-          }, { onConflict: "mailbox,uidvalidity,uid", ignoreDuplicates: true });
+          const aviso = construirAvisoAdjuntosOmitidos(
+            email.blockedAttachmentReasons,
+            Number(email.blockedAttachmentCount ?? 0),
+          );
+          if (aviso) {
+            textoMensaje = [textoMensaje, aviso].filter(Boolean).join("\n\n");
+            const avisoHtml = `<p><em>${escaparHtmlBasico(aviso)}</em></p>`;
+            htmlMensaje = htmlMensaje ? `${htmlMensaje}\n${avisoHtml}` : avisoHtml;
+          }
 
           await registrarEventoAuditoria(supabase, {
             ...ACTOR_SISTEMA,
             action: "IMAP_MESSAGE_REJECTED",
             module: "imap",
-            entity_type: "imap_message",
+            entity_type: "imap_attachment",
             entity_id: `${Number(state.uidValidity)}:${Number(uid)}`,
-            entity_description: `Mensaje rechazado por política de adjuntos: ${
+            entity_description: `Adjunto(s) rechazado(s) por política en correo IMAP: ${
               (email.subject || "(sin asunto)").slice(0, 160)
             }`,
-            change_reason: "El mensaje contiene adjuntos no permitidos por la política de seguridad",
+            change_reason:
+              `Se omitieron ${email.blockedAttachmentCount} adjunto(s) no permitidos por la política de seguridad; el correo continúa`,
             severity: "HIGH",
             additional_data: {
               mailbox: MAILBOX,
@@ -1087,19 +1116,9 @@ async function ejecutar(req: Request): Promise<Response> {
               blocked_attachments: Number(email.blockedAttachmentCount ?? 0),
               blocked_attachment_reasons: blockedReasons,
               success: false,
-              resultado: "rechazado",
+              resultado: "adjunto_omitido",
             },
           });
-
-          const advancedBlocked = await supabase.rpc("advance_imap_cursor", {
-            p_mailbox: MAILBOX, p_lock_token: lockToken,
-            p_uidvalidity: Number(state.uidValidity), p_uid: Number(uid),
-          });
-          if (!advancedBlocked.error && advancedBlocked.data === true) {
-            lastAdvancedUid = Number(uid);
-          }
-          skipped += 1;
-          continue;
         }
 
         const inboundMessageId = buildImapInboundIdentity(
@@ -1204,10 +1223,10 @@ async function ejecutar(req: Request): Promise<Response> {
             cc: email.cc,
             subject: email.subject,
             message_date: email.messageDate,
-            text_body: cleanedEmail.cleanReply,
+            text_body: textoMensaje,
             quoted_text: cleanedEmail.quotedText,
             email_id: cleanedEmail.emailId,
-            html_body: email.htmlBody,
+            html_body: htmlMensaje,
             size_bytes: email.sizeBytes,
           },
         });

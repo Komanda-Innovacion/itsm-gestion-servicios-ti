@@ -65,6 +65,7 @@ export interface ParsedImapEmail {
   blockedAttachmentCount: number;
   /** Motivos de bloqueo de cada adjunto (sin contenido sensible). */
   blockedAttachmentReasons: Array<{
+    fileName: string;
     extension: string;
     contentType: string;
     reason: string;
@@ -220,7 +221,7 @@ interface MimeState {
   parts: number;
   hadBlockedAttachments: boolean;
   blockedAttachmentCount: number;
-  blockedAttachmentReasons: Array<{ extension: string; contentType: string; reason: string }>;
+  blockedAttachmentReasons: Array<{ fileName: string; extension: string; contentType: string; reason: string }>;
 }
 
 function walkPart(
@@ -275,6 +276,7 @@ function walkPart(
     if (!veredicto.ok) {
       state.blockedAttachmentCount++;
       state.blockedAttachmentReasons.push({
+        fileName: safeName,
         extension: (fileName ?? "").split(".").pop() || "unknown",
         contentType: normalizedType,
         reason: motivoBloqueo(veredicto.code, normalizedType),
