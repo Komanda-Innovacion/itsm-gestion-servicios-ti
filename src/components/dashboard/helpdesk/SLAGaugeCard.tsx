@@ -112,7 +112,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
       : null;
 
   return (
-    <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-medium text-slate-200">Cumplimiento de SLA</CardTitle>
         <p className="text-xs text-slate-400">Respuesta y Resolución</p>

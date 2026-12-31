@@ -60,7 +60,7 @@ const TicketFlowSankeyCard: React.FC<TicketFlowSankeyCardProps> = ({ data }) => 
   }, [data]);
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-medium text-slate-200">Flujo de Tickets</CardTitle>
         <p className="text-xs text-slate-400">Categoría → Estado (conteos reales por ticket)</p>

@@ -43,7 +43,7 @@ const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ d
 
   if (!data || data.length === 0) {
     return (
-      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">Evolución de Estados</CardTitle>
         </CardHeader>
@@ -55,7 +55,7 @@ const TicketStatusEvolutionCard: React.FC<TicketStatusEvolutionCardProps> = ({ d
   }
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Evolución de Estados de Tickets</CardTitle>
         <p className="type-meta">

@@ -35,7 +35,7 @@ const tooltipStyle = {
   color: "#E2E8F0",
 };
 
-const chartCardClass = "rounded-xl border border-white/[0.06] bg-[#131722] shadow-none";
+const chartCardClass = "rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none";
 
 export function HelpdeskTrendCharts({
   ticketTrend,
