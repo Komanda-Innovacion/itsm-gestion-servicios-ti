@@ -16,6 +16,7 @@ import { es } from "date-fns/locale";
 import {
   MessageSquare,
   Lock,
+  Mail,
   Paperclip,
   X,
   FileIcon,
@@ -39,6 +40,11 @@ import { PredefinedResponsesPopover } from "./PredefinedResponsesPopover";
 import { TicketHistory, TicketHistoryAction, TicketComment } from "@/types/helpdesk";
 import { cn } from "@/lib/utils";
 import { prepareOptimistic, restoreQueries, updateListQueries } from "@/lib/optimisticUpdate";
+import {
+  isInboundEmailComment,
+  parseInboundEmailComment,
+  type ParsedInboundEmailComment,
+} from "@/utils/inboundEmail";
 
 const historyActionConfig: Record<TicketHistoryAction, { label: string; Icon: typeof Tag }> = {
   creado: { label: "Creado", Icon: PlusCircle },
@@ -69,6 +75,40 @@ function formatEventDate(iso?: string): string {
   } catch {
     return iso;
   }
+}
+
+function EmailCommentBody({ parsed }: { parsed: ParsedInboundEmailComment }) {
+  const [showQuoted, setShowQuoted] = useState(false);
+
+  return (
+    <div className="min-w-0 space-y-2">
+      {parsed.newReply ? (
+        <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+          {parsed.newReply}
+        </p>
+      ) : (
+        <p className="text-xs text-slate-500">(Respuesta sin texto nuevo)</p>
+      )}
+
+      {parsed.quotedHistory && (
+        <div className="space-y-2">
+          <button
+            type="button"
+            aria-expanded={showQuoted}
+            onClick={() => setShowQuoted((prev) => !prev)}
+            className="inline-flex items-center gap-1 rounded text-[11px] font-medium text-slate-500 transition-colors hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
+          >
+            {showQuoted ? "··· Ocultar historial citado" : "··· Mostrar historial citado"}
+          </button>
+          {showQuoted && (
+            <blockquote className="whitespace-pre-wrap break-words border-l-2 border-white/[0.08] pl-3 text-xs leading-relaxed text-slate-400 [overflow-wrap:anywhere]">
+              {parsed.quotedHistory}
+            </blockquote>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface TicketCommentsProps {
@@ -322,6 +362,15 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
           {feed.map((item) => {
             if (item.kind === "comment") {
               const comment = item.comment;
+              const isInbound = isInboundEmailComment(comment.comment);
+              const parsedEmail = isInbound ? parseInboundEmailComment(comment.comment) : null;
+              const displayName =
+                comment.profiles?.full_name ||
+                comment.profiles?.username ||
+                parsedEmail?.senderEmail ||
+                "Correo entrante";
+              const avatarFallback =
+                (displayName || "?").replace(/[^\p{L}\p{N}]/gu, "").charAt(0).toUpperCase() || "?";
               return (
                 <div
                   key={`c-${comment.id}`}
@@ -329,16 +378,18 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                 >
                   <Avatar className="shrink-0">
                     <AvatarImage src={comment.profiles?.avatar_url} />
-                    <AvatarFallback>
-                      {comment.profiles?.full_name?.[0] || comment.profiles?.username?.[0]}
-                    </AvatarFallback>
+                    <AvatarFallback>{avatarFallback}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="font-medium text-sm break-words">
-                          {comment.profiles?.full_name || comment.profiles?.username}
-                        </span>
+                        <span className="font-medium text-sm break-words">{displayName}</span>
+                        {parsedEmail && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-slate-400">
+                            <Mail className="h-3 w-3" />
+                            Vía correo
+                          </span>
+                        )}
                         {comment.is_internal && (
                           <Badge variant="outline" className="text-xs">
                             <Lock className="h-3 w-3 mr-1" />
@@ -361,9 +412,13 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                         </span>
                       </span>
                     </div>
-                    <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                      {comment.comment}
-                    </p>
+                    {parsedEmail ? (
+                      <EmailCommentBody parsed={parsedEmail} />
+                    ) : (
+                      <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                        {comment.comment}
+                      </p>
+                    )}
                   </div>
                 </div>
               );
@@ -473,8 +528,8 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
           )}
 
           {/* Actions row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center justify-between gap-2 pt-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
               {/* Internal comment checkbox */}
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -543,7 +598,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
               }
               disabled={!newComment.trim() || addCommentMutation.isPending}
               size="sm"
-              className="ml-auto shrink-0 bg-indigo-600 text-white hover:bg-indigo-500"
+              className="h-8 shrink-0 bg-indigo-600 px-3.5 text-xs font-medium text-white hover:bg-indigo-500"
             >
               <Send className="h-4 w-4 mr-2" />
               {addCommentMutation.isPending ? "Enviando..." : "Enviar"}

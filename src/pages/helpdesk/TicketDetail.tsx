@@ -308,7 +308,7 @@ export default function TicketDetail() {
       <TicketSentimentTimeline ticketId={ticket.id} canView={canViewIntelligence} />
 
       {/* Main Content Grid */}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-3">
         {/* Left Column - Comments (Main Focus) */}
         <div className="min-w-0 lg:col-span-2">
           <TicketComments

@@ -624,12 +624,21 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge
                     variant="outline"
-                    className="gap-1 border text-xs"
-                    style={{
-                      backgroundColor: `${ticket.policy_plans.color_hex}1a`,
-                      color: ticket.policy_plans.color_hex,
-                      borderColor: `${ticket.policy_plans.color_hex}33`,
-                    }}
+                    className={cn(
+                      "gap-1 border text-xs",
+                      ticket.policy_tier_snapshot === "standard" || ticket.policy_plans.code === "standard"
+                        ? "border border-white/10 bg-white/[0.06] text-slate-300"
+                        : "",
+                    )}
+                    style={
+                      ticket.policy_tier_snapshot === "standard" || ticket.policy_plans.code === "standard"
+                        ? undefined
+                        : {
+                            backgroundColor: `${ticket.policy_plans.color_hex}1a`,
+                            color: ticket.policy_plans.color_hex,
+                            borderColor: `${ticket.policy_plans.color_hex}33`,
+                          }
+                    }
                   >
                     {ticket.policy_plans.name}
                     {ticket.policy_tier_snapshot === "vip_24_7" && <Sparkles className="h-3 w-3" />}
