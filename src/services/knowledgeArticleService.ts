@@ -8,7 +8,12 @@ const KNOWLEDGE_SELECT =
 
 export const knowledgeArticleService = {
   async fetchArticlesPage(
-    options: { publishedOnly?: boolean; search?: string; categoryId?: string | null } = {},
+    options: {
+      publishedOnly?: boolean;
+      status?: "all" | "published" | "draft";
+      search?: string;
+      categoryId?: string | null;
+    } = {},
     pagination: PaginationParams = {},
   ): Promise<PaginatedResult<KnowledgeArticle>> {
     const { page, pageSize, from, to } = normalizePagination(pagination);
@@ -17,7 +22,13 @@ export const knowledgeArticleService = {
       .from("knowledge_articles" as any)
       .select(KNOWLEDGE_SELECT, { count: "exact" });
 
-    if (options.publishedOnly) query = query.eq("published", true);
+    if (options.publishedOnly) {
+      query = query.eq("published", true);
+    } else if (options.status === "published") {
+      query = query.eq("published", true);
+    } else if (options.status === "draft") {
+      query = query.eq("published", false);
+    }
     if (options.categoryId) query = query.eq("category_id", options.categoryId);
     if (options.search) {
       const term = `%${options.search.trim()}%`;
