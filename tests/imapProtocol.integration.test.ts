@@ -24,6 +24,7 @@ class SimulatedImapConnection implements ImapConnection {
   constructor(
     private readonly rawMessage: Uint8Array,
     greeting = "* OK Simulated IMAP\r\n",
+    private readonly stallFetchBody = false,
   ) {
     this.response = encoder.encode(greeting);
   }
@@ -50,7 +51,13 @@ class SimulatedImapConnection implements ImapConnection {
       response = `* 2 EXISTS\r\n* OK [UIDVALIDITY 777] estado\r\n* OK [UIDNEXT 12] estado\r\n${tag} OK\r\n`;
     } else if (upper.includes("UID SEARCH")) {
       response = "* SEARCH 10 11\r\n" + `${tag} OK\r\n`;
+    } else if (upper.includes("UID FETCH") && upper.includes("RFC822.SIZE")) {
+      response = `* 10 FETCH (UID 10 RFC822.SIZE ${this.rawMessage.length})\r\n${tag} OK\r\n`;
     } else if (upper.includes("UID FETCH")) {
+      if (this.stallFetchBody) {
+        this.response = encoder.encode(`* 10 FETCH (UID 10 BODY.PEEK[] {100000}\r\n`);
+        return Promise.resolve(data.length);
+      }
       response = `* 10 FETCH (UID 10 BODY.PEEK[] {${this.rawMessage.length}}\r\n`;
       this.response = concat(encoder.encode(response), this.rawMessage, encoder.encode(`)\r\n${tag} OK\r\n`));
       return Promise.resolve(data.length);
@@ -88,6 +95,7 @@ describe("integración IMAP simulada", () => {
       uidNext: 12n,
     });
     await expect(session.searchUid("UID 10:*")).resolves.toEqual([10n, 11n]);
+    await expect(session.fetchSize(10n)).resolves.toBe(raw.length);
     await expect(session.fetchPeek(10n)).resolves.toMatchObject({ uid: 10n, raw });
     await session.logout();
     session.close();
@@ -98,9 +106,29 @@ describe("integración IMAP simulada", () => {
       expect.stringContaining("LOGIN"),
       expect.stringContaining("EXAMINE"),
       expect.stringContaining("UID SEARCH"),
+      expect.stringContaining("UID FETCH 10 (RFC822.SIZE)"),
       expect.stringContaining("UID FETCH 10 (UID BODY.PEEK[])"),
       expect.stringContaining("LOGOUT"),
     ]));
+  });
+
+  it("descarga literales grandes sin corromper bytes ni agotar memoria", async () => {
+    const raw = new Uint8Array(512 * 1024);
+    for (let i = 0; i < raw.length; i++) raw[i] = i % 251;
+    const connection = new SimulatedImapConnection(raw);
+    const session = createImapSession(connection, 1000);
+    const fetched = await session.fetchPeek(10n);
+    expect(fetched.raw.length).toBe(raw.length);
+    expect(fetched.raw[0]).toBe(raw[0]);
+    expect(fetched.raw[raw.length - 1]).toBe(raw[raw.length - 1]);
+    session.close();
+  });
+
+  it("corta la descarga por timeout si el servidor se estanca a mitad del literal", async () => {
+    const connection = new SimulatedImapConnection(new Uint8Array(), "* OK Simulated IMAP\r\n", true);
+    const session = createImapSession(connection, 20);
+    await expect(session.fetchPeek(10n)).rejects.toThrow("Timeout leyendo respuesta IMAP");
+    session.close();
   });
 
   it("rechaza un saludo malformado y permite reconectar con UIDVALIDITY distinta", async () => {

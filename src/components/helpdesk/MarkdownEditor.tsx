@@ -11,9 +11,11 @@ interface MarkdownEditorProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Acciones visibles en la barra; por defecto muestra todas. */
+  actions?: FormatAction[];
 }
 
-type FormatAction = "bold" | "italic" | "heading" | "list" | "code" | "link";
+export type FormatAction = "bold" | "italic" | "heading" | "list" | "code" | "link";
 
 const TOOLBAR_ACTIONS: {
   action: FormatAction;
@@ -32,9 +34,18 @@ const TOOLBAR_ACTIONS: {
  * Editor Markdown ligero: barra de formato con inserción sobre la selección
  * actual y alternancia entre escritura y vista previa renderizada.
  */
-export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  id,
+  value,
+  onChange,
+  placeholder,
+  actions,
+}: MarkdownEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [mode, setMode] = useState<"write" | "preview">("write");
+  const visibleActions = actions
+    ? TOOLBAR_ACTIONS.filter(({ action }) => actions.includes(action))
+    : TOOLBAR_ACTIONS;
 
   const applyFormat = (action: FormatAction) => {
     const el = textareaRef.current;
@@ -98,7 +109,7 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEdi
     <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0E14] focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
       <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
-          {TOOLBAR_ACTIONS.map(({ action, label, icon: Icon }) => (
+          {visibleActions.map(({ action, label, icon: Icon }) => (
             <button
               key={action}
               type="button"

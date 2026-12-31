@@ -133,19 +133,21 @@ function stringToRawBytes(value: string): Uint8Array {
 }
 
 function bytesToBinaryString(bytes: Uint8Array): string {
-  let result = "";
+  const parts: string[] = [];
   const chunkSize = 0x8000;
   for (let i = 0; i < bytes.length; i += chunkSize) {
-    result += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize) as unknown as number[]));
   }
-  return result;
+  return parts.join("");
 }
 
 function decodeTransfer(value: string, encoding: string): Uint8Array {
   const normalized = encoding.toLowerCase().trim();
   if (normalized === "base64") {
     const binary = atob(value.replace(/\s/g, ""));
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const decoded = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) decoded[i] = binary.charCodeAt(i);
+    return decoded;
   }
   if (normalized === "quoted-printable") return decodeQuotedPrintable(value);
   // `value` viene como cadena binaria latin1 del correo crudo: conserva los
@@ -187,6 +189,12 @@ function normalizeMessageId(value: string | null): string | null {
 
 function parseReferences(value: string): string[] {
   return [...value.matchAll(/<[^>]+>/g)].map((match) => match[0].toLowerCase());
+}
+
+function parseMessageDate(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function parseAddress(value: string): { name: string | null; email: string | null } {
@@ -316,7 +324,7 @@ export function parseImapEmail(rawBytes: Uint8Array): ParsedImapEmail {
     to: headerValue(headers, "to").split(",").map((value) => parseAddress(value).email).filter(Boolean) as string[],
     cc: headerValue(headers, "cc").split(",").map((value) => parseAddress(value).email).filter(Boolean) as string[],
     subject: headerValue(headers, "subject").slice(0, 255) || "Sin asunto",
-    messageDate: headers.get("date") ? new Date(headers.get("date")!).toISOString() : null,
+    messageDate: parseMessageDate(headers.get("date") || null),
     textBody: state.text.join("\n\n").slice(0, IMAP_LIMITS.maxTextChars),
     htmlBody: sanitizeInboundHtml(state.html.join("\n").slice(0, IMAP_LIMITS.maxHtmlChars)) || null,
     attachments: state.attachments,

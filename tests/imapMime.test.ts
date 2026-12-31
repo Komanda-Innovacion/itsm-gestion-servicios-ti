@@ -131,4 +131,18 @@ describe("encoding de acentos en correos IMAP", () => {
     const parsed = parseImapEmail(new TextEncoder().encode(raw));
     expect(parsed.subject).toBe("Buenos días");
   });
+
+  it("tolera un header Date inválido sin tumbar la ejecución", () => {
+    const raw = [
+      "From: ana@example.com",
+      "Subject: Fecha inválida",
+      "Date: no-es-una-fecha",
+      "Content-Type: text/plain",
+      "",
+      "Contenido válido.",
+    ].join("\r\n");
+    const parsed = parseImapEmail(bytes(raw));
+    expect(parsed.messageDate).toBeNull();
+    expect(parsed.textBody).toContain("Contenido válido.");
+  });
 });

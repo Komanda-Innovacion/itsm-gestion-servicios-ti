@@ -921,12 +921,121 @@ async function ejecutar(req: Request): Promise<Response> {
       uidnext_observed: Number(state.uidNext),
     };
 
+    /**
+     * Omite de forma definitiva un mensaje que no puede procesarse (tamaño
+     * excedido o MIME inválido): lo registra, deja auditoría y avanza el
+     * cursor para no bloquear el resto de la cola en cada ejecución.
+     */
+    const omitirMensajePermanente = async (
+      uid: bigint,
+      datos: {
+        outcome: string;
+        errorStage: string;
+        message: string;
+        description: string;
+        severity: "MEDIUM" | "HIGH";
+      },
+    ): Promise<void> => {
+      await supabase.from("imap_processed_messages").upsert({
+        mailbox: MAILBOX,
+        uidvalidity: Number(state.uidValidity),
+        uid: Number(uid),
+        status: "skipped",
+        outcome: datos.outcome,
+        error_stage: datos.errorStage,
+        error_message: datos.message.slice(0, 1000),
+        processed_at: new Date().toISOString(),
+      }, { onConflict: "mailbox,uidvalidity,uid", ignoreDuplicates: true });
+
+      await registrarEventoAuditoria(supabase, {
+        ...ACTOR_SISTEMA,
+        action: "IMAP_MESSAGE_REJECTED",
+        module: "imap",
+        entity_type: "imap_message",
+        entity_id: `${Number(state.uidValidity)}:${Number(uid)}`,
+        entity_description: datos.description,
+        change_reason: datos.message,
+        severity: datos.severity,
+        additional_data: {
+          mailbox: MAILBOX,
+          uid: Number(uid),
+          uidvalidity: Number(state.uidValidity),
+          error_stage: datos.errorStage,
+          error_message: datos.message,
+          success: false,
+          resultado: "rechazado",
+        },
+      });
+
+      const advancedPermanent = await supabase.rpc("advance_imap_cursor", {
+        p_mailbox: MAILBOX,
+        p_lock_token: lockToken,
+        p_uidvalidity: Number(state.uidValidity),
+        p_uid: Number(uid),
+      });
+      if (advancedPermanent.error || advancedPermanent.data !== true) {
+        throw new Error("No se pudo avanzar el cursor IMAP para mensaje omitido");
+      }
+      lastAdvancedUid = Number(uid);
+      skipped += 1;
+    };
+
     for (const uid of selected) {
       let claimedInboundMessageId: string | null = null;
       let crossChannelTicketId: string | null = null;
       try {
-        const fetched = await session.fetchPeek(uid);
-        const email = parseImapEmail(fetched.raw);
+        // Preflight de tamaño: evita descargar/parsear mensajes que exceden el
+        // límite y que antes tumbaban la ejecución por CPU/memoria.
+        const messageSize = await session.fetchSize(uid);
+        if (messageSize !== null && messageSize > IMAP_LIMITS.maxMessageBytes) {
+          await omitirMensajePermanente(uid, {
+            outcome: "oversized_message",
+            errorStage: "size_policy",
+            message: `El mensaje IMAP excede el tamaño máximo (${messageSize} bytes > ${IMAP_LIMITS.maxMessageBytes} bytes)`,
+            description: `Mensaje de correo IMAP rechazado por exceder el tamaño máximo (UID ${Number(uid)})`,
+            severity: "HIGH",
+          });
+          continue;
+        }
+
+        let fetched: Awaited<ReturnType<ImapSession["fetchPeek"]>>;
+        try {
+          fetched = await session.fetchPeek(uid);
+        } catch (fetchError) {
+          const fetchMessage = sanitizeForLog(
+            String(fetchError instanceof Error ? fetchError.message : fetchError),
+          );
+          // Un literal mayor al tope es un mensaje permanente inválido, no un
+          // fallo transitorio de red: se omite y se avanza el cursor.
+          if (!fetchMessage.includes("Literal IMAP excede el límite permitido")) throw fetchError;
+          await omitirMensajePermanente(uid, {
+            outcome: "oversized_message",
+            errorStage: "fetch_size_policy",
+            message: fetchMessage,
+            description: `Mensaje de correo IMAP rechazado por exceder el tamaño máximo (UID ${Number(uid)})`,
+            severity: "HIGH",
+          });
+          continue;
+        }
+
+        let email: ReturnType<typeof parseImapEmail>;
+        try {
+          email = parseImapEmail(fetched.raw);
+        } catch (parseError) {
+          const parseMessage = sanitizeForLog(
+            String(parseError instanceof Error ? parseError.message : parseError),
+          );
+          // MIME corrupto o demasiado complejo es permanente por mensaje.
+          await omitirMensajePermanente(uid, {
+            outcome: "parse_error",
+            errorStage: "mime_parse",
+            message: parseMessage,
+            description: `Mensaje de correo IMAP rechazado por contenido MIME inválido (UID ${Number(uid)})`,
+            severity: "MEDIUM",
+          });
+          continue;
+        }
+
         const cleanedEmail = cleanInboundEmailBody(email.textBody || "");
         attachmentsDownloaded += email.attachments.length;
 
