@@ -1,9 +1,9 @@
 import React, { useEffect } from "react";
-import { ArrowLeft, Copy, Search } from "lucide-react";
+import { ArrowLeft, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import UserProfile from "./UserProfile";
+import GlobalSearch from "./GlobalSearch";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation } from "react-router-dom";
 import { NotificationBell } from "./NotificationBell";
@@ -130,13 +130,7 @@ const Header: React.FC = () => {
       </nav>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        <div className="hidden md:flex md:w-64">
-          <Input
-            placeholder="Buscar..."
-            className="h-9 rounded-full border-muted bg-muted/50"
-            aria-label="Buscar en el sistema"
-          />
-        </div>
+        <GlobalSearch />
 
         <NotificationBell />
 

@@ -1,15 +1,12 @@
 import { Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { useTicketNotifications } from "@/hooks/useTicketNotifications";
+import { useTicketNotifications, type TicketNotification } from "@/hooks/useTicketNotifications";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
@@ -19,69 +16,79 @@ export function NotificationBell() {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useTicketNotifications();
   const navigate = useNavigate();
 
-  const handleNotificationClick = (notification: any) => {
+  const handleNotificationClick = (notification: TicketNotification) => {
     markAsRead(notification.id);
-    navigate(`/helpdesk/tickets/${notification.ticket_id}`);
+    if (notification.ticket_id) {
+      navigate(`/helpdesk/tickets/${notification.ticket_id}`);
+    }
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
+        <button
+          type="button"
+          aria-label="Notificaciones"
+          className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+        >
+          <Bell className="h-[18px] w-[18px]" />
           {unreadCount > 0 && (
-            <Badge
-              variant="destructive"
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
-            >
+            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-semibold text-white">
               {unreadCount > 9 ? "9+" : unreadCount}
-            </Badge>
+            </span>
           )}
-        </Button>
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Notificaciones</span>
+      <DropdownMenuContent
+        align="end"
+        className="w-96 rounded-2xl border border-white/10 bg-[#131722] p-0 text-slate-200 shadow-2xl shadow-black/80"
+      >
+        <div className="flex items-center justify-between px-4 py-3">
+          <span className="text-sm font-semibold text-slate-100">Notificaciones</span>
           {unreadCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
+              type="button"
               onClick={markAllAsRead}
-              className="h-auto p-1 text-xs"
+              className="rounded-md px-2 py-1 text-xs text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
             >
               Marcar todas como leídas
-            </Button>
+            </button>
           )}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        </div>
+        <DropdownMenuSeparator className="bg-white/[0.08]" />
         <ScrollArea className="h-[400px]">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-sm text-muted-foreground">
+            <div className="p-4 text-center text-sm text-slate-500">
               No hay notificaciones
             </div>
           ) : (
             notifications.map((notification) => (
               <DropdownMenuItem
                 key={notification.id}
-                className={`flex flex-col items-start p-3 cursor-pointer ${
-                  !notification.read ? "bg-accent/50" : ""
-                }`}
-                onClick={() => handleNotificationClick(notification)}
+                onSelect={() => handleNotificationClick(notification)}
+                className="flex cursor-pointer flex-col items-start gap-1 rounded-none p-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:text-slate-100 data-[highlighted]:bg-white/[0.04]"
               >
-                <div className="flex items-start justify-between w-full gap-2">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{notification.message}</p>
-                    {notification.metadata?.ticket_number && (
-                      <p className="type-meta mt-1">
-                        Ticket #{notification.metadata.ticket_number}
-                      </p>
+                <div className="flex w-full items-start gap-2">
+                  <div className="flex min-w-0 flex-1 items-start gap-2">
+                    {!notification.read && (
+                      <span
+                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-500"
+                        aria-label="No leída"
+                      />
                     )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium leading-snug text-slate-200">
+                        {notification.message}
+                      </p>
+                      {notification.metadata?.ticket_number && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          Ticket #{notification.metadata.ticket_number}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  {!notification.read && (
-                    <div className="h-2 w-2 rounded-full bg-primary flex-shrink-0 mt-1" />
-                  )}
                 </div>
-                <span className="text-xs text-muted-foreground mt-2">
+                <span className="pl-4 text-xs text-slate-500">
                   {formatDistanceToNow(new Date(notification.created_at), {
                     addSuffix: true,
                     locale: es,
