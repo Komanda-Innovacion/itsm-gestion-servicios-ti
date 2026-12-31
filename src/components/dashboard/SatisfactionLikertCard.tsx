@@ -48,7 +48,7 @@ const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data })
 
   if (!data || data.length === 0) {
     return (
-      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">Satisfacción por Categoría</CardTitle>
         </CardHeader>
@@ -62,7 +62,7 @@ const SatisfactionLikertCard: React.FC<SatisfactionLikertCardProps> = ({ data })
   const labels = ["Muy Malo", "Malo", "Regular", "Bueno", "Excelente"];
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Satisfacción por Categoría</CardTitle>
         <p className="type-meta">Escala Likert (últimos 6 meses)</p>

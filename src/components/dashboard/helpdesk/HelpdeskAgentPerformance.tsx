@@ -69,7 +69,7 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
       </h3>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+        <Card className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-sm font-medium text-slate-200">
@@ -146,7 +146,7 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+        <Card className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-slate-200">
               Productividad por Técnico

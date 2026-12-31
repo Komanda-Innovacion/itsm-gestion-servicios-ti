@@ -42,7 +42,7 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
 }) => {
   if (!kpis || kpis.length === 0) {
     return (
-      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium text-slate-200">
             Matriz de Correlación
@@ -66,7 +66,7 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
   };
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-medium text-slate-200">Matriz de Correlación</CardTitle>
         <p className="text-xs text-slate-400">Relación entre KPIs del sistema</p>

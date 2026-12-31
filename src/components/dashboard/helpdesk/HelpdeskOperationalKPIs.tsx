@@ -190,7 +190,7 @@ export function HelpdeskOperationalKPIs({
         {stats.map((stat) => (
           <article
             key={stat.title}
-            className="flex min-h-[112px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4"
+            className="flex min-h-[112px] min-w-0 flex-col rounded-2xl border border-white/[0.06] bg-[#131722] p-4"
           >
             <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
               {stat.title}

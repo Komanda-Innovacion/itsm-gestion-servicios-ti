@@ -1,122 +1,30 @@
 import React from "react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 
-const KPICardSkeleton: React.FC = () => (
-  <Card>
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-5 w-5 rounded" />
-    </CardHeader>
-    <CardContent>
-      <Skeleton className="h-8 w-16 mb-2" />
-      <Skeleton className="h-3 w-28" />
-    </CardContent>
-  </Card>
-);
-
-const ChartCardSkeleton: React.FC = () => (
-  <Card>
-    <CardHeader className="pb-2">
-      <Skeleton className="h-5 w-40" />
-    </CardHeader>
-    <CardContent>
-      <div className="flex items-end justify-center gap-3 h-[200px] pt-4">
-        {[35, 55, 75, 45, 65, 85, 50, 70].map((height, i) => (
-          <Skeleton
-            key={i}
-            className="w-6 rounded-t"
-            style={{
-              height: `${height}%`,
-              animationDelay: `${i * 75}ms`,
-            }}
-          />
-        ))}
-      </div>
-    </CardContent>
-  </Card>
-);
-
-const PieChartSkeleton: React.FC = () => (
-  <Card>
-    <CardHeader className="pb-2">
-      <Skeleton className="h-5 w-36" />
-    </CardHeader>
-    <CardContent className="flex items-center justify-center">
-      <div className="relative h-[180px] w-[180px]">
-        <Skeleton className="h-full w-full rounded-full" />
-        <div className="absolute inset-8 bg-background rounded-full" />
-      </div>
-    </CardContent>
-  </Card>
-);
-
-const TableSkeleton: React.FC = () => (
-  <Card>
-    <CardHeader>
-      <Skeleton className="h-5 w-48" />
-    </CardHeader>
-    <CardContent>
-      <div className="space-y-3">
-        <div className="flex gap-4 border-b pb-2">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-4 flex-1" />
-          ))}
-        </div>
-        {[1, 2, 3, 4].map((row) => (
-          <div key={row} className="flex gap-4">
-            {[1, 2, 3, 4].map((col) => (
-              <Skeleton key={col} className="h-8 flex-1" />
-            ))}
-          </div>
-        ))}
-      </div>
-    </CardContent>
-  </Card>
-);
+const cardClass = "rounded-2xl border border-white/[0.06] bg-[#131722]";
 
 export const HelpdeskSkeleton: React.FC = () => (
-  <div className="space-y-6 animate-fade-in">
-    {/* KPIs Operativos */}
-    <div className="space-y-3">
-      <Skeleton className="h-5 w-32" />
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <KPICardSkeleton key={i} />
-        ))}
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <KPICardSkeleton key={i} />
-        ))}
-      </div>
+  <div
+    className="space-y-4"
+    role="status"
+    aria-label="Cargando estadísticas de Help Desk"
+  >
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" aria-hidden="true">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <div key={index} className={`flex min-h-[112px] flex-col p-4 ${cardClass}`}>
+          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
+          <div className="mt-3 h-7 w-16 animate-pulse rounded bg-white/[0.06]" />
+        </div>
+      ))}
     </div>
 
-    {/* KPIs de Calidad */}
-    <div className="space-y-3">
-      <Skeleton className="h-5 w-28" />
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <KPICardSkeleton key={i} />
-        ))}
-      </div>
-    </div>
-
-    {/* Gráficos de Categorías */}
-    <div className="grid gap-4 md:grid-cols-3">
-      <PieChartSkeleton />
-      <PieChartSkeleton />
-      <PieChartSkeleton />
-    </div>
-
-    {/* Rendimiento de Agentes */}
-    <TableSkeleton />
-
-    {/* Gráficos de Tendencias */}
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      <ChartCardSkeleton />
-      <ChartCardSkeleton />
-      <ChartCardSkeleton />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-hidden="true">
+      {Array.from({ length: 2 }).map((_, index) => (
+        <div key={index} className={`min-h-[300px] p-5 ${cardClass}`}>
+          <div className="h-4 w-40 animate-pulse rounded bg-white/[0.06]" />
+          <div className="mt-2 h-3 w-56 animate-pulse rounded bg-white/[0.06]" />
+          <div className="mt-6 h-[220px] w-full animate-pulse rounded bg-white/[0.06]" />
+        </div>
+      ))}
     </div>
   </div>
 );

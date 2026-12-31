@@ -25,7 +25,7 @@ const STAGE_COLORS: Record<string, string> = {
 const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
   if (!data || data.length === 0) {
     return (
-      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">Embudo de Helpdesk</CardTitle>
         </CardHeader>
@@ -39,7 +39,7 @@ const HelpdeskFunnelCard: React.FC<HelpdeskFunnelCardProps> = ({ data }) => {
   const maxCount = Math.max(...data.map((d) => d.count));
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Embudo de Helpdesk</CardTitle>
         <p className="type-meta">Conversión por etapa de resolución</p>

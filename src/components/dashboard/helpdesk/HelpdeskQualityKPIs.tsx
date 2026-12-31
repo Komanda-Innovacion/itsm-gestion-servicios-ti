@@ -139,7 +139,7 @@ export function HelpdeskQualityKPIs({
     <div className="space-y-3">
       <h3 className="type-section-title">Eficiencia y calidad del servicio</h3>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-white/[0.06] bg-[#131722] p-4">
           <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
             SLA de Respuesta
           </p>
@@ -165,7 +165,7 @@ export function HelpdeskQualityKPIs({
           </p>
         </article>
 
-        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-white/[0.06] bg-[#131722] p-4">
           <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
             SLA de Resolución
           </p>
@@ -191,7 +191,7 @@ export function HelpdeskQualityKPIs({
           </p>
         </article>
 
-        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-white/[0.06] bg-[#131722] p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
               Reaperturas
@@ -234,7 +234,7 @@ export function HelpdeskQualityKPIs({
           <p className="mt-2 text-xs leading-5 text-slate-400">Tickets reabiertos</p>
         </article>
 
-        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-white/[0.06] bg-[#131722] p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
               Satisfacción (CSAT)

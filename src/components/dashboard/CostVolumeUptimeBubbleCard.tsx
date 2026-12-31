@@ -51,7 +51,7 @@ const CostVolumeUptimeBubbleCard: React.FC<CostVolumeUptimeBubbleCardProps> = ({
 
   if (!data || data.length === 0) {
     return (
-      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">Costo vs Volumen vs Uptime</CardTitle>
         </CardHeader>
@@ -69,7 +69,7 @@ const CostVolumeUptimeBubbleCard: React.FC<CostVolumeUptimeBubbleCardProps> = ({
   };
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Costo vs Volumen vs Uptime</CardTitle>
         <p className="type-meta">Por Unidad de Negocio (tamaño = uptime)</p>

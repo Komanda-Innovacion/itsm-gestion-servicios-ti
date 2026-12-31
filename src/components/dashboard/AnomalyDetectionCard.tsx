@@ -91,7 +91,7 @@ const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({
   const hasData = totalCompras > 0 || tickets.totalAnomalies > 0;
 
   return (
-    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>

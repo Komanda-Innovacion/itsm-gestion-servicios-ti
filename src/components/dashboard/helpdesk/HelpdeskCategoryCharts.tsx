@@ -97,7 +97,7 @@ export function HelpdeskCategoryCharts({
     <div className="space-y-3">
       <h3 className="type-section-title">Tipología y prioridad</h3>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+        <Card className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-slate-200">
               Tickets por Categoría
@@ -154,7 +154,7 @@ export function HelpdeskCategoryCharts({
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+        <Card className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-slate-200">
               Tickets por Prioridad
@@ -202,7 +202,7 @@ export function HelpdeskCategoryCharts({
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+        <Card className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-slate-200">
               Tickets por Estado

@@ -67,7 +67,7 @@ import AnomalyDetectionCard from "@/components/dashboard/AnomalyDetectionCard";
 import TicketFlowSankeyCard from "@/components/dashboard/helpdesk/TicketFlowSankeyCard";
 import MaintenanceGanttCard from "@/components/dashboard/maintenance/MaintenanceGanttCard";
 import TransferReportsCard from "@/components/dashboard/TransferReportsCard";
-import { WavePhysicsLoader } from "@/components/common/WavePhysicsLoader";
+import { HelpdeskSkeleton } from "@/components/dashboard/helpdesk/HelpdeskSkeleton";
 import { MaintenanceOperationalKPIs } from "@/components/dashboard/maintenance/MaintenanceOperationalKPIs";
 import { MaintenanceQualityIndicators } from "@/components/dashboard/maintenance/MaintenanceQualityIndicators";
 import { MaintenanceTrendCharts } from "@/components/dashboard/maintenance/MaintenanceTrendCharts";
@@ -656,7 +656,7 @@ const Statistics: React.FC = () => {
           <p className="text-sm text-slate-400">Cargando módulos activos...</p>
         </div>
       ) : pestanasHabilitadas.length === 0 ? (
-        <div className="rounded-xl border border-white/[0.06] bg-[#131722] p-8 text-center">
+        <div className="rounded-2xl border border-white/[0.06] bg-[#131722] p-8 text-center">
           <BarChart3 className="mx-auto mb-4 h-8 w-8 text-slate-500" />
           <p className="text-sm font-medium text-slate-200">No hay estadísticas para mostrar</p>
           <p className="mt-1 text-xs text-slate-400">
@@ -849,163 +849,160 @@ const Statistics: React.FC = () => {
           {/* Pestaña Help Desk */}
           {mostrarHelpdesk && (
             <TabsContent value="helpdesk" className="space-y-4">
-              {helpdeskAnalytics ? (
-                <Tabs
-                  value={pestanaHelpdesk}
-                  onValueChange={setPestanaHelpdesk}
-                  className="space-y-4"
-                >
-                  <TabsList className="inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400 sm:w-auto">
-                    {[
-                      { value: "resumen", label: "Resumen y SLA" },
-                      { value: "tendencias", label: "Tendencias y Horarios" },
-                      { value: "equipo", label: "Equipo y Categorías" },
-                      { value: "avanzado", label: "Análisis Avanzado" },
-                    ].map((tab) => (
-                      <TabsTrigger
-                        key={tab.value}
-                        value={tab.value}
-                        className={cn(
-                          "flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors focus-visible:ring-[#818CF8] focus-visible:ring-offset-0 sm:flex-none",
-                          "data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none",
-                        )}
-                      >
-                        {tab.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-
-                  <TabsContent value="resumen" className="mt-0 space-y-4">
-                    <div
-                      className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
-                    >
-                      <HelpdeskOperationalKPIs
-                        totalTickets={helpdeskAnalytics.totalTickets}
-                        ticketsToday={helpdeskAnalytics.ticketsToday}
-                        ticketsThisWeek={helpdeskAnalytics.ticketsThisWeek}
-                        ticketsThisMonth={helpdeskAnalytics.ticketsThisMonth}
-                        ticketsResolved={helpdeskAnalytics.ticketsResolved}
-                        ticketsResolvedThisMonth={helpdeskAnalytics.ticketsResolvedThisMonth}
-                        backlog={helpdeskAnalytics.backlog}
-                        mttrMinutes={helpdeskAnalytics.mttrMinutes}
-                        mttaSeconds={helpdeskAnalytics.mttaSeconds}
-                        trends={helpdeskAnalytics.trends}
-                      />
-
-                      <HelpdeskQualityKPIs
-                        slaResponseRate={helpdeskAnalytics.slaResponseRate}
-                        slaResolutionRate={helpdeskAnalytics.slaResolutionRate}
-                        slaMedibles={helpdeskAnalytics.slaMedibles}
-                        reopenedTickets={helpdeskAnalytics.reopenedTickets}
-                        reopenRate={helpdeskAnalytics.reopenRate}
-                        reopenedDetails={helpdeskAnalytics.reopenedTicketDetails}
-                        csatScore={csatStats?.csatScore}
-                        csatTotalSurveys={csatStats?.totalSurveys}
-                        csatAverageRating={csatStats?.averageRating}
-                        surveyDetails={surveyDetails}
-                        dateRange={formattedDateRange}
-                        trends={{
-                          slaResponseRate: helpdeskAnalytics.trends.slaResponseRate,
-                          slaResolutionRate: helpdeskAnalytics.trends.slaResolutionRate,
-                          reopenedTickets: helpdeskAnalytics.trends.reopenedTickets,
-                        }}
-                      />
-
-                      <div className="grid items-start gap-3 lg:grid-cols-2">
-                        <SLAGaugeCard
-                          slaCompliance={
-                            helpdeskAnalytics.slaCompliance || {
-                              response: null,
-                              resolution: null,
-                            }
-                          }
-                          slaByPolicy={helpdeskAnalytics.slaByPolicy || []}
-                          slaByClient={helpdeskAnalytics.slaByClient || []}
-                          slaSinPoliza={helpdeskAnalytics.slaSinPoliza ?? 0}
-                        />
-                        <HelpdeskFunnelCard data={helpdeskAnalytics.funnelData || []} />
-                      </div>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="tendencias" className="mt-0 space-y-4">
-                    <div
-                      className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
-                    >
-                      <HelpdeskTrendCharts
-                        ticketTrend={helpdeskAnalytics.ticketTrend}
-                        ticketsByHour={helpdeskAnalytics.ticketsByHour}
-                        ticketsByDay={helpdeskAnalytics.ticketsByDay}
-                      />
-                      <TicketHeatmapCard data={helpdeskAnalytics.ticketsByDayHour || []} />
-                      <TicketStatusEvolutionCard data={helpdeskAnalytics.statusEvolution || []} />
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="equipo" className="mt-0 space-y-4">
-                    <div
-                      className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
-                    >
-                      <HelpdeskCategoryCharts
-                        ticketsByCategory={helpdeskAnalytics.ticketsByCategory}
-                        ticketsByPriority={helpdeskAnalytics.ticketsByPriority}
-                        ticketsByStatus={helpdeskAnalytics.ticketsByStatus}
-                      />
-                      <HelpdeskAgentPerformance
-                        ticketsByAgent={helpdeskAnalytics.ticketsByAgent}
-                      />
-                      <div className="grid gap-3 lg:grid-cols-2">
-                        <RankingsCard
-                          agentRankings={helpdeskAnalytics.agentRankings || []}
-                          supplierRankings={
-                            mostrarCompras ? helpdeskAnalytics.supplierRankings || [] : []
-                          }
-                          mostrarProveedores={mostrarCompras}
-                          categoryRankings={helpdeskAnalytics.categoryRankings || []}
-                        />
-                        <UBComparisonRadarCard data={helpdeskAnalytics.ubMetrics || []} />
-                      </div>
-                      <SatisfactionLikertCard data={helpdeskAnalytics.likertData || []} />
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="avanzado" className="mt-0 space-y-4">
-                    <div
-                      className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
-                    >
-                      <div className="grid gap-3 lg:grid-cols-2">
-                        <AnomalyDetectionCard
-                          purchases={purchaseAnomalies}
-                          tickets={ticketAnomalies}
-                          mostrarCompras={mostrarCompras}
-                        />
-                        <KPICorrelationMatrixCard
-                          kpis={helpdeskAnalytics.kpiValues || []}
-                          correlations={helpdeskAnalytics.kpiCorrelations || []}
-                        />
-                      </div>
-                      <TicketFlowSankeyCard
-                        data={helpdeskAnalytics.categoryStatusFlow || []}
-                      />
-                      {/* La burbuja mezcla Compras + Help Desk + Inventario: solo con los tres activos. */}
-                      {mostrarCompras && mostrarInventario && (
-                        <CostVolumeUptimeBubbleCard data={helpdeskAnalytics.bubbleData || []} />
+              <Tabs
+                value={pestanaHelpdesk}
+                onValueChange={setPestanaHelpdesk}
+                className="space-y-4"
+              >
+                <TabsList className="inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400 sm:w-auto">
+                  {[
+                    { value: "resumen", label: "Resumen y SLA" },
+                    { value: "tendencias", label: "Tendencias y Horarios" },
+                    { value: "equipo", label: "Equipo y Categorías" },
+                    { value: "avanzado", label: "Análisis Avanzado" },
+                  ].map((tab) => (
+                    <TabsTrigger
+                      key={tab.value}
+                      value={tab.value}
+                      className={cn(
+                        "flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors focus-visible:ring-[#818CF8] focus-visible:ring-offset-0 sm:flex-none",
+                        "data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none",
                       )}
-                    </div>
-                  </TabsContent>
-                </Tabs>
-              ) : isHelpdeskLoading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-4 stagger-in">
-                  <WavePhysicsLoader />
-                  <p className="type-meta">
-                    Cargando estadísticas de Help Desk...
-                  </p>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center py-12 stagger-in">
-                  <div className="text-muted-foreground">No hay datos disponibles</div>
-                </div>
-              )}
+                    >
+                      {tab.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+
+                {helpdeskAnalytics ? (
+                  <>
+                    <TabsContent value="resumen" className="mt-0 space-y-4">
+                      <div
+                        className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
+                      >
+                        <HelpdeskOperationalKPIs
+                          totalTickets={helpdeskAnalytics.totalTickets}
+                          ticketsToday={helpdeskAnalytics.ticketsToday}
+                          ticketsThisWeek={helpdeskAnalytics.ticketsThisWeek}
+                          ticketsThisMonth={helpdeskAnalytics.ticketsThisMonth}
+                          ticketsResolved={helpdeskAnalytics.ticketsResolved}
+                          ticketsResolvedThisMonth={helpdeskAnalytics.ticketsResolvedThisMonth}
+                          backlog={helpdeskAnalytics.backlog}
+                          mttrMinutes={helpdeskAnalytics.mttrMinutes}
+                          mttaSeconds={helpdeskAnalytics.mttaSeconds}
+                          trends={helpdeskAnalytics.trends}
+                        />
+
+                        <HelpdeskQualityKPIs
+                          slaResponseRate={helpdeskAnalytics.slaResponseRate}
+                          slaResolutionRate={helpdeskAnalytics.slaResolutionRate}
+                          slaMedibles={helpdeskAnalytics.slaMedibles}
+                          reopenedTickets={helpdeskAnalytics.reopenedTickets}
+                          reopenRate={helpdeskAnalytics.reopenRate}
+                          reopenedDetails={helpdeskAnalytics.reopenedTicketDetails}
+                          csatScore={csatStats?.csatScore}
+                          csatTotalSurveys={csatStats?.totalSurveys}
+                          csatAverageRating={csatStats?.averageRating}
+                          surveyDetails={surveyDetails}
+                          dateRange={formattedDateRange}
+                          trends={{
+                            slaResponseRate: helpdeskAnalytics.trends.slaResponseRate,
+                            slaResolutionRate: helpdeskAnalytics.trends.slaResolutionRate,
+                            reopenedTickets: helpdeskAnalytics.trends.reopenedTickets,
+                          }}
+                        />
+
+                        <div className="grid items-start gap-3 lg:grid-cols-2">
+                          <SLAGaugeCard
+                            slaCompliance={
+                              helpdeskAnalytics.slaCompliance || {
+                                response: null,
+                                resolution: null,
+                              }
+                            }
+                            slaByPolicy={helpdeskAnalytics.slaByPolicy || []}
+                            slaByClient={helpdeskAnalytics.slaByClient || []}
+                            slaSinPoliza={helpdeskAnalytics.slaSinPoliza ?? 0}
+                          />
+                          <HelpdeskFunnelCard data={helpdeskAnalytics.funnelData || []} />
+                        </div>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="tendencias" className="mt-0 space-y-4">
+                      <div
+                        className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
+                      >
+                        <HelpdeskTrendCharts
+                          ticketTrend={helpdeskAnalytics.ticketTrend}
+                          ticketsByHour={helpdeskAnalytics.ticketsByHour}
+                          ticketsByDay={helpdeskAnalytics.ticketsByDay}
+                        />
+                        <TicketHeatmapCard data={helpdeskAnalytics.ticketsByDayHour || []} />
+                        <TicketStatusEvolutionCard data={helpdeskAnalytics.statusEvolution || []} />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="equipo" className="mt-0 space-y-4">
+                      <div
+                        className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
+                      >
+                        <HelpdeskCategoryCharts
+                          ticketsByCategory={helpdeskAnalytics.ticketsByCategory}
+                          ticketsByPriority={helpdeskAnalytics.ticketsByPriority}
+                          ticketsByStatus={helpdeskAnalytics.ticketsByStatus}
+                        />
+                        <HelpdeskAgentPerformance
+                          ticketsByAgent={helpdeskAnalytics.ticketsByAgent}
+                        />
+                        <div className="grid gap-3 lg:grid-cols-2">
+                          <RankingsCard
+                            agentRankings={helpdeskAnalytics.agentRankings || []}
+                            supplierRankings={
+                              mostrarCompras ? helpdeskAnalytics.supplierRankings || [] : []
+                            }
+                            mostrarProveedores={mostrarCompras}
+                            categoryRankings={helpdeskAnalytics.categoryRankings || []}
+                          />
+                          <UBComparisonRadarCard data={helpdeskAnalytics.ubMetrics || []} />
+                        </div>
+                        <SatisfactionLikertCard data={helpdeskAnalytics.likertData || []} />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="avanzado" className="mt-0 space-y-4">
+                      <div
+                        className={`space-y-4 stagger-in ${isHelpdeskFetching ? "opacity-70 transition-opacity" : ""}`}
+                      >
+                        <div className="grid gap-3 lg:grid-cols-2">
+                          <AnomalyDetectionCard
+                            purchases={purchaseAnomalies}
+                            tickets={ticketAnomalies}
+                            mostrarCompras={mostrarCompras}
+                          />
+                          <KPICorrelationMatrixCard
+                            kpis={helpdeskAnalytics.kpiValues || []}
+                            correlations={helpdeskAnalytics.kpiCorrelations || []}
+                          />
+                        </div>
+                        <TicketFlowSankeyCard
+                          data={helpdeskAnalytics.categoryStatusFlow || []}
+                        />
+                        {/* La burbuja mezcla Compras + Help Desk + Inventario: solo con los tres activos. */}
+                        {mostrarCompras && mostrarInventario && (
+                          <CostVolumeUptimeBubbleCard data={helpdeskAnalytics.bubbleData || []} />
+                        )}
+                      </div>
+                    </TabsContent>
+                  </>
+                ) : isHelpdeskLoading ? (
+                  <HelpdeskSkeleton />
+                ) : (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-muted-foreground">No hay datos disponibles</div>
+                  </div>
+                )}
+              </Tabs>
             </TabsContent>
           )}
 

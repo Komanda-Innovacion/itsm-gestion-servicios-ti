@@ -34,7 +34,7 @@ const TicketHeatmapCard: React.FC<TicketHeatmapProps> = ({ data }) => {
   }, [data]);
 
   return (
-    <Card className="col-span-full rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+    <Card className="col-span-full rounded-2xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-medium text-slate-200">
           Actividad por Día y Hora
