@@ -41,24 +41,6 @@ const MobileSidebarToggle = () => {
   );
 };
 
-// Botón para colapsar sidebar en desktop
-const DesktopSidebarToggle = () => {
-  const { isMobile, state, toggleSidebar } = useSidebar();
-
-  if (isMobile || state !== "collapsed") return null;
-
-  return (
-    <Button
-      variant="outline"
-      size="icon"
-      className="fixed left-4 top-20 z-40 rounded-full shadow-md bg-background hover:bg-accent"
-      onClick={toggleSidebar}
-    >
-      <Menu className="h-5 w-5" />
-    </Button>
-  );
-};
-
 const AppLayout: React.FC = () => {
   return (
     <SidebarProvider>
@@ -74,7 +56,6 @@ const AppLayout: React.FC = () => {
           <AppFooter variant="app" />
         </div>
         <MobileSidebarToggle />
-        <DesktopSidebarToggle />
       </div>
     </SidebarProvider>
   );

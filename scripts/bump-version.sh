@@ -42,8 +42,8 @@ echo "$NEW_VERSION" > "$VERSION_FILE"
 # 2. Update index.html
 sed -i "s/Gestión TI V[0-9.]*/Gestión TI V$NEW_VERSION/g" "$PROJECT_DIR/index.html"
 
-# 3. Update AppSidebar.tsx
-sed -i "s/Gestión TI V[0-9.]*/Gestión TI V$NEW_VERSION/g" "$PROJECT_DIR/src/components/layout/AppSidebar.tsx"
+# 3. Update AppSidebar.tsx (badge de versión junto a la marca)
+sed -i -E "s/(>)V[0-9]+\.[0-9]+(<)/\1V$NEW_VERSION\2/g" "$PROJECT_DIR/src/components/layout/AppSidebar.tsx"
 
 # 4. Update CHANGELOG.md
 TODAY=$(date +%Y-%m-%d)

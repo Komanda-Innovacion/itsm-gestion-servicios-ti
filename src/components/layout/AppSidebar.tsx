@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -42,6 +43,11 @@ import {
   CreditCard,
   AlertCircle,
   Users,
+  LifeBuoy,
+  MessageSquare,
+  HelpCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import {
   Sidebar,
@@ -61,19 +67,143 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useMyQuizzes } from "@/hooks/useQuizQueries";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
-import { LifeBuoy, MessageSquare, HelpCircle } from "lucide-react";
 import { usePlatformIdentity } from "@/hooks/usePlatformIdentity";
 import { useModules } from "@/hooks/useModules";
+
+type NavItem = {
+  title: string;
+  path: string;
+  icon: LucideIcon;
+  visible?: boolean;
+  adminOnly?: boolean;
+  end?: boolean;
+  badge?: number;
+};
+
+type NavItemProps = {
+  item: NavItem;
+  pathname: string;
+  onNavigate: () => void;
+};
+
+const NAV_LAYOUT_CLASS = "h-8 text-[13px] rounded-lg [&>svg]:text-current";
+const NAV_IDLE_CLASS = "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100";
+const ACTIVE_NAV_CLASS = "bg-indigo-500/10 text-indigo-400 font-medium rounded-lg";
+const NAV_TRIGGER_CLASS = `${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS} data-[state=open]:text-slate-200`;
+const GROUP_LABEL_CLASS =
+  "text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 mt-5 mb-1.5 group-data-[collapsible=icon]:hidden";
+const SUB_MENU_CLASS = "ml-3.5 mr-1 gap-0.5 border-slate-800/70 py-0.5";
+
+const clasesItem = (activo: boolean) =>
+  activo
+    ? `${NAV_LAYOUT_CLASS} ${ACTIVE_NAV_CLASS} hover:bg-indigo-500/15 hover:text-indigo-300`
+    : `${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS}`;
+
+const esRutaActiva = (pathname: string, path: string, end = false) => {
+  if (path === "/") return pathname === "/";
+  if (end) return pathname === path;
+  return pathname === path || pathname.startsWith(`${path}/`);
+};
+
+const LeafNavItem: React.FC<NavItemProps> = ({ item, pathname, onNavigate }) => {
+  const activo = esRutaActiva(pathname, item.path, item.end);
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild tooltip={item.title} className={clasesItem(activo)}>
+        <NavLink to={item.path} end={item.end} onClick={onNavigate}>
+          <item.icon className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{item.title}</span>
+          {typeof item.badge === "number" && item.badge > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-500/15 px-1.5 text-[11px] font-semibold text-indigo-300">
+              {item.badge}
+            </span>
+          )}
+        </NavLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+};
+
+const SubNavItem: React.FC<NavItemProps> = ({ item, pathname, onNavigate }) => {
+  const activo = esRutaActiva(pathname, item.path, item.end);
+
+  return (
+    <SidebarMenuSubItem>
+      <SidebarMenuSubButton asChild className={clasesItem(activo)}>
+        <NavLink to={item.path} end={item.end} onClick={onNavigate}>
+          <item.icon className="h-4 w-4 shrink-0" />
+          <span className="truncate">{item.title}</span>
+        </NavLink>
+      </SidebarMenuSubButton>
+    </SidebarMenuSubItem>
+  );
+};
+
+type CollapsibleMenuProps = {
+  title: string;
+  icon: LucideIcon;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: React.ReactNode;
+};
+
+const CollapsibleMenu: React.FC<CollapsibleMenuProps> = ({
+  title,
+  icon: Icon,
+  open,
+  onOpenChange,
+  children,
+}) => (
+  <Collapsible open={open} onOpenChange={onOpenChange}>
+    <SidebarMenuItem>
+      <CollapsibleTrigger asChild>
+        <SidebarMenuButton tooltip={title} className={NAV_TRIGGER_CLASS}>
+          <Icon className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate">{title}</span>
+          <ChevronDown
+            className={`ml-auto h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </SidebarMenuButton>
+      </CollapsibleTrigger>
+      <CollapsibleContent>{children}</CollapsibleContent>
+    </SidebarMenuItem>
+  </Collapsible>
+);
+
+type SubGroupTriggerProps = {
+  item: NavItem;
+  open: boolean;
+  onNavigate: () => void;
+};
+
+const SubGroupTrigger: React.FC<SubGroupTriggerProps> = ({ item, open, onNavigate }) => (
+  <SidebarMenuSubItem>
+    <CollapsibleTrigger asChild>
+      <SidebarMenuSubButton asChild className={`${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS}`}>
+        <NavLink to={item.path} end={item.end} onClick={onNavigate}>
+          <item.icon className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{item.title}</span>
+          <ChevronDown
+            className={`ml-auto h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </NavLink>
+      </SidebarMenuSubButton>
+    </CollapsibleTrigger>
+  </SidebarMenuSubItem>
+);
 
 const AppSidebar: React.FC = () => {
   const { isAdmin, isTechnician, isAuditor, isOwner, canEdit, canViewAudit, user, profile } =
     useAuth();
   const location = useLocation();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
   const { data: portalIdentity } = usePortalIdentity();
   const { data: platformIdentity } = usePlatformIdentity();
   const { estaHabilitado } = useModules();
@@ -93,11 +223,27 @@ const AppSidebar: React.FC = () => {
     ? getInitials(profile.full_name)
     : user?.email?.substring(0, 2).toUpperCase() || "U";
 
+  const organizacion = platformIdentity?.nombre_organizacion?.trim();
+  const subtituloMarca =
+    organizacion && organizacion.toLowerCase() !== "komanda"
+      ? organizacion
+      : "Gestión tecnológica";
+
+  const colapsado = state === "collapsed";
+
   // Cerrar sidebar en móvil al navegar
   const handleNavClick = () => {
     if (isMobile) {
       setOpenMobile(false);
     }
+  };
+
+  const handleToggleSidebar = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+      return;
+    }
+    toggleSidebar();
   };
 
   // State for collapsible menus
@@ -135,8 +281,13 @@ const AppSidebar: React.FC = () => {
   const [eosOpen, setEosOpen] = useState(location.pathname.startsWith("/gestion/eos"));
   const [reportesOpen, setReportesOpen] = useState(location.pathname.startsWith("/reportes"));
 
+  const { data: myQuizzes = [] } = useMyQuizzes();
+  const activeQuizCount = myQuizzes.filter(
+    (g) => g.status === "published" && !g.myAttempt?.completedAt,
+  ).length;
+
   // Main menu items (without submenus)
-  const mainMenuItems = [
+  const mainMenuItems: NavItem[] = [
     {
       title: "Dashboard",
       path: "/",
@@ -154,16 +305,12 @@ const AppSidebar: React.FC = () => {
       path: "/trivias",
       icon: Gamepad2,
       visible: estaHabilitado("trivias"),
+      badge: activeQuizCount,
     },
   ];
 
-  const { data: myQuizzes = [] } = useMyQuizzes();
-  const activeQuizCount = myQuizzes.filter(
-    (g) => g.status === "published" && !g.myAttempt?.completedAt,
-  ).length;
-
   // Inventario submenu
-  const inventarioItems = [
+  const inventarioItems: NavItem[] = [
     {
       title: "Alta de Activos",
       path: "/activos/nuevo",
@@ -185,12 +332,13 @@ const AppSidebar: React.FC = () => {
   ];
 
   // Transferencias submenu
-  const transferItems = [
+  const transferItems: NavItem[] = [
     {
       title: "Historial de Transferencias",
       path: "/inventory/transfers",
       icon: History,
       visible: true,
+      end: true,
     },
     {
       title: "Nueva Transferencia",
@@ -207,7 +355,7 @@ const AppSidebar: React.FC = () => {
   ];
 
   // Compras submenu
-  const comprasItems = [
+  const comprasItems: NavItem[] = [
     {
       title: "Alta de Compras",
       path: "/compras",
@@ -229,7 +377,7 @@ const AppSidebar: React.FC = () => {
   ];
 
   // Tóner submenu
-  const tonerItems = [
+  const tonerItems: NavItem[] = [
     {
       title: "Consulta de Tóners",
       path: "/consulta-toners",
@@ -244,18 +392,8 @@ const AppSidebar: React.FC = () => {
     },
   ];
 
-  // Facturas submenu
-  const facturasItems = [
-    {
-      title: "Control de Facturas",
-      path: "/facturas",
-      icon: FileText,
-      visible: true,
-    },
-  ];
-
   // Mantenimiento submenu
-  const maintenanceItems = [
+  const maintenanceItems: NavItem[] = [
     {
       title: "Programar",
       path: "/mantenimiento/programar",
@@ -271,12 +409,13 @@ const AppSidebar: React.FC = () => {
   ];
 
   // Endpoints submenu
-  const endpointsItems = [
+  const endpointsItems: NavItem[] = [
     {
       title: "Dashboard",
       path: "/endpoints",
       icon: LayoutDashboard,
       visible: true,
+      end: true,
     },
     {
       title: "Inventario",
@@ -323,11 +462,12 @@ const AppSidebar: React.FC = () => {
   ];
 
   // Portal de Soporte (colaboradores/clientes)
-  const portalItems = [
+  const portalItems: NavItem[] = [
     {
       title: "Inicio",
       path: "/portal",
       icon: LifeBuoy,
+      end: true,
     },
     {
       title: "Centro de Ayuda",
@@ -356,7 +496,7 @@ const AppSidebar: React.FC = () => {
   ];
 
   // Help Desk submenu
-  const helpdeskItems = [
+  const helpdeskItems: NavItem[] = [
     {
       title: "Tickets",
       path: "/helpdesk/tickets",
@@ -381,7 +521,7 @@ const AppSidebar: React.FC = () => {
   ];
 
   // AI Assistant submenu
-  const aiItems = [
+  const aiItems: NavItem[] = [
     {
       title: "Asistente IA",
       path: "/ai-assistant/chat",
@@ -404,25 +544,7 @@ const AppSidebar: React.FC = () => {
       adminOnly: true,
     },
   ];
-  const isInventarioActive =
-    inventarioItems.some((item) => location.pathname === item.path) ||
-    location.pathname === "/equipos/remoto" ||
-    location.pathname.startsWith("/activos/") ||
-    location.pathname.startsWith("/inventory/transfers");
-  const isTransfersActive = location.pathname.startsWith("/inventory/transfers");
-  const isComprasActive =
-    comprasItems.some((item) => location.pathname === item.path) ||
-    location.pathname === "/proveedores";
-  const isTonerActive = tonerItems.some((item) => location.pathname === item.path);
-  const isFacturasActive = facturasItems.some((item) => location.pathname === item.path);
-  const isMaintenanceActive = location.pathname.startsWith("/mantenimiento");
-  const isEndpointsActive = location.pathname.startsWith("/endpoints");
-  const isHelpdeskActive = location.pathname.startsWith("/helpdesk");
-  const isAiActive = location.pathname.startsWith("/ai-assistant");
-  const isPortalActive = location.pathname.startsWith("/portal");
-  const isGestionActive =
-    location.pathname.startsWith("/gestion") || location.pathname.startsWith("/reportes");
-  const isServiciosActive = location.pathname.startsWith("/servicios");
+
   // El grupo Gestión agrupa módulos independientes: se muestra si alguno está habilitado
   const mostrarGestion =
     estaHabilitado("minutas") ||
@@ -431,700 +553,523 @@ const AppSidebar: React.FC = () => {
     estaHabilitado("reportes") ||
     estaHabilitado("trivias");
 
+  const hayItemsSistema =
+    (isOwner && estaHabilitado("herramientas-owner")) || isAdmin || canViewAudit;
+
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md border border-accent/20 bg-accent/10 shrink-0">
-            <LayoutDashboard className="h-5 w-5 text-accent" />
+      <SidebarHeader className="h-14 flex-row items-center justify-between gap-1 border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1.5">
+        <Link
+          to="/"
+          onClick={handleNavClick}
+          className="flex min-w-0 items-center gap-2.5 group-data-[collapsible=icon]:hidden"
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-950/50">
+            <LayoutDashboard className="h-4 w-4" />
           </div>
-          <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-lg font-semibold tracking-tight">{platformIdentity?.nombre_organizacion?.trim() || "Gestión tecnológica"}</span>
-            <span className="text-xs text-muted-foreground">Gestión TI V3.66</span>
+          <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-sm font-semibold tracking-tight text-slate-100">
+                Komanda
+              </span>
+              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.67</span>
+            </div>
+            <span className="truncate text-[11px] leading-tight text-slate-500">
+              {subtituloMarca}
+            </span>
           </div>
-        </div>
+        </Link>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={handleToggleSidebar}
+              aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}
+              className="h-7 w-7 min-w-0 shrink-0 rounded-lg p-0 text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+            >
+              {colapsado ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            {colapsado ? "Expandir menú" : "Colapsar menú"}
+          </TooltipContent>
+        </Tooltip>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navegación</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {/* Main menu items */}
-              {mainMenuItems
-                .filter((item) => item.visible)
-                .map((item) => (
-                  <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton asChild tooltip={item.title}>
-                      <NavLink
-                        to={item.path}
-                        onClick={handleNavClick}
-                        className={({ isActive }) =>
-                          isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                        }
-                      >
-                        <item.icon className="h-5 w-5 shrink-0" />
-                        <span className="flex-1">{item.title}</span>
-                        {item.path === "/trivias" && activeQuizCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-bold text-white">
-                            {activeQuizCount}
-                          </span>
-                        )}
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+      <SidebarContent className="gap-0 overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-1">
+          <SidebarGroup className="p-2 pt-0">
+            <SidebarGroupLabel className={GROUP_LABEL_CLASS}>Operación</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {mainMenuItems
+                  .filter((item) => item.visible && item.path !== "/trivias")
+                  .map((item) => (
+                    <LeafNavItem
+                      key={item.path}
+                      item={item}
+                      pathname={location.pathname}
+                      onNavigate={handleNavClick}
+                    />
+                  ))}
 
-              {/* Inventario with submenu */}
-              {estaHabilitado("inventario") && (
-              <Collapsible open={inventarioOpen} onOpenChange={setInventarioOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Inventario"
-                      className={
-                        isInventarioActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Package className="h-5 w-5 shrink-0" />
-                      <span>Inventario</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${inventarioOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
+                {/* Help Desk with submenu */}
+                {estaHabilitado("helpdesk") && (
+                  <CollapsibleMenu
+                    title="Help Desk"
+                    icon={Headset}
+                    open={helpdeskOpen}
+                    onOpenChange={setHelpdeskOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
+                      {helpdeskItems
+                        .filter((item) => !item.adminOnly || isAdmin)
+                        .map((item) => (
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
+                        ))}
+                    </SidebarMenuSub>
+                  </CollapsibleMenu>
+                )}
+
+                {/* Portal de Soporte (todos los usuarios autenticados) */}
+                {estaHabilitado("portal") && (
+                  <CollapsibleMenu
+                    title="Portal de Soporte"
+                    icon={LifeBuoy}
+                    open={portalOpen}
+                    onOpenChange={setPortalOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
+                      {portalItems.map((item) => (
+                        <SubNavItem
+                          key={item.path}
+                          item={item}
+                          pathname={location.pathname}
+                          onNavigate={handleNavClick}
+                        />
+                      ))}
+                    </SidebarMenuSub>
+                  </CollapsibleMenu>
+                )}
+
+                {/* Inventario with submenu */}
+                {estaHabilitado("inventario") && (
+                  <CollapsibleMenu
+                    title="Inventario"
+                    icon={Package}
+                    open={inventarioOpen}
+                    onOpenChange={setInventarioOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {inventarioItems
                         .filter((item) => item.visible)
                         .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
                         ))}
                     </SidebarMenuSub>
 
                     {/* Transferencias - subgrupo de Inventario */}
                     <Collapsible open={transfersOpen} onOpenChange={setTransfersOpen}>
-                      <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuSubButton asChild className="font-semibold">
-                              <NavLink
-                                to="/inventory/transfers"
-                                onClick={handleNavClick}
-                                className={
-                                  isTransfersActive
-                                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                                    : ""
-                                }
-                              >
-                                <ArrowLeftRight className="h-4 w-4 shrink-0" />
-                                <span>Transferencias</span>
-                                <ChevronDown
-                                  className={`ml-auto h-3 w-3 shrink-0 transition-transform ${transfersOpen ? "rotate-180" : ""}`}
-                                />
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </CollapsibleTrigger>
-                        </SidebarMenuSubItem>
+                      <SidebarMenuSub className={SUB_MENU_CLASS}>
+                        <SubGroupTrigger
+                          item={{
+                            title: "Transferencias",
+                            path: "/inventory/transfers",
+                            icon: ArrowLeftRight,
+                          }}
+                          open={transfersOpen}
+                          onNavigate={handleNavClick}
+                        />
                       </SidebarMenuSub>
                       <CollapsibleContent>
-                        <SidebarMenuSub>
+                        <SidebarMenuSub className={SUB_MENU_CLASS}>
                           {transferItems
                             .filter((item) => item.visible)
                             .map((item) => (
-                              <SidebarMenuSubItem key={item.path}>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink
-                                    to={item.path}
-                                    onClick={handleNavClick}
-                                    className={({ isActive }) =>
-                                      isActive
-                                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                                        : ""
-                                    }
-                                  >
-                                    <item.icon className="h-4 w-4 shrink-0" />
-                                    <span>{item.title}</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
+                              <SubNavItem
+                                key={item.path}
+                                item={item}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
                             ))}
                         </SidebarMenuSub>
                       </CollapsibleContent>
                     </Collapsible>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Compras with submenu */}
-              {estaHabilitado("compras") && (
-              <Collapsible open={comprasOpen} onOpenChange={setComprasOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Compras"
-                      className={
-                        isComprasActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <ShoppingCart className="h-5 w-5 shrink-0" />
-                      <span>Compras</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${comprasOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
+                {/* Compras with submenu */}
+                {estaHabilitado("compras") && (
+                  <CollapsibleMenu
+                    title="Compras"
+                    icon={ShoppingCart}
+                    open={comprasOpen}
+                    onOpenChange={setComprasOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {comprasItems
                         .filter((item) => item.visible)
                         .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
                         ))}
                     </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Tóner with submenu */}
-              {estaHabilitado("toner") && (
-              <Collapsible open={tonerOpen} onOpenChange={setTonerOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Tóner"
-                      className={
-                        isTonerActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Printer className="h-5 w-5 shrink-0" />
-                      <span>Tóner</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${tonerOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
+                {/* Tóner with submenu */}
+                {estaHabilitado("toner") && (
+                  <CollapsibleMenu
+                    title="Tóner"
+                    icon={Printer}
+                    open={tonerOpen}
+                    onOpenChange={setTonerOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {tonerItems
                         .filter((item) => item.visible)
                         .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
                         ))}
                     </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Facturas - solo admin */}
-              {isAdmin && estaHabilitado("facturas") && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    tooltip="Facturas"
-                    className={
-                      isFacturasActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                    }
+                {/* Facturas - solo admin */}
+                {isAdmin && estaHabilitado("facturas") && (
+                  <LeafNavItem
+                    item={{ title: "Facturas", path: "/facturas", icon: FileText }}
+                    pathname={location.pathname}
+                    onNavigate={handleNavClick}
+                  />
+                )}
+
+                {/* Mantenimiento with submenu */}
+                {estaHabilitado("mantenimiento") && (
+                  <CollapsibleMenu
+                    title="Mantenimiento"
+                    icon={Wrench}
+                    open={maintenanceOpen}
+                    onOpenChange={setMaintenanceOpen}
                   >
-                    <NavLink to="/facturas" onClick={handleNavClick}>
-                      <FileText className="h-5 w-5" />
-                      <span>Facturas</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
-
-              {/* Mantenimiento with submenu */}
-              {estaHabilitado("mantenimiento") && (
-              <Collapsible open={maintenanceOpen} onOpenChange={setMaintenanceOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Mantenimiento"
-                      className={
-                        isMaintenanceActive
-                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                          : ""
-                      }
-                    >
-                      <Wrench className="h-5 w-5 shrink-0" />
-                      <span>Mantenimiento</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${maintenanceOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {maintenanceItems
                         .filter((item) => item.visible)
                         .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
                         ))}
                     </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Gestión de Endpoints with submenu */}
-              {estaHabilitado("endpoints") && (
-              <Collapsible open={endpointsOpen} onOpenChange={setEndpointsOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Gestión de Endpoints"
-                      className={
-                        isEndpointsActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Monitor className="h-5 w-5 shrink-0" />
-                      <span>Endpoints</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${endpointsOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
+                {/* Gestión de Endpoints with submenu */}
+                {estaHabilitado("endpoints") && (
+                  <CollapsibleMenu
+                    title="Endpoints"
+                    icon={Monitor}
+                    open={endpointsOpen}
+                    onOpenChange={setEndpointsOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {endpointsItems
                         .filter((item) => item.visible)
                         .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
                         ))}
                     </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Portal de Soporte (todos los usuarios autenticados) */}
-              {estaHabilitado("portal") && (
-              <Collapsible open={portalOpen} onOpenChange={setPortalOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Portal de Soporte"
-                      className={
-                        isPortalActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <LifeBuoy className="h-5 w-5 shrink-0" />
-                      <span>Portal de Soporte</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${portalOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {portalItems.map((item) => (
-                        <SidebarMenuSubItem key={item.path}>
-                          <SidebarMenuSubButton asChild>
-                            <NavLink
-                              to={item.path}
-                              onClick={handleNavClick}
-                              className={({ isActive }) =>
-                                isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                              }
-                            >
-                              <item.icon className="h-4 w-4 shrink-0" />
-                              <span>{item.title}</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                {/* Trivias */}
+                {mainMenuItems
+                  .filter((item) => item.visible && item.path === "/trivias")
+                  .map((item) => (
+                    <LeafNavItem
+                      key={item.path}
+                      item={item}
+                      pathname={location.pathname}
+                      onNavigate={handleNavClick}
+                    />
+                  ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
 
-              {/* Help Desk with submenu */}
-              {estaHabilitado("helpdesk") && (
-              <Collapsible open={helpdeskOpen} onOpenChange={setHelpdeskOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Help Desk"
-                      className={
-                        isHelpdeskActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Headset className="h-5 w-5 shrink-0" />
-                      <span>Help Desk</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${helpdeskOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {helpdeskItems
-                        .filter((item) => !item.adminOnly || isAdmin)
-                        .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
-
-              {/* AI Assistant */}
-              {estaHabilitado("asistente-ia") && (
-              <Collapsible open={aiOpen} onOpenChange={setAiOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Asistente IA"
-                      className={
-                        isAiActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Bot className="h-5 w-5 shrink-0" />
-                      <span>Asistente IA</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${aiOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
+          <SidebarGroup className="p-2 pt-0">
+            <SidebarGroupLabel className={GROUP_LABEL_CLASS}>Gestión &amp; IA</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {/* AI Assistant */}
+                {estaHabilitado("asistente-ia") && (
+                  <CollapsibleMenu
+                    title="Asistente IA"
+                    icon={Bot}
+                    open={aiOpen}
+                    onOpenChange={setAiOpen}
+                  >
+                    <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {aiItems
                         .filter((item) => !item.adminOnly || isAdmin)
                         .map((item) => (
-                          <SidebarMenuSubItem key={item.path}>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink
-                                to={item.path}
-                                onClick={handleNavClick}
-                                className={({ isActive }) =>
-                                  isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                                }
-                              >
-                                <item.icon className="h-4 w-4 shrink-0" />
-                                <span>{item.title}</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                          <SubNavItem
+                            key={item.path}
+                            item={item}
+                            pathname={location.pathname}
+                            onNavigate={handleNavClick}
+                          />
                         ))}
                     </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Gestión with nested groups */}
-              {mostrarGestion && (
-              <Collapsible open={gestionOpen} onOpenChange={setGestionOpen}>
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip="Gestión"
-                      className={
-                        isGestionActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <ClipboardList className="h-5 w-5 shrink-0" />
-                      <span>Gestión</span>
-                      <ChevronDown
-                        className={`ml-auto h-4 w-4 shrink-0 transition-transform ${gestionOpen ? "rotate-180" : ""}`}
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
+                {/* Gestión with nested groups */}
+                {mostrarGestion && (
+                  <CollapsibleMenu
+                    title="Gestión"
+                    icon={ClipboardList}
+                    open={gestionOpen}
+                    onOpenChange={setGestionOpen}
+                  >
                     {/* Trivias y Encuestas - solo admin */}
                     {isAdmin && estaHabilitado("trivias") && (
-                      <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton asChild>
-                            <NavLink
-                              to="/gestion/trivias"
-                              onClick={handleNavClick}
-                              className={({ isActive }) =>
-                                isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                              }
-                            >
-                              <Gamepad2 className="h-4 w-4 shrink-0" />
-                              <span>Trivias y Encuestas</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                      <SidebarMenuSub className={SUB_MENU_CLASS}>
+                        <SubNavItem
+                          item={{
+                            title: "Trivias y Encuestas",
+                            path: "/gestion/trivias",
+                            icon: Gamepad2,
+                          }}
+                          pathname={location.pathname}
+                          onNavigate={handleNavClick}
+                        />
                       </SidebarMenuSub>
                     )}
 
                     {/* Minutas group */}
                     {estaHabilitado("minutas") && (
-                    <Collapsible open={minutasOpen} onOpenChange={setMinutasOpen}>
-                      <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuSubButton asChild className="font-semibold">
-                              <NavLink to="/gestion/minutas" onClick={handleNavClick}>
-                                <ClipboardList className="h-4 w-4 shrink-0" />
-                                <span>Minutas</span>
-                                <ChevronDown
-                                  className={`ml-auto h-3 w-3 shrink-0 transition-transform ${minutasOpen ? "rotate-180" : ""}`}
-                                />
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </CollapsibleTrigger>
-                        </SidebarMenuSubItem>
-                      </SidebarMenuSub>
-                      <CollapsibleContent>
-                        <SidebarMenuSub>
-                          <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink to="/gestion/minutas/nueva" onClick={handleNavClick}>
-                                <FileSpreadsheet className="h-4 w-4 shrink-0" />
-                                <span>Nueva Minuta</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                          <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink to="/gestion/series" onClick={handleNavClick}>
-                                <FolderOpen className="h-4 w-4 shrink-0" />
-                                <span>Series</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                          <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild>
-                              <NavLink to="/gestion/plantillas" onClick={handleNavClick}>
-                                <FileText className="h-4 w-4 shrink-0" />
-                                <span>Plantillas</span>
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
+                      <Collapsible open={minutasOpen} onOpenChange={setMinutasOpen}>
+                        <SidebarMenuSub className={SUB_MENU_CLASS}>
+                          <SubGroupTrigger
+                            item={{
+                              title: "Minutas",
+                              path: "/gestion/minutas",
+                              icon: ClipboardList,
+                            }}
+                            open={minutasOpen}
+                            onNavigate={handleNavClick}
+                          />
                         </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </Collapsible>
+                        <CollapsibleContent>
+                          <SidebarMenuSub className={SUB_MENU_CLASS}>
+                            <SubNavItem
+                              item={{
+                                title: "Nueva Minuta",
+                                path: "/gestion/minutas/nueva",
+                                icon: FileSpreadsheet,
+                              }}
+                              pathname={location.pathname}
+                              onNavigate={handleNavClick}
+                            />
+                            <SubNavItem
+                              item={{
+                                title: "Series",
+                                path: "/gestion/series",
+                                icon: FolderOpen,
+                              }}
+                              pathname={location.pathname}
+                              onNavigate={handleNavClick}
+                            />
+                            <SubNavItem
+                              item={{
+                                title: "Plantillas",
+                                path: "/gestion/plantillas",
+                                icon: FileText,
+                              }}
+                              pathname={location.pathname}
+                              onNavigate={handleNavClick}
+                            />
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      </Collapsible>
                     )}
 
                     {/* Acuerdos y Seguimiento group */}
                     {estaHabilitado("acuerdos") && (
-                    <Collapsible open={acuerdosOpen} onOpenChange={setAcuerdosOpen}>
-                      <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuSubButton asChild className="font-semibold">
-                              <NavLink to="/gestion/acuerdos" onClick={handleNavClick}>
-                                <Handshake className="h-4 w-4 shrink-0" />
-                                <span className="min-w-0 flex-1 truncate">
-                                  Acuerdos y Seguimiento
-                                </span>
-                                <ChevronDown
-                                  className={`ml-auto h-3 w-3 shrink-0 transition-transform ${acuerdosOpen ? "rotate-180" : ""}`}
-                                />
-                              </NavLink>
-                            </SidebarMenuSubButton>
-                          </CollapsibleTrigger>
-                        </SidebarMenuSubItem>
-                      </SidebarMenuSub>
-                      <CollapsibleContent>
-                        <div className="ml-3.5">
-                          <SidebarMenuSub>
-                            <SidebarMenuSubItem>
-                              <SidebarMenuSubButton asChild>
-                                <NavLink to="/gestion/acuerdos/dashboard" onClick={handleNavClick}>
-                                  <BarChart4 className="h-4 w-4 shrink-0" />
-                                  <span>Dashboard</span>
-                                </NavLink>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                            <SidebarMenuSubItem>
-                              <SidebarMenuSubButton asChild>
-                                <NavLink to="/gestion/acuerdos/nuevo" onClick={handleNavClick}>
-                                  <PlusCircle className="h-4 w-4 shrink-0" />
-                                  <span>Nuevo Acuerdo</span>
-                                </NavLink>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                            <SidebarMenuSubItem>
-                              <SidebarMenuSubButton asChild>
-                                <NavLink to="/gestion/acuerdos/ejecutivo" onClick={handleNavClick}>
-                                  <Target className="h-4 w-4 shrink-0" />
-                                  <span>Seguimiento Ejecutivo</span>
-                                </NavLink>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                            <SidebarMenuSubItem>
-                              <SidebarMenuSubButton asChild>
-                                <NavLink
-                                  to="/gestion/acuerdos/cumplimiento-minutas"
-                                  onClick={handleNavClick}
-                                >
-                                  <FileText className="h-4 w-4 shrink-0" />
-                                  <span>Cumplimiento x Minuta</span>
-                                </NavLink>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          </SidebarMenuSub>
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
+                      <Collapsible open={acuerdosOpen} onOpenChange={setAcuerdosOpen}>
+                        <SidebarMenuSub className={SUB_MENU_CLASS}>
+                          <SubGroupTrigger
+                            item={{
+                              title: "Acuerdos y Seguimiento",
+                              path: "/gestion/acuerdos",
+                              icon: Handshake,
+                            }}
+                            open={acuerdosOpen}
+                            onNavigate={handleNavClick}
+                          />
+                        </SidebarMenuSub>
+                        <CollapsibleContent>
+                          <div className="ml-3.5">
+                            <SidebarMenuSub className={SUB_MENU_CLASS}>
+                              <SubNavItem
+                                item={{
+                                  title: "Dashboard",
+                                  path: "/gestion/acuerdos/dashboard",
+                                  icon: BarChart4,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Nuevo Acuerdo",
+                                  path: "/gestion/acuerdos/nuevo",
+                                  icon: PlusCircle,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Seguimiento Ejecutivo",
+                                  path: "/gestion/acuerdos/ejecutivo",
+                                  icon: Target,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Cumplimiento x Minuta",
+                                  path: "/gestion/acuerdos/cumplimiento-minutas",
+                                  icon: FileText,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                            </SidebarMenuSub>
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
                     )}
 
                     {/* EOS group */}
                     {estaHabilitado("eos") && (
                       <Collapsible open={eosOpen} onOpenChange={setEosOpen}>
-                        <SidebarMenuSub>
-                          <SidebarMenuSubItem>
-                            <CollapsibleTrigger asChild>
-                              <SidebarMenuSubButton asChild className="font-semibold">
-                                <NavLink to="/gestion/eos" end onClick={handleNavClick}>
-                                  <Target className="h-4 w-4 shrink-0" />
-                                  <span className="min-w-0 flex-1 truncate">EOS</span>
-                                  <ChevronDown
-                                    className={`ml-auto h-3 w-3 shrink-0 transition-transform ${eosOpen ? "rotate-180" : ""}`}
-                                  />
-                                </NavLink>
-                              </SidebarMenuSubButton>
-                            </CollapsibleTrigger>
-                          </SidebarMenuSubItem>
+                        <SidebarMenuSub className={SUB_MENU_CLASS}>
+                          <SubGroupTrigger
+                            item={{
+                              title: "EOS",
+                              path: "/gestion/eos",
+                              icon: Target,
+                              end: true,
+                            }}
+                            open={eosOpen}
+                            onNavigate={handleNavClick}
+                          />
                         </SidebarMenuSub>
                         <CollapsibleContent>
                           <div className="ml-3.5">
-                            <SidebarMenuSub>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos" end onClick={handleNavClick}>
-                                    <LayoutDashboard className="h-4 w-4 shrink-0" />
-                                    <span>Dashboard</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos/scorecard" onClick={handleNavClick}>
-                                    <BarChart3 className="h-4 w-4 shrink-0" />
-                                    <span>Scorecard</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos/rocks" onClick={handleNavClick}>
-                                    <ClipboardList className="h-4 w-4 shrink-0" />
-                                    <span>Rocks</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos/issues" onClick={handleNavClick}>
-                                    <AlertCircle className="h-4 w-4 shrink-0" />
-                                    <span>Issues</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos/l10" onClick={handleNavClick}>
-                                    <Calendar className="h-4 w-4 shrink-0" />
-                                    <span>L10</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos/asientos" onClick={handleNavClick}>
-                                    <Users className="h-4 w-4 shrink-0" />
-                                    <span>Asientos</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/gestion/eos/vto" onClick={handleNavClick}>
-                                    <FileText className="h-4 w-4 shrink-0" />
-                                    <span>V/TO</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
+                            <SidebarMenuSub className={SUB_MENU_CLASS}>
+                              <SubNavItem
+                                item={{
+                                  title: "Dashboard",
+                                  path: "/gestion/eos",
+                                  icon: LayoutDashboard,
+                                  end: true,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Scorecard",
+                                  path: "/gestion/eos/scorecard",
+                                  icon: BarChart3,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Rocks",
+                                  path: "/gestion/eos/rocks",
+                                  icon: ClipboardList,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Issues",
+                                  path: "/gestion/eos/issues",
+                                  icon: AlertCircle,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "L10",
+                                  path: "/gestion/eos/l10",
+                                  icon: Calendar,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Asientos",
+                                  path: "/gestion/eos/asientos",
+                                  icon: Users,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "V/TO",
+                                  path: "/gestion/eos/vto",
+                                  icon: FileText,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
                             </SidebarMenuSub>
                           </div>
                         </CollapsibleContent>
@@ -1134,169 +1079,129 @@ const AppSidebar: React.FC = () => {
                     {/* Reportes de Actividad group */}
                     {(isAdmin || isTechnician) && estaHabilitado("reportes") && (
                       <Collapsible open={reportesOpen} onOpenChange={setReportesOpen}>
-                        <SidebarMenuSub>
-                          <SidebarMenuSubItem>
-                            <CollapsibleTrigger asChild>
-                              <SidebarMenuSubButton asChild className="font-semibold">
-                                <NavLink to="/reportes" onClick={handleNavClick}>
-                                  <ClipboardCheck className="h-4 w-4 shrink-0" />
-                                  <span className="min-w-0 flex-1 truncate">
-                                    Reportes de Actividad
-                                  </span>
-                                  <ChevronDown
-                                    className={`ml-auto h-3 w-3 shrink-0 transition-transform ${reportesOpen ? "rotate-180" : ""}`}
-                                  />
-                                </NavLink>
-                              </SidebarMenuSubButton>
-                            </CollapsibleTrigger>
-                          </SidebarMenuSubItem>
+                        <SidebarMenuSub className={SUB_MENU_CLASS}>
+                          <SubGroupTrigger
+                            item={{
+                              title: "Reportes de Actividad",
+                              path: "/reportes",
+                              icon: ClipboardCheck,
+                            }}
+                            open={reportesOpen}
+                            onNavigate={handleNavClick}
+                          />
                         </SidebarMenuSub>
                         <CollapsibleContent>
                           <div className="ml-3.5">
-                            <SidebarMenuSub>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/reportes" onClick={handleNavClick}>
-                                    <ClipboardCheck className="h-4 w-4 shrink-0" />
-                                    <span className="min-w-0 flex-1 truncate">
-                                      Consultar Reportes
-                                    </span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/reportes/editar" onClick={handleNavClick}>
-                                    <PlusCircle className="h-4 w-4 shrink-0" />
-                                    <span>Nuevo Reporte</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                              <SidebarMenuSubItem>
-                                <SidebarMenuSubButton asChild>
-                                  <NavLink to="/reportes/semanales" onClick={handleNavClick}>
-                                    <Calendar className="h-4 w-4 shrink-0" />
-                                    <span>Informe Semanal</span>
-                                  </NavLink>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
+                            <SidebarMenuSub className={SUB_MENU_CLASS}>
+                              <SubNavItem
+                                item={{
+                                  title: "Consultar Reportes",
+                                  path: "/reportes",
+                                  icon: ClipboardCheck,
+                                  end: true,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Nuevo Reporte",
+                                  path: "/reportes/editar",
+                                  icon: PlusCircle,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
+                              <SubNavItem
+                                item={{
+                                  title: "Informe Semanal",
+                                  path: "/reportes/semanales",
+                                  icon: Calendar,
+                                }}
+                                pathname={location.pathname}
+                                onNavigate={handleNavClick}
+                              />
                             </SidebarMenuSub>
                           </div>
                         </CollapsibleContent>
                       </Collapsible>
                     )}
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-              )}
+                  </CollapsibleMenu>
+                )}
 
-              {/* Gestión de servicios (suscripciones, dominios, licencias).
-                  Las secciones del módulo viven en su propia barra interna. */}
-              {estaHabilitado("servicios") && (
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  tooltip="Servicios"
-                  className={
-                    isServiciosActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                  }
-                >
-                  <NavLink to="/servicios" onClick={handleNavClick}>
-                    <CreditCard className="h-5 w-5 shrink-0" />
-                    <span>Servicios</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              )}
+                {/* Gestión de servicios (suscripciones, dominios, licencias).
+                    Las secciones del módulo viven en su propia barra interna. */}
+                {estaHabilitado("servicios") && (
+                  <LeafNavItem
+                    item={{ title: "Servicios", path: "/servicios", icon: CreditCard }}
+                    pathname={location.pathname}
+                    onNavigate={handleNavClick}
+                  />
+                )}
 
-              {/* Bóveda - solo admin */}
-              {isAdmin && estaHabilitado("boveda") && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    tooltip="Bóveda"
-                    className={
-                      location.pathname === "/boveda"
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : ""
-                    }
-                  >
-                    <NavLink to="/boveda" onClick={handleNavClick}>
-                      <KeyRound className="h-5 w-5" />
-                      <span>Bóveda</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
+                {/* Bóveda - solo admin */}
+                {isAdmin && estaHabilitado("boveda") && (
+                  <LeafNavItem
+                    item={{ title: "Bóveda", path: "/boveda", icon: KeyRound }}
+                    pathname={location.pathname}
+                    onNavigate={handleNavClick}
+                  />
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </div>
 
-              {/* Configuración - solo para admins */}
-              {(isAdmin || canViewAudit) && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Configuración">
-                    <NavLink
-                      to="/configuracion"
-                      onClick={handleNavClick}
-                      className={({ isActive }) =>
-                        isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Settings className="h-5 w-5 shrink-0" />
-                      <span>Configuración</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
+        {hayItemsSistema && (
+          <SidebarGroup className="mt-auto shrink-0 border-t border-sidebar-border p-2">
+            <SidebarGroupLabel className={GROUP_LABEL_CLASS}>Sistema</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {/* Monitoreo de latencia (OpenTelemetry) - exclusivo del rol owner. */}
+                {isOwner && estaHabilitado("herramientas-owner") && (
+                  <LeafNavItem
+                    item={{
+                      title: "Monitoreo de latencia",
+                      path: "/monitoreo",
+                      icon: Activity,
+                    }}
+                    pathname={location.pathname}
+                    onNavigate={handleNavClick}
+                  />
+                )}
 
-              {/* AI Playground - exclusivo del rol owner (propietario funcional).
-                  Placeholder: la funcionalidad real llega en una fase posterior. */}
-              {isOwner && estaHabilitado("herramientas-owner") && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="AI Playground">
-                    <NavLink
-                      to="/ai-playground"
-                      onClick={handleNavClick}
-                      className={({ isActive }) =>
-                        isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Sparkles className="h-5 w-5 shrink-0" />
-                      <span>AI Playground</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
+                {/* AI Playground - exclusivo del rol owner (propietario funcional). */}
+                {isOwner && estaHabilitado("herramientas-owner") && (
+                  <LeafNavItem
+                    item={{ title: "AI Playground", path: "/ai-playground", icon: Sparkles }}
+                    pathname={location.pathname}
+                    onNavigate={handleNavClick}
+                  />
+                )}
 
-              {/* Monitoreo de latencia (OpenTelemetry) - exclusivo del rol owner. */}
-              {isOwner && estaHabilitado("herramientas-owner") && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Monitoreo de latencia">
-                    <NavLink
-                      to="/monitoreo"
-                      onClick={handleNavClick}
-                      className={({ isActive }) =>
-                        isActive ? "bg-sidebar-accent text-sidebar-accent-foreground" : ""
-                      }
-                    >
-                      <Activity className="h-5 w-5 shrink-0" />
-                      <span>Monitoreo de latencia</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                {/* Configuración - solo para admins o auditoría */}
+                {(isAdmin || canViewAudit) && (
+                  <LeafNavItem
+                    item={{ title: "Configuración", path: "/configuracion", icon: Settings }}
+                    pathname={location.pathname}
+                    onNavigate={handleNavClick}
+                  />
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t">
-        <div className="flex items-center gap-2 p-4">
-          <Avatar className="h-8 w-8 shrink-0">
+      <SidebarFooter className="border-t border-sidebar-border p-2">
+        <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <Avatar className="h-8 w-8 shrink-0 ring-2 ring-indigo-500/20">
             <AvatarImage src={profile?.avatar_url} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
-          <div className="flex flex-col text-sm overflow-hidden group-data-[collapsible=icon]:hidden">
-            <span className="font-medium truncate">{displayName}</span>
-            <span className="text-xs text-muted-foreground">
+          <div className="flex flex-col overflow-hidden text-[13px] group-data-[collapsible=icon]:hidden">
+            <span className="truncate font-medium text-slate-200">{displayName}</span>
+            <span className="truncate text-[11px] text-slate-500">
               {isOwner
                 ? "Propietario"
                 : isAdmin
