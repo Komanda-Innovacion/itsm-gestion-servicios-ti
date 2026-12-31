@@ -107,7 +107,12 @@ export default function PortalChat() {
   return (
     <div className="max-w-3xl mx-auto flex flex-col h-[calc(100vh-8rem)] space-y-3">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate("/portal")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2 rounded-lg px-2.5 py-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
+          onClick={() => navigate("/portal")}
+        >
           <ArrowLeft className="h-4 w-4 mr-1" /> Portal
         </Button>
         <h1 className="type-section-title flex items-center gap-2">
