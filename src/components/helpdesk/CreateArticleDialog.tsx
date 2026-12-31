@@ -126,7 +126,7 @@ export function CreateArticleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className={cn(TICKET_MODAL_BODY, "space-y-4")}>
+        <div className={cn(TICKET_MODAL_BODY, "space-y-3")}>
           <div className="space-y-2">
             <Label htmlFor="title" className={TICKET_LABEL}>
               Título
@@ -184,7 +184,7 @@ export function CreateArticleDialog({
           </div>
 
           <div className="grid gap-2">
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2">
               <div className="min-w-0">
                 <Label
                   htmlFor="published"
@@ -204,7 +204,7 @@ export function CreateArticleDialog({
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2">
               <div className="min-w-0">
                 <Label
                   htmlFor="es_publico"

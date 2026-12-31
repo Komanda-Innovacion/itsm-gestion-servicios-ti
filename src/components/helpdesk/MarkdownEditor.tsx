@@ -95,9 +95,9 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEdi
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#0B0E14] focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.02] px-2 py-1.5">
-        <div className="flex flex-wrap items-center gap-0.5">
+    <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0E14] focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+      <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-white/[0.08] bg-white/[0.03] px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
           {TOOLBAR_ACTIONS.map(({ action, label, icon: Icon }) => (
             <button
               key={action}
@@ -107,10 +107,10 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEdi
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => applyFormat(action)}
               disabled={mode === "preview"}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:pointer-events-none disabled:opacity-40"
             >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -126,7 +126,7 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEdi
             aria-selected={mode === "write"}
             onClick={() => setMode("write")}
             className={cn(
-              "inline-flex h-6 items-center gap-1.5 rounded px-2 text-[11px] font-medium transition-colors",
+              "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded px-2 text-[11px] font-medium transition-colors",
               mode === "write"
                 ? "bg-white/[0.08] text-slate-50"
                 : "text-slate-400 hover:text-slate-200",
@@ -141,7 +141,7 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEdi
             aria-selected={mode === "preview"}
             onClick={() => setMode("preview")}
             className={cn(
-              "inline-flex h-6 items-center gap-1.5 rounded px-2 text-[11px] font-medium transition-colors",
+              "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded px-2 text-[11px] font-medium transition-colors",
               mode === "preview"
                 ? "bg-white/[0.08] text-slate-50"
                 : "text-slate-400 hover:text-slate-200",
@@ -160,14 +160,14 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: MarkdownEdi
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          rows={12}
+          rows={6}
           className={cn(
             TICKET_TEXTAREA,
-            "min-h-[260px] resize-y rounded-none border-0 bg-transparent focus:ring-0 focus-visible:ring-0",
+            "min-h-[140px] resize-y rounded-t-none border-0 border-t-0 bg-transparent focus:ring-0 focus-visible:ring-0",
           )}
         />
       ) : (
-        <div className="min-h-[260px] px-3 py-2 text-sm text-slate-200">
+        <div className="min-h-[140px] px-3 py-2 text-sm text-slate-200">
           {value.trim() ? (
             <div className="prose prose-sm prose-invert max-w-none">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
