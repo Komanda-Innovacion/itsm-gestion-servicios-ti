@@ -23,13 +23,13 @@ export const TICKET_SECTION_TITLE = "text-sm font-semibold tracking-tight text-s
 export const TICKET_LABEL = "text-xs font-medium text-slate-300";
 
 export const TICKET_INPUT =
-  "h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+  "h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
 
 export const TICKET_TEXTAREA =
-  "rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+  "rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
 
 export const TICKET_SELECT_TRIGGER =
-  "h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:ring-offset-0";
+  "h-9 rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 hover:bg-[#0B0E14] hover:text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:ring-offset-0 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 active:bg-[#0B0E14] data-[state=open]:border-indigo-500/40 data-[state=open]:bg-[#0B0E14] data-[state=open]:text-slate-200";
 
 export const TICKET_SELECT_CONTENT =
   "ki-portal rounded-xl border border-white/[0.08] bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60";
