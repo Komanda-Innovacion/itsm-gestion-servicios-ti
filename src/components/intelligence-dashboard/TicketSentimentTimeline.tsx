@@ -64,7 +64,7 @@ function fecha(iso?: string | null): string {
   }
 }
 
-function calcularEvolucion(items: CustomerExperienceTimelineItem[]): EvolucionTicket {
+export function calcularEvolucion(items: CustomerExperienceTimelineItem[]): EvolucionTicket {
   const puntajes = items
     .filter(
       (i) =>
@@ -74,7 +74,8 @@ function calcularEvolucion(items: CustomerExperienceTimelineItem[]): EvolucionTi
     )
     .sort((a, b) => new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime())
     .map((i) => i.sentiment_score as number);
-  if (puntajes.length < 2) return "indeterminate";
+  if (puntajes.length === 0) return "indeterminate";
+  if (puntajes.length === 1) return "baseline";
   const diff = puntajes[puntajes.length - 1] - puntajes[0];
   if (diff >= 15) return "improving";
   if (diff <= -15) return "deteriorating";
@@ -95,6 +96,16 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
     [data],
   );
   const evolucion = useMemo(() => calcularEvolucion(items), [items]);
+  const puntajeInicial = useMemo(
+    () =>
+      items.find(
+        (i) =>
+          i.speaker_role === "customer" &&
+          i.analysis_id &&
+          typeof i.sentiment_score === "number",
+      ) ?? null,
+    [items],
+  );
   const analizadas = items.filter((i) => Boolean(i.analysis_id)).length;
 
   if (!canView) return null;
@@ -169,6 +180,20 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                 >
                   {analizadas} de {items.length} analizadas
                 </Badge>
+                {evolucion === "baseline" && puntajeInicial && (
+                  <Badge
+                    variant="outline"
+                    className="whitespace-nowrap border-white/10 bg-white/[0.06] text-[11px] font-medium text-slate-300"
+                  >
+                    Sentimiento inicial:{" "}
+                    {puntajeInicial.sentiment
+                      ? SENTIMENT_LABEL[puntajeInicial.sentiment]
+                      : "Sin dato"}
+                    {typeof puntajeInicial.sentiment_score === "number"
+                      ? ` · ${Math.round(puntajeInicial.sentiment_score)}/100`
+                      : ""}
+                  </Badge>
+                )}
                 <Badge
                   variant="secondary"
                   className="whitespace-nowrap border-white/10 bg-white/[0.06] text-[11px] font-medium text-slate-300"
@@ -198,6 +223,12 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
           </CardHeader>
           <CollapsibleContent>
             <CardContent className="border-t border-white/[0.06] pt-4">
+          {evolucion === "baseline" && (
+            <p className="mb-3 text-xs text-slate-400">
+              Solo hay una interacción del cliente analizada; se muestra como línea base y aún no
+              hay tendencia.
+            </p>
+          )}
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (

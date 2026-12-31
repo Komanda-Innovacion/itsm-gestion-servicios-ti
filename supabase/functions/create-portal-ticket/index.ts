@@ -9,15 +9,18 @@ import {
 /**
  * create-portal-ticket
  * Crea un ticket desde el Portal de Soporte usando el flujo actual del Help
- * Desk. La identidad del solicitante (cliente + sucursal) SIEMPRE se resuelve
- * del JWT; nunca del cuerpo. Se valida categoría, activo y adjuntos antes de
- * insertar. Reutiliza folio TCK-…, historial y notificaciones del Help Desk.
+ * Desk. La identidad del solicitante (contacto B2B + sucursal) se resuelve
+ * del JWT y de la configuración de sucursales del contacto; nunca se confía
+ * en el cuerpo para saltarse el alcance por rol.
  *
- * Body:
+ * También permite al personal interno no vinculado como contacto levantar
+ * una solicitud de prueba (sin cliente/contacto) para la vista previa.
+ *
+ * Body (multipart):
  * {
- *   title, description, category_id?, asset_id?, priority?, evidencia?: File[],
- *   impacto?: string, error_mensaje?: string, acciones_realizadas?: string,
- *   sistema_equipo?: string, session_id?: string  // Sesión del asistente
+ *   title, description, category_id?, asset_id?, branch_id?,
+ *   impacto?, error_mensaje?, acciones_realizadas?, sistema_equipo?,
+ *   session_id?, is_test_request?, evidencia?: File[]
  * }
  */
 
@@ -32,10 +35,27 @@ const corsHeaders = {
 };
 
 const MAX_FILES = 5;
+const STAFF_ROLES = ["admin", "owner", "tecnico", "auditor"];
 
 interface ArchivoValidado {
   file: File;
   bytes: Uint8Array;
+}
+
+interface ContactRow {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  account_id: string;
+  role: "operator" | "manager" | "corporate" | "billing_approver";
+  all_branches_access: boolean;
+}
+
+interface ClientRow {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  business_unit_id: string | null;
 }
 
 function json(body: unknown, status = 200) {
@@ -53,7 +73,7 @@ serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return json({ error: "No autenticado" }, 401);
 
-    // 2. Verificar identidad y pertenencia a un cliente registrado
+    // 2. Verificar identidad y pertenencia a un contacto/cliente registrado
     const authClient = createClient(SUPABASE_URL, ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -62,16 +82,44 @@ serve(async (req) => {
     if (authError || !user?.email) return json({ error: "No autenticado" }, 401);
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const email = user.email.trim();
 
-    const { data: clientRow, error: clientError } = await admin
-      .from("helpdesk_clients")
-      .select("id, full_name, email, business_unit_id, business_units(name)")
-      .eq("email", user.email)
-      .maybeSingle();
+    const [{ data: contactData }, { data: clientData }] = await Promise.all([
+      admin
+        .from("contacts")
+        .select("id, full_name, email, account_id, role, all_branches_access")
+        .ilike("email", email)
+        .eq("is_active", true)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from("helpdesk_clients")
+        .select("id, full_name, email, business_unit_id")
+        .eq("email", email)
+        .maybeSingle(),
+    ]);
 
-    const client = clientRow as { id: string; full_name: string; email: string } | null;
+    const contact = (contactData as ContactRow | null) ?? null;
+    const client = (clientData as ClientRow | null) ?? null;
 
-    if (!client) return json({ error: "No estás registrado como cliente de soporte" }, 403);
+    let staffProfile: { role?: string; full_name?: string | null; username?: string | null } | null =
+      null;
+    let isInternalTest = false;
+
+    if (!contact && !client) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("role, full_name, username")
+        .eq("id", user.id)
+        .maybeSingle();
+      staffProfile = (profile as typeof staffProfile) ?? null;
+      const isStaff = STAFF_ROLES.includes(staffProfile?.role ?? "");
+      if (!isStaff) {
+        return json({ error: "No estás registrado como cliente de soporte" }, 403);
+      }
+      isInternalTest = true;
+    }
 
     // 3. Parse del form (multipart). Adjuntos viajan como archivos, no base64.
     const form = await req.formData();
@@ -79,6 +127,7 @@ serve(async (req) => {
     const description = String(form.get("description") ?? "").trim();
     const categoryId = String(form.get("category_id") ?? "") || null;
     const assetId = String(form.get("asset_id") ?? "") || null;
+    const requestedBranchId = String(form.get("branch_id") ?? "").trim() || null;
     const impact = String(form.get("impacto") ?? "") || null;
     const errorMessage = String(form.get("error_mensaje") ?? "") || null;
     const actionsDone = String(form.get("acciones_realizadas") ?? "") || null;
@@ -110,7 +159,73 @@ serve(async (req) => {
       archivosValidados.push({ file: f, bytes });
     }
 
-    // 4. Validar categoría (opcional)
+    // 4. Resolver sucursal dentro del alcance del contacto/rol.
+    let branchId: string | null = null;
+    let allowedBranchIds: string[] = [];
+
+    if (contact) {
+      const [{ data: cbRows }, { data: accountBranchRows }] = await Promise.all([
+        admin.from("contact_branches").select("branch_id").eq("contact_id", contact.id),
+        admin.from("branches").select("id").eq("account_id", contact.account_id),
+      ]);
+
+      const explicitIds = ((cbRows ?? []) as Array<{ branch_id?: string | null }>)
+        .map((row) => row.branch_id)
+        .filter((id): id is string => Boolean(id));
+      const accountIds = ((accountBranchRows ?? []) as Array<{ id?: string | null }>)
+        .map((row) => row.id)
+        .filter((id): id is string => Boolean(id));
+
+      if (contact.role === "corporate") {
+        allowedBranchIds = accountIds;
+      } else if (contact.all_branches_access) {
+        allowedBranchIds = Array.from(new Set([...explicitIds, ...accountIds]));
+      } else {
+        allowedBranchIds = [...explicitIds];
+        // Compatibilidad legacy: si el contacto aún no tiene filas en
+        // contact_branches pero su helpdesk_clients sí tiene sucursal.
+        if (
+          allowedBranchIds.length === 0 &&
+          client?.business_unit_id &&
+          accountIds.includes(client.business_unit_id)
+        ) {
+          allowedBranchIds.push(client.business_unit_id);
+        }
+      }
+
+      if (requestedBranchId) {
+        if (!allowedBranchIds.includes(requestedBranchId)) {
+          return json({ error: "La sucursal seleccionada no está dentro de tu alcance" }, 403);
+        }
+        branchId = requestedBranchId;
+      } else if (
+        contact.role !== "corporate" &&
+        client?.business_unit_id &&
+        allowedBranchIds.includes(client.business_unit_id)
+      ) {
+        branchId = client.business_unit_id;
+      } else if (allowedBranchIds.length > 0) {
+        branchId = allowedBranchIds[0];
+      }
+    } else if (client) {
+      const legacyBranchId = client.business_unit_id ?? null;
+      allowedBranchIds = legacyBranchId ? [legacyBranchId] : [];
+      if (requestedBranchId && !allowedBranchIds.includes(requestedBranchId)) {
+        return json({ error: "La sucursal seleccionada no está dentro de tu alcance" }, 403);
+      }
+      branchId = requestedBranchId ?? legacyBranchId;
+    } else if (requestedBranchId) {
+      // Solicitud de prueba interna: validar que la sucursal exista.
+      const { data: branch } = await admin
+        .from("branches")
+        .select("id")
+        .eq("id", requestedBranchId)
+        .maybeSingle();
+      if (!branch) return json({ error: "Sucursal inválida" }, 400);
+      branchId = requestedBranchId;
+    }
+
+    // 5. Validar categoría (opcional)
     let category: { id: string; name: string; requires_asset: boolean } | null = null;
     if (categoryId) {
       const { data: cat } = await admin
@@ -122,8 +237,11 @@ serve(async (req) => {
       category = cat as { id: string; name: string; requires_asset: boolean };
     }
 
-    // 5. Validar activo: debe existir y pertenecer a la sucursal del cliente
+    // 6. Validar activo: debe existir y pertenecer a la sucursal elegida.
     if (assetId) {
+      if (!branchId) {
+        return json({ error: "Selecciona una sucursal para reportar el equipo afectado" }, 400);
+      }
       const { data: assetData } = await admin
         .from("assets")
         .select("id, business_unit_id, description")
@@ -131,26 +249,16 @@ serve(async (req) => {
         .maybeSingle();
 
       const asset = assetData as { id: string; business_unit_id: string } | null;
-
       if (!asset) return json({ error: "Activo no encontrado" }, 400);
 
-      if (
-        asset.business_unit_id !==
-        (client as unknown as { business_unit_id?: string }).business_unit_id
-      ) {
-        // has_global_asset_access NO aplica desde el portal: el usuario solo
-        // puede reportar activos de SU sucursal.
-        return json({ error: "El activo no pertenece a tu sucursal" }, 403);
-      }
-      // La categoría requiere activo → invalidate si no envió uno válido
-      if (category?.requires_asset) {
-        // OK: se continua con activo válido.
+      if (asset.business_unit_id !== branchId) {
+        return json({ error: "El activo no pertenece a la sucursal seleccionada" }, 403);
       }
     } else if (category?.requires_asset) {
       return json({ error: "Esta categoría requiere indicar el equipo afectado (activo)" }, 400);
     }
 
-    // 6. Prioridad: solo se considera el mapa server-side del impacto; el
+    // 7. Prioridad: solo se considera el mapa server-side del impacto; el
     //    cliente NO envía prioridad (regla de no confiar en el navegador).
     function mapPriority(impact: string | null): "baja" | "media" | "alta" | "critica" {
       switch ((impact ?? "").toLowerCase()) {
@@ -182,7 +290,7 @@ serve(async (req) => {
     const priority = mapPriority(impact);
     const incidentSeverity = mapIncidentSeverity(impact);
 
-    // 7. Descrito compuesto con campos por categoría
+    // 8. Descripción compuesta con campos por categoría
     const composedDescription = [
       description,
       systemAffected ? `\nSistema / equipo afectado: ${systemAffected}` : "",
@@ -191,114 +299,46 @@ serve(async (req) => {
       actionsDone ? `\nAcciones ya realizadas: ${actionsDone}` : "",
     ].join("\n");
 
-    // 8. Resolver contexto B2B (contacto/sucursal/póliza) para que el ticket
-    // herede la prioridad calculada y el SLA de la póliza activa (p. ej. VIP).
-    // Sin esto el ticket queda en prioridad "media" y "sin póliza".
-    const clientRowTyped = clientRow as {
-      id: string;
-      full_name: string;
-      email: string;
-      business_unit_id?: string | null;
-    } | null;
-
-    let contactId: string | null = null;
-    let branchId: string | null = null;
+    // 9. Resolver contexto B2B (póliza/SLA) para la sucursal elegida.
     let calculatedFields: Record<string, unknown> = {};
+    if (branchId) {
+      try {
+        const { data: priorityCalc, error: priorityError } = await admin.rpc(
+          "calculate_ticket_priority",
+          {
+            p_branch_id: branchId,
+            p_incident_severity: incidentSeverity,
+          },
+        );
 
-    try {
-      const { data: contactMatch } = await admin
-        .from("contacts")
-        .select("id, account_id")
-        .eq("id", client.id)
-        .maybeSingle();
-
-      const resolvedContact =
-        contactMatch ??
-        (
-          await admin
-            .from("contacts")
-            .select("id, account_id")
-            .ilike("email", (clientRowTyped?.email ?? user.email).trim())
-            .eq("is_active", true)
-            .limit(1)
-            .maybeSingle()
-        ).data;
-
-      if (resolvedContact?.id) {
-        contactId = resolvedContact.id as string;
-
-        const { data: contactBranches } = await admin
-          .from("contact_branches")
-          .select("branch_id")
-          .eq("contact_id", contactId);
-
-        const candidateBranchIds = ((contactBranches || []) as any[])
-          .map((row) => row.branch_id as string)
-          .filter(Boolean);
-
-        const preferredBranchId = clientRowTyped?.business_unit_id ?? null;
-        let chosenBranchId: string | null = null;
-
-        if (preferredBranchId && candidateBranchIds.includes(preferredBranchId)) {
-          chosenBranchId = preferredBranchId;
-        } else if (candidateBranchIds.length === 1) {
-          chosenBranchId = candidateBranchIds[0];
-        } else if (candidateBranchIds.length > 1) {
-          const { data: policies } = await admin
-            .from("service_policies")
-            .select("branch_id, start_date, policy_plans!inner(code, priority_weight, is_active)")
-            .in("branch_id", candidateBranchIds)
-            .eq("status", "active")
-            .order("start_date", { ascending: false });
-
-          const activePolicies = ((policies || []) as any[]).filter(
-            (p) => p.policy_plans?.is_active !== false,
-          );
-          if (activePolicies.length > 0) {
-            activePolicies.sort(
-              (a, b) =>
-                (b.policy_plans?.priority_weight ?? 0) - (a.policy_plans?.priority_weight ?? 0),
-            );
-            chosenBranchId = activePolicies[0].branch_id as string;
-          } else {
-            chosenBranchId = candidateBranchIds[0];
-          }
-        } else if (preferredBranchId) {
-          // Compatibilidad legacy: el cliente tiene business_unit_id pero no relación B2B explícita.
-          chosenBranchId = preferredBranchId;
-        }
-
-        if (chosenBranchId) {
-          branchId = chosenBranchId;
-          const { data: priorityCalc, error: priorityError } = await admin.rpc(
-            "calculate_ticket_priority",
-            {
-              p_branch_id: branchId,
-              p_incident_severity: incidentSeverity,
-            },
-          );
-
-          if (priorityError) {
-            console.warn("No se pudo calcular prioridad B2B para ticket de portal:", priorityError);
-          } else {
-            const calc = Array.isArray(priorityCalc) ? priorityCalc[0] : priorityCalc;
-            if (calc) {
-              calculatedFields = {
-                calculated_priority: calc.calculated_priority,
-                sla_due_at: calc.sla_due_at,
-                requires_admin_clearance: calc.requires_admin_clearance,
-                policy_tier_snapshot: calc.policy_tier,
-                incident_severity: incidentSeverity,
-              };
-            }
+        if (priorityError) {
+          console.warn("No se pudo calcular prioridad B2B para ticket de portal:", priorityError);
+        } else {
+          const calc = Array.isArray(priorityCalc) ? priorityCalc[0] : priorityCalc;
+          if (calc) {
+            calculatedFields = {
+              calculated_priority: calc.calculated_priority,
+              sla_due_at: calc.sla_due_at,
+              requires_admin_clearance: calc.requires_admin_clearance,
+              policy_tier_snapshot: calc.policy_tier,
+              incident_severity: incidentSeverity,
+            };
           }
         }
+      } catch (b2bError) {
+        console.warn("Error resolviendo contexto B2B para ticket de portal:", b2bError);
       }
-    } catch (b2bError) {
-      console.warn("Error resolviendo contexto B2B para ticket de portal:", b2bError);
     }
 
-    // 9. Insert del ticket (genera folio TCK-… vía trigger y verifica RLS por service role)
+    const requesterEmail = contact?.email ?? client?.email ?? email;
+    const requesterName =
+      contact?.full_name ??
+      client?.full_name ??
+      staffProfile?.full_name ??
+      staffProfile?.username ??
+      email;
+
+    // 10. Insert del ticket (genera folio TCK-… vía trigger)
     const { data: ticket, error: ticketError } = await admin
       .from("tickets")
       .insert({
@@ -306,11 +346,13 @@ serve(async (req) => {
         description: composedDescription,
         category_id: categoryId,
         asset_id: assetId,
-        client_id: client.id,
         priority,
         status: "nuevo",
-        created_by: user.id, // actor del portal
-        ...(contactId ? { contact_id: contactId } : {}),
+        created_by: user.id,
+        sender_email: requesterEmail,
+        sender_name: requesterName,
+        ...(client?.id ? { client_id: client.id } : {}),
+        ...(contact?.id ? { contact_id: contact.id } : {}),
         ...(branchId ? { branch_id: branchId } : {}),
         ...calculatedFields,
       })
@@ -330,20 +372,23 @@ serve(async (req) => {
       status: string;
     };
 
-    // 9. Historial del ticket
+    // 11. Historial del ticket
     const { data: profile } = await admin
       .from("profiles")
       .select("full_name, username")
       .eq("id", user.id)
       .maybeSingle();
 
+    const actorName =
+      profile?.full_name ?? profile?.username ?? contact?.full_name ?? client?.full_name ?? email;
+
     await admin.from("ticket_history").insert({
       ticket_id: created.id,
       user_id: user.id,
-      actor_nombre: profile?.full_name ?? `${profile?.username ?? ""}`,
+      actor_nombre: actorName,
       actor_tipo: "usuario",
       accion: "creado",
-      detalle: `Ticket ${created.ticket_number} creado desde el Portal de Soporte · Prioridad ${priority}`,
+      detalle: `${isInternalTest ? "Solicitud de prueba" : "Ticket"} ${created.ticket_number} creado desde el Portal de Soporte · Prioridad ${priority}`,
       metadata: {
         canal: "portal",
         ticket_number: created.ticket_number,
@@ -351,11 +396,13 @@ serve(async (req) => {
         priority,
         category_id: categoryId,
         asset_id: assetId,
+        branch_id: branchId,
         session_id: sessionId,
+        prueba_interna: isInternalTest,
       },
     });
 
-    // 10. Subir adjuntos al bucket privado y registrarlos
+    // 12. Subir adjuntos al bucket privado y registrarlos
     for (const { file: f, bytes: buf } of archivosValidados) {
       // Ruta canónica construida por el servidor: tickets/<ticket_id>/<uuid>-<nombre>.
       const filePath = buildAttachmentStoragePath(created.id, crypto.randomUUID(), f.name);
@@ -381,25 +428,30 @@ serve(async (req) => {
       await admin.from("ticket_history").insert({
         ticket_id: created.id,
         user_id: user.id,
-        actor_nombre: profile?.full_name ?? null,
+        actor_nombre: actorName,
         actor_tipo: "usuario",
         accion: "adjunto",
         detalle: `Adjunto: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`,
-        metadata: { canal: "portal", file_name: f.name, backend: "supabase" },
+        metadata: {
+          canal: "portal",
+          file_name: f.name,
+          backend: "supabase",
+          prueba_interna: isInternalTest,
+        },
       });
     }
 
-    // 11. Notificaciones in-app: al colaborador (canal del ticket ya notifica
-    // al cliente por email mediante el flujo actual; aquí garantizamos la
-    // in-app del usuario del portal y reservamos el push de admins al flujo
-    // existente para evitar duplicados: el trigger de Slack y notify-
-    // TicketCreated del servicio web se mantienen).
+    // 13. Notificaciones in-app
     await admin.from("ticket_notifications").insert({
       ticket_id: created.id,
       user_id: user.id,
       type: "created",
       message: `Tu solicitud ${created.ticket_number} fue creada correctamente`,
-      metadata: { ticket_number: created.ticket_number, canal: "portal" },
+      metadata: {
+        ticket_number: created.ticket_number,
+        canal: "portal",
+        prueba_interna: isInternalTest,
+      },
     });
 
     // Staff = admin y owner (paridad de acceso: owner conserva el rol de admin)
@@ -412,8 +464,12 @@ serve(async (req) => {
           ticket_id: created.id,
           user_id: a.id,
           type: "created",
-          message: `Nueva solicitud ${created.ticket_number} desde el Portal de Soporte`,
-          metadata: { ticket_number: created.ticket_number, canal: "portal" },
+          message: `${isInternalTest ? "Solicitud de prueba" : "Nueva solicitud"} ${created.ticket_number} desde el Portal de Soporte`,
+          metadata: {
+            ticket_number: created.ticket_number,
+            canal: "portal",
+            prueba_interna: isInternalTest,
+          },
         });
       }
     }
@@ -427,18 +483,19 @@ serve(async (req) => {
       module: "helpdesk",
       entity_type: "ticket_portal",
       entity_id: null,
-      entity_description: `Portal: solicitud ${created.ticket_number} creada por ${user.email}`,
+      entity_description: `Portal: ${isInternalTest ? "solicitud de prueba" : "solicitud"} ${created.ticket_number} creada por ${user.email}`,
       severity: "INFO",
       additional_data: {
         canal: "portal",
-        client_id: client.id,
-        business_unit_id:
-          (client as unknown as { business_unit_id?: string }).business_unit_id ?? null,
+        client_id: client?.id ?? null,
+        contact_id: contact?.id ?? null,
+        business_unit_id: branchId,
         session_id: sessionId,
+        prueba_interna: isInternalTest,
       },
     });
 
-    // 12. Enlace del asistente → ticket
+    // 14. Enlace del asistente → ticket
     if (sessionId) {
       await admin
         .from("portal_chat_sessions")
@@ -455,8 +512,13 @@ serve(async (req) => {
         title: created.title,
         priority: created.priority,
         status: created.status,
+        branch_id: branchId,
+        is_test_request: isInternalTest,
       },
-      client: { id: client.id, full_name: client.full_name },
+      client: {
+        id: client?.id ?? contact?.id ?? user.id,
+        full_name: requesterName,
+      },
     });
   } catch (error) {
     console.error("create-portal-ticket error:", error);

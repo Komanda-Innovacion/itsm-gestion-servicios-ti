@@ -1,12 +1,46 @@
 import type { KnowledgeArticle, Ticket } from "./helpdesk";
 
-/** Identidad de portal: fila en helpdesk_clients (rol "Clientes" de Configuración). */
+export type PortalContactRole = "operator" | "manager" | "corporate" | "billing_approver";
+
+export interface PortalBranch {
+  id: string;
+  name: string;
+}
+
+/** Identidad de portal: contacto B2B (contacts) con respaldo legacy helpdesk_clients. */
 export interface PortalIdentity {
+  /** Id legacy de helpdesk_clients (o id del contacto si solo existe en contacts). */
   clientId: string;
+  contactId: string;
   fullName: string;
   email: string;
+  role: PortalContactRole;
+  accountId: string | null;
+  accountName: string | null;
   businessUnitId: string | null;
   businessUnitName: string | null;
+  branches: PortalBranch[];
+  allBranchesAccess: boolean;
+  isLegacyClient: boolean;
+}
+
+/** Ticket del portal con joins de solicitante y sucursal. */
+export type PortalTicketItem = Ticket;
+
+export interface PortalBranchBreakdown {
+  branchId: string | null;
+  branchName: string;
+  open: number;
+  waiting: number;
+  resolved: number;
+}
+
+export interface PortalTicketStats {
+  open: number;
+  waiting: number;
+  resolvedInPeriod: number;
+  avgAttentionHours: number | null;
+  byBranch: PortalBranchBreakdown[];
 }
 
 /** Estado del ciclo de vida de un artículo de conocimiento. */

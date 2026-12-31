@@ -143,7 +143,12 @@ export interface CustomerExperienceTrendPoint {
   avg_next_steps_clarity: number | null;
 }
 
-export type EvolucionTicket = "improving" | "stable" | "deteriorating" | "indeterminate";
+export type EvolucionTicket =
+  | "improving"
+  | "stable"
+  | "deteriorating"
+  | "baseline"
+  | "indeterminate";
 
 export interface CustomerExperienceRiskTicket {
   ticket_id: string;
@@ -295,7 +300,8 @@ export const EVOLUTION_LABEL: Record<EvolucionTicket, string> = {
   improving: "Mejora",
   stable: "Sin cambio significativo",
   deteriorating: "Deterioro",
-  indeterminate: "Indeterminada",
+  baseline: "Línea base",
+  indeterminate: "Sin datos suficientes",
 };
 
 export const ALERT_STATUS_LABEL: Record<CustomerExperienceAlert["status"], string> = {

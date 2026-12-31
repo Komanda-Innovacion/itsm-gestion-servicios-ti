@@ -10,11 +10,11 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_COLORS: Record<string, string> = {
-  sin_asignar: "bg-slate-500",
-  nuevo: "bg-blue-500",
-  abierto: "bg-emerald-600",
-  pendiente: "bg-amber-500",
-  cerrado: "bg-slate-400",
+  sin_asignar: "bg-slate-400",
+  nuevo: "bg-sky-400",
+  abierto: "bg-emerald-400",
+  pendiente: "bg-amber-400",
+  cerrado: "bg-slate-500",
 };
 
 export const PRIORITY_LABELS: Record<string, string> = {
@@ -25,17 +25,23 @@ export const PRIORITY_LABELS: Record<string, string> = {
 };
 
 export const PRIORITY_COLORS: Record<string, string> = {
-  baja: "bg-slate-500",
-  media: "bg-blue-500",
-  alta: "bg-orange-500",
-  critica: "bg-red-600",
+  baja: "bg-slate-400",
+  media: "bg-sky-400",
+  alta: "bg-orange-400",
+  critica: "bg-rose-400",
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   return (
-    <Badge variant="secondary" className={cn("gap-1.5 text-xs", className)}>
+    <Badge
+      variant="outline"
+      className={cn(
+        "gap-1.5 rounded-full border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-200",
+        className,
+      )}
+    >
       <span
-        className={cn("h-2 w-2 rounded-full shrink-0", STATUS_COLORS[status] ?? "bg-slate-400")}
+        className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_COLORS[status] ?? "bg-slate-400")}
       />
       {STATUS_LABELS[status] ?? status}
     </Badge>
@@ -44,9 +50,18 @@ export function StatusBadge({ status, className }: { status: string; className?:
 
 export function PriorityBadge({ priority, className }: { priority: string; className?: string }) {
   return (
-    <Badge variant="outline" className={cn("gap-1.5 text-xs", className)}>
+    <Badge
+      variant="outline"
+      className={cn(
+        "gap-1.5 rounded-full border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-slate-300",
+        className,
+      )}
+    >
       <span
-        className={cn("h-2 w-2 rounded-full shrink-0", PRIORITY_COLORS[priority] ?? "bg-slate-400")}
+        className={cn(
+          "h-1.5 w-1.5 shrink-0 rounded-full",
+          PRIORITY_COLORS[priority] ?? "bg-slate-400",
+        )}
       />
       {PRIORITY_LABELS[priority] ?? priority}
     </Badge>
