@@ -597,4 +597,41 @@
   .eos-vto-print-contenido p:last-child {
     margin-bottom: 0;
   }
+
+  /* Editor de texto enriquecido con apariencia Komanda (índigo sobre oscuro). */
+  .rte-komanda button {
+    color: rgb(148 163 184);
+  }
+
+  .rte-komanda button:hover {
+    background-color: rgb(255 255 255 / 0.08);
+    color: rgb(226 232 240);
+  }
+
+  .rte-komanda button[data-state="on"] {
+    background-color: rgb(99 102 241 / 0.2);
+    color: rgb(165 180 252);
+  }
+
+  .rte-komanda button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgb(99 102 241 / 0.3);
+  }
+
+  .rte-komanda [role="tablist"] {
+    background-color: rgb(255 255 255 / 0.04);
+  }
+
+  .rte-komanda [role="tab"] {
+    color: rgb(148 163 184);
+  }
+
+  .rte-komanda [role="tab"][data-state="active"] {
+    background-color: rgb(255 255 255 / 0.08);
+    color: rgb(241 245 249);
+  }
+
+  .rte-komanda .ProseMirror {
+    color: rgb(226 232 240);
+  }
 }

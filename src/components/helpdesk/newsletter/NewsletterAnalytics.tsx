@@ -7,7 +7,6 @@ import {
   XAxis,
   YAxis,
   ResponsiveContainer,
-  LineChart,
   Line,
   PieChart,
   Pie,
@@ -16,22 +15,19 @@ import {
   Legend,
   ComposedChart,
 } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { TrendingUp, Mail, Eye, Users, Sparkles, Target, BarChart3 } from "lucide-react";
+import { TrendingUp, Mail, Eye, Users, Target, BarChart3 } from "lucide-react";
 
 interface NewsletterAnalyticsProps {
   newsletters: Newsletter[];
 }
 
-const CHART_COLORS = [
-  "hsl(var(--primary))",
-  "hsl(262, 83%, 58%)",
-  "hsl(280, 65%, 60%)",
-  "hsl(300, 76%, 72%)",
-  "hsl(330, 80%, 60%)",
-];
+const CHART_COLORS = ["#6366F1", "#818CF8", "#A5B4FC", "#4F46E5", "#C7D2FE"];
+
+const ANALYTICS_CARD =
+  "rounded-2xl border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none";
 
 export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
   const sentNewsletters = newsletters.filter((n) => n.status === "sent");
@@ -48,6 +44,13 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
       avgOpenRate,
     };
   }, [sentNewsletters]);
+
+  const summaryCards = [
+    { label: "Newsletters Enviados", value: stats.totalNewsletters, icon: Mail },
+    { label: "Total Destinatarios", value: stats.totalSent.toLocaleString(), icon: Users },
+    { label: "Total Aperturas", value: stats.totalOpened.toLocaleString(), icon: Eye },
+    { label: "Tasa Promedio", value: `${stats.avgOpenRate.toFixed(1)}%`, icon: Target },
+  ];
 
   const openRateTrend = useMemo(() => {
     return sentNewsletters
@@ -104,116 +107,76 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
   const chartConfig = {
     openRate: {
       label: "Tasa de Apertura",
-      color: "hsl(var(--primary))",
+      color: "#818CF8",
     },
     sent: {
       label: "Enviados",
-      color: "hsl(var(--muted-foreground))",
+      color: "#475569",
     },
     opened: {
       label: "Abiertos",
-      color: "hsl(var(--primary))",
+      color: "#6366F1",
     },
   };
 
   if (sentNewsletters.length === 0) {
     return (
-      <Card className="border-dashed">
-        <CardContent className="flex flex-col items-center justify-center py-16">
-          <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-            <BarChart3 className="h-10 w-10 text-primary/60" />
-          </div>
-          <h3 className="text-sm font-medium mb-2">Sin datos de analytics</h3>
-          <p className="type-meta text-center max-w-sm">
-            Envía tu primer newsletter para comenzar a ver estadísticas y métricas de rendimiento
-          </p>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] py-12 text-center">
+        <BarChart3 className="mb-4 h-10 w-10 text-slate-500" />
+        <h3 className="text-sm font-medium text-slate-200">Sin datos de analytics</h3>
+        <p className="mt-1 max-w-sm text-xs text-slate-400">
+          Envía tu primer newsletter para comenzar a ver estadísticas y métricas de rendimiento
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="relative overflow-hidden group hover:shadow-md transition-shadow">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
-          <CardContent className="relative p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Mail className="h-5 w-5 text-primary" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        {summaryCards.map(({ label, value, icon: Icon }) => (
+          <Card key={label} className={ANALYTICS_CARD}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  {label}
+                </p>
+                <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
               </div>
-              <Sparkles className="h-4 w-4 text-primary/40" />
-            </div>
-            <p className="text-3xl font-bold tabular-nums">{stats.totalNewsletters}</p>
-            <p className="type-meta mt-1">Newsletters Enviados</p>
-          </CardContent>
-        </Card>
-
-        <Card className="relative overflow-hidden group hover:shadow-md transition-shadow">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent" />
-          <CardContent className="relative p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-            </div>
-            <p className="text-3xl font-bold tabular-nums">{stats.totalSent.toLocaleString()}</p>
-            <p className="type-meta mt-1">Total Destinatarios</p>
-          </CardContent>
-        </Card>
-
-        <Card className="relative overflow-hidden group hover:shadow-md transition-shadow">
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent" />
-          <CardContent className="relative p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Eye className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </div>
-            <p className="text-3xl font-bold tabular-nums">{stats.totalOpened.toLocaleString()}</p>
-            <p className="type-meta mt-1">Total Aperturas</p>
-          </CardContent>
-        </Card>
-
-        <Card className="relative overflow-hidden group hover:shadow-md transition-shadow">
-          <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 to-transparent" />
-          <CardContent className="relative p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="h-10 w-10 rounded-lg bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Target className="h-5 w-5 text-violet-600 dark:text-violet-400" />
-              </div>
-              {stats.avgOpenRate >= 20 && <TrendingUp className="h-4 w-4 text-emerald-500" />}
-            </div>
-            <div className="flex items-baseline gap-1">
-              <p className="text-3xl font-bold tabular-nums">{stats.avgOpenRate.toFixed(1)}</p>
-              <span className="text-lg text-muted-foreground">%</span>
-            </div>
-            <p className="type-meta mt-1">Tasa Promedio</p>
-          </CardContent>
-        </Card>
+              <p className="mt-1.5 text-2xl font-semibold tabular-nums text-slate-50">{value}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid gap-4 md:grid-cols-2">
         {/* Open Rate by Newsletter */}
-        <Card>
+        <Card className={ANALYTICS_CARD}>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base font-medium flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-100">
+              <BarChart3 className="h-4 w-4 text-indigo-400" />
               Tasa de Apertura por Newsletter
             </CardTitle>
-            <CardDescription>Últimos 10 newsletters enviados</CardDescription>
+            <CardDescription className="text-xs text-slate-400">
+              Últimos 10 newsletters enviados
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[320px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={openRateTrend} layout="vertical" margin={{ left: 10, right: 20 }}>
-                  <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 12 }} />
+                  <XAxis
+                    type="number"
+                    domain={[0, 100]}
+                    unit="%"
+                    tick={{ fontSize: 12, fill: "#94a3b8" }}
+                  />
                   <YAxis
                     type="category"
                     dataKey="name"
                     width={90}
-                    tick={{ fontSize: 11 }}
+                    tick={{ fontSize: 11, fill: "#94a3b8" }}
                     tickLine={false}
                   />
                   <ChartTooltip
@@ -221,10 +184,12 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="bg-background border rounded-lg shadow-lg p-3">
-                            <p className="font-medium text-sm mb-1">{data.fullName}</p>
-                            <p className="text-primary font-bold">{data.openRate}% apertura</p>
-                            <p className="type-meta">
+                          <div className="rounded-xl border border-white/10 bg-[#171C2A] p-3 shadow-2xl shadow-black/60">
+                            <p className="mb-1 text-sm font-medium text-slate-100">
+                              {data.fullName}
+                            </p>
+                            <p className="font-semibold text-indigo-300">{data.openRate}% apertura</p>
+                            <p className="text-xs text-slate-400">
                               {data.opened} de {data.sent} abiertos
                             </p>
                           </div>
@@ -233,12 +198,7 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       return null;
                     }}
                   />
-                  <Bar
-                    dataKey="openRate"
-                    fill="hsl(var(--primary))"
-                    radius={[0, 4, 4, 0]}
-                    className="transition-shadow"
-                  />
+                  <Bar dataKey="openRate" fill="#6366F1" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -246,13 +206,15 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
         </Card>
 
         {/* Category Distribution */}
-        <Card>
+        <Card className={ANALYTICS_CARD}>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base font-medium flex items-center gap-2">
-              <Target className="h-4 w-4 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-100">
+              <Target className="h-4 w-4 text-indigo-400" />
               Distribución por Categoría
             </CardTitle>
-            <CardDescription>Newsletters enviados por categoría</CardDescription>
+            <CardDescription className="text-xs text-slate-400">
+              Newsletters enviados por categoría
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[320px]">
@@ -272,7 +234,7 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       <Cell
                         key={`cell-${index}`}
                         fill={entry.color || CHART_COLORS[index % CHART_COLORS.length]}
-                        className="transition-shadow hover:opacity-80"
+                        className="transition-opacity hover:opacity-80"
                       />
                     ))}
                   </Pie>
@@ -282,15 +244,15 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                         const data = payload[0].payload;
                         const percentage = ((data.count / stats.totalNewsletters) * 100).toFixed(0);
                         return (
-                          <div className="bg-background border rounded-lg shadow-lg p-3">
-                            <div className="flex items-center gap-2 mb-1">
-                              <div
+                          <div className="rounded-xl border border-white/10 bg-[#171C2A] p-3 shadow-2xl shadow-black/60">
+                            <div className="mb-1 flex items-center gap-2">
+                              <span
                                 className="h-3 w-3 rounded-full"
                                 style={{ backgroundColor: data.color }}
                               />
-                              <p className="font-medium text-sm">{data.name}</p>
+                              <p className="text-sm font-medium text-slate-100">{data.name}</p>
                             </div>
-                            <p className="type-meta">
+                            <p className="text-xs text-slate-400">
                               {data.count} newsletters ({percentage}%)
                             </p>
                           </div>
@@ -302,8 +264,8 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                   <Legend
                     verticalAlign="bottom"
                     height={36}
-                    formatter={(value, entry: any) => (
-                      <span className="text-sm text-muted-foreground">{value}</span>
+                    formatter={(value) => (
+                      <span className="text-xs text-slate-400">{value}</span>
                     )}
                   />
                 </PieChart>
@@ -314,22 +276,28 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
 
         {/* Monthly Trend */}
         {monthlyData.length > 1 && (
-          <Card className="md:col-span-2">
+          <Card className={`${ANALYTICS_CARD} md:col-span-2`}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-base font-medium flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-100">
+                <TrendingUp className="h-4 w-4 text-indigo-400" />
                 Tendencia Mensual
               </CardTitle>
-              <CardDescription>Envíos, aperturas y tasa de apertura por mes</CardDescription>
+              <CardDescription className="text-xs text-slate-400">
+                Envíos, aperturas y tasa de apertura por mes
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer config={chartConfig} className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={monthlyData} margin={{ left: 0, right: 20 }}>
-                    <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 12, fill: "#94a3b8" }}
+                      tickLine={false}
+                    />
                     <YAxis
                       yAxisId="left"
-                      tick={{ fontSize: 12 }}
+                      tick={{ fontSize: 12, fill: "#94a3b8" }}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -338,7 +306,7 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       orientation="right"
                       domain={[0, 100]}
                       unit="%"
-                      tick={{ fontSize: 12 }}
+                      tick={{ fontSize: 12, fill: "#94a3b8" }}
                       tickLine={false}
                       axisLine={false}
                     />
@@ -346,16 +314,16 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="bg-background border rounded-lg shadow-lg p-3">
-                              <p className="font-medium text-sm mb-2">{label}</p>
+                            <div className="rounded-xl border border-white/10 bg-[#171C2A] p-3 shadow-2xl shadow-black/60">
+                              <p className="mb-2 text-sm font-medium text-slate-100">{label}</p>
                               {payload.map((entry: any, index) => (
                                 <div key={index} className="flex items-center gap-2 text-sm">
-                                  <div
+                                  <span
                                     className="h-2 w-2 rounded-full"
                                     style={{ backgroundColor: entry.color }}
                                   />
-                                  <span className="text-muted-foreground">{entry.name}:</span>
-                                  <span className="font-medium">
+                                  <span className="text-slate-400">{entry.name}:</span>
+                                  <span className="font-medium text-slate-100">
                                     {entry.value}
                                     {entry.name === "Tasa %" ? "%" : ""}
                                   </span>
@@ -371,20 +339,20 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       verticalAlign="top"
                       height={36}
                       formatter={(value) => (
-                        <span className="text-sm text-muted-foreground">{value}</span>
+                        <span className="text-xs text-slate-400">{value}</span>
                       )}
                     />
                     <Bar
                       yAxisId="left"
                       dataKey="sent"
-                      fill="hsl(var(--muted))"
+                      fill="#475569"
                       name="Enviados"
                       radius={[4, 4, 0, 0]}
                     />
                     <Bar
                       yAxisId="left"
                       dataKey="opened"
-                      fill="hsl(var(--primary))"
+                      fill="#6366F1"
                       name="Abiertos"
                       radius={[4, 4, 0, 0]}
                     />
@@ -392,9 +360,9 @@ export function NewsletterAnalytics({ newsletters }: NewsletterAnalyticsProps) {
                       yAxisId="right"
                       type="monotone"
                       dataKey="openRate"
-                      stroke="hsl(262, 83%, 58%)"
+                      stroke="#818CF8"
                       strokeWidth={2.5}
-                      dot={{ r: 4, strokeWidth: 2, fill: "white" }}
+                      dot={{ r: 4, strokeWidth: 2, fill: "#0B0E14" }}
                       name="Tasa %"
                     />
                   </ComposedChart>

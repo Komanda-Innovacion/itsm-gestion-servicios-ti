@@ -8,14 +8,11 @@ import {
   FileText,
   BarChart3,
   Search,
-  Sparkles,
   TrendingUp,
   Users,
-  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,6 +23,17 @@ import { NewsletterCard } from "@/components/helpdesk/newsletter/NewsletterCard"
 import { NewsletterAnalytics } from "@/components/helpdesk/newsletter/NewsletterAnalytics";
 import { usePaginationState } from "@/hooks/usePaginationState";
 import { DataPagination } from "@/components/common/DataPagination";
+import { cn } from "@/lib/utils";
+import { TICKET_CARD } from "@/components/helpdesk/ticketDarkStyles";
+import {
+  TICKET_BUTTON_OUTLINE,
+  TICKET_BUTTON_PRIMARY,
+} from "@/components/helpdesk/ticketModalStyles";
+
+const CLEAN_TAB_TRIGGER =
+  "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors focus-visible:ring-[#818CF8] focus-visible:ring-offset-0 data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none sm:flex-none";
+
+const KPI_CARD = "rounded-2xl border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none";
 
 export default function Newsletters() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -50,6 +58,7 @@ export default function Newsletters() {
     data: newslettersPage,
     isLoading,
     refetch,
+    isFetching,
   } = useQuery({
     queryKey: ["newsletters", debouncedSearch, statusFilter, page, pageSize],
     queryFn: () =>
@@ -93,222 +102,158 @@ export default function Newsletters() {
   const avgOpenRate =
     stats.totalRecipients > 0 ? ((stats.totalOpens / stats.totalRecipients) * 100).toFixed(1) : "0";
 
+  const statCards = [
+    { label: "Total", value: stats.total, icon: FileText },
+    { label: "Borradores", value: stats.draft, icon: FileText },
+    { label: "Enviados", value: stats.sent, icon: Send },
+    { label: "Destinatarios", value: stats.totalRecipients.toLocaleString(), icon: Users },
+    { label: "Tasa Apertura", value: `${avgOpenRate}%`, icon: TrendingUp },
+  ];
+
+  const statusTabs = [
+    { value: "all", label: "Todos", icon: FileText },
+    { value: "draft", label: "Borradores", icon: FileText, count: stats.draft },
+    { value: "sent", label: "Enviados", icon: Send, count: stats.sent },
+  ];
+
   const handleRefresh = () => {
     void refetch();
     void refetchOverview();
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-6">
-      {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-background border p-6 md:p-8">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-primary/10 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2" />
-
-        <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="hidden md:flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Mail className="h-7 w-7" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="type-page-title">Newsletters</h1>
-                <Badge variant="secondary" className="hidden sm:flex gap-1">
-                  <Sparkles className="h-3 w-3" />
-                  {stats.total} total
-                </Badge>
-              </div>
-              <p className="type-meta mt-1">
-                Comunicaciones masivas para clientes del helpdesk
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              className="bg-background/50 backdrop-blur-sm"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Actualizar
-            </Button>
-            <Button onClick={() => setIsCreateDialogOpen(true)} className="shadow-lg">
-              <Plus className="h-4 w-4 mr-2" />
-              Nuevo Newsletter
-            </Button>
-          </div>
+    <section
+      className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-4 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6"
+      aria-label="Newsletters"
+    >
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="type-page-title flex items-center gap-2">
+            <Mail className="h-6 w-6 text-indigo-400" />
+            Newsletters
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-400">
+              {stats.total} total
+            </span>
+          </h1>
+          <p className="type-meta mt-1">
+            Comunicaciones masivas para clientes del helpdesk
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isFetching}
+            className={cn(TICKET_BUTTON_OUTLINE, "gap-2 bg-white/[0.04]")}
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            Actualizar
+          </Button>
+          <Button
+            onClick={() => setIsCreateDialogOpen(true)}
+            size="lg"
+            className={cn(TICKET_BUTTON_PRIMARY, "gap-2")}
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo Newsletter
+          </Button>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
-        <Card className="group hover:shadow-md transition-shadow duration-300 border-l-4 border-l-slate-400">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Total
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
+        {statCards.map(({ label, value, icon: Icon }) => (
+          <Card key={label} className={KPI_CARD}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  {label}
                 </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">{stats.total}</p>
+                <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
               </div>
-              <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <FileText className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="group hover:shadow-md transition-shadow duration-300 border-l-4 border-l-amber-400">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Borradores
-                </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">{stats.draft}</p>
-              </div>
-              <div className="h-10 w-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="group hover:shadow-md transition-shadow duration-300 border-l-4 border-l-emerald-400">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Enviados
-                </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">{stats.sent}</p>
-              </div>
-              <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Send className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="group hover:shadow-md transition-shadow duration-300 border-l-4 border-l-blue-400">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Destinatarios
-                </p>
-                <p className="text-2xl md:text-3xl font-bold mt-1 tabular-nums">
-                  {stats.totalRecipients.toLocaleString()}
-                </p>
-              </div>
-              <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="group hover:shadow-md transition-shadow duration-300 border-l-4 border-l-violet-400">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">
-                  Tasa Apertura
-                </p>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <p className="text-2xl md:text-3xl font-bold tabular-nums">{avgOpenRate}</p>
-                  <span className="text-sm text-muted-foreground">%</span>
-                </div>
-              </div>
-              <div className="h-10 w-10 rounded-lg bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <TrendingUp className="h-5 w-5 text-violet-600 dark:text-violet-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              <p className="mt-1.5 text-2xl font-semibold tabular-nums text-slate-50">
+                {value}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="bg-muted/50 p-1">
-          <TabsTrigger value="newsletters" className="gap-2 data-[state=active]:shadow-sm">
+        <TabsList className="inline-flex h-auto w-full flex-wrap items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400 sm:w-auto">
+          <TabsTrigger value="newsletters" className={CLEAN_TAB_TRIGGER}>
             <Mail className="h-4 w-4" />
-            <span className="hidden sm:inline">Newsletters</span>
+            <span>Newsletters</span>
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="gap-2 data-[state=active]:shadow-sm">
+          <TabsTrigger value="analytics" className={CLEAN_TAB_TRIGGER}>
             <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Analytics</span>
+            <span>Analytics</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="newsletters" className="space-y-4 mt-4">
+        <TabsContent value="newsletters" className="mt-0 space-y-4">
           {/* Filters */}
-          <Card className="border-dashed">
-            <CardContent className="p-4">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Card className={TICKET_CARD}>
+            <CardContent className="p-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                   <Input
                     placeholder="Buscar por título o asunto..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9 bg-background"
+                    className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] pl-9 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
                   />
                 </div>
-                <div className="flex gap-2 flex-wrap">
-                  {[
-                    { value: "all", label: "Todos", icon: FileText },
-                    { value: "draft", label: "Borradores", icon: FileText },
-                    { value: "sent", label: "Enviados", icon: Send },
-                  ].map(({ value, label, icon: Icon }) => (
-                    <Button
-                      key={value}
-                      variant={statusFilter === value ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setStatusFilter(value)}
-                      className="gap-2"
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {label}
-                      {value !== "all" && (
-                        <Badge
-                          variant={statusFilter === value ? "secondary" : "outline"}
-                          className="ml-1 h-5 px-1.5"
-                        >
-                          {value === "draft" ? stats.draft : stats.sent}
-                        </Badge>
-                      )}
-                    </Button>
-                  ))}
+                <div
+                  role="tablist"
+                  aria-label="Filtrar newsletters por estado"
+                  className="inline-flex h-9 shrink-0 items-center self-start rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5 sm:self-auto"
+                >
+                  {statusTabs.map(({ value, label, icon: Icon, count }) => {
+                    const active = statusFilter === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setStatusFilter(value)}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0",
+                          active
+                            ? "border-indigo-500/30 bg-indigo-500/15 text-indigo-300"
+                            : "border-transparent text-slate-400 hover:text-slate-200",
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                        {typeof count === "number" && (
+                          <span
+                            className={cn(
+                              "text-[11px] tabular-nums",
+                              active ? "text-indigo-300/80" : "text-slate-500",
+                            )}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Newsletter List */}
+          {/* Newsletter list */}
           {isLoading ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <Card key={i} className="overflow-hidden">
-                  <div className="h-2 bg-gradient-to-r from-primary/20 to-primary/5" />
-                  <CardContent className="p-5 space-y-3">
-                    <div className="flex justify-between items-start">
-                      <Skeleton className="h-5 w-3/4" />
-                      <Skeleton className="h-8 w-8 rounded-md" />
-                    </div>
-                    <Skeleton className="h-4 w-full" />
-                    <div className="flex gap-2">
-                      <Skeleton className="h-6 w-20 rounded-full" />
-                      <Skeleton className="h-6 w-24 rounded-full" />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 pt-2">
-                      <Skeleton className="h-16 rounded-lg" />
-                      <Skeleton className="h-16 rounded-lg" />
-                      <Skeleton className="h-16 rounded-lg" />
-                    </div>
-                  </CardContent>
-                </Card>
+                <Skeleton key={i} className="h-52 w-full rounded-xl bg-white/[0.04]" />
               ))}
             </div>
           ) : newsletters.length > 0 ? (
@@ -318,26 +263,25 @@ export default function Newsletters() {
               ))}
             </div>
           ) : (
-            <Card className="border-dashed">
-              <CardContent className="flex flex-col items-center justify-center py-16">
-                <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-                  <Mail className="h-10 w-10 text-primary/60" />
-                </div>
-                <h3 className="text-sm font-medium mb-2">No hay newsletters</h3>
-                <p className="text-muted-foreground text-center mb-6 max-w-sm">
-                  Crea tu primer newsletter para comenzar a comunicarte con tus clientes de forma
-                  masiva
-                </p>
-                <Button onClick={() => setIsCreateDialogOpen(true)} size="lg" className="shadow-lg">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Crear Newsletter
-                </Button>
-              </CardContent>
-            </Card>
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] py-12 text-center">
+              <Mail className="mb-4 h-10 w-10 text-slate-500" />
+              <h3 className="text-sm font-medium text-slate-200">No hay newsletters</h3>
+              <p className="mt-1 max-w-sm text-xs text-slate-400">
+                Crea tu primer newsletter para comenzar a comunicarte con tus clientes de forma
+                masiva
+              </p>
+              <Button
+                onClick={() => setIsCreateDialogOpen(true)}
+                className={cn(TICKET_BUTTON_PRIMARY, "mt-4 gap-2")}
+              >
+                <Plus className="h-4 w-4" />
+                Crear Newsletter
+              </Button>
+            </div>
           )}
 
           {!isLoading && totalCount > 0 && (
-            <Card>
+            <Card className={TICKET_CARD}>
               <CardContent className="p-4">
                 <DataPagination
                   currentPage={page}
@@ -353,7 +297,7 @@ export default function Newsletters() {
           )}
         </TabsContent>
 
-        <TabsContent value="analytics" className="mt-4">
+        <TabsContent value="analytics" className="mt-0">
           <NewsletterAnalytics newsletters={analyticsNewsletters || []} />
         </TabsContent>
       </Tabs>
@@ -364,6 +308,6 @@ export default function Newsletters() {
         categories={categories || []}
         onCreated={handleRefresh}
       />
-    </div>
+    </section>
   );
 }
