@@ -173,17 +173,17 @@ export function ContactLookupCombobox({
 
   if (selectedContact) {
     return (
-      <div className="flex items-start justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2.5">
+      <div className="flex items-start justify-between gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-slate-100">
         <div className="min-w-0 space-y-0.5">
-          <p className="flex items-center gap-1.5 truncate text-sm font-medium">
-            <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <p className="flex items-center gap-1.5 truncate text-sm font-medium text-slate-100">
+            <User className="h-4 w-4 shrink-0 text-slate-400" />
             {selectedContact.full_name}
           </p>
-          <p className="type-meta truncate">
+          <p className="truncate text-xs text-slate-400">
             {contactSummaryLine(selectedContact)}
           </p>
           {(selectedContact.email || selectedContact.phone) && (
-            <p className="type-meta flex flex-wrap items-center gap-x-3">
+            <p className="flex flex-wrap items-center gap-x-3 text-xs text-slate-400">
               {selectedContact.email && (
                 <span className="inline-flex items-center gap-1">
                   <Mail className="h-3 w-3" /> {selectedContact.email}
@@ -206,7 +206,7 @@ export function ContactLookupCombobox({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-7 w-7 shrink-0"
+          className="h-7 w-7 shrink-0 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100"
           onClick={handleClear}
           disabled={disabled}
           aria-label="Quitar contacto seleccionado"
@@ -224,7 +224,7 @@ export function ContactLookupCombobox({
     <div className="space-y-1.5">
       <div ref={containerRef} className="relative">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <Input
             id={inputId}
             value={query}
@@ -238,25 +238,25 @@ export function ContactLookupCombobox({
             aria-expanded={showDropdown}
             aria-controls={inputId ? `${inputId}-listbox` : undefined}
             aria-autocomplete="list"
-            className="pl-9 pr-9"
+            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] pl-9 pr-9 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
           {isSearching && (
-            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400" />
           )}
         </div>
 
         {showDropdown && trimmedQuery.length >= MIN_SEARCH_LENGTH && (
-          <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-popover shadow-md">
+          <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-72 overflow-y-auto rounded-xl border border-white/[0.08] bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
             {searchError ? (
-              <p className="px-3 py-3 text-sm text-destructive">
+              <p className="px-3 py-3 text-xs text-red-400">
                 No se pudo buscar contactos. Intenta de nuevo o crea uno nuevo.
               </p>
             ) : isSearching ? (
-              <p className="type-meta flex items-center gap-2 px-3 py-3">
+              <p className="flex items-center gap-2 px-3 py-3 text-xs text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" /> Buscando contactos…
               </p>
             ) : hasSearched && results.length === 0 ? (
-              <p className="type-meta px-3 py-3">
+              <p className="px-3 py-3 text-xs text-slate-400">
                 Sin coincidencias para «{trimmedQuery}».
               </p>
             ) : (
@@ -274,14 +274,14 @@ export function ContactLookupCombobox({
                       onMouseEnter={() => setHighlightedIndex(index)}
                       onClick={() => handleSelect(contact)}
                       className={cn(
-                        "w-full px-3 py-2 text-left hover:bg-accent",
-                        index === highlightedIndex && "bg-accent"
+                        "w-full px-3 py-2 text-left text-slate-100 transition-colors hover:bg-white/[0.08] data-[highlighted]:bg-white/[0.08]",
+                        index === highlightedIndex && "bg-white/[0.08]"
                       )}
                     >
-                      <span className="block truncate text-sm font-medium">
+                      <span className="block truncate text-sm font-medium text-slate-100">
                         {contact.full_name}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="block truncate text-xs text-slate-400">
                         {contactSummaryLine(contact)}
                       </span>
                     </button>
@@ -293,19 +293,19 @@ export function ContactLookupCombobox({
             <button
               type="button"
               onClick={handleOpenCreateForm}
-              className="flex w-full items-center gap-2 border-t px-3 py-2.5 text-left text-sm font-medium text-primary hover:bg-accent"
+              className="flex w-full items-center gap-2 border-t border-white/[0.08] px-3 py-2.5 text-left text-sm font-medium text-indigo-300 transition-colors hover:bg-white/[0.08] hover:text-indigo-200"
             >
               <UserPlus className="h-4 w-4 shrink-0" />
               {hasSearched && results.length === 0
-                ? `Crear nuevo contacto para «${trimmedQuery}»`
-                : "Crear nuevo contacto"}
+                ? `+ Crear nuevo contacto para «${trimmedQuery}»`
+                : "+ Crear nuevo contacto"}
             </button>
           </div>
         )}
       </div>
 
       {!showCreateForm && trimmedQuery.length === 1 && (
-        <p className="type-meta">
+        <p className="text-xs text-slate-500">
           Escribe al menos {MIN_SEARCH_LENGTH} caracteres para buscar.
         </p>
       )}
@@ -321,9 +321,9 @@ export function ContactLookupCombobox({
           type="button"
           onClick={handleOpenCreateForm}
           disabled={disabled}
-          className="text-xs font-medium text-primary hover:underline disabled:no-underline disabled:opacity-50"
+          className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200 hover:underline disabled:no-underline disabled:opacity-50"
         >
-          ¿No existe? Crear nuevo contacto
+          + Crear nuevo contacto
         </button>
       )}
     </div>

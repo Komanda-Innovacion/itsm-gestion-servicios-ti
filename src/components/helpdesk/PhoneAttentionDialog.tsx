@@ -34,6 +34,23 @@ import {
 } from "@/types/helpdesk";
 import { phoneAttentionService } from "@/services/phoneAttentionService";
 import { contactService } from "@/services/contactService";
+import {
+  TICKET_BUTTON_OUTLINE,
+  TICKET_BUTTON_PRIMARY,
+  TICKET_INPUT,
+  TICKET_LABEL,
+  TICKET_MODAL_BODY,
+  TICKET_MODAL_CONTENT,
+  TICKET_MODAL_DESCRIPTION,
+  TICKET_MODAL_FOOTER,
+  TICKET_MODAL_HEADER,
+  TICKET_MODAL_TITLE,
+  TICKET_SECTION_TITLE,
+  TICKET_SELECT_CONTENT,
+  TICKET_SELECT_ITEM,
+  TICKET_SELECT_TRIGGER,
+  TICKET_TEXTAREA,
+} from "./ticketModalStyles";
 
 interface PhoneAttentionDialogProps {
   open: boolean;
@@ -239,23 +256,25 @@ export function PhoneAttentionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>Registrar llamada</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={TICKET_MODAL_CONTENT}>
+        <DialogHeader className={TICKET_MODAL_HEADER}>
+          <DialogTitle className={TICKET_MODAL_TITLE}>Registrar llamada</DialogTitle>
+          <DialogDescription className={TICKET_MODAL_DESCRIPTION}>
             Registra detalles de la llamada y crea un ticket automáticamente.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto pr-4">
-          <div className="space-y-6">
+        <div className={TICKET_MODAL_BODY}>
+          <div className="space-y-6 pb-1">
             {/* Información del solicitante */}
             <div className="space-y-4">
-              <h3 className="type-section-title">Información del solicitante</h3>
-              
+              <h3 className={TICKET_SECTION_TITLE}>Información del solicitante</h3>
+
               {/* Autocomplete con búsqueda remota + alta al vuelo */}
               <div className="space-y-2">
-                <Label htmlFor="contact">Contacto / Usuario Solicitante *</Label>
+                <Label htmlFor="contact" className={TICKET_LABEL}>
+                  Contacto / Usuario Solicitante *
+                </Label>
                 <ContactLookupCombobox
                   inputId="contact"
                   value={formData.contact_id}
@@ -265,89 +284,94 @@ export function PhoneAttentionDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="branch">Sucursal *</Label>
+                <Label htmlFor="branch" className={TICKET_LABEL}>Sucursal *</Label>
                 <Combobox
                   value={formData.branch_id}
                   onChange={(value) => setFormData({ ...formData, branch_id: value })}
-                  options={[
-                    { value: "", label: "Seleccionar sucursal..." },
-                    ...(accessibleBranches?.map((b: AccessibleBranch) => ({
+                  options={
+                    accessibleBranches?.map((b: AccessibleBranch) => ({
                       value: b.branch_id,
                       label: `${b.branch_name} (${b.account_name})`,
-                    })) || []),
-                  ]}
+                    })) || []
+                  }
                   placeholder="Seleccionar sucursal"
                   searchPlaceholder="Buscar sucursal..."
                   emptyText="No hay sucursales accesibles para este contacto"
+                  className={cn(TICKET_SELECT_TRIGGER, "w-full justify-between font-normal")}
                 />
               </div>
             </div>
 
             {/* Información del ticket */}
             <div className="space-y-4">
-              <h3 className="type-section-title">Información del ticket</h3>
-              
+              <h3 className={TICKET_SECTION_TITLE}>Información del ticket</h3>
+
               <div className="space-y-2">
-                <Label htmlFor="title">Título *</Label>
+                <Label htmlFor="title" className={TICKET_LABEL}>Título *</Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="Título del ticket"
+                  className={TICKET_INPUT}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Descripción / Problema reportado *</Label>
+                <Label htmlFor="description" className={TICKET_LABEL}>Descripción / Problema reportado *</Label>
                 <Textarea
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Describe el problema o solicitud que reportó el usuario..."
                   rows={4}
+                  className={TICKET_TEXTAREA}
                 />
               </div>
             </div>
 
             {/* Información de la llamada */}
             <div className="space-y-4">
-              <h3 className="type-section-title flex items-center gap-2">
-                <Phone className="h-4 w-4" />
+              <h3 className={cn(TICKET_SECTION_TITLE, "flex items-center gap-2")}>
+                <Phone className="h-4 w-4 text-slate-400" />
                 Información de la llamada
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="call_date">Fecha de atención *</Label>
+                  <Label htmlFor="call_date" className={TICKET_LABEL}>Fecha de atención *</Label>
                   <Input
                     type="datetime-local"
                     value={formData.call_date.split("T")[0] + "T" + formData.call_date.split("T")[1]?.split(".")[0] || ""}
                     onChange={(e) => setFormData({ ...formData, call_date: e.target.value || new Date().toISOString() })}
+                    className={cn(TICKET_INPUT, "[color-scheme:dark]")}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="call_start_time">Hora inicio</Label>
+                  <Label htmlFor="call_start_time" className={TICKET_LABEL}>Hora inicio</Label>
                   <Input
                     type="time"
                     value={formData.call_start_time}
                     onChange={(e) => setFormData({ ...formData, call_start_time: e.target.value })}
+                    className={cn(TICKET_INPUT, "[color-scheme:dark]")}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="call_end_time">Hora fin</Label>
+                  <Label htmlFor="call_end_time" className={TICKET_LABEL}>Hora fin</Label>
                   <Input
                     type="time"
                     value={formData.call_end_time}
                     onChange={(e) => setFormData({ ...formData, call_end_time: e.target.value })}
+                    className={cn(TICKET_INPUT, "[color-scheme:dark]")}
                   />
                 </div>
               </div>
 
               {/* Duración calculada o manual */}
               <div className="space-y-2">
-                <Label htmlFor="call_duration_minutes">
+                <Label htmlFor="call_duration_minutes" className={TICKET_LABEL}>
                   Duración {calculatedDuration !== null ? `(calculada: ${calculatedDuration} min)` : "(opcional)"}
                 </Label>
                 <Input
@@ -357,29 +381,30 @@ export function PhoneAttentionDialog({
                   value={formData.call_duration_minutes || (calculatedDuration?.toString() || "")}
                   onChange={(e) => setFormData({ ...formData, call_duration_minutes: e.target.value })}
                   placeholder="Minutos"
+                  className={TICKET_INPUT}
                 />
               </div>
             </div>
 
             {/* Resultado de la atención */}
             <div className="space-y-4">
-              <h3 className="type-section-title">Resultado de la atención</h3>
-              
+              <h3 className={TICKET_SECTION_TITLE}>Resultado de la atención</h3>
+
               <div className="space-y-2">
-                <Label>Tipo de atención *</Label>
+                <Label className={TICKET_LABEL}>Tipo de atención *</Label>
                 <Select
                   value={formData.attention_type}
                   onValueChange={(v) => setFormData({ ...formData, attention_type: v as PhoneAttentionType })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className={TICKET_SELECT_TRIGGER}>
                     <SelectValue placeholder="Seleccionar tipo" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={TICKET_SELECT_CONTENT}>
                     {ATTENTION_TYPES.map((t) => (
-                      <SelectItem key={t.value} value={t.value}>
+                      <SelectItem key={t.value} value={t.value} className={TICKET_SELECT_ITEM}>
                         <div className="flex flex-col">
-                          <span className="font-medium">{t.label}</span>
-                          <span className="text-xs text-muted-foreground">{t.description}</span>
+                          <span className="font-medium text-slate-100">{t.label}</span>
+                          <span className="text-xs text-slate-400">{t.description}</span>
                         </div>
                       </SelectItem>
                     ))}
@@ -388,24 +413,32 @@ export function PhoneAttentionDialog({
               </div>
 
               <div className="space-y-2">
-                <Label>Resultado *</Label>
-                <div className="grid gap-3">
+                <Label className={TICKET_LABEL}>Resultado *</Label>
+                <div className="grid gap-2">
                   {ATTENTION_RESULTS.map((r) => (
-                    <label key={r.value} className="flex items-start gap-3 p-3 border rounded-lg cursor-pointer hover:bg-muted/50">
+                    <label
+                      key={r.value}
+                      className={cn(
+                        "flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors",
+                        formData.result === r.value
+                          ? "border-indigo-500/40 bg-indigo-500/10"
+                          : "border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.04]",
+                      )}
+                    >
                       <input
                         type="radio"
                         name="result"
                         value={r.value}
                         checked={formData.result === r.value}
                         onChange={() => setFormData({ ...formData, result: r.value })}
-                        className="mt-0.5"
+                        className="mt-0.5 accent-indigo-500"
                       />
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <div className={cn("h-3 w-3 rounded-full", r.color)} />
-                          <span className="font-medium">{r.label}</span>
+                          <span className="text-sm font-medium text-slate-100">{r.label}</span>
                         </div>
-                        <p className="type-meta mt-1">{r.description}</p>
+                        <p className="mt-1 text-xs text-slate-400">{r.description}</p>
                       </div>
                     </label>
                   ))}
@@ -415,62 +448,71 @@ export function PhoneAttentionDialog({
 
             {/* Diagnóstico y observaciones */}
             <div className="space-y-4">
-              <h3 className="type-section-title">Detalles de la atención</h3>
-              
+              <h3 className={TICKET_SECTION_TITLE}>Detalles de la atención</h3>
+
               <div className="space-y-2">
-                <Label htmlFor="diagnosis">Diagnóstico inicial</Label>
+                <Label htmlFor="diagnosis" className={TICKET_LABEL}>Diagnóstico inicial</Label>
                 <Textarea
                   id="diagnosis"
                   value={formData.diagnosis}
                   onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
                   placeholder="Diagnóstico del problema o causa raíz..."
                   rows={2}
+                  className={TICKET_TEXTAREA}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="activities_performed">Actividades realizadas</Label>
+                <Label htmlFor="activities_performed" className={TICKET_LABEL}>Actividades realizadas</Label>
                 <Textarea
                   id="activities_performed"
                   value={formData.activities_performed}
                   onChange={(e) => setFormData({ ...formData, activities_performed: e.target.value })}
                   placeholder="Qué se hizo durante la llamada..."
                   rows={2}
+                  className={TICKET_TEXTAREA}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="solution_applied">Solución aplicada</Label>
+                <Label htmlFor="solution_applied" className={TICKET_LABEL}>Solución aplicada</Label>
                 <Textarea
                   id="solution_applied"
                   value={formData.solution_applied}
                   onChange={(e) => setFormData({ ...formData, solution_applied: e.target.value })}
                   placeholder="Qué se resolvió o cómo se solucionó el problema..."
                   rows={2}
+                  className={TICKET_TEXTAREA}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="notes">Observaciones adicionales</Label>
+                <Label htmlFor="notes" className={TICKET_LABEL}>Observaciones adicionales</Label>
                 <Textarea
                   id="notes"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   placeholder="Notas adicionales..."
                   rows={2}
+                  className={TICKET_TEXTAREA}
                 />
               </div>
             </div>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className={TICKET_MODAL_FOOTER}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            className={TICKET_BUTTON_OUTLINE}
+          >
             Cancelar
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={createMutation.isPending}
+            className={TICKET_BUTTON_PRIMARY}
           >
             {createMutation.isPending ? "Registrando..." : "Registrar atención"}
           </Button>
