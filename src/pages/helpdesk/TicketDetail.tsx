@@ -15,6 +15,7 @@ import { TicketComments } from "@/components/helpdesk/TicketComments";
 import { TicketActions } from "@/components/helpdesk/TicketActions";
 import { TicketHtmlContent } from "@/components/helpdesk/TicketHtmlContent";
 import { useAttachmentUrls } from "@/hooks/useAttachmentUrls";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -79,6 +80,15 @@ export default function TicketDetail() {
     enabled: !!id,
   });
   const { urls: ticketAttachmentUrls } = useAttachmentUrls(ticketAttachments);
+
+  useDetalleUbicacion(
+    ticket
+      ? {
+          etiqueta: ticket.ticket_number,
+          copiar: ticket.ticket_number,
+        }
+      : null,
+  );
 
   // Manejo de errores (React Query v5 no admite onError en useQuery)
   useEffect(() => {

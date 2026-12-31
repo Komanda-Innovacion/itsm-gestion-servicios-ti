@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { newsletterService } from "@/services/newsletterService";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { EditNewsletterDialog } from "@/components/helpdesk/newsletter/EditNewsletterDialog";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -92,6 +93,15 @@ export default function NewsletterDetail() {
     queryFn: () => newsletterService.getNewsletterStats(id!),
     enabled: !!id,
   });
+
+  useDetalleUbicacion(
+    newsletter
+      ? {
+          etiqueta: newsletter.title,
+          copiar: newsletter.id,
+        }
+      : null,
+  );
 
   const sendMutation = useMutation({
     mutationFn: () => newsletterService.sendNewsletter(id!),

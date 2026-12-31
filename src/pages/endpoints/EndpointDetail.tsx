@@ -1,6 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Cpu, HardDrive, MonitorCog, RotateCcw, Ticket } from "lucide-react";
 import { useEndpointDetail } from "@/hooks/useEndpointQueries";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,15 @@ export default function EndpointDetail() {
   const { id = "" } = useParams();
   const { detail, drives, updates, alerts, measurements, tickets } = useEndpointDetail(id);
   const e = detail.data;
+
+  useDetalleUbicacion(
+    e
+      ? {
+          etiqueta: e.hostname || e.id,
+          copiar: e.id,
+        }
+      : null,
+  );
 
   if (detail.isLoading) {
     return (

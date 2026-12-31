@@ -52,6 +52,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { supabase } from "@/integrations/supabase/client";
 import { AdjuntosSection } from "@/components/servicios/AdjuntosSection";
 import { EstadoPagoBadge, EstadoSuscripcionBadge } from "@/components/servicios/EstadoBadge";
@@ -122,6 +123,15 @@ const SuscripcionDetail: React.FC = () => {
     },
     staleTime: 10 * 60 * 1000,
   });
+
+  useDetalleUbicacion(
+    sub
+      ? {
+          etiqueta: sub.nombre,
+          copiar: sub.id,
+        }
+      : null,
+  );
 
   const invalidar = () => {
     queryClient.invalidateQueries({ queryKey: ["subscription", id] });

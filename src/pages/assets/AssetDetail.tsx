@@ -20,6 +20,7 @@ import { TransferDetailModal } from "@/components/transfers/TransferDetailModal"
 import { transferService } from "@/services/transferService";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDetalleUbicacion } from "@/contexts/LocationContext";
 
 interface AssetDetailRow {
   id: string;
@@ -68,6 +69,19 @@ export default function AssetDetail() {
     queryFn: () => transferService.getAssetTransferHistory(id!),
     enabled: !!id,
   });
+
+  useDetalleUbicacion(
+    asset
+      ? {
+          etiqueta:
+            asset.description ||
+            [asset.brand, asset.model].filter(Boolean).join(" ").trim() ||
+            asset.serial_number ||
+            asset.id,
+          copiar: asset.id,
+        }
+      : null,
+  );
 
   if (isLoading || !asset) {
     return (

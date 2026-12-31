@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -75,6 +75,7 @@ import { useMyQuizzes } from "@/hooks/useQuizQueries";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { usePlatformIdentity } from "@/hooks/usePlatformIdentity";
 import { useModules } from "@/hooks/useModules";
+import { useUbicacionApp } from "@/contexts/LocationContext";
 
 type NavItem = {
   title: string;
@@ -94,8 +95,9 @@ type NavItemProps = {
 
 const NAV_LAYOUT_CLASS = "h-8 text-[13px] rounded-lg [&>svg]:text-current";
 const NAV_IDLE_CLASS = "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100";
-const ACTIVE_NAV_CLASS = "bg-indigo-500/10 text-indigo-400 font-medium rounded-lg";
-const NAV_TRIGGER_CLASS = `${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS} data-[state=open]:text-slate-200`;
+const ACTIVE_NAV_CLASS = "bg-indigo-500/15 text-indigo-400 font-medium rounded-lg";
+const NAV_TRIGGER_IDLE_CLASS = `${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS} data-[state=open]:text-slate-200`;
+const NAV_TRIGGER_ACTIVE_CLASS = `${NAV_LAYOUT_CLASS} ${ACTIVE_NAV_CLASS} hover:bg-indigo-500/20 hover:text-indigo-300 data-[state=open]:text-indigo-400`;
 const GROUP_LABEL_CLASS =
   "text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 mt-5 mb-1.5 group-data-[collapsible=icon]:hidden";
 const SUB_MENU_CLASS = "ml-3.5 mr-1 gap-0.5 border-slate-800/70 py-0.5";
@@ -113,10 +115,14 @@ const esRutaActiva = (pathname: string, path: string, end = false) => {
 
 const LeafNavItem: React.FC<NavItemProps> = ({ item, pathname, onNavigate }) => {
   const activo = esRutaActiva(pathname, item.path, item.end);
+  const ubicacion = useUbicacionApp();
+  const tooltip = activo
+    ? ubicacion.migas.map((miga) => miga.etiqueta).join(" · ")
+    : item.title;
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip={item.title} className={clasesItem(activo)}>
+      <SidebarMenuButton asChild tooltip={tooltip} className={clasesItem(activo)}>
         <NavLink to={item.path} end={item.end} onClick={onNavigate}>
           <item.icon className="h-4 w-4 shrink-0" />
           <span className="flex-1 truncate">{item.title}</span>
@@ -151,6 +157,8 @@ type CollapsibleMenuProps = {
   icon: LucideIcon;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  activo?: boolean;
+  tooltipActivo?: string;
   children: React.ReactNode;
 };
 
@@ -159,16 +167,23 @@ const CollapsibleMenu: React.FC<CollapsibleMenuProps> = ({
   icon: Icon,
   open,
   onOpenChange,
+  activo = false,
+  tooltipActivo,
   children,
 }) => (
   <Collapsible open={open} onOpenChange={onOpenChange}>
     <SidebarMenuItem>
       <CollapsibleTrigger asChild>
-        <SidebarMenuButton tooltip={title} className={NAV_TRIGGER_CLASS}>
+        <SidebarMenuButton
+          tooltip={activo ? tooltipActivo || title : title}
+          className={activo ? NAV_TRIGGER_ACTIVE_CLASS : NAV_TRIGGER_IDLE_CLASS}
+        >
           <Icon className="h-4 w-4 shrink-0" />
           <span className="flex-1 truncate">{title}</span>
           <ChevronDown
-            className={`ml-auto h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`ml-auto h-3.5 w-3.5 shrink-0 transition-transform ${
+              activo ? "text-indigo-400" : "text-slate-500"
+            } ${open ? "rotate-180" : ""}`}
           />
         </SidebarMenuButton>
       </CollapsibleTrigger>
@@ -181,12 +196,25 @@ type SubGroupTriggerProps = {
   item: NavItem;
   open: boolean;
   onNavigate: () => void;
+  activo?: boolean;
 };
 
-const SubGroupTrigger: React.FC<SubGroupTriggerProps> = ({ item, open, onNavigate }) => (
+const SubGroupTrigger: React.FC<SubGroupTriggerProps> = ({
+  item,
+  open,
+  onNavigate,
+  activo = false,
+}) => (
   <SidebarMenuSubItem>
     <CollapsibleTrigger asChild>
-      <SidebarMenuSubButton asChild className={`${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS}`}>
+      <SidebarMenuSubButton
+        asChild
+        className={
+          activo
+            ? `${NAV_LAYOUT_CLASS} ${ACTIVE_NAV_CLASS} hover:bg-indigo-500/20 hover:text-indigo-300`
+            : `${NAV_LAYOUT_CLASS} ${NAV_IDLE_CLASS}`
+        }
+      >
         <NavLink to={item.path} end={item.end} onClick={onNavigate}>
           <item.icon className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{item.title}</span>
@@ -207,6 +235,8 @@ const AppSidebar: React.FC = () => {
   const { data: portalIdentity } = usePortalIdentity();
   const { data: platformIdentity } = usePlatformIdentity();
   const { estaHabilitado } = useModules();
+  const ubicacion = useUbicacionApp();
+  const ubicacionTexto = ubicacion.migas.map((miga) => miga.etiqueta).join(" · ");
 
   const getInitials = (name: string) => {
     return name
@@ -274,12 +304,50 @@ const AppSidebar: React.FC = () => {
   const [gestionOpen, setGestionOpen] = useState(
     location.pathname.startsWith("/gestion") || location.pathname.startsWith("/reportes"),
   );
-  const [minutasOpen, setMinutasOpen] = useState(location.pathname.startsWith("/gestion/minutas"));
+  const [minutasOpen, setMinutasOpen] = useState(
+    location.pathname.startsWith("/gestion/minutas") ||
+      location.pathname.startsWith("/gestion/series") ||
+      location.pathname.startsWith("/gestion/plantillas"),
+  );
   const [acuerdosOpen, setAcuerdosOpen] = useState(
     location.pathname.startsWith("/gestion/acuerdos"),
   );
   const [eosOpen, setEosOpen] = useState(location.pathname.startsWith("/gestion/eos"));
   const [reportesOpen, setReportesOpen] = useState(location.pathname.startsWith("/reportes"));
+
+  const dentroDe = (prefijo: string) => {
+    const ruta = location.pathname;
+    return ruta === prefijo || ruta.startsWith(`${prefijo}/`);
+  };
+
+  const grupoActivo = (...prefijos: string[]) => prefijos.some((prefijo) => dentroDe(prefijo));
+
+  // Auto-expansión inteligente: al entrar directo a una URL hija, abre sus grupos padre.
+  useEffect(() => {
+    const ruta = location.pathname;
+    const enRuta = (prefijo: string) => ruta === prefijo || ruta.startsWith(`${prefijo}/`);
+
+    if (enRuta("/activos") || enRuta("/equipos/remoto") || enRuta("/inventory/transfers")) {
+      setInventarioOpen(true);
+    }
+    if (enRuta("/inventory/transfers")) setTransfersOpen(true);
+    if (enRuta("/compras") || enRuta("/consulta-compras") || enRuta("/proveedores")) {
+      setComprasOpen(true);
+    }
+    if (enRuta("/consulta-toners") || enRuta("/toners")) setTonerOpen(true);
+    if (enRuta("/mantenimiento")) setMaintenanceOpen(true);
+    if (enRuta("/endpoints")) setEndpointsOpen(true);
+    if (enRuta("/helpdesk")) setHelpdeskOpen(true);
+    if (enRuta("/portal")) setPortalOpen(true);
+    if (enRuta("/ai-assistant")) setAiOpen(true);
+    if (enRuta("/gestion") || enRuta("/reportes")) setGestionOpen(true);
+    if (enRuta("/gestion/minutas") || enRuta("/gestion/series") || enRuta("/gestion/plantillas")) {
+      setMinutasOpen(true);
+    }
+    if (enRuta("/gestion/acuerdos")) setAcuerdosOpen(true);
+    if (enRuta("/gestion/eos")) setEosOpen(true);
+    if (enRuta("/reportes")) setReportesOpen(true);
+  }, [location.pathname]);
 
   const { data: myQuizzes = [] } = useMyQuizzes();
   const activeQuizCount = myQuizzes.filter(
@@ -572,7 +640,7 @@ const AppSidebar: React.FC = () => {
               <span className="truncate text-sm font-semibold tracking-tight text-slate-100">
                 Komanda
               </span>
-              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.80</span>
+              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.81</span>
             </div>
             <span className="truncate text-[11px] leading-tight text-slate-500">
               {subtituloMarca}
@@ -626,6 +694,8 @@ const AppSidebar: React.FC = () => {
                     icon={Headset}
                     open={helpdeskOpen}
                     onOpenChange={setHelpdeskOpen}
+                    activo={grupoActivo("/helpdesk")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {helpdeskItems
@@ -649,6 +719,8 @@ const AppSidebar: React.FC = () => {
                     icon={LifeBuoy}
                     open={portalOpen}
                     onOpenChange={setPortalOpen}
+                    activo={grupoActivo("/portal")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {portalItems.map((item) => (
@@ -670,6 +742,8 @@ const AppSidebar: React.FC = () => {
                     icon={Package}
                     open={inventarioOpen}
                     onOpenChange={setInventarioOpen}
+                    activo={grupoActivo("/activos", "/equipos/remoto", "/inventory/transfers")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {inventarioItems
@@ -695,6 +769,7 @@ const AppSidebar: React.FC = () => {
                           }}
                           open={transfersOpen}
                           onNavigate={handleNavClick}
+                          activo={grupoActivo("/inventory/transfers")}
                         />
                       </SidebarMenuSub>
                       <CollapsibleContent>
@@ -722,6 +797,8 @@ const AppSidebar: React.FC = () => {
                     icon={ShoppingCart}
                     open={comprasOpen}
                     onOpenChange={setComprasOpen}
+                    activo={grupoActivo("/compras", "/consulta-compras", "/proveedores")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {comprasItems
@@ -745,6 +822,8 @@ const AppSidebar: React.FC = () => {
                     icon={Printer}
                     open={tonerOpen}
                     onOpenChange={setTonerOpen}
+                    activo={grupoActivo("/consulta-toners", "/toners")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {tonerItems
@@ -777,6 +856,8 @@ const AppSidebar: React.FC = () => {
                     icon={Wrench}
                     open={maintenanceOpen}
                     onOpenChange={setMaintenanceOpen}
+                    activo={grupoActivo("/mantenimiento")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {maintenanceItems
@@ -800,6 +881,8 @@ const AppSidebar: React.FC = () => {
                     icon={Monitor}
                     open={endpointsOpen}
                     onOpenChange={setEndpointsOpen}
+                    activo={grupoActivo("/endpoints")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {endpointsItems
@@ -842,6 +925,8 @@ const AppSidebar: React.FC = () => {
                     icon={Bot}
                     open={aiOpen}
                     onOpenChange={setAiOpen}
+                    activo={grupoActivo("/ai-assistant")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     <SidebarMenuSub className={SUB_MENU_CLASS}>
                       {aiItems
@@ -865,6 +950,8 @@ const AppSidebar: React.FC = () => {
                     icon={ClipboardList}
                     open={gestionOpen}
                     onOpenChange={setGestionOpen}
+                    activo={grupoActivo("/gestion", "/reportes")}
+                    tooltipActivo={ubicacionTexto}
                   >
                     {/* Trivias y Encuestas - solo admin */}
                     {isAdmin && estaHabilitado("trivias") && (
@@ -893,6 +980,11 @@ const AppSidebar: React.FC = () => {
                             }}
                             open={minutasOpen}
                             onNavigate={handleNavClick}
+                            activo={grupoActivo(
+                              "/gestion/minutas",
+                              "/gestion/series",
+                              "/gestion/plantillas",
+                            )}
                           />
                         </SidebarMenuSub>
                         <CollapsibleContent>
@@ -941,6 +1033,7 @@ const AppSidebar: React.FC = () => {
                             }}
                             open={acuerdosOpen}
                             onNavigate={handleNavClick}
+                            activo={grupoActivo("/gestion/acuerdos")}
                           />
                         </SidebarMenuSub>
                         <CollapsibleContent>
@@ -1001,6 +1094,7 @@ const AppSidebar: React.FC = () => {
                             }}
                             open={eosOpen}
                             onNavigate={handleNavClick}
+                            activo={grupoActivo("/gestion/eos")}
                           />
                         </SidebarMenuSub>
                         <CollapsibleContent>
@@ -1088,6 +1182,7 @@ const AppSidebar: React.FC = () => {
                             }}
                             open={reportesOpen}
                             onNavigate={handleNavClick}
+                            activo={grupoActivo("/reportes")}
                           />
                         </SidebarMenuSub>
                         <CollapsibleContent>
