@@ -49,16 +49,27 @@ export function Combobox({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={cn("w-[280px] p-0", contentClassName)}>
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} />
+      <PopoverContent
+        className={cn(
+          "w-[280px] rounded-xl border border-white/[0.08] bg-[#171C2A] p-0 text-slate-100 shadow-2xl shadow-black/60",
+          contentClassName,
+        )}
+      >
+        <Command className="bg-transparent text-slate-100 [&_[cmdk-input-wrapper]]:border-white/[0.08] [&_[cmdk-group-heading]]:text-slate-500">
+          <CommandInput
+            placeholder={searchPlaceholder}
+            className="text-slate-100 placeholder:text-slate-500"
+          />
           <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
+            <CommandEmpty className="py-6 text-center text-xs text-slate-500">
+              {emptyText}
+            </CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
                   value={option.label}
+                  className="rounded-lg text-slate-100 data-[selected='true']:bg-white/[0.08] data-[selected='true']:text-slate-100"
                   onSelect={() => {
                     onChange(option.value === value ? "" : option.value);
                     setOpen(false);

@@ -42,6 +42,25 @@ import {
 } from "@/types/helpdesk";
 import { getCalculatedPriorityConfig, getPolicyPlanConfig, formatSLADueAt } from "@/types/helpdesk";
 import { cn } from "@/lib/utils";
+import { InfoTooltip } from "@/components/intelligence-dashboard/InfoTooltip";
+import {
+  TICKET_BUTTON_OUTLINE,
+  TICKET_BUTTON_PRIMARY,
+  TICKET_INPUT,
+  TICKET_LABEL,
+  TICKET_MODAL_BODY,
+  TICKET_MODAL_CONTENT,
+  TICKET_MODAL_DESCRIPTION,
+  TICKET_MODAL_FOOTER,
+  TICKET_MODAL_HEADER,
+  TICKET_MODAL_TITLE,
+  TICKET_SECTION,
+  TICKET_SECTION_TITLE,
+  TICKET_SELECT_CONTENT,
+  TICKET_SELECT_ITEM,
+  TICKET_SELECT_TRIGGER,
+  TICKET_TEXTAREA,
+} from "./ticketModalStyles";
 
 interface CreateTicketDialogProps {
   open: boolean;
@@ -284,110 +303,21 @@ export function CreateTicketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>Crear Nuevo Ticket</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={TICKET_MODAL_CONTENT}>
+        <DialogHeader className={TICKET_MODAL_HEADER}>
+          <DialogTitle className={TICKET_MODAL_TITLE}>Crear Nuevo Ticket</DialogTitle>
+          <DialogDescription className={TICKET_MODAL_DESCRIPTION}>
             Selecciona el contacto y sucursal para calcular automáticamente la prioridad y SLA según la póliza.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto pr-4">
-          <div className="space-y-4 pb-4">
+        <div className={TICKET_MODAL_BODY}>
+          <div className="space-y-4 pb-1">
+            {/* Contacto primero: la póliza y el SLA se calculan desde el inicio */}
             <div className="space-y-2">
-              <Label htmlFor="title">Título *</Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="Título del ticket"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Descripción *</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Describe el problema o solicitud..."
-                rows={4}
-                required
-              />
-            </div>
-
-            {/* Clasificación explícita de la comunicación documentada (opcional) */}
-            <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
-              <div>
-                <p className="text-sm font-medium">Comunicación con el cliente (opcional)</p>
-                <p className="text-xs text-muted-foreground">
-                  Si documentaste un correo, llamada, WhatsApp o atención presencial, selecciona
-                  el canal real para que se analice como experiencia. Si no indicas canal y rol,
-                  la descripción no se analizará como experiencia. El canal Manual no implica
-                  voz del cliente por sí solo.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="interaction_channel">Canal de atención</Label>
-                  <Select
-                    value={formData.interaction_channel || "unspecified"}
-                    onValueChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        interaction_channel: value === "unspecified" ? "" : (value as InteractionChannel),
-                      }))
-                    }
-                  >
-                    <SelectTrigger id="interaction_channel">
-                      <SelectValue placeholder="No especificado" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unspecified">No especificado</SelectItem>
-                      {INTERACTION_CHANNEL_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="interaction_role">Contenido de la descripción</Label>
-                  <Select
-                    value={formData.interaction_role || "unspecified"}
-                    onValueChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        interaction_role: value === "unspecified" ? "" : (value as InteractionRole),
-                      }))
-                    }
-                  >
-                    <SelectTrigger id="interaction_role">
-                      <SelectValue placeholder="Sin clasificar" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unspecified">Sin clasificar</SelectItem>
-                      {INTERACTION_ROLE_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Solo se analiza como voz del cliente cuando se indica un canal y que la
-                descripción documenta una comunicación del cliente. Las notas internas no se
-                analizan; el canal y el rol se guardan de forma independiente.
-              </p>
-            </div>
-
-            {/* Contact Selection: autocomplete con búsqueda remota + alta al vuelo */}
-            <div className="space-y-2">
-              <Label htmlFor="contact">Contacto / Usuario Solicitante *</Label>
+              <Label htmlFor="contact" className={TICKET_LABEL}>
+                Contacto / Usuario Solicitante *
+              </Label>
               <ContactLookupCombobox
                 inputId="contact"
                 value={formData.contact_id}
@@ -399,9 +329,9 @@ export function CreateTicketDialog({
             {/* Branch Selection - only show after contact selected */}
             {formData.contact_id && (
               <div className="space-y-2">
-                <Label htmlFor="branch" className="flex items-center gap-1">
+                <Label htmlFor="branch" className={cn(TICKET_LABEL, "flex items-center gap-1")}>
                   Sucursal / Unidad de Negocio *
-                  {branchesLoading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                  {branchesLoading && <Loader2 className="h-3 w-3 animate-spin text-slate-500" />}
                 </Label>
                 <Combobox
                   value={formData.branch_id}
@@ -409,31 +339,30 @@ export function CreateTicketDialog({
                     setFormData((prev) => ({ ...prev, branch_id: value }));
                     setCalculatedPriority(null);
                   }}
-                  options={[
-                    { value: "", label: "Seleccionar sucursal..." },
-                    ...(accessibleBranches?.map((branch: AccessibleBranch) => ({
+                  options={
+                    accessibleBranches?.map((branch: AccessibleBranch) => ({
                       value: branch.branch_id,
                       label: `${branch.branch_name} (${branch.account_name})`,
-                    })) || []),
-                  ]}
+                    })) || []
+                  }
                   placeholder="Seleccionar sucursal"
                   searchPlaceholder="Buscar sucursal..."
                   emptyText={branchesLoading ? "Cargando..." : "No hay sucursales accesibles para este contacto"}
-                  className="w-full"
+                  className={cn(TICKET_SELECT_TRIGGER, "w-full justify-between font-normal")}
                 />
               </div>
             )}
 
             {/* Policy Badge & Calculated Priority - show when branch selected */}
             {formData.branch_id && selectedBranch && (
-              <div className="space-y-3 p-4 rounded-lg border bg-muted/30">
+              <div className="space-y-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
                 <div className="flex items-center gap-3 flex-wrap">
                   {/* Policy Badge */}
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">Póliza:</span>
+                    <span className="text-xs font-medium text-slate-400">Póliza:</span>
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border",
+                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border",
                         selectedBranch.policy_color_hex
                       )}
                       style={{
@@ -444,13 +373,13 @@ export function CreateTicketDialog({
                     >
                       {selectedBranch.policy_name}
                       {selectedBranch.is_expired && (
-                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
+                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border border-red-500/20 bg-red-500/15 text-red-300">
                           <AlertCircle className="h-3 w-3" />
                           VENCIDA
                         </span>
                       )}
                       {selectedBranch.account_is_delinquent && (
-                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700">
+                        <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border border-amber-500/20 bg-amber-500/15 text-amber-300">
                           <AlertTriangle className="h-3 w-3" />
                           CUENTA MOROSA
                         </span>
@@ -459,36 +388,36 @@ export function CreateTicketDialog({
                   </div>
 
                   {/* SLA Info */}
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
                     <span>SLA respuesta: {selectedBranch.policy_sla_response_minutes} min</span>
-                    <span className="text-gray-300">|</span>
+                    <span className="text-slate-700">|</span>
                     <span>Peso prioridad: {selectedBranch.policy_priority_weight}</span>
                   </div>
                 </div>
 
                 {/* Incident Severity Selector */}
                 <div className="space-y-2">
-                  <Label htmlFor="severity" className="flex items-center gap-1">
+                  <Label htmlFor="severity" className={cn(TICKET_LABEL, "flex items-center gap-1")}>
                     Severidad del Incidente *
-                    <Info className="h-3 w-3 text-muted-foreground" aria-label="La severidad combinada con la póliza determina la prioridad final" />
+                    <Info className="h-3 w-3 text-slate-500" aria-label="La severidad combinada con la póliza determina la prioridad final" />
                   </Label>
                   <Select
                     value={formData.incident_severity}
                     onValueChange={(value) => setFormData((prev) => ({ ...prev, incident_severity: value as IncidentSeverity }))}
                     disabled={isCalculating}
                   >
-                    <SelectTrigger id="severity">
+                    <SelectTrigger id="severity" className={TICKET_SELECT_TRIGGER}>
                       <SelectValue placeholder="Seleccionar severidad" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className={TICKET_SELECT_CONTENT}>
                       {INCIDENT_SEVERITIES.map((sev) => (
-                        <SelectItem key={sev.value} value={sev.value}>
+                        <SelectItem key={sev.value} value={sev.value} className={TICKET_SELECT_ITEM}>
                           <div className="flex flex-col gap-1 min-w-[280px]">
-                            <span className="flex items-center gap-2 font-medium">
+                            <span className="flex items-center gap-2 font-medium text-slate-100">
                               {sev.icon}
                               {sev.label}
                             </span>
-                            <span className="text-xs text-muted-foreground pl-6">{sev.description}</span>
+                            <span className="text-xs text-slate-400 pl-6">{sev.description}</span>
                           </div>
                         </SelectItem>
                       ))}
@@ -498,25 +427,25 @@ export function CreateTicketDialog({
 
                 {/* Calculated Priority Display */}
                 {isCalculating && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     <span>Calculando prioridad y SLA...</span>
                   </div>
                 )}
 
                 {calculatedPriority && !isCalculating && (
-                  <div className="space-y-2 pt-2 border-t">
+                  <div className="space-y-2 border-t border-white/[0.06] pt-3">
                     <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-xs font-medium text-muted-foreground">Prioridad calculada:</span>
+                      <span className="text-xs font-medium text-slate-400">Prioridad calculada:</span>
                       <span className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border",
+                        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border",
                         calculatedPriority.requires_admin_clearance
-                          ? "bg-red-100 text-red-700 border-red-300"
-                          : "bg-primary/10 text-primary border-primary"
+                          ? "border-red-500/20 bg-red-500/10 text-red-300"
+                          : "border-indigo-500/30 bg-indigo-500/10 text-indigo-300"
                       )}>
                         {calculatedPriority.calculated_priority.replace("_", " ")}
                         {calculatedPriority.requires_admin_clearance && (
-                          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
+                          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border border-red-500/20 bg-red-500/15 text-red-300">
                             <Shield className="h-3 w-3" />
                             REQUIERE AUTORIZACIÓN ADMIN
                           </span>
@@ -524,15 +453,15 @@ export function CreateTicketDialog({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
+                    <div className="flex items-center gap-4 text-xs text-slate-400 flex-wrap">
                       <span className="flex items-center gap-1">
                         <Info className="h-3 w-3" />
                         SLA límite: {formatSLADueAt(calculatedPriority.sla_due_at).text}
                         {formatSLADueAt(calculatedPriority.sla_due_at).isWarning && (
-                          <span className="text-amber-600 font-medium">(⚠ Próximo a vencer)</span>
+                          <span className="text-amber-400 font-medium">(⚠ Próximo a vencer)</span>
                         )}
                         {formatSLADueAt(calculatedPriority.sla_due_at).isOverdue && (
-                          <span className="text-red-600 font-medium">(🔴 VENCIDO)</span>
+                          <span className="text-red-400 font-medium">(🔴 VENCIDO)</span>
                         )}
                       </span>
                       <span className="flex items-center gap-1">
@@ -545,19 +474,114 @@ export function CreateTicketDialog({
               </div>
             )}
 
+            <div className="space-y-2">
+              <Label htmlFor="title" className={TICKET_LABEL}>Título *</Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                placeholder="Título del ticket"
+                required
+                className={TICKET_INPUT}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description" className={TICKET_LABEL}>Descripción *</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Describe el problema o solicitud..."
+                rows={4}
+                required
+                className={TICKET_TEXTAREA}
+              />
+            </div>
+
+            {/* Clasificación explícita de la comunicación documentada (opcional) */}
+            <div className={TICKET_SECTION}>
+              <div className="flex items-center gap-1.5">
+                <p className={TICKET_SECTION_TITLE}>Comunicación con el cliente (opcional)</p>
+                <InfoTooltip label="Qué significa la comunicación con el cliente">
+                  <p>
+                    Si documentaste un correo, llamada, WhatsApp o atención presencial, selecciona
+                    el canal real para que se analice como experiencia. Si no indicas canal y rol,
+                    la descripción no se analizará como experiencia. El canal Manual no implica
+                    voz del cliente por sí solo.
+                  </p>
+                  <p>
+                    Solo se analiza como voz del cliente cuando se indica un canal y que la
+                    descripción documenta una comunicación del cliente. Las notas internas no se
+                    analizan; el canal y el rol se guardan de forma independiente.
+                  </p>
+                </InfoTooltip>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="interaction_channel" className={TICKET_LABEL}>Canal de atención</Label>
+                  <Select
+                    value={formData.interaction_channel || "unspecified"}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        interaction_channel: value === "unspecified" ? "" : (value as InteractionChannel),
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="interaction_channel" className={TICKET_SELECT_TRIGGER}>
+                      <SelectValue placeholder="No especificado" />
+                    </SelectTrigger>
+                    <SelectContent className={TICKET_SELECT_CONTENT}>
+                      <SelectItem value="unspecified" className={TICKET_SELECT_ITEM}>No especificado</SelectItem>
+                      {INTERACTION_CHANNEL_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value} className={TICKET_SELECT_ITEM}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="interaction_role" className={TICKET_LABEL}>Contenido de la descripción</Label>
+                  <Select
+                    value={formData.interaction_role || "unspecified"}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        interaction_role: value === "unspecified" ? "" : (value as InteractionRole),
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="interaction_role" className={TICKET_SELECT_TRIGGER}>
+                      <SelectValue placeholder="Sin clasificar" />
+                    </SelectTrigger>
+                    <SelectContent className={TICKET_SELECT_CONTENT}>
+                      <SelectItem value="unspecified" className={TICKET_SELECT_ITEM}>Sin clasificar</SelectItem>
+                      {INTERACTION_ROLE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value} className={TICKET_SELECT_ITEM}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
             {/* Category Selection */}
             <div className="space-y-2">
-              <Label htmlFor="category">Categoría *</Label>
+              <Label htmlFor="category" className={TICKET_LABEL}>Categoría *</Label>
               <Select value={formData.category_id} onValueChange={handleCategoryChange}>
-                <SelectTrigger id="category">
+                <SelectTrigger id="category" className={TICKET_SELECT_TRIGGER}>
                   <SelectValue placeholder="Seleccionar categoría" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className={TICKET_SELECT_CONTENT}>
                   {categories?.map((category: TicketCategory) => (
-                    <SelectItem key={category.id} value={category.id}>
+                    <SelectItem key={category.id} value={category.id} className={TICKET_SELECT_ITEM}>
                       <div className="flex items-center gap-2">
                         <span
-                          className="h-3 w-3 rounded-full"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: category.color || "#888" }}
                         />
                         {category.name}
@@ -569,7 +593,7 @@ export function CreateTicketDialog({
 
               {/* Indicador de clasificación con IA */}
               {isClassifying && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
                   <Loader2 className="h-3 w-3 animate-spin" />
                   <span>Analizando con IA...</span>
                 </div>
@@ -578,7 +602,7 @@ export function CreateTicketDialog({
               {suggestion && (
                 <div className="space-y-1">
                   <div
-                    className="flex items-center gap-2 text-sm px-3 py-2 rounded-md border"
+                    className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border"
                     style={{
                       backgroundColor: `${suggestion.category_color}15`,
                       borderColor: suggestion.category_color,
@@ -595,10 +619,10 @@ export function CreateTicketDialog({
                       className={cn(
                         "text-xs ml-auto font-medium",
                         suggestion.confidence < CONFIDENCE_LOW_WARNING
-                          ? "text-red-500"
+                          ? "text-red-400"
                           : suggestion.confidence < CONFIDENCE_AUTO_APPLY
-                            ? "text-amber-500"
-                            : "text-muted-foreground"
+                            ? "text-amber-400"
+                            : "text-slate-400"
                       )}
                     >
                       {Math.round(suggestion.confidence * 100)}% confianza
@@ -609,13 +633,13 @@ export function CreateTicketDialog({
                         clearSuggestion();
                         setFormData((prev) => ({ ...prev, category_id: "" }));
                       }}
-                      className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                      className="text-slate-400 hover:text-slate-100 transition-colors shrink-0"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
                   {suggestion.confidence < CONFIDENCE_AUTO_APPLY && !formData.category_id && (
-                    <div className="flex items-center gap-2 text-xs text-amber-600 px-1">
+                    <div className="flex items-center gap-2 text-xs text-amber-400 px-1">
                       <AlertTriangle className="h-3 w-3" />
                       <span>Confianza baja. Selecciona una categoría manualmente o </span>
                       <button
@@ -639,8 +663,8 @@ export function CreateTicketDialog({
             {/* Asset Selection */}
             {formData.category_id && categoryRequiresAsset && (
               <div className="space-y-2">
-                <Label htmlFor="asset" className="flex items-center gap-2">
-                  <Monitor className="h-4 w-4" />
+                <Label htmlFor="asset" className={cn(TICKET_LABEL, "flex items-center gap-2")}>
+                  <Monitor className="h-4 w-4 text-slate-400" />
                   Equipo Afectado
                 </Label>
                 <Combobox
@@ -656,14 +680,14 @@ export function CreateTicketDialog({
                   placeholder="Seleccionar equipo"
                   searchPlaceholder="Buscar equipo..."
                   emptyText={assetsLoading ? "Cargando..." : "No se encontraron equipos"}
-                  className="w-full"
+                  className={cn(TICKET_SELECT_TRIGGER, "w-full justify-between font-normal")}
                 />
               </div>
             )}
 
             {/* Assignment */}
             <div className="space-y-2">
-              <Label htmlFor="assigned_to">Asignar a (opcional)</Label>
+              <Label htmlFor="assigned_to" className={TICKET_LABEL}>Asignar a (opcional)</Label>
               <Combobox
                 value={formData.assigned_to}
                 onChange={(value) => setFormData({ ...formData, assigned_to: value })}
@@ -677,14 +701,19 @@ export function CreateTicketDialog({
                 placeholder="Sin asignar"
                 searchPlaceholder="Buscar usuario..."
                 emptyText="No se encontró el usuario."
-                className="w-full"
+                className={cn(TICKET_SELECT_TRIGGER, "w-full justify-between font-normal")}
               />
             </div>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+        <DialogFooter className={TICKET_MODAL_FOOTER}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            className={TICKET_BUTTON_OUTLINE}
+          >
             Cancelar
           </Button>
           <Button
@@ -704,6 +733,7 @@ export function CreateTicketDialog({
               isSubmitting ||
               isCalculating
             }
+            className={TICKET_BUTTON_PRIMARY}
           >
             {isSubmitting ? (
               <>

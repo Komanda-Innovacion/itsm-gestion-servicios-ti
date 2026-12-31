@@ -151,21 +151,21 @@ export function QuickCreateContactForm({
   };
 
   const selectClassName =
-    "flex h-9 w-full items-center rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+    "flex h-9 w-full items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 [&>option]:bg-[#171C2A] [&>option]:text-slate-100";
 
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 text-slate-100">
       <div className="flex items-center gap-2">
-        <UserPlus className="h-4 w-4 text-primary" />
-        <h4 className="type-section-title">Crear nuevo contacto</h4>
-        <span className="type-meta">
+        <UserPlus className="h-4 w-4 text-indigo-400" />
+        <h4 className="text-sm font-semibold tracking-tight text-slate-100">Crear nuevo contacto</h4>
+        <span className="text-xs text-slate-400">
           Se guarda y queda seleccionado en este formulario.
         </span>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="ml-auto h-7 w-7"
+          className="ml-auto h-7 w-7 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100"
           onClick={onCancel}
           aria-label="Cancelar creación de contacto"
         >
@@ -175,17 +175,18 @@ export function QuickCreateContactForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="quick-contact-name">Nombre completo *</Label>
+          <Label htmlFor="quick-contact-name" className="text-xs font-medium text-slate-300">Nombre completo *</Label>
           <Input
             id="quick-contact-name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Ej: María González"
             autoFocus
+            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="quick-contact-role">Rol</Label>
+          <Label htmlFor="quick-contact-role" className="text-xs font-medium text-slate-300">Rol</Label>
           <select
             id="quick-contact-role"
             value={role}
@@ -203,42 +204,44 @@ export function QuickCreateContactForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="quick-contact-phone">Teléfono</Label>
+          <Label htmlFor="quick-contact-phone" className="text-xs font-medium text-slate-300">Teléfono</Label>
           <Input
             id="quick-contact-phone"
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Ej: +52 55 1234 5678"
+            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="quick-contact-email">Correo</Label>
+          <Label htmlFor="quick-contact-email" className="text-xs font-medium text-slate-300">Correo</Label>
           <Input
             id="quick-contact-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Ej: maria@empresa.com"
+            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </div>
       </div>
 
       {/* Cuenta / empresa */}
       <div className="space-y-1.5">
-        <Label htmlFor="quick-contact-account">Cuenta / Empresa *</Label>
+        <Label htmlFor="quick-contact-account" className="text-xs font-medium text-slate-300">Cuenta / Empresa *</Label>
         {accountMode === "existing" ? (
           selectedAccount ? (
-            <div className="flex items-center gap-2 rounded-md border bg-background px-3 py-2">
-              <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="flex-1 truncate text-sm font-medium">
+            <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2">
+              <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
+              <span className="flex-1 truncate text-sm font-medium text-slate-100">
                 {selectedAccount.commercial_name}
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6"
+                className="h-6 w-6 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100"
                 onClick={handleClearAccount}
                 aria-label="Cambiar cuenta"
               >
@@ -253,16 +256,17 @@ export function QuickCreateContactForm({
                 onChange={(e) => setAccountQuery(e.target.value)}
                 placeholder="Buscar cuenta por nombre o RFC..."
                 autoComplete="off"
+                className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
               {searchingAccounts && (
-                <p className="type-meta flex items-center gap-2">
+                <p className="flex items-center gap-2 text-xs text-slate-400">
                   <Loader2 className="h-3 w-3 animate-spin" /> Buscando cuentas…
                 </p>
               )}
               {!searchingAccounts && debouncedAccountQuery.trim().length >= 2 && (
-                <div className="max-h-36 overflow-y-auto rounded-md border bg-background">
+                <div className="max-h-36 overflow-y-auto rounded-lg border border-white/[0.08] bg-[#171C2A]">
                   {accountResults.length === 0 ? (
-                    <p className="type-meta px-3 py-2">
+                    <p className="px-3 py-2 text-xs text-slate-400">
                       Sin coincidencias. Puedes crear una cuenta nueva abajo.
                     </p>
                   ) : (
@@ -271,11 +275,11 @@ export function QuickCreateContactForm({
                         key={account.id}
                         type="button"
                         onClick={() => handleSelectAccount(account)}
-                        className="block w-full px-3 py-2 text-left text-sm hover:bg-accent"
+                        className="block w-full px-3 py-2 text-left text-sm text-slate-100 transition-colors hover:bg-white/[0.08]"
                       >
                         <span className="font-medium">{account.commercial_name}</span>
                         {account.rfc && (
-                          <span className="ml-2 text-xs text-muted-foreground">{account.rfc}</span>
+                          <span className="ml-2 text-xs text-slate-400">{account.rfc}</span>
                         )}
                       </button>
                     ))
@@ -285,7 +289,7 @@ export function QuickCreateContactForm({
               <button
                 type="button"
                 onClick={() => setAccountMode("new")}
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200 hover:underline"
               >
                 ¿No existe? Crear una cuenta nueva
               </button>
@@ -299,11 +303,12 @@ export function QuickCreateContactForm({
               onChange={(e) => setNewAccountName(e.target.value)}
               placeholder="Nombre comercial de la cuenta nueva"
               autoComplete="off"
+              className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
             <button
               type="button"
               onClick={() => setAccountMode("existing")}
-              className="text-xs font-medium text-primary hover:underline"
+              className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200 hover:underline"
             >
               Mejor usar una cuenta existente
             </button>
@@ -314,7 +319,7 @@ export function QuickCreateContactForm({
       {/* Sucursal */}
       {accountMode === "existing" && selectedAccount && !allBranchesAccess && (
         <div className="space-y-1.5">
-          <Label htmlFor="quick-contact-branch">Sucursal *</Label>
+          <Label htmlFor="quick-contact-branch" className="text-xs font-medium text-slate-300">Sucursal *</Label>
           <select
             id="quick-contact-branch"
             value={selectedBranchId}
@@ -335,6 +340,7 @@ export function QuickCreateContactForm({
               onChange={(e) => setNewBranchName(e.target.value)}
               placeholder="Nombre de la sucursal nueva"
               aria-label="Nombre de la sucursal nueva"
+              className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           )}
         </div>
@@ -342,14 +348,15 @@ export function QuickCreateContactForm({
 
       {accountMode === "new" && !allBranchesAccess && (
         <div className="space-y-1.5">
-          <Label htmlFor="quick-contact-new-branch">Sucursal *</Label>
+          <Label htmlFor="quick-contact-new-branch" className="text-xs font-medium text-slate-300">Sucursal *</Label>
           <Input
             id="quick-contact-new-branch"
             value={newBranchName}
             onChange={(e) => setNewBranchName(e.target.value)}
             placeholder="Nombre de la sucursal (ej: Matriz, Sucursal Centro)"
+            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
-          <p className="type-meta">
+          <p className="text-xs text-slate-400">
             La sucursal se crea operativa; su póliza/SLA se configura después en Ajustes.
           </p>
         </div>
@@ -360,14 +367,21 @@ export function QuickCreateContactForm({
           id="quick-contact-all-branches"
           checked={allBranchesAccess}
           onCheckedChange={(checked) => setAllBranchesAccess(checked === true)}
+          className="border-white/20 data-[state=checked]:border-indigo-500 data-[state=checked]:bg-indigo-600 data-[state=checked]:text-white"
         />
-        <Label htmlFor="quick-contact-all-branches" className="cursor-pointer text-sm font-normal">
+        <Label htmlFor="quick-contact-all-branches" className="cursor-pointer text-xs font-normal text-slate-300">
           Acceso a todas las sucursales de la cuenta
         </Label>
       </div>
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onCancel}
+          className="border-white/[0.08] bg-transparent text-slate-300 hover:bg-white/[0.06] hover:text-slate-100"
+        >
           Cancelar
         </Button>
         <Button
@@ -375,6 +389,7 @@ export function QuickCreateContactForm({
           size="sm"
           onClick={handleSubmit}
           disabled={createMutation.isPending}
+          className="bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
         >
           {createMutation.isPending ? (
             <>
