@@ -6,6 +6,7 @@ import {
   resolverUrlAdjunto,
   resolveCidImages,
 } from "@/utils/ticketEmailHtml";
+import { repairBrokenSpanishEncoding } from "@/utils/repairSpanishEncoding";
 
 const ALLOWED_TAGS = [
   "p",
@@ -71,7 +72,8 @@ export function TicketHtmlContent({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const resolved = useMemo(() => {
-    const safeHtml = sanitize ? sanitizeTicketEmailHtml(html) : html;
+    const repairedHtml = repairBrokenSpanishEncoding(html);
+    const safeHtml = sanitize ? sanitizeTicketEmailHtml(repairedHtml) : repairedHtml;
     return resolveCidImages(safeHtml, attachments, attachmentUrls);
   }, [html, sanitize, attachments, attachmentUrls]);
 

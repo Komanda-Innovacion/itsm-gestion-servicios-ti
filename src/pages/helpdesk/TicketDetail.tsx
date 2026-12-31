@@ -24,6 +24,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { TicketSentimentTimeline } from "@/components/intelligence-dashboard/TicketSentimentTimeline";
 import "@/components/intelligence-dashboard/intelligence.css";
 import { formatSentenceCase, formatShortRelativeTime } from "@/utils/formatters";
+import { repairBrokenSpanishEncoding } from "@/utils/repairSpanishEncoding";
 
 const TICKET_SURFACE =
   "ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-4 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6";
@@ -301,7 +302,9 @@ export default function TicketDetail() {
           ) : (
             // Plain text fallback
             <p className="type-body whitespace-pre-wrap leading-relaxed text-slate-200">
-              {ticket.description.replace(/<!--\s*email_id:[^>]+-->/g, "").trim()}
+              {repairBrokenSpanishEncoding(
+                ticket.description.replace(/<!--\s*email_id:[^>]+-->/g, "").trim(),
+              )}
             </p>
           )}
         </div>

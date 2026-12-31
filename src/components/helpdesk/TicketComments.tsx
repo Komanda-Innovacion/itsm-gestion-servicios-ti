@@ -48,6 +48,7 @@ import {
   parseInboundEmailComment,
   type ParsedInboundEmailComment,
 } from "@/utils/inboundEmail";
+import { repairBrokenSpanishEncoding } from "@/utils/repairSpanishEncoding";
 
 const historyActionConfig: Record<TicketHistoryAction, { label: string; Icon: typeof Tag }> = {
   creado: { label: "Creado", Icon: PlusCircle },
@@ -100,28 +101,30 @@ function EmailCommentBody({
   attachmentUrls: Record<string, string>;
 }) {
   const [showQuoted, setShowQuoted] = useState(false);
-  const replyHasHtmlImage = /<img\b/i.test(parsed.newReply);
+  const replyText = repairBrokenSpanishEncoding(parsed.newReply || "");
+  const quotedText = repairBrokenSpanishEncoding(parsed.quotedHistory || "");
+  const replyHasHtmlImage = /<img\b/i.test(replyText);
 
   return (
     <div className="min-w-0 space-y-2">
-      {parsed.newReply ? (
+      {replyText ? (
         replyHasHtmlImage ? (
           <TicketHtmlContent
-            html={parsed.newReply}
+            html={replyText}
             attachments={attachments}
             attachmentUrls={attachmentUrls}
             className="type-body max-w-full break-words [overflow-wrap:anywhere]"
           />
         ) : (
           <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-            {parsed.newReply}
+            {replyText}
           </p>
         )
       ) : (
         <p className="text-xs text-slate-500">(Respuesta sin texto nuevo)</p>
       )}
 
-      {parsed.quotedHistory && (
+      {quotedText && (
         <div className="space-y-2">
           <button
             type="button"
@@ -133,7 +136,7 @@ function EmailCommentBody({
           </button>
           {showQuoted && (
             <blockquote className="whitespace-pre-wrap break-words border-l-2 border-white/[0.08] pl-3 text-xs leading-relaxed text-slate-400 [overflow-wrap:anywhere]">
-              {parsed.quotedHistory}
+              {quotedText}
             </blockquote>
           )}
         </div>
@@ -446,6 +449,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                 "Correo entrante";
               const avatarFallback =
                 (displayName || "?").replace(/[^\p{L}\p{N}]/gu, "").charAt(0).toUpperCase() || "?";
+              const commentText = repairBrokenSpanishEncoding(comment.comment);
               return (
                 <div
                   key={`c-${comment.id}`}
@@ -493,16 +497,16 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                         attachments={commentAttachments}
                         attachmentUrls={commentAttachmentUrls}
                       />
-                    ) : /<img\b/i.test(comment.comment) ? (
+                    ) : /<img\b/i.test(commentText) ? (
                       <TicketHtmlContent
-                        html={comment.comment}
+                        html={commentText}
                         attachments={commentAttachments}
                         attachmentUrls={commentAttachmentUrls}
                         className="type-body max-w-full break-words [overflow-wrap:anywhere]"
                       />
                     ) : (
                       <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                        {comment.comment}
+                        {commentText}
                       </p>
                     )}
                   </div>
