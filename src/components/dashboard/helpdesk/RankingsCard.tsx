@@ -52,7 +52,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
 
   if (!hasData) {
     return (
-      <Card>
+      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">Rankings</CardTitle>
         </CardHeader>
@@ -64,7 +64,7 @@ const RankingsCard: React.FC<RankingsCardProps> = ({
   }
 
   return (
-    <Card>
+    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Rankings</CardTitle>
       </CardHeader>

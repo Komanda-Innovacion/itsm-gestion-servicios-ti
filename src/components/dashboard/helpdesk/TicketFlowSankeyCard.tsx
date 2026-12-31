@@ -1,163 +1,150 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-interface SankeyLink {
-  source: string;
-  target: string;
-  value: number;
-}
-
-interface SankeyNode {
-  name: string;
-  color: string;
+export interface CategoryStatusFlowRow {
+  category: string;
+  status: string;
+  count: number;
 }
 
 interface TicketFlowSankeyCardProps {
-  nodes: SankeyNode[];
-  links: SankeyLink[];
+  data: CategoryStatusFlowRow[];
 }
 
-const COLORS = [
-  "#3b82f6",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#06b6d4",
-  "#ec4899",
-  "#84cc16",
-];
+const STATUS_ORDER = ["sin_asignar", "nuevo", "abierto", "pendiente", "cerrado"] as const;
 
-function FlowBar({
-  sourceIndex,
-  totalValue,
-  maxValue,
-  colors,
-}: {
-  sourceIndex: number;
-  totalValue: number;
-  maxValue: number;
-  colors: string[];
-}) {
-  const barHeight = Math.max((totalValue / maxValue) * 100, 8);
-  return (
-    <div
-      className="w-3 rounded-full transition-all"
-      style={{
-        height: `${barHeight}%`,
-        backgroundColor: colors[sourceIndex % colors.length],
-        opacity: 0.8,
-      }}
-    />
-  );
+const STATUS_META: Record<string, { label: string; color: string }> = {
+  sin_asignar: { label: "Sin asignar", color: "#94A3B8" },
+  nuevo: { label: "Nuevo", color: "#60A5FA" },
+  abierto: { label: "Abierto", color: "#F59E0B" },
+  pendiente: { label: "Pendiente", color: "#FB923C" },
+  cerrado: { label: "Cerrado", color: "#34D399" },
+};
+
+function statusLabel(status: string): string {
+  return STATUS_META[status]?.label ?? status.replace(/_/g, " ");
 }
 
-const TicketFlowSankeyCard: React.FC<TicketFlowSankeyCardProps> = ({ nodes, links }) => {
-  if (!nodes || nodes.length === 0 || !links || links.length === 0) {
-    return (
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Flujo de Tickets</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="type-meta">Sin datos de flujo</p>
-        </CardContent>
-      </Card>
-    );
-  }
+function statusColor(status: string): string {
+  return STATUS_META[status]?.color ?? "#818CF8";
+}
 
-  const maxLinkValue = Math.max(...links.map((l) => l.value));
-  const totalFlow = links.reduce((s, l) => s + l.value, 0);
+const TicketFlowSankeyCard: React.FC<TicketFlowSankeyCardProps> = ({ data }) => {
+  const { rows, statuses, total } = useMemo(() => {
+    const presentStatuses = new Set(data.map((item) => item.status));
+    const ordered = STATUS_ORDER.filter((status) => presentStatuses.has(status));
+    const extra = Array.from(presentStatuses)
+      .filter((status) => !STATUS_ORDER.includes(status as (typeof STATUS_ORDER)[number]))
+      .sort();
 
-  const sourceLinks = new Map<string, number>();
-  const targetLinks = new Map<string, number>();
-  links.forEach((link) => {
-    sourceLinks.set(link.source, (sourceLinks.get(link.source) || 0) + link.value);
-    targetLinks.set(link.target, (targetLinks.get(link.target) || 0) + link.value);
-  });
+    const categories = Array.from(new Set(data.map((item) => item.category)));
+    const rows = categories
+      .map((category) => {
+        const counts: Record<string, number> = {};
+        let rowTotal = 0;
+        data.forEach((item) => {
+          if (item.category !== category) return;
+          counts[item.status] = (counts[item.status] ?? 0) + item.count;
+          rowTotal += item.count;
+        });
+        return { category, counts, total: rowTotal };
+      })
+      .sort((a, b) => b.total - a.total);
+
+    return {
+      rows,
+      statuses: [...ordered, ...extra],
+      total: data.reduce((sum, item) => sum + item.count, 0),
+    };
+  }, [data]);
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">Flujo de Tickets</CardTitle>
-        <p className="type-meta">Categoría → Agente → Estado Final</p>
+    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-medium text-slate-200">Flujo de Tickets</CardTitle>
+        <p className="text-xs text-slate-400">Categoría → Estado (conteos reales por ticket)</p>
       </CardHeader>
       <CardContent>
-        {nodes.map((node, nodeIndex) => {
-          const outgoing = sourceLinks.get(node.name) || 0;
-          const incoming = targetLinks.get(node.name) || 0;
-          const total = Math.max(outgoing, incoming);
-
-          if (total === 0) return null;
-
-          const connectedLinks = links.filter(
-            (l) => l.source === node.name || l.target === node.name,
-          );
-
-          return (
-            <div key={node.name} className="mb-4 last:mb-0">
-              <div className="flex items-center justify-between mb-1">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: node.color || COLORS[nodeIndex % COLORS.length] }}
-                  />
-                  <span className="text-sm font-medium">{node.name}</span>
-                </div>
-                <Badge variant="outline" className="text-xs">
-                  {total} tickets
-                </Badge>
-              </div>
-
-              <div className="flex gap-1.5 pl-4">
-                {connectedLinks.map((link, linkIndex) => {
-                  const isOutgoing = link.source === node.name;
-                  const proportion = total > 0 ? (link.value / total) * 100 : 0;
-                  const targetNode = nodes.find(
-                    (n) => n.name === (isOutgoing ? link.target : link.source),
-                  );
-                  const partnerColor =
-                    targetNode?.color || COLORS[(nodeIndex + 1 + linkIndex) % COLORS.length];
-
-                  return (
-                    <div
-                      key={`${link.source}-${link.target}`}
-                      className="flex-1 group cursor-pointer"
-                      style={{ maxWidth: `${proportion}%` }}
+        {rows.length === 0 ? (
+          <p className="text-xs text-slate-400">Sin datos de flujo</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-white/[0.06] text-left">
+                  <th className="pb-2 pr-3 font-medium text-slate-400">Categoría</th>
+                  {statuses.map((status) => (
+                    <th
+                      key={status}
+                      className="whitespace-nowrap px-2 pb-2 text-right font-medium text-slate-400"
                     >
-                      <div
-                        className="relative h-6 rounded-md overflow-hidden transition-all group-hover:opacity-90"
-                        style={{
-                          backgroundColor: partnerColor,
-                          opacity: 0.6 + (link.value / maxLinkValue) * 0.4,
-                        }}
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: statusColor(status) }}
+                          aria-hidden="true"
+                        />
+                        {statusLabel(status)}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="pb-2 pl-2 text-right font-medium text-slate-300">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.category}
+                    className="border-b border-white/[0.04] last:border-0"
+                  >
+                    <td className="max-w-[220px] py-2.5 pr-3 align-top font-medium text-slate-200">
+                      <span className="break-words">{row.category}</span>
+                    </td>
+                    {statuses.map((status) => {
+                      const count = row.counts[status] ?? 0;
+                      return (
+                        <td
+                          key={status}
+                          className={cn(
+                            "px-2 py-2.5 text-right tabular-nums",
+                            count > 0 ? "text-slate-200" : "text-slate-600",
+                          )}
+                        >
+                          {count}
+                        </td>
+                      );
+                    })}
+                    <td className="py-2.5 pl-2 text-right font-semibold text-slate-50 tabular-nums">
+                      {row.total}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-white/[0.08]">
+                  <td className="pt-2.5 pr-3 font-medium text-slate-400">Total general</td>
+                  {statuses.map((status) => {
+                    const count = data
+                      .filter((item) => item.status === status)
+                      .reduce((sum, item) => sum + item.count, 0);
+                    return (
+                      <td
+                        key={status}
+                        className="px-2 pt-2.5 text-right font-medium text-slate-300 tabular-nums"
                       >
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-[9px] text-white font-medium drop-shadow-sm">
-                            {link.value}
-                          </span>
-                        </div>
-                      </div>
-                      <p
-                        className="text-[9px] text-muted-foreground text-center mt-0.5 truncate"
-                        title={`${isOutgoing ? "→" : "←"} ${isOutgoing ? link.target : link.source}`}
-                      >
-                        {isOutgoing ? "→ " : "← "}
-                        {isOutgoing ? link.target : link.source}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-
-        <div className="text-center text-[10px] text-muted-foreground mt-2 pt-2 border-t border-muted/30">
-          Flujo total: {totalFlow} tickets · El ancho representa el volumen
-        </div>
+                        {count}
+                      </td>
+                    );
+                  })}
+                  <td className="pl-2 pt-2.5 text-right font-semibold text-slate-50 tabular-nums">
+                    {total}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

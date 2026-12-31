@@ -17,7 +17,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Cell,
 } from "recharts";
 import { Users } from "lucide-react";
 
@@ -32,77 +31,132 @@ interface AgentPerformanceProps {
   }[];
 }
 
-// Helper to format minutes into readable time
-const formatMinutes = (minutes: number): string => {
+function formatMinutes(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
+const tooltipStyle = {
+  backgroundColor: "#171C2A",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: "8px",
+  fontSize: "12px",
+  color: "#E2E8F0",
 };
 
-const COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
-
 export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformanceProps) {
-  const chartData = ticketsByAgent.slice(0, 6).map((agent, index) => ({
-    name: agent.name.split(" ")[0], // First name only for chart
+  const chartData = ticketsByAgent.slice(0, 6).map((agent) => ({
+    name: agent.name.split(" ")[0],
     assigned: agent.assigned,
     resolved: agent.resolved,
-    color: COLORS[index % COLORS.length],
   }));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h3 className="type-section-title flex items-center gap-2">
-        <Users className="h-5 w-5" />
+        <Users className="h-4 w-4" />
         Rendimiento del Equipo
       </h3>
 
-      <div className="grid gap-3 md:gap-4 grid-cols-1 lg:grid-cols-2">
-        {/* Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Distribución de Cargas</CardTitle>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-sm font-medium text-slate-200">
+                Distribución de Cargas
+              </CardTitle>
+              <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />
+                  Asignados
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#6366F1]" aria-hidden="true" />
+                  Resueltos
+                </span>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
+            <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Bar dataKey="assigned" name="Asignados" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="resolved" name="Resueltos" radius={[4, 4, 0, 0]}>
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
+                <BarChart
+                  data={chartData}
+                  barGap={4}
+                  margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="rgba(255,255,255,0.06)"
+                  />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 11, fill: "#CBD5E1" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#94A3B8" }}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                    contentStyle={tooltipStyle}
+                    labelStyle={{ color: "#E2E8F0" }}
+                    itemStyle={{ color: "#E2E8F0" }}
+                  />
+                  <Bar
+                    dataKey="assigned"
+                    name="Asignados"
+                    fill="#94A3B8"
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={36}
+                  />
+                  <Bar
+                    dataKey="resolved"
+                    name="Resueltos"
+                    fill="#6366F1"
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={36}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        {/* Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Productividad por Técnico</CardTitle>
+        <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-slate-200">
+              Productividad por Técnico
+            </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <div className="max-h-[300px] overflow-y-auto">
+            <div className="max-h-[280px] overflow-y-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[100px]">Técnico</TableHead>
-                    <TableHead className="text-center min-w-[50px]">Asig.</TableHead>
-                    <TableHead className="text-center min-w-[50px]">Res.</TableHead>
-                    <TableHead className="text-center min-w-[60px] hidden sm:table-cell">
+                  <TableRow className="border-white/[0.06] hover:bg-transparent">
+                    <TableHead className="min-w-[100px] text-[11px] text-slate-400">
+                      Técnico
+                    </TableHead>
+                    <TableHead className="min-w-[50px] text-center text-[11px] text-slate-400">
+                      Asig.
+                    </TableHead>
+                    <TableHead className="min-w-[50px] text-center text-[11px] text-slate-400">
+                      Res.
+                    </TableHead>
+                    <TableHead className="hidden min-w-[60px] text-center text-[11px] text-slate-400 sm:table-cell">
                       T. Prom
                     </TableHead>
-                    <TableHead className="text-center min-w-[80px] hidden sm:table-cell">
+                    <TableHead className="hidden min-w-[80px] text-center text-[11px] text-slate-400 sm:table-cell">
                       T. Resp.
                     </TableHead>
-                    <TableHead className="text-right min-w-[80px] hidden sm:table-cell">
+                    <TableHead className="hidden min-w-[80px] text-right text-[11px] text-slate-400 sm:table-cell">
                       SLA Res.
                     </TableHead>
                   </TableRow>
@@ -110,28 +164,46 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
                 <TableBody>
                   {ticketsByAgent.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">
+                      <TableCell colSpan={6} className="text-center text-slate-400">
                         Sin datos de agentes
                       </TableCell>
                     </TableRow>
                   ) : (
                     ticketsByAgent.map((agent, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="font-medium text-sm">{agent.name}</TableCell>
-                        <TableCell className="text-center">{agent.assigned}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="secondary">{agent.resolved}</Badge>
+                      <TableRow
+                        key={index}
+                        className="border-white/[0.04] hover:bg-white/[0.03]"
+                      >
+                        <TableCell className="text-sm font-medium text-slate-200">
+                          {agent.name}
                         </TableCell>
-                        <TableCell className="text-center text-sm hidden sm:table-cell">
+                        <TableCell className="text-center text-slate-300 tabular-nums">
+                          {agent.assigned}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge
+                            variant="secondary"
+                            className="bg-white/[0.06] text-slate-200 tabular-nums hover:bg-white/[0.06]"
+                          >
+                            {agent.resolved}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="hidden text-center text-sm text-slate-300 tabular-nums sm:table-cell">
                           {agent.avgResolutionTime}h
                         </TableCell>
-                        <TableCell className="text-center text-sm hidden sm:table-cell">
+                        <TableCell className="hidden text-center text-sm text-slate-300 tabular-nums sm:table-cell">
                           {formatMinutes(agent.avgResponseTime)}
                         </TableCell>
-                        <TableCell className="text-right hidden sm:table-cell">
+                        <TableCell className="hidden text-right sm:table-cell">
                           <div className="flex items-center justify-end gap-2">
-                            <Progress value={agent.slaRate} className="w-12 sm:w-16 h-2" />
-                            <span className="text-xs font-medium">{agent.slaRate}%</span>
+                            <Progress
+                              value={agent.slaRate}
+                              className="h-1.5 w-12 bg-white/[0.06] sm:w-16"
+                              indicatorClassName="bg-[#6366F1]"
+                            />
+                            <span className="text-xs font-medium text-slate-300 tabular-nums">
+                              {agent.slaRate}%
+                            </span>
                           </div>
                         </TableCell>
                       </TableRow>

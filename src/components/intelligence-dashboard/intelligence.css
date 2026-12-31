@@ -26,6 +26,15 @@
   --border: 223 20% 18%;
   --input: 223 20% 20%;
   --ring: 239 84% 67%;
+
+  /* Tokens heredados de las vistas operativas dentro de la superficie oscura. */
+  --signal: 239 84% 67%;
+  --signal-dim: 239 50% 45%;
+  --instrument-bg: 223 28% 10%;
+  --instrument-border: 223 20% 18%;
+  --graticule: 223 20% 18%;
+  --trace: 239 84% 67%;
+  --trace-warm: 36 90% 55%;
 }
 
 .ki-surface ::selection,

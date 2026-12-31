@@ -42,14 +42,14 @@ function AnomalyList({ anomalies, label }: { anomalies: AnomalyResult; label: st
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
+      <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
         <span>{anomalies.totalAnomalies} anomalías detectadas</span>
         <span>Desviación promedio: {anomalies.averageDeviation}σ</span>
       </div>
       {anomalies.anomalies.slice(0, 10).map((anomaly, index) => (
         <div
           key={index}
-          className="flex items-center justify-between p-2 rounded-lg border hover:bg-muted/50 transition-colors"
+          className="flex items-center justify-between rounded-lg border border-white/[0.06] p-2 transition-colors hover:bg-white/[0.03]"
         >
           <div className="flex items-center gap-2">
             {anomaly.deviation > 0 ? (
@@ -91,12 +91,14 @@ const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({
   const hasData = totalCompras > 0 || tickets.totalAnomalies > 0;
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
+    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-sm font-medium">Detección de Anomalías</CardTitle>
-            <p className="type-meta">Valores atípicos en KPIs</p>
+            <CardTitle className="text-sm font-medium text-slate-200">
+              Detección de Anomalías
+            </CardTitle>
+            <p className="text-xs text-slate-400">Valores atípicos en KPIs</p>
           </div>
           {hasData && (
             <div className="flex items-center gap-1">
@@ -110,13 +112,24 @@ const AnomalyDetectionCard: React.FC<AnomalyDetectionCardProps> = ({
       </CardHeader>
       <CardContent>
         <Tabs defaultValue={mostrarCompras ? "purchases" : "tickets"} className="w-full">
-          <TabsList className={cn("w-full grid", mostrarCompras ? "grid-cols-2" : "grid-cols-1")}>
+          <TabsList
+            className={cn(
+              "grid w-full border border-white/[0.06] bg-white/[0.03]",
+              mostrarCompras ? "grid-cols-2" : "grid-cols-1",
+            )}
+          >
             {mostrarCompras && (
-              <TabsTrigger value="purchases" className="text-xs">
+              <TabsTrigger
+                value="purchases"
+                className="text-xs data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50"
+              >
                 Compras
               </TabsTrigger>
             )}
-            <TabsTrigger value="tickets" className="text-xs">
+            <TabsTrigger
+              value="tickets"
+              className="text-xs data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50"
+            >
               Tickets
             </TabsTrigger>
           </TabsList>

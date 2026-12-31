@@ -38,7 +38,7 @@ function getMetricLabel(metric: keyof Omit<UBMetrics, "name">, value: number): s
 const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) => {
   if (!data || data.length === 0) {
     return (
-      <Card>
+      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium">Comparación de UB</CardTitle>
         </CardHeader>
@@ -63,7 +63,7 @@ const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) =
   };
 
   return (
-    <Card>
+    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Comparación de Unidades de Negocio</CardTitle>
         <p className="type-meta">

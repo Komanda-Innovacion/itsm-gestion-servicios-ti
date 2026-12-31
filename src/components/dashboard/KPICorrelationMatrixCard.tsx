@@ -20,22 +20,20 @@ interface KPICorrelationMatrixCardProps {
 
 function getCorrelationColor(value: number): string {
   const abs = Math.abs(value);
-  if (abs < 0.2) return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+  if (abs < 0.2) return "bg-white/[0.06] text-slate-300";
   if (abs < 0.4)
     return value > 0
-      ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-      : "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
+      ? "bg-[#6366F1]/20 text-indigo-200"
+      : "bg-amber-500/15 text-amber-200";
   if (abs < 0.6)
     return value > 0
-      ? "bg-blue-200 text-blue-800 dark:bg-blue-800/60 dark:text-blue-200"
-      : "bg-orange-200 text-orange-800 dark:bg-orange-800/60 dark:text-orange-200";
+      ? "bg-[#6366F1]/40 text-indigo-100"
+      : "bg-amber-500/30 text-amber-100";
   if (abs < 0.8)
     return value > 0
-      ? "bg-blue-300 text-blue-900 dark:bg-blue-700/80 dark:text-blue-100"
-      : "bg-orange-300 text-orange-900 dark:bg-orange-700/80 dark:text-orange-100";
-  return value > 0
-    ? "bg-blue-500 text-white dark:bg-blue-600 dark:text-white"
-    : "bg-orange-500 text-white dark:bg-orange-600 dark:text-white";
+      ? "bg-[#6366F1]/65 text-white"
+      : "bg-amber-500/55 text-white";
+  return value > 0 ? "bg-[#6366F1] text-white" : "bg-amber-500 text-white";
 }
 
 const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
@@ -44,12 +42,14 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
 }) => {
   if (!kpis || kpis.length === 0) {
     return (
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Matriz de Correlación</CardTitle>
+      <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium text-slate-200">
+            Matriz de Correlación
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="type-meta">Sin datos suficientes</p>
+          <p className="text-xs text-slate-400">Sin datos suficientes</p>
         </CardContent>
       </Card>
     );
@@ -66,10 +66,10 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">Matriz de Correlación</CardTitle>
-        <p className="type-meta">Relación entre KPIs del sistema</p>
+    <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-medium text-slate-200">Matriz de Correlación</CardTitle>
+        <p className="text-xs text-slate-400">Relación entre KPIs del sistema</p>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
@@ -80,7 +80,7 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
                 {kpiNames.map((name) => (
                   <th
                     key={name}
-                    className="p-1 text-center font-medium text-muted-foreground max-w-[60px] truncate"
+                    className="max-w-[60px] truncate p-1 text-center font-medium text-slate-400"
                     title={name}
                   >
                     {name.length > 6 ? name.substring(0, 6) + "..." : name}
@@ -92,7 +92,7 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
               {kpiNames.map((rowName, i) => (
                 <tr key={rowName}>
                   <td
-                    className="p-1 font-medium text-muted-foreground text-right max-w-[80px] truncate"
+                    className="max-w-[80px] truncate p-1 text-right font-medium text-slate-400"
                     title={rowName}
                   >
                     {rowName.length > 8 ? rowName.substring(0, 8) + "..." : rowName}
@@ -119,13 +119,13 @@ const KPICorrelationMatrixCard: React.FC<KPICorrelationMatrixCardProps> = ({
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-end gap-3 mt-2 text-xs text-muted-foreground">
+        <div className="mt-2 flex items-center justify-end gap-3 text-xs text-slate-400">
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-blue-500" />
+            <div className="h-3 w-3 rounded bg-[#6366F1]" />
             <span>Positiva</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-orange-500" />
+            <div className="h-3 w-3 rounded bg-amber-500" />
             <span>Negativa</span>
           </div>
         </div>

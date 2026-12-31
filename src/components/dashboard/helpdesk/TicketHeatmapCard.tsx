@@ -7,15 +7,15 @@ interface TicketHeatmapProps {
 }
 
 const DAY_NAMES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-const HOUR_LABELS = ["0", "3", "6", "9", "12", "15", "18", "21"];
+const HOUR_LABELS = [0, 3, 6, 9, 12, 15, 18, 21];
 
 function getHeatmapColor(count: number, max: number): string {
-  if (max === 0 || count === 0) return "bg-muted/30";
+  if (max === 0 || count === 0) return "bg-white/[0.04]";
   const intensity = count / max;
-  if (intensity < 0.25) return "bg-emerald-200 dark:bg-emerald-900";
-  if (intensity < 0.5) return "bg-emerald-300 dark:bg-emerald-700";
-  if (intensity < 0.75) return "bg-emerald-400 dark:bg-emerald-500";
-  return "bg-emerald-500 dark:bg-emerald-400";
+  if (intensity < 0.25) return "bg-[#6366F1]/25";
+  if (intensity < 0.5) return "bg-[#6366F1]/45";
+  if (intensity < 0.75) return "bg-[#6366F1]/70";
+  return "bg-[#818CF8]";
 }
 
 const TicketHeatmapCard: React.FC<TicketHeatmapProps> = ({ data }) => {
@@ -34,52 +34,57 @@ const TicketHeatmapCard: React.FC<TicketHeatmapProps> = ({ data }) => {
   }, [data]);
 
   return (
-    <Card className="col-span-full">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">Actividad por Día y Hora</CardTitle>
-        <p className="type-meta">
-          Volumen de tickets por día de la semana y hora del día
-        </p>
+    <Card className="col-span-full rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-medium text-slate-200">
+          Actividad por Día y Hora
+        </CardTitle>
+        <p className="text-xs text-slate-400">Volumen de tickets por día y hora de creación</p>
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <div className="min-w-[600px]">
-            <div className="flex gap-1 mb-1 pl-10">
+          <div className="min-w-[560px]">
+            <div className="mb-1 grid grid-cols-[2.5rem_repeat(24,minmax(0,1fr))] items-center gap-[2px]">
+              <span aria-hidden="true" />
               {HOUR_LABELS.map((hour) => (
-                <div key={hour} className="flex-1 text-center text-[10px] text-muted-foreground">
-                  {hour}
-                </div>
+                <span
+                  key={hour}
+                  className="col-span-3 pl-0.5 text-[10px] font-medium text-slate-500 tabular-nums"
+                >
+                  {String(hour).padStart(2, "0")}
+                </span>
               ))}
             </div>
 
             {matrix.map((dayData, dayIndex) => (
-              <div key={DAY_NAMES[dayIndex]} className="flex items-center gap-1 mb-1">
-                <div className="w-10 text-xs text-muted-foreground text-right pr-2">
+              <div
+                key={DAY_NAMES[dayIndex]}
+                className="mb-1 grid grid-cols-[2.5rem_repeat(24,minmax(0,1fr))] items-center gap-[2px]"
+              >
+                <span className="pr-2 text-right text-[11px] text-slate-400">
                   {DAY_NAMES[dayIndex]}
-                </div>
-                <div className="flex-1 flex gap-[2px]">
-                  {dayData.map((count, hourIndex) => (
-                    <div
-                      key={hourIndex}
-                      className={cn(
-                        "flex-1 h-6 rounded-sm transition-colors",
-                        getHeatmapColor(count, max),
-                      )}
-                      title={`${DAY_NAMES[dayIndex]} ${hourIndex}:00 - ${count} tickets`}
-                    />
-                  ))}
-                </div>
+                </span>
+                {dayData.map((count, hourIndex) => (
+                  <div
+                    key={hourIndex}
+                    className={cn(
+                      "h-6 rounded-sm transition-colors hover:ring-1 hover:ring-white/20",
+                      getHeatmapColor(count, max),
+                    )}
+                    title={`${DAY_NAMES[dayIndex]} ${String(hourIndex).padStart(2, "0")}:00 — ${count} ticket${count === 1 ? "" : "s"}`}
+                  />
+                ))}
               </div>
             ))}
 
-            <div className="flex items-center justify-end gap-2 mt-3 text-xs text-muted-foreground">
+            <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-slate-500">
               <span>Menos</span>
               <div className="flex gap-[2px]">
-                <div className="w-4 h-4 rounded-sm bg-muted/30" />
-                <div className="w-4 h-4 rounded-sm bg-emerald-200 dark:bg-emerald-900" />
-                <div className="w-4 h-4 rounded-sm bg-emerald-300 dark:bg-emerald-700" />
-                <div className="w-4 h-4 rounded-sm bg-emerald-400 dark:bg-emerald-500" />
-                <div className="w-4 h-4 rounded-sm bg-emerald-500 dark:bg-emerald-400" />
+                <div className="h-3 w-3 rounded-sm bg-white/[0.04]" />
+                <div className="h-3 w-3 rounded-sm bg-[#6366F1]/25" />
+                <div className="h-3 w-3 rounded-sm bg-[#6366F1]/45" />
+                <div className="h-3 w-3 rounded-sm bg-[#6366F1]/70" />
+                <div className="h-3 w-3 rounded-sm bg-[#818CF8]" />
               </div>
               <span>Más</span>
             </div>
