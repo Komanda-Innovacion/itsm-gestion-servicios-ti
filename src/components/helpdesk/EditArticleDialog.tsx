@@ -3,13 +3,13 @@ import { KnowledgeArticle } from "@/types/helpdesk";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -18,12 +18,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { knowledgeArticleService } from "@/services/knowledgeArticleService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { MarkdownEditor } from "./MarkdownEditor";
+import {
+  TICKET_BUTTON_OUTLINE,
+  TICKET_BUTTON_PRIMARY,
+  TICKET_INPUT,
+  TICKET_LABEL,
+  TICKET_MODAL_BODY,
+  TICKET_MODAL_CONTENT,
+  TICKET_MODAL_DESCRIPTION,
+  TICKET_MODAL_FOOTER,
+  TICKET_MODAL_HEADER,
+  TICKET_MODAL_TITLE,
+  TICKET_SELECT_CONTENT,
+  TICKET_SELECT_ITEM,
+  TICKET_SELECT_TRIGGER,
+} from "./ticketModalStyles";
 
 interface EditArticleDialogProps {
   article: KnowledgeArticle;
@@ -90,91 +106,128 @@ export function EditArticleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Editar Artículo</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="edit-article-title">Título</Label>
-            <Input
-              id="edit-article-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Título del artículo"
-            />
+      <DialogContent className={TICKET_MODAL_CONTENT}>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <DialogHeader className={TICKET_MODAL_HEADER}>
+            <DialogTitle className={TICKET_MODAL_TITLE}>Editar Artículo</DialogTitle>
+            <DialogDescription className={TICKET_MODAL_DESCRIPTION}>
+              Actualiza el contenido o la visibilidad del artículo.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className={cn(TICKET_MODAL_BODY, "space-y-4")}>
+            <div className="space-y-2">
+              <Label htmlFor="edit-article-title" className={TICKET_LABEL}>
+                Título
+              </Label>
+              <Input
+                id="edit-article-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Título del artículo"
+                className={TICKET_INPUT}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-article-category" className={TICKET_LABEL}>
+                Categoría
+              </Label>
+              <Select value={categoryId} onValueChange={setCategoryId}>
+                <SelectTrigger id="edit-article-category" className={TICKET_SELECT_TRIGGER}>
+                  <SelectValue placeholder="Seleccionar categoría" />
+                </SelectTrigger>
+                <SelectContent className={TICKET_SELECT_CONTENT}>
+                  {categories.map((category) => (
+                    <SelectItem
+                      key={category.id}
+                      value={category.id}
+                      className={TICKET_SELECT_ITEM}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: category.color || "#64748b" }}
+                        />
+                        {category.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-article-content" className={TICKET_LABEL}>
+                Contenido
+              </Label>
+              <MarkdownEditor
+                id="edit-article-content"
+                value={content}
+                onChange={setContent}
+                placeholder="Contenido del artículo"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
+                <div className="min-w-0">
+                  <Label
+                    htmlFor="edit-article-published"
+                    className="block cursor-pointer text-sm font-medium text-slate-200"
+                  >
+                    Publicar artículo
+                  </Label>
+                  <p className="truncate text-xs text-slate-400">Visible de inmediato para los agentes.</p>
+                </div>
+                <Switch
+                  id="edit-article-published"
+                  checked={published}
+                  onCheckedChange={setPublished}
+                  className="data-[state=checked]:bg-indigo-600"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
+                <div className="min-w-0">
+                  <Label
+                    htmlFor="edit-article-es-publico"
+                    className={cn(
+                      "block text-sm font-medium text-slate-200",
+                      published ? "cursor-pointer" : "cursor-not-allowed opacity-60",
+                    )}
+                  >
+                    Visible en el Portal de Soporte
+                  </Label>
+                  <p className="truncate text-xs text-slate-400">
+                    {published
+                      ? "Público para clientes en el portal."
+                      : "Publica el artículo para habilitar esta opción."}
+                  </p>
+                </div>
+                <Switch
+                  id="edit-article-es-publico"
+                  checked={esPublico}
+                  onCheckedChange={setEsPublico}
+                  disabled={!published}
+                  className="data-[state=checked]:bg-indigo-600"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="edit-article-category">Categoría</Label>
-            <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Seleccionar categoría" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: category.color }}
-                      />
-                      {category.name}
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="edit-article-content">Contenido</Label>
-            <Textarea
-              id="edit-article-content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Contenido del artículo"
-              rows={10}
-            />
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="edit-article-published"
-              checked={published}
-              onCheckedChange={(checked) => setPublished(checked as boolean)}
-            />
-            <Label htmlFor="edit-article-published" className="cursor-pointer">
-              Publicar artículo
-            </Label>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="edit-article-es-publico"
-              checked={esPublico}
-              onCheckedChange={(checked) => setEsPublico(checked as boolean)}
-              disabled={!published}
-            />
-            <Label
-              htmlFor="edit-article-es-publico"
-              className={cn("text-sm font-normal", published && "cursor-pointer")}
+          <DialogFooter className={TICKET_MODAL_FOOTER}>
+            <Button
+              type="button"
+              variant="outline"
+              className={TICKET_BUTTON_OUTLINE}
+              onClick={() => onOpenChange(false)}
             >
-              Visible en el Portal de Soporte (público)
-            </Label>
-          </div>
-          {!published && (
-            <p className="type-meta">
-              Publica el artículo para poder hacerlo visible en el portal.
-            </p>
-          )}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
             <Button
               type="submit"
+              className={TICKET_BUTTON_PRIMARY}
               disabled={updateMutation.isPending || !title.trim() || !content.trim()}
             >
               {updateMutation.isPending ? "Guardando..." : "Guardar Cambios"}
