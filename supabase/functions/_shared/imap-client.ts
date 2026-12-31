@@ -1,6 +1,15 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+/** Tamaño inicial/crecimiento base del buffer de lectura. */
+const READ_BUFFER_BYTES = 16 * 1024;
+/** Límite de una línea de protocolo IMAP (RFC 3501). */
+const MAX_LINE_BYTES = 64 * 1024;
+/** Límite del literal permitido en una respuesta FETCH (25 MB). */
+const MAX_LITERAL_BYTES = 25 * 1024 * 1024;
+/** Tope duro del buffer para evitar crecimiento desmedido por respuestas inválidas. */
+const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
+
 export interface ImapConnection {
   read(buffer: Uint8Array): Promise<number | null>;
   write(data: Uint8Array): Promise<number>;
@@ -24,16 +33,19 @@ function quoteImap(value: string): string {
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => reject(new Error(message)), timeoutMs);
-    }),
-  ]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
 }
 
 export class ImapSession {
-  private buffer = new Uint8Array(0);
+  private buffer = new Uint8Array(READ_BUFFER_BYTES);
+  private start = 0;
+  private end = 0;
   private tagNumber = 0;
 
   constructor(
@@ -41,38 +53,86 @@ export class ImapSession {
     private readonly timeoutMs = 30_000,
   ) {}
 
-  private async readMore(): Promise<void> {
-    const chunk = new Uint8Array(16 * 1024);
-    const size = await this.conn.read(chunk);
-    if (size === null) throw new Error("El servidor IMAP cerró la conexión");
-    const next = new Uint8Array(this.buffer.length + size);
-    next.set(this.buffer);
-    next.set(chunk.subarray(0, size), this.buffer.length);
+  private get pending(): number {
+    return this.end - this.start;
+  }
+
+  /**
+   * Garantiza espacio libre al final del buffer para leer más bytes.
+   * Compacta el contenido pendiente o duplica la capacidad (crecimiento
+   * amortizado), en lugar de copiar todo el buffer en cada lectura.
+   */
+  private ensureCapacity(extra: number): void {
+    const pending = this.pending;
+    const needed = pending + extra;
+    if (needed <= this.buffer.length - this.end) return;
+    if (needed <= this.buffer.length) {
+      this.buffer.copyWithin(0, this.start, this.end);
+      this.start = 0;
+      this.end = pending;
+      return;
+    }
+    let capacity = this.buffer.length || READ_BUFFER_BYTES;
+    while (capacity < needed) capacity *= 2;
+    if (capacity > MAX_BUFFER_BYTES) capacity = MAX_BUFFER_BYTES;
+    if (capacity < needed) {
+      throw new Error("Buffer de respuesta IMAP excede el límite permitido");
+    }
+    const next = new Uint8Array(capacity);
+    next.set(this.buffer.subarray(this.start, this.end));
     this.buffer = next;
+    this.start = 0;
+    this.end = pending;
+  }
+
+  /** Libera memoria cuando no quedan bytes pendientes tras un literal grande. */
+  private compactIfEmpty(): void {
+    if (this.start !== this.end) return;
+    this.start = 0;
+    this.end = 0;
+    if (this.buffer.length > 1024 * 1024) {
+      this.buffer = new Uint8Array(READ_BUFFER_BYTES);
+    }
+  }
+
+  private async readMore(): Promise<void> {
+    this.ensureCapacity(READ_BUFFER_BYTES);
+    const view = this.buffer.subarray(this.end);
+    const size = await withTimeout(
+      this.conn.read(view),
+      this.timeoutMs,
+      "Timeout leyendo respuesta IMAP",
+    );
+    if (size === null) throw new Error("El servidor IMAP cerró la conexión");
+    if (size <= 0) throw new Error("El servidor IMAP no devolvió datos");
+    this.end += size;
   }
 
   private async readLine(): Promise<string> {
     while (true) {
-      for (let i = 0; i + 1 < this.buffer.length; i++) {
+      for (let i = this.start; i + 1 < this.end; i++) {
         if (this.buffer[i] === 13 && this.buffer[i + 1] === 10) {
-          const line = decoder.decode(this.buffer.subarray(0, i));
-          this.buffer = this.buffer.slice(i + 2);
-          if (line.length > 64 * 1024) throw new Error("Línea IMAP demasiado larga");
+          const lineBytes = this.buffer.subarray(this.start, i);
+          if (lineBytes.length > MAX_LINE_BYTES) throw new Error("Línea IMAP demasiado larga");
+          const line = decoder.decode(lineBytes);
+          this.start = i + 2;
+          this.compactIfEmpty();
           return line;
         }
       }
-      if (this.buffer.length > 64 * 1024) throw new Error("Línea IMAP demasiado larga");
+      if (this.pending > MAX_LINE_BYTES) throw new Error("Línea IMAP demasiado larga");
       await this.readMore();
     }
   }
 
   private async readBytes(length: number): Promise<Uint8Array> {
-    if (length < 0 || length > 25 * 1024 * 1024) {
+    if (length < 0 || length > MAX_LITERAL_BYTES) {
       throw new Error("Literal IMAP excede el límite permitido");
     }
-    while (this.buffer.length < length) await this.readMore();
-    const result = this.buffer.slice(0, length);
-    this.buffer = this.buffer.slice(length);
+    while (this.pending < length) await this.readMore();
+    const result = this.buffer.slice(this.start, this.start + length);
+    this.start += length;
+    this.compactIfEmpty();
     return result;
   }
 
@@ -144,6 +204,20 @@ export class ImapSession {
       .split(/\s+/)
       .filter(Boolean)
       .map((value) => BigInt(value));
+  }
+
+  /**
+   * Consulta el tamaño RFC822 del mensaje SIN descargar el cuerpo. Permite
+   * rechazar mensajes que exceden el límite antes de reservar memoria para el
+   * literal completo. Devuelve null si el servidor no informa el tamaño.
+   */
+  async fetchSize(uid: bigint): Promise<number | null> {
+    const lines = await this.command(`UID FETCH ${uid.toString()} (RFC822.SIZE)`);
+    for (const line of lines) {
+      const match = line.match(/RFC822\.SIZE\s+(\d+)/i);
+      if (match) return Number(match[1]);
+    }
+    return null;
   }
 
   /**
