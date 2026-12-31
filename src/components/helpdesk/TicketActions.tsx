@@ -99,9 +99,9 @@ export function TicketActions({ ticket, onTicketUpdated }: TicketActionsProps) {
 
   return (
     <>
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden border border-white/[0.08] bg-[#131722] text-slate-100 shadow-none">
         <Collapsible open={actionsOpen} onOpenChange={setActionsOpen}>
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50 transition-colors">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-white/[0.03] transition-colors">
             <div className="flex items-center gap-2">
               <UserPlus className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-semibold">Acciones</span>
@@ -114,19 +114,19 @@ export function TicketActions({ ticket, onTicketUpdated }: TicketActionsProps) {
             <CardContent className="pt-0 pb-4 space-y-3">
               {/* Assignment */}
               <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">Asignar a</label>
+                <label className="text-xs text-slate-400">Asignar a</label>
                 <Select
                   value={ticket.assigned_to || "none"}
                   onValueChange={handleAssign}
                   disabled={assignMutation.isPending || isMerged}
                 >
-                  <SelectTrigger className="h-8 text-sm">
+                  <SelectTrigger className="h-8 border-white/[0.08] bg-white/[0.03] text-sm text-slate-100">
                     <SelectValue placeholder="Sin asignar" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Sin asignar</SelectItem>
+                  <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
+                    <SelectItem value="none" className="text-xs text-slate-200 focus:bg-white/[0.07] focus:text-slate-50">Sin asignar</SelectItem>
                     {adminUsers?.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
+                      <SelectItem key={user.id} value={user.id} className="text-xs text-slate-200 focus:bg-white/[0.07] focus:text-slate-50">
                         {user.full_name || user.username}
                       </SelectItem>
                     ))}
@@ -141,7 +141,7 @@ export function TicketActions({ ticket, onTicketUpdated }: TicketActionsProps) {
                   size="sm"
                   onClick={() => setMergeDialogOpen(true)}
                   disabled={isMerged || ticket.status === "cerrado"}
-                  className="justify-start h-8 text-xs"
+                  className="h-8 justify-start border-white/[0.08] bg-white/[0.03] text-xs text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
                 >
                   <GitMerge className="mr-1.5 h-3.5 w-3.5" />
                   Fusionar ticket
@@ -151,7 +151,7 @@ export function TicketActions({ ticket, onTicketUpdated }: TicketActionsProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => setDeleteDialogOpen(true)}
-                  className="justify-start h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                  className="h-8 justify-start border-white/[0.08] bg-white/[0.03] text-xs text-red-300 hover:bg-red-500/10 hover:text-red-200"
                 >
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                   Eliminar ticket

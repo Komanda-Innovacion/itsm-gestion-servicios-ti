@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Activity, AlertTriangle, ChevronDown, FileSearch, MessageSquare, Sparkles } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -20,6 +20,7 @@ import {
 } from "@/types/customerExperience";
 import { etiquetaCanal } from "@/types/channels";
 import { InteractionEvidenceDialog, type EvidenceDialogData } from "./InteractionEvidenceDialog";
+import { InfoTooltip } from "./InfoTooltip";
 
 interface Props {
   ticketId: string;
@@ -44,13 +45,13 @@ function colorSentimiento(sentiment: SentimentIA | null): string {
 function claseSentimiento(sentiment: SentimentIA | null): string {
   switch (sentiment) {
     case "positive":
-      return "bg-green-500/15 text-green-700 border-green-500/40 dark:text-green-300";
+      return "border-emerald-500/20 bg-emerald-500/10 text-emerald-300";
     case "negative":
-      return "bg-red-500/15 text-red-700 border-red-500/40 dark:text-red-300";
+      return "border-red-500/20 bg-red-500/10 text-red-300";
     case "mixed":
-      return "bg-amber-500/15 text-amber-700 border-amber-500/40 dark:text-amber-300";
+      return "border-amber-500/20 bg-amber-500/10 text-amber-300";
     default:
-      return "bg-muted text-muted-foreground";
+      return "border-white/10 bg-white/[0.06] text-slate-300";
   }
 }
 
@@ -137,43 +138,66 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
   return (
     <>
       <Collapsible open={expandida} onOpenChange={setExpandida}>
-        <Card>
+        <Card className="border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
           <CardHeader className="p-0">
-            <CollapsibleTrigger asChild>
-              <button
-                type="button"
-                aria-expanded={expandida}
-                className="flex w-full flex-wrap items-start justify-between gap-2 rounded-t-lg px-6 py-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              >
-                <div>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Evolución de experiencia del ticket
-                  </CardTitle>
-                  <CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <CollapsibleTrigger asChild>
+                  <button
+                    type="button"
+                    aria-expanded={expandida}
+                    className="ki-focus-ring flex min-w-0 items-center gap-2 rounded-lg text-left transition-colors hover:text-slate-50"
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0 text-indigo-300" aria-hidden="true" />
+                    <CardTitle className="truncate text-sm font-medium text-slate-100">
+                      Evolución de experiencia del ticket
+                    </CardTitle>
+                  </button>
+                </CollapsibleTrigger>
+                <InfoTooltip label="Explicar evolución de experiencia del ticket">
+                  <p className="font-medium text-slate-100">Timeline de experiencia</p>
+                  <p>
                     Timeline cronológico de mensajes de cliente y respuestas de agente analizadas.
                     Mensajes internos, de sistema y de autor desconocido se excluyen.
-                  </CardDescription>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">
-                    {analizadas} de {items.length} analizadas
-                  </Badge>
-                  <Badge variant="secondary">
-                    Evolución: {EVOLUTION_LABEL[evolucion]}
-                  </Badge>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
-                      expandida ? "rotate-180" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-                </div>
-              </button>
-            </CollapsibleTrigger>
+                  </p>
+                </InfoTooltip>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className="whitespace-nowrap border-white/10 bg-white/[0.06] text-[11px] font-medium text-slate-300"
+                >
+                  {analizadas} de {items.length} analizadas
+                </Badge>
+                <Badge
+                  variant="secondary"
+                  className="whitespace-nowrap border-white/10 bg-white/[0.06] text-[11px] font-medium text-slate-300"
+                >
+                  Evolución: {EVOLUTION_LABEL[evolucion]}
+                </Badge>
+                <CollapsibleTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={
+                      expandida
+                        ? "Colapsar evolución de experiencia"
+                        : "Expandir evolución de experiencia"
+                    }
+                    className="ki-focus-ring inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
+                  >
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 transition-transform ${
+                        expandida ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </CollapsibleTrigger>
+              </div>
+            </div>
           </CardHeader>
           <CollapsibleContent>
-            <CardContent>
+            <CardContent className="border-t border-white/[0.06] pt-4">
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -215,16 +239,19 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                         }`}
                       />
                       {index < items.length - 1 && (
-                        <span className="absolute top-4 bottom-[-1.25rem] w-px bg-border" />
+                        <span className="absolute bottom-[-1.25rem] top-4 w-px bg-white/[0.08]" />
                       )}
                     </div>
-                    <div className="min-w-0 flex-1 space-y-2 rounded-lg border p-3">
+                    <div className="min-w-0 flex-1 space-y-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={esCliente ? "secondary" : "outline"}>
+                          <Badge
+                            variant={esCliente ? "secondary" : "outline"}
+                            className="border-white/10 bg-white/[0.06] text-[11px] font-medium text-slate-300"
+                          >
                             {SPEAKER_LABEL[item.speaker_role]}
                           </Badge>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-slate-400">
                             {etiquetaCanal(item.channel)} · {fecha(item.occurred_at)}
                           </span>
                         </div>
@@ -239,31 +266,34 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                               </Badge>
                             )}
                             {item.experience_risk && item.experience_risk !== "unknown" && (
-                              <Badge variant="outline">
+                              <Badge
+                                variant="outline"
+                                className="border-white/10 bg-white/[0.06] text-slate-300"
+                              >
                                 Riesgo {NIVEL_LABEL[item.experience_risk]}
                               </Badge>
                             )}
                           </div>
                         ) : pendiente ? (
-                          <Badge variant="outline">Análisis pendiente</Badge>
+                          <Badge variant="outline" className="border-white/10 bg-white/[0.06] text-slate-400">Análisis pendiente</Badge>
                         ) : (
-                          <Badge variant="outline">Análisis no disponible</Badge>
+                          <Badge variant="outline" className="border-white/10 bg-white/[0.06] text-slate-400">Análisis no disponible</Badge>
                         )}
                       </div>
 
                       {analizado && item.insufficient_evidence && (
-                        <p className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                        <p className="flex items-start gap-1.5 rounded-md border border-amber-500/20 bg-amber-500/10 p-2 text-xs text-amber-200">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
                           Evidencia insuficiente para concluir sobre este mensaje.
                         </p>
                       )}
 
                       {analizado && (
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
                           {esCliente && item.frustration_level && (
                             <span>
                               Frustración:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {NIVEL_LABEL[item.frustration_level]}
                               </strong>
                             </span>
@@ -271,7 +301,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {esCliente && item.urgency_level && (
                             <span>
                               Urgencia:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {NIVEL_LABEL[item.urgency_level]}
                               </strong>
                             </span>
@@ -279,7 +309,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {esCliente && item.customer_effort && (
                             <span>
                               Esfuerzo del cliente:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {NIVEL_LABEL[item.customer_effort]}
                               </strong>
                             </span>
@@ -287,7 +317,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {esCliente && item.solution_perception && (
                             <span>
                               Solución percibida:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {SOLUTION_LABEL[item.solution_perception]}
                               </strong>
                             </span>
@@ -295,7 +325,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {!esCliente && item.next_steps_clarity_score !== null && (
                             <span>
                               Próximos pasos:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {Math.round(item.next_steps_clarity_score)}/100
                               </strong>
                             </span>
@@ -303,7 +333,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {!esCliente && item.clarity_score !== null && (
                             <span>
                               Claridad:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {Math.round(item.clarity_score)}/100
                               </strong>
                             </span>
@@ -311,7 +341,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {!esCliente && item.follow_up_commitment !== null && (
                             <span>
                               Compromiso de seguimiento:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {item.follow_up_commitment ? "Sí" : "No"}
                               </strong>
                             </span>
@@ -319,7 +349,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                           {typeof item.confidence === "number" && (
                             <span>
                               Confianza:{" "}
-                              <strong className="text-foreground">
+                              <strong className="text-slate-100">
                                 {Math.round(item.confidence * 100)}%
                               </strong>
                             </span>
@@ -328,7 +358,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                       )}
 
                       {analizado && item.evidence && item.evidence.length > 0 && (
-                        <blockquote className="rounded-md border-l-2 border-primary/50 bg-muted/40 p-2 text-xs">
+                        <blockquote className="rounded-md border-l-2 border-indigo-400/50 bg-white/[0.04] p-2 text-xs text-slate-300">
                           “{item.evidence[0].excerpt}”
                         </blockquote>
                       )}
@@ -337,7 +367,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 gap-1.5 px-2 text-xs"
+                          className="h-7 gap-1.5 px-2 text-xs text-indigo-300 hover:bg-white/[0.05] hover:text-indigo-200"
                           onClick={() => abrirEvidencia(item)}
                         >
                           <FileSearch className="h-3.5 w-3.5" />
@@ -351,7 +381,7 @@ export function TicketSentimentTimeline({ ticketId, canView }: Props) {
             </div>
           )}
           {items.length > 0 && (
-            <p className="type-meta mt-3 flex items-start gap-1.5">
+            <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-500">
               <Activity className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Los indicadores son estimaciones asistidas por IA con nivel de confianza variable. No
               sustituyen la revisión del caso ni constituyen evaluación de desempeño laboral.

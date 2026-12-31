@@ -275,9 +275,9 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
   };
 
   return (
-    <Card>
+    <Card className="border border-white/[0.08] bg-[#131722] text-slate-100 shadow-none">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-100">
           <MessageSquare className="h-5 w-5" />
           Actividad
           <span className="text-sm font-normal text-muted-foreground">
@@ -299,6 +299,12 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
               key={opt.value}
               variant={filter === opt.value ? "secondary" : "ghost"}
               size="sm"
+              className={cn(
+                "h-8 text-xs",
+                filter === opt.value
+                  ? "bg-white/[0.08] text-slate-50 hover:bg-white/[0.1]"
+                  : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200",
+              )}
               onClick={() => setFilter(opt.value)}
             >
               {opt.label}
@@ -309,7 +315,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
       <CardContent className="space-y-4 min-w-0">
         <div className="space-y-4 min-w-0">
           {feed.length === 0 && (
-            <p className="type-meta text-center py-4">
+            <p className="py-4 text-center text-xs text-slate-500">
               Sin actividad registrada aún.
             </p>
           )}
@@ -319,7 +325,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
               return (
                 <div
                   key={`c-${comment.id}`}
-                  className="flex gap-3 p-3 rounded-lg bg-muted/50 min-w-0 overflow-hidden"
+                  className="flex min-w-0 gap-3 overflow-hidden rounded-lg border border-white/[0.06] bg-white/[0.02] p-3"
                 >
                   <Avatar className="shrink-0">
                     <AvatarImage src={comment.profiles?.avatar_url} />
@@ -388,9 +394,9 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
             return (
               <div
                 key={`h-${h.id}`}
-                className="flex gap-3 p-3 rounded-lg border bg-background min-w-0 overflow-hidden"
+                className="flex min-w-0 gap-3 overflow-hidden rounded-lg border border-white/[0.06] bg-white/[0.02] p-3"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.05]">
                   <Icon className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0 space-y-1">
@@ -432,12 +438,13 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
           })}
         </div>
 
-        <div className="space-y-3 pt-4 border-t">
+        <div className="space-y-3 border-t border-white/[0.06] pt-4">
           <Textarea
             placeholder="Agregar un comentario..."
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
             rows={3}
+            className="border-white/[0.08] bg-white/[0.03] text-slate-100 placeholder:text-slate-500 focus-visible:border-indigo-500/40 focus-visible:ring-indigo-500/60 focus-visible:ring-offset-[#131722]"
           />
 
           {/* Selected files preview */}
@@ -446,7 +453,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
               {selectedFiles.map((file, index) => (
                 <div
                   key={index}
-                  className="flex items-center gap-2 bg-muted px-3 py-1.5 rounded-md text-sm"
+                  className="flex items-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.04] px-3 py-1.5 text-sm text-slate-200"
                 >
                   <FileIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="max-w-[150px] truncate">{file.name}</span>
@@ -456,7 +463,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                   <button
                     type="button"
                     onClick={() => removeFile(index)}
-                    className="text-muted-foreground hover:text-destructive"
+                    className="text-slate-500 hover:text-red-400"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -536,7 +543,7 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
               }
               disabled={!newComment.trim() || addCommentMutation.isPending}
               size="sm"
-              className="shrink-0 ml-auto"
+              className="ml-auto shrink-0 bg-indigo-600 text-white hover:bg-indigo-500"
             >
               <Send className="h-4 w-4 mr-2" />
               {addCommentMutation.isPending ? "Enviando..." : "Enviar"}

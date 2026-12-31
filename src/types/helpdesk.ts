@@ -496,3 +496,28 @@ export interface KnowledgeArticle {
     username?: string;
   } | null;
 }
+/**
+ * Texto compacto de SLA para celdas de tabla: "SLA -19.7h" si está vencido,
+ * "SLA 1.5h" si está por vencer o "SLA 6.0h" si sigue en tiempo.
+ */
+export function formatCompactSLADueAt(slaDueAt: string | null | undefined): {
+  text: string;
+  isOverdue: boolean;
+  isWarning: boolean;
+} {
+  const base = formatSLADueAt(slaDueAt);
+  if (!slaDueAt) return { text: "SLA —", isOverdue: false, isWarning: false };
+
+  const diffMs = new Date(slaDueAt).getTime() - Date.now();
+  const absMinutes = Math.abs(diffMs) / 60_000;
+  const value =
+    absMinutes < 60
+      ? `${Math.max(1, Math.round(absMinutes))}m`
+      : `${(absMinutes / 60).toFixed(1)}h`;
+
+  return {
+    text: base.isOverdue ? `SLA -${value}` : `SLA ${value}`,
+    isOverdue: base.isOverdue,
+    isWarning: base.isWarning,
+  };
+}

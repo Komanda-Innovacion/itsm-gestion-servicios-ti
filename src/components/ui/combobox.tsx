@@ -21,6 +21,7 @@ interface ComboboxProps {
   searchPlaceholder?: string;
   emptyText?: string;
   className?: string;
+  contentClassName?: string;
 }
 
 export function Combobox({
@@ -31,6 +32,7 @@ export function Combobox({
   searchPlaceholder = "Buscar...",
   emptyText = "No se encontraron resultados.",
   className,
+  contentClassName,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -47,7 +49,7 @@ export function Combobox({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[280px] p-0">
+      <PopoverContent className={cn("w-[280px] p-0", contentClassName)}>
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

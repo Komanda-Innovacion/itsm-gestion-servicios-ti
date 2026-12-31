@@ -9,42 +9,38 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Ticket, TicketStatus, TicketPriority, CalculatedPriority } from "@/types/helpdesk";
-import { getCalculatedPriorityConfig, formatSLADueAt } from "@/types/helpdesk";
+import {
+  getCalculatedPriorityConfig,
+  formatSLADueAt,
+  formatCompactSLADueAt,
+} from "@/types/helpdesk";
 import { cn } from "@/lib/utils";
 import { ticketService } from "@/services/ticketService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDistanceToNow } from "date-fns";
-import { es } from "date-fns/locale";
+import { formatSentenceCase, formatShortRelativeTime } from "@/utils/formatters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ChevronRight, User, UserPlus, Shield, Info } from "lucide-react";
+import { AlertCircle, ChevronRight, User, UserPlus, Shield } from "lucide-react";
+import {
+  DARK_NEUTRAL_PILL,
+  DARK_OVERDUE_PILL,
+  DARK_WARNING_PILL,
+  TICKET_POPOVER,
+  calculatedPriorityDarkClass,
+  priorityDarkConfig,
+  statusDarkConfig,
+} from "./ticketDarkStyles";
 
 interface TicketsTableProps {
   tickets: Ticket[];
   isLoading: boolean;
   onTicketUpdated: () => void;
 }
-
-const statusConfig: Record<string, { label: string; color: string; bgColor: string }> = {
-  sin_asignar: { label: "Sin Asignar", color: "text-gray-700", bgColor: "bg-gray-100" },
-  nuevo: { label: "Nuevo", color: "text-blue-700", bgColor: "bg-blue-100" },
-  abierto: { label: "Abierto", color: "text-yellow-700", bgColor: "bg-yellow-100" },
-  pendiente: { label: "Pendiente", color: "text-orange-700", bgColor: "bg-orange-100" },
-  cerrado: { label: "Cerrado", color: "text-green-700", bgColor: "bg-green-100" },
-};
-
-const priorityConfig: Record<string, { label: string; color: string; dot: string }> = {
-  baja: { label: "Baja", color: "text-gray-600", dot: "bg-gray-400" },
-  media: { label: "Media", color: "text-blue-600", dot: "bg-blue-500" },
-  alta: { label: "Alta", color: "text-orange-600", dot: "bg-orange-500" },
-  critica: { label: "Crítica", color: "text-red-600", dot: "bg-red-500" },
-};
 
 const statusOptions: TicketStatus[] = ["sin_asignar", "nuevo", "abierto", "pendiente", "cerrado"];
 const priorityOptions: TicketPriority[] = ["baja", "media", "alta", "critica"];
@@ -121,13 +117,13 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
 
   if (isLoading) {
     return (
-      <div className="p-4 space-y-3">
+      <div className="space-y-3 p-4">
         {[1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="flex items-center gap-4">
-            <Skeleton className="h-10 w-10 rounded-full" />
+            <Skeleton className="h-10 w-10 rounded-full bg-white/[0.06]" />
             <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-1/2" />
+              <Skeleton className="h-4 w-3/4 bg-white/[0.06]" />
+              <Skeleton className="h-3 w-1/2 bg-white/[0.04]" />
             </div>
           </div>
         ))}
@@ -138,11 +134,11 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
   if (tickets.length === 0) {
     return (
       <div className="p-12 text-center">
-        <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
-          <User className="h-6 w-6 text-muted-foreground" />
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.04]">
+          <User className="h-6 w-6 text-slate-500" />
         </div>
-        <h3 className="text-sm font-medium">No hay tickets</h3>
-        <p className="type-meta mt-1">
+        <h3 className="text-sm font-medium text-slate-200">No hay tickets</h3>
+        <p className="mt-1 text-xs text-slate-400">
           Los tickets que coincidan con tus filtros aparecerán aquí
         </p>
       </div>
@@ -152,45 +148,71 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
   return (
     <Table>
       <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="min-w-[200px] sm:w-[300px]">Ticket</TableHead>
-          <TableHead className="hidden md:table-cell">Contacto</TableHead>
-          <TableHead>Estado</TableHead>
-          <TableHead className="hidden sm:table-cell">Prioridad</TableHead>
-          <TableHead className="hidden lg:table-cell">Categoría</TableHead>
-          <TableHead className="hidden md:table-cell">Asignado</TableHead>
-          <TableHead className="hidden sm:table-cell text-right">Creado</TableHead>
-          <TableHead className="w-[40px]"></TableHead>
+        <TableRow className="border-white/[0.06] bg-white/[0.02] hover:bg-transparent">
+          <TableHead className="h-10 min-w-[220px] px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:w-[300px]">
+            Ticket
+          </TableHead>
+          <TableHead className="hidden h-10 px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400 md:table-cell">
+            Contacto
+          </TableHead>
+          <TableHead className="h-10 px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            Estado
+          </TableHead>
+          <TableHead className="hidden h-10 px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:table-cell">
+            Prioridad / SLA
+          </TableHead>
+          <TableHead className="hidden h-10 px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400 lg:table-cell">
+            Categoría
+          </TableHead>
+          <TableHead className="hidden h-10 px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400 md:table-cell">
+            Asignado
+          </TableHead>
+          <TableHead className="hidden h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:table-cell">
+            Creado
+          </TableHead>
+          <TableHead className="h-10 w-[40px] px-4"></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {tickets.map((ticket) => {
-          const status = statusConfig[ticket.status] || statusConfig.nuevo;
-          const priority = priorityConfig[ticket.priority] || priorityConfig.media;
+          const status = statusDarkConfig[ticket.status] || statusDarkConfig.nuevo;
+          const priority = priorityDarkConfig[ticket.priority] || priorityDarkConfig.media;
+          const calculated = ticket.calculated_priority
+            ? getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority)
+            : null;
+          const calculatedClass = ticket.calculated_priority
+            ? calculatedPriorityDarkClass[ticket.calculated_priority as CalculatedPriority] ||
+              DARK_NEUTRAL_PILL
+            : DARK_NEUTRAL_PILL;
+          const sla = ticket.sla_due_at ? formatCompactSLADueAt(ticket.sla_due_at) : null;
+          const slaFull = ticket.sla_due_at ? formatSLADueAt(ticket.sla_due_at) : null;
+          const policyTitle = ticket.policy_plans?.name
+            ? `Póliza: ${ticket.policy_plans.name}`
+            : undefined;
 
           return (
             <TableRow
               key={ticket.id}
-              className="cursor-pointer group"
+              className="group cursor-pointer border-white/[0.06] transition-colors hover:bg-white/[0.03]"
               onClick={() => navigate(`/helpdesk/tickets/${ticket.id}`)}
             >
               {/* Ticket Info */}
-              <TableCell>
-                <div className="flex flex-col">
-                  <span className="font-medium text-foreground group-hover:text-primary transition-colors">
-                    {ticket.title}
+              <TableCell className="py-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="line-clamp-2 font-medium text-slate-100 transition-colors group-hover:text-indigo-300">
+                    {formatSentenceCase(ticket.title)}
                   </span>
-                  <span className="text-muted-foreground type-data">
+                  <span className="font-mono text-[11px] text-slate-500">
                     #{ticket.ticket_number}
                   </span>
                 </div>
               </TableCell>
 
               {/* Client */}
-              <TableCell className="hidden md:table-cell">
+              <TableCell className="hidden py-3 md:table-cell">
                 <div className="flex items-center gap-2">
                   <Avatar className="h-7 w-7">
-                    <AvatarFallback className="text-xs bg-muted">
+                    <AvatarFallback className="bg-white/[0.06] text-xs text-slate-300">
                       {ticket.contacts?.full_name?.charAt(0) ||
                         ticket.helpdesk_clients?.full_name?.charAt(0) ||
                         ticket.sender_name?.charAt(0) ||
@@ -199,10 +221,12 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                     </AvatarFallback>
                   </Avatar>
                   <span
-                    className="text-sm truncate max-w-[120px] cursor-help"
+                    className="max-w-[120px] cursor-help truncate text-sm text-slate-300"
                     title={
                       ticket.contacts?.full_name
-                        ? [ticket.contacts.email, ticket.contacts.accounts?.commercial_name].filter(Boolean).join(" · ")
+                        ? [ticket.contacts.email, ticket.contacts.accounts?.commercial_name]
+                            .filter(Boolean)
+                            .join(" · ")
                         : ticket.helpdesk_clients?.full_name
                           ? ticket.helpdesk_clients.email
                           : ticket.sender_email || "Sin contacto"
@@ -218,38 +242,41 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
               </TableCell>
 
               {/* Status */}
-              <TableCell>
+              <TableCell className="py-3">
                 <Popover
                   open={editingStatus === ticket.id}
                   onOpenChange={(open) => setEditingStatus(open ? ticket.id : null)}
                 >
                   <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
                     <button type="button" className="focus:outline-none">
-                      <Badge
-                        variant="secondary"
-                        className={`${status.bgColor} ${status.color} border-0 hover:opacity-80 cursor-pointer font-medium`}
+                      <span
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium transition-opacity hover:opacity-80",
+                          status.badgeClass,
+                        )}
                       >
+                        <span className={cn("h-1.5 w-1.5 rounded-full", status.dotClass)} />
                         {status.label}
-                      </Badge>
+                      </span>
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
-                    className="w-44 max-w-[calc(100vw-2rem)] p-1.5 z-[100] bg-popover border shadow-lg"
+                    className={cn(TICKET_POPOVER, "z-[100] w-44 p-1.5")}
                     align="start"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex flex-col">
                       {statusOptions.map((s) => {
-                        const cfg = statusConfig[s];
+                        const cfg = statusDarkConfig[s];
                         return (
                           <Button
                             key={s}
                             variant={ticket.status === s ? "secondary" : "ghost"}
                             size="sm"
-                            className="justify-start h-8"
+                            className="h-8 justify-start text-xs text-slate-200"
                             onClick={() => handleStatusChange(ticket.id, s)}
                           >
-                            <span className={`h-2 w-2 rounded-full ${cfg.bgColor} mr-2`} />
+                            <span className={cn("mr-2 h-2 w-2 rounded-full", cfg.dotClass)} />
                             {cfg.label}
                           </Button>
                         );
@@ -259,41 +286,44 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                 </Popover>
               </TableCell>
 
-              {/* Priority - Legacy + Calculated (B2B) */}
-              <TableCell className="hidden sm:table-cell">
-                <div className="space-y-1">
-                  {/* Legacy Priority (editable) */}
+              {/* Priority / SLA compacto en una línea */}
+              <TableCell className="hidden py-3 sm:table-cell">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Popover
                     open={editingPriority === ticket.id}
                     onOpenChange={(open) => setEditingPriority(open ? ticket.id : null)}
                   >
                     <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <button type="button" className="focus:outline-none">
-                        <div className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer">
-                          <span className={`h-2 w-2 rounded-full ${priority.dot}`} />
-                          <span className={`text-sm font-medium ${priority.color}`}>
+                      <button
+                        type="button"
+                        title={policyTitle}
+                        className="focus:outline-none"
+                      >
+                        <span className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap hover:opacity-80">
+                          <span className={cn("h-2 w-2 rounded-full", priority.dotClass)} />
+                          <span className={cn("text-xs font-medium", priority.textClass)}>
                             {priority.label}
                           </span>
-                        </div>
+                        </span>
                       </button>
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-36 max-w-[calc(100vw-2rem)] p-1.5 z-[100] bg-popover border shadow-lg"
+                      className={cn(TICKET_POPOVER, "z-[100] w-36 p-1.5")}
                       align="start"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="flex flex-col">
                         {priorityOptions.map((p) => {
-                          const cfg = priorityConfig[p];
+                          const cfg = priorityDarkConfig[p];
                           return (
                             <Button
                               key={p}
                               variant={ticket.priority === p ? "secondary" : "ghost"}
                               size="sm"
-                              className="justify-start h-8"
+                              className="h-8 justify-start text-xs text-slate-200"
                               onClick={() => handlePriorityChange(ticket.id, p)}
                             >
-                              <span className={`h-2 w-2 rounded-full ${cfg.dot} mr-2`} />
+                              <span className={cn("mr-2 h-2 w-2 rounded-full", cfg.dotClass)} />
                               {cfg.label}
                             </Button>
                           );
@@ -302,59 +332,52 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                     </PopoverContent>
                   </Popover>
 
-                  {/* Calculated Priority (B2B) - Read-only badge */}
-                  {ticket.calculated_priority && (
-                    <div className="mt-1">
-                      <span className={cn(
-                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border",
-                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).bgColor,
-                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).color,
-                        getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).borderColor
-                      )}>
-                        {ticket.calculated_priority.replace("_", " ")}
-                        {ticket.requires_admin_clearance && (
-                          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700">
-                            <Shield className="h-2.5 w-2.5" />
-                            ADMIN
-                          </span>
-                        )}
-                      </span>
-                    </div>
+                  {calculated && (
+                    <span
+                      title={policyTitle}
+                      className={cn(
+                        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
+                        calculatedClass,
+                      )}
+                    >
+                      {calculated.label}
+                      {ticket.requires_admin_clearance && (
+                        <span className="ml-0.5 inline-flex items-center gap-0.5 rounded-full border border-red-500/20 bg-red-500/10 px-1 py-0 text-[9px] font-semibold text-red-300">
+                          <Shield className="h-2.5 w-2.5" />
+                          ADMIN
+                        </span>
+                      )}
+                    </span>
                   )}
 
-                  {/* Policy Badge */}
-                  {ticket.policy_tier_snapshot && ticket.policy_plans && (
-                    <div className="mt-1">
-                      <span className={cn(
-                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border",
-                        `bg-[${ticket.policy_plans.color_hex}15]`,
-                        `text-[${ticket.policy_plans.color_hex}]`,
-                        `border-[${ticket.policy_plans.color_hex}]`
-                      )}>
-                        {ticket.policy_plans.name}
-                      </span>
-                    </div>
+                  {sla?.isOverdue && (
+                    <span
+                      title={slaFull?.text}
+                      className={cn(
+                        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
+                        DARK_OVERDUE_PILL,
+                      )}
+                    >
+                      <AlertCircle className="h-3 w-3" />
+                      {sla.text}
+                    </span>
                   )}
-
-                  {/* SLA Due */}
-                  {ticket.sla_due_at && (
-                    <div className="mt-1">
-                      <span className={cn(
-                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs",
-                        formatSLADueAt(ticket.sla_due_at).isOverdue ? "text-red-600 bg-red-50" :
-                        formatSLADueAt(ticket.sla_due_at).isWarning ? "text-amber-600 bg-amber-50" :
-                        "text-muted-foreground bg-muted"
-                      )}>
-                        <Info className="h-3 w-3" />
-                        SLA: {formatSLADueAt(ticket.sla_due_at).text}
-                      </span>
-                    </div>
+                  {sla?.isWarning && !sla.isOverdue && (
+                    <span
+                      title={slaFull?.text}
+                      className={cn(
+                        "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
+                        DARK_WARNING_PILL,
+                      )}
+                    >
+                      {sla.text}
+                    </span>
                   )}
                 </div>
               </TableCell>
 
               {/* Category */}
-              <TableCell className="hidden lg:table-cell">
+              <TableCell className="hidden py-3 lg:table-cell">
                 <Popover
                   open={editingCategory === ticket.id}
                   onOpenChange={(open) => setEditingCategory(open ? ticket.id : null)}
@@ -362,39 +385,39 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                   <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
                     <button type="button" className="focus:outline-none">
                       {ticket.ticket_categories ? (
-                        <Badge
-                          variant="outline"
-                          className="cursor-pointer hover:opacity-80 border-0"
+                        <span
+                          className="inline-flex cursor-pointer items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium hover:opacity-80"
                           style={{
-                            backgroundColor: `${ticket.ticket_categories.color}20`,
+                            backgroundColor: `${ticket.ticket_categories.color}1f`,
                             color: ticket.ticket_categories.color,
+                            borderColor: `${ticket.ticket_categories.color}40`,
                           }}
                         >
                           {ticket.ticket_categories.name}
-                        </Badge>
+                        </span>
                       ) : (
-                        <span className="text-sm text-muted-foreground hover:text-foreground cursor-pointer">
+                        <span className="cursor-pointer text-xs text-slate-500 hover:text-slate-300">
                           Sin categoría
                         </span>
                       )}
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
-                    className="w-48 max-w-[calc(100vw-2rem)] p-1.5 z-[100] bg-popover border shadow-lg"
+                    className={cn(TICKET_POPOVER, "z-[100] w-48 p-1.5")}
                     align="start"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex flex-col max-h-52 overflow-y-auto">
+                    <div className="flex max-h-52 flex-col overflow-y-auto">
                       {categories?.map((category) => (
                         <Button
                           key={category.id}
                           variant={ticket.category_id === category.id ? "secondary" : "ghost"}
                           size="sm"
-                          className="justify-start h-8"
+                          className="h-8 justify-start text-xs text-slate-200"
                           onClick={() => handleCategoryChange(ticket.id, category.id)}
                         >
                           <span
-                            className="h-2 w-2 rounded-full mr-2"
+                            className="mr-2 h-2 w-2 rounded-full"
                             style={{ backgroundColor: category.color || "#888" }}
                           />
                           {category.name}
@@ -406,7 +429,7 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
               </TableCell>
 
               {/* Assigned */}
-              <TableCell className="hidden md:table-cell">
+              <TableCell className="hidden py-3 md:table-cell">
                 <Popover
                   open={editingAssigned === ticket.id}
                   onOpenChange={(open) => setEditingAssigned(open ? ticket.id : null)}
@@ -414,18 +437,18 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                   <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
                     <button type="button" className="focus:outline-none">
                       {ticket.assigned_to && ticket.assigned_profile ? (
-                        <div className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer">
+                        <div className="flex cursor-pointer items-center gap-1.5 hover:opacity-80">
                           <Avatar className="h-6 w-6">
-                            <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                            <AvatarFallback className="bg-indigo-500/15 text-xs text-indigo-300">
                               {ticket.assigned_profile.full_name?.charAt(0) || "?"}
                             </AvatarFallback>
                           </Avatar>
-                          <span className="text-sm truncate max-w-[100px]">
+                          <span className="max-w-[100px] truncate text-sm text-slate-300">
                             {ticket.assigned_profile.full_name}
                           </span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 hover:opacity-80 cursor-pointer text-muted-foreground hover:text-foreground">
+                        <div className="flex cursor-pointer items-center gap-1.5 text-slate-500 hover:text-slate-200">
                           <UserPlus className="h-4 w-4" />
                           <span className="text-sm">Asignar</span>
                         </div>
@@ -433,18 +456,18 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
-                    className="w-48 max-w-[calc(100vw-2rem)] p-1.5 z-[100] bg-popover border shadow-lg"
+                    className={cn(TICKET_POPOVER, "z-[100] w-48 p-1.5")}
                     align="start"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex flex-col max-h-52 overflow-y-auto">
+                    <div className="flex max-h-52 flex-col overflow-y-auto">
                       <Button
                         variant={!ticket.assigned_to ? "secondary" : "ghost"}
                         size="sm"
-                        className="justify-start h-8"
+                        className="h-8 justify-start text-xs text-slate-200"
                         onClick={() => handleAssignedChange(ticket.id, null)}
                       >
-                        <UserPlus className="h-4 w-4 mr-2" />
+                        <UserPlus className="mr-2 h-4 w-4" />
                         Sin asignar
                       </Button>
                       {users?.map((user) => (
@@ -452,11 +475,11 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                           key={user.id}
                           variant={ticket.assigned_to === user.id ? "secondary" : "ghost"}
                           size="sm"
-                          className="justify-start h-8"
+                          className="h-8 justify-start text-xs text-slate-200"
                           onClick={() => handleAssignedChange(ticket.id, user.id)}
                         >
-                          <Avatar className="h-5 w-5 mr-2">
-                            <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                          <Avatar className="mr-2 h-5 w-5">
+                            <AvatarFallback className="bg-indigo-500/15 text-xs text-indigo-300">
                               {user.full_name?.charAt(0) || "?"}
                             </AvatarFallback>
                           </Avatar>
@@ -469,18 +492,25 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
               </TableCell>
 
               {/* Created */}
-              <TableCell className="hidden sm:table-cell text-right">
-                <span className="text-sm text-muted-foreground">
-                  {formatDistanceToNow(new Date(ticket.created_at!), {
-                    addSuffix: true,
-                    locale: es,
-                  })}
+              <TableCell className="hidden py-3 text-right sm:table-cell">
+                <span
+                  className="whitespace-nowrap text-xs text-slate-400"
+                  title={
+                    ticket.created_at
+                      ? new Date(ticket.created_at).toLocaleString("es-MX", {
+                          dateStyle: "long",
+                          timeStyle: "short",
+                        })
+                      : undefined
+                  }
+                >
+                  {formatShortRelativeTime(ticket.created_at)}
                 </span>
               </TableCell>
 
               {/* Arrow */}
-              <TableCell>
-                <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+              <TableCell className="py-3 pr-4">
+                <ChevronRight className="h-4 w-4 text-slate-600 transition-colors group-hover:text-slate-300" />
               </TableCell>
             </TableRow>
           );

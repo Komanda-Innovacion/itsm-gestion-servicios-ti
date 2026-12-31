@@ -102,6 +102,11 @@ export const ticketCrudService = {
     if (filters) {
       if (filters.status === "mis_tickets" && filters.assignedTo) {
         query = query.eq("assigned_to", filters.assignedTo).in("status", ["abierto", "nuevo"]);
+      } else if (filters.status === "todos") {
+        // Vista "Todos": sin restricción de estado (incluye cerrados).
+      } else if (filters.status === "abiertos") {
+        // Vista "Abiertos": cualquier ticket aún no cerrado.
+        query = query.in("status", ["sin_asignar", "nuevo", "abierto", "pendiente"]);
       } else if (filters.status) {
         query = query.eq("status", filters.status);
       } else {

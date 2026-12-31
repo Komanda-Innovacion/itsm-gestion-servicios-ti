@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   User,
-  Mail,
   Building,
   Calendar,
   Tag,
@@ -20,7 +19,6 @@ import {
   Upload,
   ListTodo,
   Trash2,
-  Check,
   Loader2,
   Monitor,
   Shield,
@@ -45,6 +43,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 import { getCalculatedPriorityConfig } from "@/types/helpdesk";
+import {
+  DARK_NEUTRAL_PILL,
+  DARK_OVERDUE_PILL,
+  DARK_WARNING_PILL,
+  TICKET_POPOVER,
+  calculatedPriorityDarkClass,
+  priorityDarkConfig,
+} from "./ticketDarkStyles";
 
 interface TicketSidebarProps {
   ticket: Ticket;
@@ -52,10 +58,10 @@ interface TicketSidebarProps {
 }
 
 const priorityColors: Record<string, string> = {
-  baja: "bg-slate-500",
-  media: "bg-blue-500",
-  alta: "bg-orange-500",
-  critica: "bg-red-500",
+  baja: "bg-slate-400",
+  media: "bg-sky-400",
+  alta: "bg-orange-400",
+  critica: "bg-red-400",
 };
 
 const priorities: { value: TicketPriority; label: string }[] = [
@@ -337,8 +343,8 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
   const totalCount = tasks.length;
 
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0 divide-y">
+    <Card className="overflow-hidden border border-white/[0.08] bg-[#131722] text-slate-100 shadow-none">
+      <CardContent className="divide-y divide-white/[0.06] p-0">
         {/* Details Section */}
         <div className="p-4 space-y-3">
           <h3 className="type-meta">
@@ -347,7 +353,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
           {/* Contacto / Cliente */}
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
+            <div className="flex items-center gap-2 text-sm text-slate-400 shrink-0">
               <User className="h-4 w-4" />
               <span>Contacto</span>
             </div>
@@ -360,7 +366,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
             >
               <PopoverTrigger asChild>
                 <button
-                  className="flex items-center gap-1 text-sm text-right hover:text-primary transition-colors disabled:opacity-50 max-w-[180px]"
+                  className="flex items-center gap-1 text-sm text-right hover:text-indigo-300 transition-colors disabled:opacity-50 max-w-[180px]"
                   disabled={updating}
                 >
                   <span className="truncate">
@@ -374,7 +380,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                 </button>
               </PopoverTrigger>
               <PopoverContent
-                className="w-72 max-w-[calc(100vw-2rem)] p-2"
+                className={cn(TICKET_POPOVER, "w-72 max-w-[calc(100vw-2rem)] p-2")}
                 align="end"
                 avoidCollisions
               >
@@ -385,7 +391,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                       placeholder="Buscar contacto..."
                       value={clientSearch}
                       onChange={(e) => setClientSearch(e.target.value)}
-                      className="pl-8"
+                      className="border-white/[0.08] bg-white/[0.03] pl-8 text-slate-100 placeholder:text-slate-500"
                     />
                   </div>
                   <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
@@ -427,7 +433,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
           {/* Asset (Equipment) - Only show if category requires asset */}
           {categoryRequiresAsset && (
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
+              <div className="flex items-center gap-2 text-sm text-slate-400 shrink-0">
                 <Monitor className="h-4 w-4" />
                 <span>Equipo</span>
               </div>
@@ -440,7 +446,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
               >
                 <PopoverTrigger asChild>
                   <button
-                    className="flex items-center gap-1 text-sm text-right hover:text-primary transition-colors disabled:opacity-50 max-w-[180px]"
+                    className="flex items-center gap-1 text-sm text-right hover:text-indigo-300 transition-colors disabled:opacity-50 max-w-[180px]"
                     disabled={updating}
                   >
                     <span className="truncate">
@@ -450,7 +456,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="w-80 max-w-[calc(100vw-2rem)] p-2"
+                  className={cn(TICKET_POPOVER, "w-80 max-w-[calc(100vw-2rem)] p-2")}
                   align="end"
                   avoidCollisions
                 >
@@ -461,7 +467,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                         placeholder="Buscar equipo..."
                         value={assetSearch}
                         onChange={(e) => setAssetSearch(e.target.value)}
-                        className="pl-8"
+                        className="border-white/[0.08] bg-white/[0.03] pl-8 text-slate-100 placeholder:text-slate-500"
                       />
                     </div>
                     <ScrollArea className="h-60">
@@ -512,7 +518,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
           {/* Priority */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
               <AlertCircle className="h-4 w-4" />
               <span>Prioridad</span>
             </div>
@@ -522,13 +528,20 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   className="flex items-center gap-1 hover:opacity-80 transition-opacity disabled:opacity-50"
                   disabled={updating}
                 >
-                  <Badge className={`${priorityColors[ticket.priority]} text-white text-xs`}>
-                    {ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)}
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-xs",
+                      priorityDarkConfig[ticket.priority]?.pillClass ?? DARK_NEUTRAL_PILL,
+                    )}
+                  >
+                    {priorityDarkConfig[ticket.priority]?.label ??
+                      ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)}
                   </Badge>
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-36 p-1" align="end">
+              <PopoverContent className={cn(TICKET_POPOVER, "w-36 p-1")} align="end">
                 <div className="flex flex-col gap-0.5">
                   {priorities.map((p) => (
                     <button
@@ -549,7 +562,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
           {/* Category */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
               <Tag className="h-4 w-4" />
               <span>Categoría</span>
             </div>
@@ -561,24 +574,25 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                 >
                   {ticket.ticket_categories ? (
                     <Badge
-                      variant="secondary"
+                      variant="outline"
                       style={{
-                        backgroundColor: `${ticket.ticket_categories.color}20`,
+                        backgroundColor: `${ticket.ticket_categories.color}1f`,
                         color: ticket.ticket_categories.color,
+                        borderColor: `${ticket.ticket_categories.color}40`,
                       }}
-                      className="text-xs"
+                      className="border text-xs"
                     >
                       {ticket.ticket_categories.name}
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-xs">
+                    <Badge variant="outline" className="border-white/10 bg-white/[0.06] text-xs text-slate-300">
                       Sin categoría
                     </Badge>
                   )}
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-44 p-1" align="end">
+              <PopoverContent className={cn(TICKET_POPOVER, "w-44 p-1")} align="end">
                 <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
                   {categories.map((cat: TicketCategory) => (
                     <button
@@ -602,7 +616,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
           {/* B2B: Policy & Calculated Priority */}
           {(ticket.policy_tier_snapshot || ticket.calculated_priority) && (
-            <div className="border-t pt-3 space-y-3">
+            <div className="space-y-3 border-t border-white/[0.06] pt-3">
               <h4 className="type-meta">Póliza / SLA</h4>
               
               {/* Policy Badge */}
@@ -610,18 +624,18 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Badge
                     variant="outline"
-                    className="gap-1 border"
+                    className="gap-1 border text-xs"
                     style={{
-                      backgroundColor: `${ticket.policy_plans.color_hex}15`,
+                      backgroundColor: `${ticket.policy_plans.color_hex}1a`,
                       color: ticket.policy_plans.color_hex,
-                      borderColor: ticket.policy_plans.color_hex,
+                      borderColor: `${ticket.policy_plans.color_hex}33`,
                     }}
                   >
                     {ticket.policy_plans.name}
                     {ticket.policy_tier_snapshot === "vip_24_7" && <Sparkles className="h-3 w-3" />}
                   </Badge>
                   {ticket.policy_tier_snapshot === "vip_24_7" && (
-                    <Badge variant="secondary" className="text-xs gap-1">
+                    <Badge variant="outline" className="gap-1 border-white/10 bg-white/[0.06] text-xs text-slate-300">
                       <Shield className="h-3 w-3" /> 24/7
                     </Badge>
                   )}
@@ -634,22 +648,27 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "gap-1 border",
-                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).bgColor,
-                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).color,
-                      getCalculatedPriorityConfig(ticket.calculated_priority as CalculatedPriority).borderColor
+                      "gap-1 text-xs",
+                      calculatedPriorityDarkClass[
+                        ticket.calculated_priority as CalculatedPriority
+                      ] ?? DARK_NEUTRAL_PILL,
                     )}
                   >
-                    {ticket.calculated_priority.replace("_", " ")}
+                    {getCalculatedPriorityConfig(
+                      ticket.calculated_priority as CalculatedPriority,
+                    ).label}
                     {ticket.requires_admin_clearance && (
-                      <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700">
+                      <span className="ml-1 inline-flex items-center gap-1 rounded-full border border-red-500/20 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-300">
                         <Shield className="h-2.5 w-2.5" />
                         ADMIN
                       </span>
                     )}
                   </Badge>
                   {ticket.policy_tier_snapshot && (
-                    <Badge variant="outline" className="text-xs">
+                    <Badge
+                      variant="outline"
+                      className="border-white/10 bg-white/[0.06] text-xs text-slate-300"
+                    >
                       Plan: {ticket.policy_plans?.name || ticket.policy_tier_snapshot}
                     </Badge>
                   )}
@@ -662,10 +681,12 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   <Badge
                     variant="outline"
                     className={cn(
-                      "gap-1",
-                      formatSLADueAt(ticket.sla_due_at).isOverdue ? "bg-red-50 text-red-700 border-red-200" :
-                      formatSLADueAt(ticket.sla_due_at).isWarning ? "bg-amber-50 text-amber-700 border-amber-200" :
-                      "bg-muted text-muted-foreground border-transparent"
+                      "gap-1 text-xs",
+                      formatSLADueAt(ticket.sla_due_at).isOverdue
+                        ? DARK_OVERDUE_PILL
+                        : formatSLADueAt(ticket.sla_due_at).isWarning
+                          ? DARK_WARNING_PILL
+                          : DARK_NEUTRAL_PILL,
                     )}
                   >
                     <Clock className="h-3 w-3" />
@@ -678,12 +699,12 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
               {/* Branch / Account Info */}
               {ticket.branches && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm text-slate-400">
                   <Building className="h-3.5 w-3.5" />
                   <span>{ticket.branches.name}</span>
                   {ticket.accounts && (
                     <>
-                      <span className="text-gray-300">/</span>
+                      <span className="text-slate-600">/</span>
                       <span className="font-medium">{ticket.accounts.commercial_name}</span>
                     </>
                   )}
@@ -694,7 +715,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
           {/* Created Date */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
               <Calendar className="h-4 w-4" />
               <span>Creado</span>
             </div>
@@ -706,7 +727,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
           {/* Assigned User */}
           {ticket.assigned_profile && (
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2 text-sm text-slate-400">
                 <User className="h-4 w-4" />
                 <span>Asignado</span>
               </div>
@@ -719,12 +740,12 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
         {/* Tasks Section */}
         <Collapsible open={tasksOpen} onOpenChange={setTasksOpen}>
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50 transition-colors">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-white/[0.03] transition-colors">
             <div className="flex items-center gap-2">
               <ListTodo className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-semibold">Tareas</span>
               {totalCount > 0 && (
-                <Badge variant="secondary" className="text-xs px-1.5">
+                <Badge variant="secondary" className="border-white/10 bg-white/[0.06] text-xs text-slate-300">
                   {completedCount}/{totalCount}
                 </Badge>
               )}
@@ -741,7 +762,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                 onChange={(e) => setNewTask(e.target.value)}
                 onKeyDown={handleTaskKeyDown}
                 disabled={addTaskMutation.isPending}
-                className="h-8 text-sm"
+                className="h-8 border-white/[0.08] bg-white/[0.03] text-sm text-slate-100 placeholder:text-slate-500"
               />
               {tasksLoading ? (
                 <div className="flex justify-center py-2">
@@ -752,7 +773,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                   {tasks.map((task: TicketTask) => (
                     <div
                       key={task.id}
-                      className="flex min-w-0 items-center gap-2 p-1.5 rounded hover:bg-muted/50 group"
+                      className="group flex min-w-0 items-center gap-2 rounded p-1.5 hover:bg-white/[0.03]"
                     >
                       <Checkbox
                         checked={task.completed}
@@ -791,12 +812,12 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
 
         {/* Attachments Section */}
         <Collapsible open={attachmentsOpen} onOpenChange={setAttachmentsOpen}>
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50 transition-colors">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-white/[0.03] transition-colors">
             <div className="flex items-center gap-2">
               <Paperclip className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm font-semibold">Adjuntos</span>
               {attachments && attachments.length > 0 && (
-                <Badge variant="secondary" className="text-xs px-1.5">
+                <Badge variant="secondary" className="border-white/10 bg-white/[0.06] text-xs text-slate-300">
                   {attachments.length}
                 </Badge>
               )}
@@ -810,7 +831,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
               <Button
                 size="sm"
                 variant="outline"
-                className="w-full h-8 text-xs"
+                className="h-8 w-full border-white/[0.08] bg-white/[0.03] text-xs text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
                 disabled={uploading}
                 asChild
               >
@@ -835,7 +856,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                       href={signedUrls[attachment.id] || "#"}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-between p-2 rounded border hover:bg-muted/50 transition-colors group"
+                      className="flex items-center justify-between p-2 rounded border hover:bg-white/[0.03] transition-colors group"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium truncate">{attachment.file_name}</p>
@@ -843,7 +864,7 @@ export function TicketSidebar({ ticket, onTicketUpdated }: TicketSidebarProps) {
                           {formatBytes(attachment.file_size)}
                         </p>
                       </div>
-                      <Download className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
+                      <Download className="h-3.5 w-3.5 text-muted-foreground group-hover:text-indigo-300 shrink-0" />
                     </a>
                   ))}
                 </div>

@@ -118,11 +118,11 @@ export function PredefinedResponsesPopover({ onSelectResponse }: PredefinedRespo
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-72 max-w-[calc(100vw-2rem)] p-0 z-50 bg-popover"
+          className="ki-portal z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-white/10 bg-[#171C2A] p-0 text-slate-100 shadow-2xl shadow-black/60"
           align="start"
           avoidCollisions
         >
-          <div className="p-3 border-b">
+          <div className="border-b border-white/[0.06] p-3">
             <h4 className="type-section-title">Respuestas predefinidas</h4>
           </div>
 

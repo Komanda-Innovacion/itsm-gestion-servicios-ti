@@ -11,27 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { statusDarkConfig } from "./ticketDarkStyles";
 
 interface TicketStatusSelectProps {
   ticket: Ticket;
   onTicketUpdated: () => void;
 }
-
-const statusConfig: Record<string, { label: string; dotColor: string; bgColor: string }> = {
-  sin_asignar: {
-    label: "Sin Asignar",
-    dotColor: "bg-gray-500",
-    bgColor: "bg-gray-100 dark:bg-gray-800",
-  },
-  nuevo: { label: "Nuevo", dotColor: "bg-blue-500", bgColor: "bg-blue-50 dark:bg-blue-950" },
-  abierto: { label: "Abierto", dotColor: "bg-amber-500", bgColor: "bg-amber-50 dark:bg-amber-950" },
-  pendiente: {
-    label: "Pendiente",
-    dotColor: "bg-orange-500",
-    bgColor: "bg-orange-50 dark:bg-orange-950",
-  },
-  cerrado: { label: "Cerrado", dotColor: "bg-green-500", bgColor: "bg-green-50 dark:bg-green-950" },
-};
 
 export function TicketStatusSelect({ ticket, onTicketUpdated }: TicketStatusSelectProps) {
   const queryClient = useQueryClient();
@@ -53,7 +38,7 @@ export function TicketStatusSelect({ ticket, onTicketUpdated }: TicketStatusSele
     },
   });
 
-  const currentStatus = statusConfig[ticket.status] || statusConfig.nuevo;
+  const currentStatus = statusDarkConfig[ticket.status] || statusDarkConfig.nuevo;
 
   return (
     <Select
@@ -61,17 +46,26 @@ export function TicketStatusSelect({ ticket, onTicketUpdated }: TicketStatusSele
       onValueChange={(value) => updateStatusMutation.mutate(value as TicketStatus)}
       disabled={updateStatusMutation.isPending}
     >
-      <SelectTrigger className={cn("w-[160px] border-0 font-medium", currentStatus.bgColor)}>
+      <SelectTrigger
+        className={cn(
+          "h-9 w-[160px] rounded-lg border text-sm font-medium focus:ring-indigo-500/60 focus:ring-offset-[#0B0E14]",
+          currentStatus.badgeClass,
+        )}
+      >
         <div className="flex items-center gap-2">
-          <span className={cn("h-2 w-2 rounded-full", currentStatus.dotColor)} />
+          <span className={cn("h-2 w-2 rounded-full", currentStatus.dotClass)} />
           <SelectValue />
         </div>
       </SelectTrigger>
-      <SelectContent>
-        {Object.entries(statusConfig).map(([value, config]) => (
-          <SelectItem key={value} value={value}>
+      <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
+        {Object.entries(statusDarkConfig).map(([value, config]) => (
+          <SelectItem
+            key={value}
+            value={value}
+            className="rounded-lg py-2 pl-8 pr-2 text-xs text-slate-200 focus:bg-white/[0.07] focus:text-slate-50"
+          >
             <div className="flex items-center gap-2">
-              <span className={cn("h-2 w-2 rounded-full", config.dotColor)} />
+              <span className={cn("h-2 w-2 rounded-full", config.dotClass)} />
               {config.label}
             </div>
           </SelectItem>

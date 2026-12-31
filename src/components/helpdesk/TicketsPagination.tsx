@@ -73,7 +73,7 @@ export function TicketsPagination({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
       <div className="flex items-center gap-4">
-        <p className="type-meta">
+        <p className="text-xs text-slate-400">
           Mostrando <span className="font-medium">{startItem}</span> a{" "}
           <span className="font-medium">{endItem}</span> de{" "}
           <span className="font-medium">{totalCount}</span> tickets
@@ -82,12 +82,12 @@ export function TicketsPagination({
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">Por página:</span>
           <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
-            <SelectTrigger className="h-8 w-[70px]">
+            <SelectTrigger className="h-8 w-[70px] border-white/[0.08] bg-white/[0.03] text-xs text-slate-200">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="ki-portal border-white/10 bg-[#171C2A] text-slate-100">
               {PAGE_SIZE_OPTIONS.map((size) => (
-                <SelectItem key={size} value={String(size)}>
+                <SelectItem key={size} value={String(size)} className="text-xs text-slate-200 focus:bg-white/[0.07] focus:text-slate-50">
                   {size}
                 </SelectItem>
               ))}
@@ -101,7 +101,7 @@ export function TicketsPagination({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="h-8 w-8 border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
         >
@@ -113,7 +113,7 @@ export function TicketsPagination({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="h-8 w-8 border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
         >
@@ -125,7 +125,7 @@ export function TicketsPagination({
         <div className="hidden sm:flex items-center gap-1">
           {getPageNumbers().map((page, idx) =>
             page === "ellipsis" ? (
-              <span key={`ellipsis-${idx}`} className="px-2 text-muted-foreground">
+              <span key={`ellipsis-${idx}`} className="px-2 text-slate-500">
                 ...
               </span>
             ) : (
@@ -133,7 +133,11 @@ export function TicketsPagination({
                 key={page}
                 variant={currentPage === page ? "default" : "outline"}
                 size="icon"
-                className="h-8 w-8"
+                className={
+                  currentPage === page
+                    ? "h-8 w-8 bg-indigo-600 text-white hover:bg-indigo-500"
+                    : "h-8 w-8 border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
+                }
                 onClick={() => onPageChange(page)}
               >
                 {page}
@@ -143,7 +147,7 @@ export function TicketsPagination({
         </div>
 
         {/* Mobile page indicator */}
-        <span className="sm:hidden px-3 text-sm">
+        <span className="px-3 text-sm text-slate-300 sm:hidden">
           {currentPage} / {totalPages}
         </span>
 
@@ -151,7 +155,7 @@ export function TicketsPagination({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="h-8 w-8 border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || totalPages === 0}
         >
@@ -163,7 +167,7 @@ export function TicketsPagination({
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          className="h-8 w-8 border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-50"
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages || totalPages === 0}
         >

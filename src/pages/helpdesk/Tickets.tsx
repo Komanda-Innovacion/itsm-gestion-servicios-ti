@@ -5,6 +5,7 @@ import { Plus, Ticket, Clock, AlertCircle, CheckCircle2, Users, Phone } from "lu
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ticketService, TicketFilters, TicketStats } from "@/services/ticketService";
+import "@/components/intelligence-dashboard/intelligence.css";
 import { TicketsTable } from "@/components/helpdesk/TicketsTable";
 import { CreateTicketDialog } from "@/components/helpdesk/CreateTicketDialog";
 import { CreateMassTicketsDialog } from "@/components/helpdesk/CreateMassTicketsDialog";
@@ -14,6 +15,7 @@ import { TicketsPagination } from "@/components/helpdesk/TicketsPagination";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import type { CanalOficial } from "@/types/channels";
 
 const TICKETS_PAGE_SIZE_KEY = "tickets_page_size";
 
@@ -53,6 +55,7 @@ export default function Tickets() {
     branchId: searchParams.get("branchId") || "",
     policyTier: searchParams.get("policyTier") || "",
     slaStatus: searchParams.get("slaStatus") || "",
+    channel: (searchParams.get("channel") || "") as CanalOficial | "",
   };
 
   const setFilters = useCallback(
@@ -81,6 +84,7 @@ export default function Tickets() {
       branchId: filters.branchId || undefined,
       policyTier: filters.policyTier || undefined,
       slaStatus: filters.slaStatus || undefined,
+      channel: filters.channel || undefined,
     }),
     [
       filters.status,
@@ -95,6 +99,7 @@ export default function Tickets() {
       filters.branchId,
       filters.policyTier,
       filters.slaStatus,
+      filters.channel,
     ],
   );
 
@@ -204,7 +209,10 @@ export default function Tickets() {
   ];
 
   return (
-    <div className="space-y-6">
+    <section
+      className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-4 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6"
+      aria-label="Tickets de soporte"
+    >
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -219,7 +227,7 @@ export default function Tickets() {
               <Button
                 onClick={() => setIsCreateDialogOpen(true)}
                 size="lg"
-                className="gap-2 shrink-0"
+                className="gap-2 shrink-0 bg-indigo-600 text-white hover:bg-indigo-500"
               >
                 <Plus className="h-4 w-4" />
                 Nuevo Ticket
@@ -227,7 +235,7 @@ export default function Tickets() {
               <Button
                 onClick={() => setIsPhoneAttentionDialogOpen(true)}
                 size="lg"
-                className="gap-2 shrink-0"
+                className="gap-2 shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
                 variant="outline"
               >
                 <Phone className="h-4 w-4" />
@@ -239,7 +247,7 @@ export default function Tickets() {
             onClick={() => setIsMassCreateDialogOpen(true)}
             size="lg"
             variant="outline"
-            className="gap-2 shrink-0"
+            className="gap-2 shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
             disabled={!isAdmin}
           >
             <Users className="h-4 w-4" />
@@ -251,14 +259,14 @@ export default function Tickets() {
       {/* Stats Cards */}
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {statCards.map((stat) => (
-          <Card key={stat.label} className="border-0 shadow-sm min-w-0">
+          <Card key={stat.label} className="min-w-0 border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
             <CardContent className="p-3 sm:p-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className={`p-2 rounded-lg shrink-0 ${stat.bgColor}`}>
                   <stat.icon className={`h-5 w-5 ${stat.color}`} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xl sm:text-2xl font-bold truncate">{stat.value}</p>
+                  <p className="truncate text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">{stat.value}</p>
                   <p className="type-meta">{stat.label}</p>
                 </div>
               </div>
@@ -268,19 +276,19 @@ export default function Tickets() {
       </div>
 
       {/* Filters */}
-      <Card className="border-0 shadow-sm">
-        <CardContent className="p-4">
+      <Card className="border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
+        <CardContent className="p-3">
           <TicketsFilters filters={filters} onFiltersChange={setFilters} />
         </CardContent>
       </Card>
 
       {/* Table */}
-      <Card className="border-0 shadow-sm overflow-hidden">
+      <Card className="overflow-hidden border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
         <TicketsTable tickets={tickets} isLoading={isLoading} onTicketUpdated={scheduleRefetch} />
 
         {/* Pagination */}
         {!isLoading && totalCount > 0 && (
-          <div className="border-t p-4">
+          <div className="border-t border-white/[0.06] p-3">
             <TicketsPagination
               currentPage={currentPage}
               totalPages={totalPages}
@@ -308,6 +316,6 @@ export default function Tickets() {
         onOpenChange={setIsPhoneAttentionDialogOpen}
         onTicketCreated={scheduleRefetch}
       />
-    </div>
+    </section>
   );
 }
