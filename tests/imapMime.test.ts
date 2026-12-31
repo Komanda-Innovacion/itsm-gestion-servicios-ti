@@ -92,3 +92,43 @@ describe("parser MIME IMAP", () => {
     expect(sanitizeInboundHtml('<script>alert(1)</script><p onclick="x">ok</p>')).toBe("<p>ok</p>");
   });
 });
+
+describe("encoding de acentos en correos IMAP", () => {
+  function bytesLatin1(value: string): Uint8Array {
+    return Uint8Array.from(Array.from(value), (ch) => ch.charCodeAt(0) & 0xff);
+  }
+
+  it("decodifica windows-1252 y cae a windows-1252 si UTF-8 trae reemplazo", () => {
+    const body = "Buenos días, Podrían ayudarme con el acceso.";
+    const mimeCp = [
+      "From: ana@example.com",
+      "Subject: Soporte",
+      "Content-Type: text/plain; charset=windows-1252",
+      "",
+      body,
+    ].join("\r\n");
+    const parsedCp = parseImapEmail(bytesLatin1(mimeCp));
+    expect(parsedCp.textBody).toContain("Buenos días, Podrían ayudarme con el acceso.");
+
+    const mimeMalEtiquetado = [
+      "From: ana@example.com",
+      "Subject: Soporte",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      body,
+    ].join("\r\n");
+    const parsedFallback = parseImapEmail(bytesLatin1(mimeMalEtiquetado));
+    expect(parsedFallback.textBody).toContain("Buenos días, Podrían ayudarme con el acceso.");
+  });
+
+  it("usa el charset del encoded-word del asunto", () => {
+    const raw = [
+      "From: ana@example.com",
+      "Subject: =?windows-1252?Q?Buenos_d=EDas?=",
+      "",
+      "Hola.",
+    ].join("\r\n");
+    const parsed = parseImapEmail(new TextEncoder().encode(raw));
+    expect(parsed.subject).toBe("Buenos días");
+  });
+});

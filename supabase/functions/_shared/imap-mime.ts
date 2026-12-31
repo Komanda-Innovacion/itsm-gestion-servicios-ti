@@ -2,13 +2,12 @@ import {
   IMAP_LIMITS,
   sanitizeAttachmentName,
 } from "./imap-limits.ts";
+import { decodeBytesWithCharset, repararMojibakeUtf8 } from "./text-encoding.ts";
 import {
   INBOUND_MAIL_ATTACHMENT_POLICY,
   validateAttachmentBytes,
   type AttachmentValidationCode,
 } from "./attachment-policy.ts";
-
-const decoder = new TextDecoder("utf-8", { fatal: false });
 
 /**
  * Traduce el código de rechazo de la política compartida al motivo que se
@@ -127,6 +126,21 @@ function decodeQuotedPrintable(value: string): Uint8Array {
   return new Uint8Array(bytes);
 }
 
+function stringToRawBytes(value: string): Uint8Array {
+  const bytes = new Uint8Array(value.length);
+  for (let i = 0; i < value.length; i++) bytes[i] = value.charCodeAt(i) & 0xff;
+  return bytes;
+}
+
+function bytesToBinaryString(bytes: Uint8Array): string {
+  let result = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    result += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return result;
+}
+
 function decodeTransfer(value: string, encoding: string): Uint8Array {
   const normalized = encoding.toLowerCase().trim();
   if (normalized === "base64") {
@@ -134,18 +148,21 @@ function decodeTransfer(value: string, encoding: string): Uint8Array {
     return Uint8Array.from(binary, (char) => char.charCodeAt(0));
   }
   if (normalized === "quoted-printable") return decodeQuotedPrintable(value);
-  return new TextEncoder().encode(value);
+  // `value` viene como cadena binaria latin1 del correo crudo: conserva los
+  // bytes originales para que cada parte se decodifique con su charset MIME.
+  return stringToRawBytes(value);
 }
 
 function decodeEncodedWord(value: string): string {
   return value.replace(
     /=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g,
-    (_match, _charset: string, encoding: string, content: string) => {
+    (_match, charset: string, encoding: string, content: string) => {
       try {
-        if (encoding.toLowerCase() === "b") {
-          return decoder.decode(Uint8Array.from(atob(content), (char) => char.charCodeAt(0)));
-        }
-        return decoder.decode(decodeQuotedPrintable(content.replace(/_/g, " ")));
+        const bytes =
+          encoding.toLowerCase() === "b"
+            ? Uint8Array.from(atob(content), (char) => char.charCodeAt(0))
+            : decodeQuotedPrintable(content.replace(/_/g, " "));
+        return decodeBytesWithCharset(bytes, charset);
       } catch {
         return content;
       }
@@ -159,7 +176,7 @@ function parameter(header: string, name: string): string | null {
 }
 
 function headerValue(headers: Map<string, string>, name: string): string {
-  return decodeEncodedWord(headers.get(name) || "");
+  return repararMojibakeUtf8(decodeEncodedWord(headers.get(name) || ""));
 }
 
 function normalizeMessageId(value: string | null): string | null {
@@ -225,6 +242,7 @@ function walkPart(
   }
 
   const bytes = decodeTransfer(body, transfer);
+  const charset = parameter(contentTypeRaw, "charset");
   const fileName = parameter(disposition, "filename") || parameter(contentTypeRaw, "name");
   const contentId = normalizeMessageId(headers.get("content-id") || null);
   const isAttachment = Boolean(fileName) || disposition.startsWith("attachment");
@@ -267,7 +285,7 @@ function walkPart(
     return;
   }
 
-  const text = decoder.decode(bytes).replace(/\0/g, "").trim();
+  const text = decodeBytesWithCharset(bytes, charset).replace(/\0/g, "").trim();
   if (contentType.startsWith("text/html")) {
     if (text) state.html.push(text.slice(0, IMAP_LIMITS.maxHtmlChars));
   } else if (contentType.startsWith("text/plain") || !contentType) {
@@ -279,7 +297,7 @@ export function parseImapEmail(rawBytes: Uint8Array): ParsedImapEmail {
   if (rawBytes.length > IMAP_LIMITS.maxMessageBytes) {
     throw new Error("El mensaje IMAP excede el tamaño máximo");
   }
-  const raw = decoder.decode(rawBytes);
+  const raw = bytesToBinaryString(rawBytes);
   const [headerText] = splitHeaderBody(raw);
   const headers = unfoldHeaders(headerText);
   const from = parseAddress(headerValue(headers, "from"));

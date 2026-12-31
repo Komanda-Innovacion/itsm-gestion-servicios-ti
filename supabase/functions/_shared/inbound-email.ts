@@ -6,6 +6,8 @@
  * para poder importarse desde Deno, Node/Vitest y Vite.
  */
 
+import { repararMojibakeUtf8 } from "./text-encoding.ts";
+
 export interface CleanedInboundEmailBody {
   /** Respuesta nueva del remitente, sin firma ni historial citado. */
   cleanReply: string;
@@ -28,7 +30,49 @@ const QUOTE_MARKERS: RegExp[] = [
   /(?:^|\n)\s*(?:>\s*)*Soporte Komanda\b[^\n]*/i,
   /(?:^|\n)\s*(?:>\s*)*(?:Ver ticket completo|Ir al Portal)\b[^\n]*/i,
   /(?:^|\n)\s*(?:>\s*)*(?:De|From):\s*[^\n]*(?:Soporte Komanda|soporte@komanda\.mx)[^\n]*/i,
+  /[A-ZÁÉÍÓÚÑa-záéíóúñ0-9\s._-]+ comentó tu ticket TCK-\d+/i,
+  /Komanda\s*[-·]\s*Soporte\s+Nuevo comentario/i,
+  /-- Por favor responda sobre esta línea --/i,
 ];
+
+/**
+ * El patrón de "X comentó tu ticket TCK-..." puede iniciar en cualquier
+ * carácter previo por incluir espacios/letras. Para el corte nos interesa
+ * iniciar exactamente en el nombre de quien comentó, no en el mensaje previo.
+ */
+function encontrarInicioComentarioTicket(
+  text: string,
+  marker: RegExp,
+  match: RegExpExecArray,
+): number {
+  const baseIndex = match.index ?? 0;
+  if (!/comentó tu ticket TCK-\d+/i.test(match[0])) return baseIndex;
+
+  const full = match[0];
+  const phraseOffset = full.search(/\s+comentó tu ticket TCK-\d+/i);
+  if (phraseOffset < 0) return baseIndex;
+  const before = full.slice(0, phraseOffset);
+
+  // Preferimos el nombre capitalizado inmediatamente anterior a la frase.
+  const namePattern =
+    /(?:^|[\s\n])([A-ZÁÉÍÓÚÑ][\p{L}.'-]*(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}.'-]*){0,4})\s*$/u;
+  const nameMatch = namePattern.exec(before);
+  if (nameMatch?.index !== undefined) {
+    const segment = before.slice(nameMatch.index);
+    const leading = segment.search(/\S/);
+    return baseIndex + nameMatch.index + Math.max(0, leading);
+  }
+
+  // Fallback: inicio de línea o después del último separador de oración.
+  const boundaryPattern = /(?:^|\n|\.\.\.|[.!?]\s+|:\s+)/g;
+  let lastEnd = 0;
+  for (const boundary of before.matchAll(boundaryPattern)) {
+    lastEnd = (boundary.index ?? 0) + boundary[0].length;
+  }
+  const tail = before.slice(lastEnd);
+  const leading = tail.search(/\S/);
+  return baseIndex + lastEnd + Math.max(0, leading);
+}
 
 function decodeHtmlEntities(text: string): string {
   return text
@@ -64,7 +108,7 @@ function stripSignatureTail(text: string): string {
  *  - separa la respuesta nueva del historial citado.
  */
 export function cleanInboundEmailBody(rawText: string): CleanedInboundEmailBody {
-  const raw = String(rawText ?? "").replace(/\r\n?/g, "\n");
+  const raw = repararMojibakeUtf8(String(rawText ?? "")).replace(/\r\n?/g, "\n");
 
   const emailIdMatch = raw.match(EMAIL_ID_COMMENT_RE);
   const emailId = emailIdMatch?.[1]?.trim() || null;
@@ -74,16 +118,18 @@ export function cleanInboundEmailBody(rawText: string): CleanedInboundEmailBody 
   text = text.replace(INBOUND_HEADER_RE, "");
   text = decodeHtmlEntities(text);
 
-  let splitIndex = -1;
+  let earliestIndex = -1;
   for (const marker of QUOTE_MARKERS) {
     const match = marker.exec(text);
-    if (match?.index !== undefined && (splitIndex === -1 || match.index < splitIndex)) {
-      splitIndex = match.index;
+    if (match?.index === undefined) continue;
+    const markerStart = encontrarInicioComentarioTicket(text, marker, match);
+    if (earliestIndex === -1 || markerStart < earliestIndex) {
+      earliestIndex = markerStart;
     }
   }
 
-  const rawReply = splitIndex >= 0 ? text.slice(0, splitIndex) : text;
-  const rawQuoted = splitIndex >= 0 ? text.slice(splitIndex) : "";
+  const rawReply = earliestIndex >= 0 ? text.slice(0, earliestIndex) : text;
+  const rawQuoted = earliestIndex >= 0 ? text.slice(earliestIndex) : "";
 
   const cleanReply = stripSignatureTail(rawReply)
     .replace(/[ \t]+\n/g, "\n")

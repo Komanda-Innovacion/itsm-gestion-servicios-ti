@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { ticketService } from "@/services/ticketService";
 import { ticketAttachmentService } from "@/services/ticketAttachmentService";
 import { ticketHistoryService } from "@/services/ticketHistoryService";
+import { useAttachmentUrls } from "@/hooks/useAttachmentUrls";
+import { TicketHtmlContent } from "./TicketHtmlContent";
+import type { TicketAttachment } from "@/types/helpdesk";
 import { nowUTC, formatInTimezone } from "@/config/timezone";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
@@ -87,15 +90,33 @@ function esMetadataCorreo(meta: Record<string, unknown> | null | undefined): boo
   );
 }
 
-function EmailCommentBody({ parsed }: { parsed: ParsedInboundEmailComment }) {
+function EmailCommentBody({
+  parsed,
+  attachments,
+  attachmentUrls,
+}: {
+  parsed: ParsedInboundEmailComment;
+  attachments: TicketAttachment[];
+  attachmentUrls: Record<string, string>;
+}) {
   const [showQuoted, setShowQuoted] = useState(false);
+  const replyHasHtmlImage = /<img\b/i.test(parsed.newReply);
 
   return (
     <div className="min-w-0 space-y-2">
       {parsed.newReply ? (
-        <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-          {parsed.newReply}
-        </p>
+        replyHasHtmlImage ? (
+          <TicketHtmlContent
+            html={parsed.newReply}
+            attachments={attachments}
+            attachmentUrls={attachmentUrls}
+            className="type-body max-w-full break-words [overflow-wrap:anywhere]"
+          />
+        ) : (
+          <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+            {parsed.newReply}
+          </p>
+        )
       ) : (
         <p className="text-xs text-slate-500">(Respuesta sin texto nuevo)</p>
       )}
@@ -151,6 +172,12 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
     queryKey: ["ticket-comments", ticketId],
     queryFn: () => ticketService.fetchTicketComments(ticketId),
   });
+
+  const { data: commentAttachments = [] } = useQuery({
+    queryKey: ["ticket-attachments", ticketId],
+    queryFn: () => ticketService.fetchTicketAttachments(ticketId),
+  });
+  const { urls: commentAttachmentUrls } = useAttachmentUrls(commentAttachments);
 
   const { data: history, refetch: refetchHistory } = useQuery({
     queryKey: ["ticket-history", ticketId],
@@ -461,7 +488,18 @@ export function TicketComments({ ticketId, currentStatus, ticket }: TicketCommen
                       </span>
                     </div>
                     {emailBody ? (
-                      <EmailCommentBody parsed={emailBody} />
+                      <EmailCommentBody
+                        parsed={emailBody}
+                        attachments={commentAttachments}
+                        attachmentUrls={commentAttachmentUrls}
+                      />
+                    ) : /<img\b/i.test(comment.comment) ? (
+                      <TicketHtmlContent
+                        html={comment.comment}
+                        attachments={commentAttachments}
+                        attachmentUrls={commentAttachmentUrls}
+                        className="type-body max-w-full break-words [overflow-wrap:anywhere]"
+                      />
                     ) : (
                       <p className="type-body whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                         {comment.comment}

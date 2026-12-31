@@ -20,6 +20,7 @@ import {
 } from "../_shared/ticket-email-settings.ts";
 import { verifyResendWebhookSignature } from "../_shared/resend-webhook.ts";
 import { cleanInboundEmailBody } from "../_shared/inbound-email.ts";
+import { decodeResponseText, repararMojibakeUtf8 } from "../_shared/text-encoding.ts";
 
 const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || "";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -494,6 +495,12 @@ function parseFromAddress(fromHeader: string): { name: string; email: string } {
   return { name: trimmed, email: "" };
 }
 
+async function leerJsonConCharset(response: Response): Promise<any> {
+  const contentType = response.headers.get("content-type");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return JSON.parse(decodeResponseText(bytes, contentType));
+}
+
 // Clean HTML from email body - removes VML, CSS, Office-specific code
 function cleanEmailBody(html: string): string {
   if (!html) return "";
@@ -747,11 +754,12 @@ serve(async (req) => {
     }
 
     const fromEmail = emailData.from || emailData.envelope?.from;
-    const subject = emailData.subject || "Sin asunto";
+    const subject = repararMojibakeUtf8(String(emailData.subject || "Sin asunto"));
 
     // Prefer webhook content, and enrich with Resend API if available
-    let htmlBody = emailData.html || "";
-    let textBody = emailData.text || cleanEmailBody(htmlBody);
+    let htmlBody = repararMojibakeUtf8(String(emailData.html || ""));
+    let textBody =
+      repararMojibakeUtf8(String(emailData.text || "")) || cleanEmailBody(htmlBody);
     let emailAttachments: any[] = [];
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
@@ -772,10 +780,18 @@ serve(async (req) => {
       ]);
 
       if (emailContentResponse.ok) {
-        const emailContent = await emailContentResponse.json();
+        const emailContent = await leerJsonConCharset(emailContentResponse);
         console.log("Inbound email content fetched successfully");
-        htmlBody = emailContent.html || emailContent.text || htmlBody;
-        textBody = cleanEmailBody(htmlBody) || emailContent.text || textBody;
+        const apiHtml =
+          typeof emailContent.html === "string"
+            ? repararMojibakeUtf8(emailContent.html)
+            : "";
+        const apiText =
+          typeof emailContent.text === "string"
+            ? repararMojibakeUtf8(emailContent.text)
+            : "";
+        htmlBody = apiHtml || apiText || htmlBody;
+        textBody = cleanEmailBody(apiHtml) || apiText || textBody;
         console.log("Body length:", textBody.length, "chars");
       } else {
         const errorText = await emailContentResponse.text();
@@ -783,7 +799,7 @@ serve(async (req) => {
       }
 
       if (attachmentsListResponse.ok) {
-        const attachmentsList = await attachmentsListResponse.json();
+        const attachmentsList = await leerJsonConCharset(attachmentsListResponse);
         const list = attachmentsList?.data || [];
         emailAttachments = Array.isArray(list) ? list : [];
         console.log(`Found ${emailAttachments.length} attachments via /attachments list`);

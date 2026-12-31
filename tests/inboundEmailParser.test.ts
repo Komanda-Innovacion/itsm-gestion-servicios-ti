@@ -79,3 +79,27 @@ Asunto: Re: TCK-000025
     expect(ingles.quotedText).toContain("On Tue, Dec 30, 2026");
   });
 });
+
+describe("marcadores adicionales de notificación Komanda", () => {
+  it("corta exactamente antes de 'Edgar Avalos comentó tu ticket'", () => {
+    const raw =
+      "**Respuesta por correo de:** cliente@ejemplo.com\n\nSi claro, seria de este por favor... Edgar Avalos comentó tu ticket TCK-000040 para agregar información.";
+    const result = cleanInboundEmailBody(raw);
+    expect(result.cleanReply).toBe("Si claro, seria de este por favor...");
+    expect(result.quotedText?.startsWith("Edgar Avalos comentó tu ticket TCK-000040")).toBe(true);
+  });
+
+  it("corta bloques Komanda - Soporte y la línea de respuesta", () => {
+    const komanda = cleanInboundEmailBody(
+      "**Respuesta por correo de:** cliente@ejemplo.com\n\nGracias.\n\nKomanda - Soporte Nuevo comentario\nTexto citado",
+    );
+    expect(komanda.cleanReply).toBe("Gracias.");
+    expect(komanda.quotedText).toContain("Komanda - Soporte Nuevo comentario");
+
+    const responder = cleanInboundEmailBody(
+      "**Respuesta por correo de:** cliente@ejemplo.com\n\nListo.\n\n-- Por favor responda sobre esta línea --\nhistorial",
+    );
+    expect(responder.cleanReply).toBe("Listo.");
+    expect(responder.quotedText).toContain("-- Por favor responda sobre esta línea --");
+  });
+});

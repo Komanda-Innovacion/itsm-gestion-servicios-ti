@@ -13,6 +13,8 @@ import { TicketStatusSelect } from "@/components/helpdesk/TicketStatusSelect";
 import { TicketSidebar } from "@/components/helpdesk/TicketSidebar";
 import { TicketComments } from "@/components/helpdesk/TicketComments";
 import { TicketActions } from "@/components/helpdesk/TicketActions";
+import { TicketHtmlContent } from "@/components/helpdesk/TicketHtmlContent";
+import { useAttachmentUrls } from "@/hooks/useAttachmentUrls";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -69,6 +71,13 @@ export default function TicketDetail() {
     queryFn: () => ticketService.fetchTicketById(id!),
     enabled: !!id,
   });
+
+  const { data: ticketAttachments = [] } = useQuery({
+    queryKey: ["ticket-attachments", id],
+    queryFn: () => ticketService.fetchTicketAttachments(id!),
+    enabled: !!id,
+  });
+  const { urls: ticketAttachmentUrls } = useAttachmentUrls(ticketAttachments);
 
   // Manejo de errores (React Query v5 no admite onError en useQuery)
   useEffect(() => {
@@ -277,24 +286,17 @@ export default function TicketDetail() {
           {ticket.description_html ? (
             // Render sanitized HTML for email content (preserves images, signatures, formatting)
             // Imágenes acotadas (firmas en alta resolución) + clic para ver tamaño completo
-            <div
+            <TicketHtmlContent
+              html={cleanedHtml}
+              attachments={ticketAttachments}
+              attachmentUrls={ticketAttachmentUrls}
+              sanitize={false}
               className="prose prose-sm prose-invert max-w-full min-w-0 break-words [overflow-wrap:anywhere]
                   prose-img:max-w-full prose-img:h-auto prose-img:rounded
                   prose-p:my-2 prose-a:text-indigo-300 prose-a:break-all
                   [&_img]:max-h-[320px] [&_img]:w-auto [&_img]:max-w-full [&_img]:cursor-zoom-in [&_img]:object-contain [&_img]:bg-white [&_img]:rounded
                   [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto
                   [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words"
-              title="Clic en una imagen para verla en tamaño completo"
-              onClick={(e) => {
-                const el = e.target as HTMLElement;
-                if (el?.closest?.("a")) return; // respeta links originales del correo
-                const img = el?.closest?.("img");
-                const src = img?.getAttribute("src");
-                if (src) window.open(src, "_blank", "noopener,noreferrer");
-              }}
-              dangerouslySetInnerHTML={{
-                __html: cleanedHtml,
-              }}
             />
           ) : (
             // Plain text fallback
