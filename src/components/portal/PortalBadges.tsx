@@ -31,7 +31,19 @@ export const PRIORITY_COLORS: Record<string, string> = {
   critica: "bg-rose-400",
 };
 
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
+export function StatusBadge({
+  status,
+  waiting = false,
+  className,
+}: {
+  status: string;
+  waiting?: boolean;
+  className?: string;
+}) {
+  const resolved = status === "cerrado";
+  const label = resolved ? "Resuelto" : waiting ? "Esperando respuesta" : "Abierto";
+  const dotColor = resolved ? "bg-emerald-400" : waiting ? "bg-amber-400" : "bg-sky-400";
+
   return (
     <Badge
       variant="outline"
@@ -40,10 +52,8 @@ export function StatusBadge({ status, className }: { status: string; className?:
         className,
       )}
     >
-      <span
-        className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_COLORS[status] ?? "bg-slate-400")}
-      />
-      {STATUS_LABELS[status] ?? status}
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotColor)} />
+      {label}
     </Badge>
   );
 }

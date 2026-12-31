@@ -34,7 +34,7 @@ export default function PortalChat() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const { data: identity, isLoading: identityLoading } = usePortalIdentity();
+  const { isLoading: identityLoading } = usePortalIdentity();
 
   const [sessionId, setSessionId] = useState<string | null>(params.get("sesion"));
   const [messageText, setMessageText] = useState("");
@@ -60,8 +60,6 @@ export default function PortalChat() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, sending]);
-
-  const assistantCount = messages.filter((m) => m.role === "assistant").length;
 
   async function enviar(texto?: string) {
     const q = (texto ?? messageText).trim();
@@ -113,7 +111,7 @@ export default function PortalChat() {
           <ArrowLeft className="h-4 w-4 mr-1" /> Portal
         </Button>
         <h1 className="type-section-title flex items-center gap-2">
-          <Bot className="h-5 w-5 text-primary" />
+          <Bot className="h-5 w-5 text-indigo-400" />
           Asistente de soporte
         </h1>
       </div>
@@ -125,7 +123,7 @@ export default function PortalChat() {
             <Skeleton className="h-20 w-full" />
           ) : messages.length === 0 ? (
             <div className="space-y-3 py-4 text-center">
-              <Sparkles className="h-8 w-8 mx-auto text-primary" />
+              <Sparkles className="h-8 w-8 mx-auto text-indigo-400" />
               <p className="type-meta max-w-md mx-auto">
                 Describe tu problema y el asistente te guiará paso a paso con guías del equipo de
                 TI. Si no encuentra una solución, podrá preparar una solicitud con el contexto de la
@@ -164,6 +162,7 @@ export default function PortalChat() {
           <div className="border-t p-3 flex items-center gap-2 text-sm">
             <Button
               size="sm"
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
               onClick={() => navigate(`/portal/nueva-solicitud?sesion=${sessionId}`)}
             >
               <FilePlus2 className="h-3.5 w-3.5 mr-1" />
@@ -207,6 +206,7 @@ export default function PortalChat() {
               type="submit"
               disabled={sending || messageText.trim().length === 0}
               aria-label="Enviar"
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
             >
               <Send className="h-4 w-4" />
             </Button>
@@ -226,7 +226,7 @@ function MessageBubble({ message }: { message: PortalChatMessage }) {
     <div className={`flex ${isAssistant ? "justify-start" : "justify-end"}`}>
       <div
         className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm space-y-2 ${
-          isAssistant ? "bg-muted" : "bg-primary text-primary-foreground"
+          isAssistant ? "bg-muted" : "bg-indigo-600 text-white"
         }`}
       >
         <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ol]:my-2 [&_ul]:my-2">
@@ -246,7 +246,7 @@ function MessageBubble({ message }: { message: PortalChatMessage }) {
                 {fuentes.map((f, i) => (
                   <div key={i} className="text-[11px] text-muted-foreground space-y-0.5">
                     <p className="flex items-center gap-1">
-                      <Sparkles className="h-3 w-3 text-primary" />
+                      <Sparkles className="h-3 w-3 text-indigo-300" />
                       {f.documento_titulo}
                       {f.similitud != null && (
                         <span>· {Math.round(Number(f.similitud) * 100)}%</span>

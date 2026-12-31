@@ -33,7 +33,18 @@ export function getPortalScopeLabel(
   identity: PortalIdentity | null | undefined,
   options: { isPreview?: boolean } = {},
 ): string {
-  if (options.isPreview) return "Vista previa interna · Todas las sucursales";
+  if (options.isPreview) {
+    if (!identity) return "Vista previa interna";
+    const roleLabel = getPortalRoleLabel(identity.role);
+    if (identity.role === "corporate") {
+      return `Vista previa · Corporativo · Todas las sucursales`;
+    }
+    const previewBranchNames = identity.branches.map((branch) => branch.name).filter(Boolean);
+    if (previewBranchNames.length > 0) {
+      return `Vista previa · Sucursal: ${previewBranchNames.join(", ")} · ${roleLabel}`;
+    }
+    return `Vista previa · ${roleLabel}`;
+  }
   if (!identity) return "Sin contacto de soporte";
 
   const roleLabel = getPortalRoleLabel(identity.role);
@@ -59,6 +70,62 @@ export function isOpenTicketStatus(status: string | null | undefined): boolean {
 
 export function isResolvedTicketStatus(status: string | null | undefined): boolean {
   return status === "cerrado";
+}
+
+const TITLE_PREFIX_RE = /^\s*(?:(?:re|fwd|fw)\s*:\s*)+/i;
+
+function applySentenceCase(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return trimmed;
+  const letters = trimmed.match(/\p{L}/gu) ?? [];
+  if (letters.length === 0) return trimmed;
+
+  const upper = trimmed.toLocaleUpperCase("es");
+  const lower = trimmed.toLocaleLowerCase("es");
+  const uppercaseCount = letters.filter(
+    (letter) =>
+      letter === letter.toLocaleUpperCase("es") && letter !== letter.toLocaleLowerCase("es"),
+  ).length;
+  const needsNormalization =
+    trimmed === upper || (trimmed !== lower && uppercaseCount / letters.length >= 0.8);
+  if (!needsNormalization) return trimmed;
+
+  return lower.charAt(0).toLocaleUpperCase("es") + lower.slice(1);
+}
+
+/**
+ * Título limpio para la vista de cliente:
+ * - quita prefijos Re: / Fwd: (incluso repetidos),
+ * - normaliza títulos en mayúsculas a formato oración,
+ * - si no hay título útil ("Sin asunto"), usa los primeros ~55 caracteres
+ *   de la descripción como respaldo.
+ */
+export function getPortalTicketTitle(
+  ticket: Pick<PortalTicketItem, "title" | "description">,
+): string {
+  const rawTitle = (ticket.title ?? "")
+    .replace(TITLE_PREFIX_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const normalizedTitle = rawTitle.toLocaleLowerCase("es");
+  const isPlaceholder =
+    !rawTitle ||
+    normalizedTitle === "sin asunto" ||
+    normalizedTitle === "sin titulo" ||
+    normalizedTitle === "sin título";
+
+  if (isPlaceholder) {
+    const fallback = (ticket.description ?? "")
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/[#*_>`]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!fallback) return "Sin asunto";
+    const excerpt = fallback.length > 55 ? `${fallback.slice(0, 55).trimEnd()}…` : fallback;
+    return applySentenceCase(excerpt);
+  }
+
+  return applySentenceCase(rawTitle);
 }
 
 export function getTicketRequesterName(ticket: PortalTicketItem): string {

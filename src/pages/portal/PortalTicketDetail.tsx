@@ -15,13 +15,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge, PriorityBadge } from "@/components/portal/PortalBadges";
+import { StatusBadge } from "@/components/portal/PortalBadges";
 import { PortalTicketConversation } from "@/components/portal/PortalTicketConversation";
 import { portalService } from "@/services/portalService";
 import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
+import { getPortalTicketTitle } from "@/lib/portalScope";
 import "@/components/intelligence-dashboard/intelligence.css";
 
 export default function PortalTicketDetail() {
@@ -129,11 +130,10 @@ export default function PortalTicketDetail() {
                     {ticket.ticket_number}
                   </div>
                   <h1 className="text-lg font-semibold tracking-tight text-slate-50 sm:text-xl">
-                    {ticket.title}
+                    {getPortalTicketTitle(ticket)}
                   </h1>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1.5">
-                  <PriorityBadge priority={ticket.priority} />
                   <StatusBadge status={ticket.status} />
                 </div>
               </div>

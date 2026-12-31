@@ -29,11 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  PriorityBadge,
-  STATUS_COLORS,
-  StatusBadge,
-} from "@/components/portal/PortalBadges";
+import { StatusBadge } from "@/components/portal/PortalBadges";
 import { CreatePortalTicketModal } from "@/components/portal/CreatePortalTicketModal";
 import { PortalHelpCenterPreview } from "@/components/portal/PortalHelpCenterPreview";
 import { portalService } from "@/services/portalService";
@@ -45,6 +41,7 @@ import {
   calculatePortalStats,
   formatAverageAttention,
   getPortalScopeLabel,
+  getPortalTicketTitle,
   getTicketBranchKey,
   getTicketBranchName,
   getTicketRequesterKey,
@@ -53,8 +50,14 @@ import {
   isResolvedTicketStatus,
   isWaitingForResponse,
   PORTAL_PERIOD_DAYS,
+  PORTAL_ROLE_LABELS,
 } from "@/lib/portalScope";
-import type { PortalBranch, PortalIdentity, PortalTicketItem } from "@/types/portal";
+import type {
+  PortalBranch,
+  PortalContactRole,
+  PortalIdentity,
+  PortalTicketItem,
+} from "@/types/portal";
 import {
   TICKET_BUTTON_OUTLINE,
   TICKET_BUTTON_PRIMARY,
@@ -116,6 +119,7 @@ export default function PortalHome() {
   const { data: identity, isLoading: identityLoading } = usePortalIdentity();
 
   const [previewMode, setPreviewMode] = useState(false);
+  const [previewRole, setPreviewRole] = useState<PortalContactRole>("corporate");
   const [modalOpen, setModalOpen] = useState(false);
   const [tab, setTab] = useState<TicketTab>("abiertos");
   const [searchQuery, setSearchQuery] = useState("");
@@ -143,49 +147,92 @@ export default function PortalHome() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const previewIdentity = useMemo<PortalIdentity>(
-    () => ({
-      clientId: "",
-      contactId: "",
-      fullName: profile?.full_name || user?.email || "Personal interno",
-      email: user?.email ?? "",
-      role: "corporate",
-      accountId: null,
-      accountName: null,
-      businessUnitId: null,
-      businessUnitName: null,
-      branches: previewBranches,
-      allBranchesAccess: true,
-      isLegacyClient: false,
-    }),
-    [previewBranches, profile?.full_name, user?.email],
-  );
-
-  const effectiveIdentity = identity ?? (showPreview ? previewIdentity : null);
   const isPreview = !identity && showPreview;
-
-  useEffect(() => {
-    setBranchFilter("all");
-    setRequesterFilter("all");
-    setVisibleLimit(PAGE_SIZE);
-  }, [effectiveIdentity?.contactId, isPreview]);
-
-  useEffect(() => {
-    setVisibleLimit(PAGE_SIZE);
-  }, [tab, searchQuery, branchFilter, requesterFilter]);
 
   const {
     data: tickets = [],
     isLoading: ticketsLoading,
     error: ticketsError,
   } = useQuery({
-    queryKey: ["portal-tickets", effectiveIdentity?.contactId || "preview"],
+    queryKey: ["portal-tickets", identity?.contactId ?? (showPreview ? "preview" : "none")],
     queryFn: () => portalService.fetchPortalTickets(),
-    enabled: Boolean(effectiveIdentity),
+    enabled: Boolean(identity) || showPreview,
     staleTime: 30 * 1000,
   });
 
-  const ticketIds = useMemo(() => tickets.map((ticket) => ticket.id), [tickets]);
+  const previewPrimaryBranch = useMemo<PortalBranch | null>(() => {
+    if (!isPreview) return null;
+    const branchWithTickets = previewBranches.find((branch) =>
+      tickets.some((ticket) => ticket.branch_id === branch.id),
+    );
+    return branchWithTickets ?? previewBranches[0] ?? null;
+  }, [isPreview, previewBranches, tickets]);
+
+  const previewIdentity = useMemo<PortalIdentity>(() => {
+    const simulatedBranches =
+      previewRole === "corporate"
+        ? previewBranches
+        : previewPrimaryBranch
+          ? [previewPrimaryBranch]
+          : [];
+    return {
+      clientId: "",
+      contactId: "",
+      fullName: profile?.full_name || user?.email || "Personal interno",
+      email: user?.email ?? "",
+      role: previewRole,
+      accountId: null,
+      accountName: null,
+      businessUnitId: previewPrimaryBranch?.id ?? null,
+      businessUnitName: previewPrimaryBranch?.name ?? null,
+      branches: simulatedBranches,
+      allBranchesAccess: previewRole === "corporate",
+      isLegacyClient: false,
+    };
+  }, [
+    previewBranches,
+    previewPrimaryBranch,
+    previewRole,
+    profile?.full_name,
+    user?.email,
+  ]);
+
+  const effectiveIdentity = identity ?? (showPreview ? previewIdentity : null);
+
+  // Simula el alcance de cada rol de cliente en vista previa (el staff ve
+  // todos los tickets por RLS, por lo que el filtro se aplica en cliente).
+  const scopedTickets = useMemo<PortalTicketItem[]>(() => {
+    if (!isPreview || !effectiveIdentity) return tickets;
+    if (previewRole === "corporate") return tickets;
+
+    const targetBranchId = previewIdentity.branches[0]?.id ?? null;
+    const inBranch = (ticket: PortalTicketItem) =>
+      !targetBranchId || ticket.branch_id === targetBranchId;
+
+    if (previewRole === "manager") {
+      return tickets.filter(inBranch);
+    }
+
+    const currentPreviewUserId = user?.id ?? "";
+    return tickets.filter(
+      (ticket) =>
+        inBranch(ticket) &&
+        Boolean(currentPreviewUserId) &&
+        ticket.created_by === currentPreviewUserId,
+    );
+  }, [isPreview, effectiveIdentity, previewRole, previewIdentity.branches, tickets, user?.id]);
+
+  useEffect(() => {
+    setBranchFilter("all");
+    setRequesterFilter("all");
+    setVisibleLimit(PAGE_SIZE);
+  }, [effectiveIdentity?.contactId, effectiveIdentity?.role, isPreview]);
+
+  useEffect(() => {
+    setVisibleLimit(PAGE_SIZE);
+  }, [tab, searchQuery, branchFilter, requesterFilter]);
+
+  const ticketIds = useMemo(() => scopedTickets.map((ticket) => ticket.id), [scopedTickets]);
 
   const { data: lastComments } = useQuery({
     queryKey: ["portal-last-comments", ticketIds],
@@ -201,11 +248,11 @@ export default function PortalHome() {
 
   const stats = useMemo(
     () =>
-      calculatePortalStats(tickets, lastComments, currentUserId, {
+      calculatePortalStats(scopedTickets, lastComments, currentUserId, {
         branches: effectiveIdentity?.branches,
         periodDays: PORTAL_PERIOD_DAYS,
       }),
-    [tickets, lastComments, currentUserId, effectiveIdentity?.branches],
+    [scopedTickets, lastComments, currentUserId, effectiveIdentity?.branches],
   );
 
   const branchOptions = useMemo(() => {
@@ -213,7 +260,7 @@ export default function PortalHome() {
     for (const branch of effectiveIdentity?.branches ?? []) {
       map.set(branch.id, branch.name);
     }
-    for (const ticket of tickets) {
+    for (const ticket of scopedTickets) {
       if (ticket.branch_id && ticket.branches?.name && !map.has(ticket.branch_id)) {
         map.set(ticket.branch_id, ticket.branches.name);
       }
@@ -221,11 +268,11 @@ export default function PortalHome() {
     return Array.from(map.entries())
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
-  }, [effectiveIdentity?.branches, tickets]);
+  }, [effectiveIdentity?.branches, scopedTickets]);
 
   const requesterOptions = useMemo(() => {
     const map = new Map<string, string>();
-    for (const ticket of tickets) {
+    for (const ticket of scopedTickets) {
       if (
         branchFilter !== "all" &&
         getTicketBranchKey(ticket) !== branchFilter
@@ -238,10 +285,10 @@ export default function PortalHome() {
     return Array.from(map.entries())
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
-  }, [tickets, branchFilter]);
+  }, [scopedTickets, branchFilter]);
 
   const tabCounts = useMemo(() => {
-    const scoped = tickets.filter((ticket) => {
+    const scoped = scopedTickets.filter((ticket) => {
       if (branchFilter !== "all" && getTicketBranchKey(ticket) !== branchFilter) return false;
       if (requesterFilter !== "all" && getTicketRequesterKey(ticket) !== requesterFilter) {
         return false;
@@ -256,17 +303,17 @@ export default function PortalHome() {
       resueltos: scoped.filter((ticket) => isResolvedTicketStatus(ticket.status)).length,
       todos: scoped.length,
     };
-  }, [tickets, branchFilter, requesterFilter, lastComments, currentUserId]);
+  }, [scopedTickets, branchFilter, requesterFilter, lastComments, currentUserId]);
 
   const filteredTickets = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return tickets.filter((ticket) => {
+    return scopedTickets.filter((ticket) => {
       if (branchFilter !== "all" && getTicketBranchKey(ticket) !== branchFilter) return false;
       if (requesterFilter !== "all" && getTicketRequesterKey(ticket) !== requesterFilter) {
         return false;
       }
       if (query) {
-        const haystack = `${ticket.ticket_number ?? ""} ${ticket.title ?? ""}`.toLowerCase();
+        const haystack = `${ticket.ticket_number ?? ""} ${getPortalTicketTitle(ticket)} ${ticket.title ?? ""}`.toLowerCase();
         if (!haystack.includes(query)) return false;
       }
       const waiting = isWaitingForResponse(ticket, lastComments?.[ticket.id], currentUserId);
@@ -275,7 +322,7 @@ export default function PortalHome() {
       if (tab === "resueltos") return isResolvedTicketStatus(ticket.status);
       return true;
     });
-  }, [tickets, branchFilter, requesterFilter, searchQuery, tab, lastComments, currentUserId]);
+  }, [scopedTickets, branchFilter, requesterFilter, searchQuery, tab, lastComments, currentUserId]);
 
   const displayedTickets = filteredTickets.slice(0, visibleLimit);
   const remainingTickets = filteredTickets.length - displayedTickets.length;
@@ -364,19 +411,56 @@ export default function PortalHome() {
                 </p>
                 <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
                   {showPreview
-                    ? "Estás viendo el portal con el alcance interno de la mesa de ayuda. Puedes salir cuando quieras."
+                    ? `Estás simulando el portal como ${PORTAL_ROLE_LABELS[previewRole]}. Puedes cambiar de rol o salir cuando quieras.`
                     : "Tu cuenta no está vinculada como contacto cliente. Puedes previsualizar el portal o levantar una solicitud de prueba."}
                 </p>
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {showPreview && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] text-slate-400">Simular rol:</span>
+                  <Select
+                    value={previewRole}
+                    onValueChange={(value) => setPreviewRole(value as PortalContactRole)}
+                  >
+                    <SelectTrigger
+                      aria-label="Simular rol de cliente"
+                      className={cn(TICKET_SELECT_TRIGGER, "h-8 w-[175px] text-xs")}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={TICKET_SELECT_CONTENT}>
+                      {(
+                        [
+                          "corporate",
+                          "manager",
+                          "operator",
+                          "billing_approver",
+                        ] as PortalContactRole[]
+                      ).map((roleOption) => (
+                        <SelectItem
+                          key={roleOption}
+                          value={roleOption}
+                          className={TICKET_SELECT_ITEM}
+                        >
+                          {PORTAL_ROLE_LABELS[roleOption]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               {showPreview ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   className={cn(TICKET_BUTTON_OUTLINE, "h-8 gap-1.5 px-3 text-xs")}
-                  onClick={() => setPreviewMode(false)}
+                  onClick={() => {
+                    setPreviewMode(false);
+                    setPreviewRole("corporate");
+                  }}
                 >
                   <EyeOff className="h-3.5 w-3.5" />
                   Salir de la vista previa
@@ -516,7 +600,7 @@ export default function PortalHome() {
                   </h2>
                 </div>
                 <span className="text-[11px] tabular-nums text-slate-500">
-                  {filteredTickets.length} de {tickets.length}
+                  {filteredTickets.length} de {scopedTickets.length}
                 </span>
               </div>
 
@@ -526,7 +610,7 @@ export default function PortalHome() {
                     <div
                       role="tablist"
                       aria-label="Filtrar tickets por estado"
-                      className="inline-flex h-9 w-fit max-w-full shrink-0 items-center overflow-x-auto rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5"
+                      className="inline-flex w-fit max-w-full shrink-0 flex-wrap items-center rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5"
                     >
                       {TABS.map((item) => {
                         const active = tab === item.value;
@@ -662,26 +746,12 @@ export default function PortalHome() {
                           onClick={() => navigate(`/portal/solicitud/${ticket.id}`)}
                           className="ki-focus-ring group flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.02] sm:items-center"
                         >
-                          <span
-                            className={cn(
-                              "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full sm:mt-0",
-                              STATUS_COLORS[ticket.status] ?? "bg-slate-500",
-                            )}
-                          />
                           <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="font-mono text-[11px] tabular-nums text-slate-500">
-                                {ticket.ticket_number}
-                              </span>
-                              {waiting && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
-                                  <span className="h-1 w-1 rounded-full bg-amber-400" />
-                                  Esperando respuesta
-                                </span>
-                              )}
+                            <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                              {ticket.ticket_number}
                             </span>
                             <span className="mt-1 block truncate text-sm font-medium text-slate-100 transition-colors group-hover:text-indigo-100">
-                              {ticket.title}
+                              {getPortalTicketTitle(ticket)}
                             </span>
                             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
                               {ticket.ticket_categories?.name && (
@@ -696,13 +766,11 @@ export default function PortalHome() {
                               <span>· {formatUpdated(ticket)}</span>
                             </span>
                             <span className="mt-2 flex flex-wrap gap-1.5 sm:hidden">
-                              <PriorityBadge priority={ticket.priority} />
-                              <StatusBadge status={ticket.status} />
+                              <StatusBadge status={ticket.status} waiting={waiting} />
                             </span>
                           </span>
                           <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
-                            <PriorityBadge priority={ticket.priority} />
-                            <StatusBadge status={ticket.status} />
+                            <StatusBadge status={ticket.status} waiting={waiting} />
                           </span>
                           <ChevronRight className="hidden h-4 w-4 shrink-0 text-slate-600 transition-colors group-hover:text-slate-300 sm:block" />
                         </button>
@@ -737,7 +805,7 @@ export default function PortalHome() {
         open={modalOpen}
         onOpenChange={setModalOpen}
         identity={identity ?? null}
-        branches={effectiveIdentity?.branches ?? previewBranches}
+        branches={identity?.branches ?? previewBranches}
         isTestRequest={!identity}
         onCreated={(ticket) => {
           void queryClient.invalidateQueries({ queryKey: ["portal-tickets"] });

@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { StatusBadge, PriorityBadge } from "@/components/portal/PortalBadges";
+import { StatusBadge } from "@/components/portal/PortalBadges";
 import { portalService, type MisSolicitudeItem } from "@/services/portalService";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,10 +23,10 @@ import { usePaginationState } from "@/hooks/usePaginationState";
 import { DataPagination } from "@/components/common/DataPagination";
 import {
   getPortalScopeLabel,
+  getPortalTicketTitle,
   isWaitingForResponse,
   PORTAL_ROLE_LABELS,
 } from "@/lib/portalScope";
-import { cn } from "@/lib/utils";
 import "@/components/intelligence-dashboard/intelligence.css";
 
 export default function MisSolicitudes() {
@@ -75,6 +75,7 @@ export default function MisSolicitudes() {
       return (
         ticket.ticket_number?.toLowerCase().includes(query) ||
         ticket.title?.toLowerCase().includes(query) ||
+        getPortalTicketTitle(ticket).toLowerCase().includes(query) ||
         (ticket.ticket_categories?.name ?? "").toLowerCase().includes(query)
       );
     });
@@ -149,23 +150,27 @@ export default function MisSolicitudes() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-white/[0.06] hover:bg-transparent">
-                    {["Folio", "Asunto", "Categoría", "Estado", "Prioridad", "Creada", "Actualizada", "Actividad"].map(
-                      (label, index) => (
-                        <TableHead
-                          key={label}
-                          className={cn(
-                            "h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500",
-                            index === 2 && "hidden md:table-cell",
-                            index === 4 && "hidden md:table-cell",
-                            index === 5 && "hidden lg:table-cell",
-                            index === 6 && "hidden lg:table-cell",
-                            index === 7 && "hidden xl:table-cell",
-                          )}
-                        >
-                          {label}
-                        </TableHead>
-                      ),
-                    )}
+                    <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                      Folio
+                    </TableHead>
+                    <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                      Asunto
+                    </TableHead>
+                    <TableHead className="hidden h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500 md:table-cell">
+                      Categoría
+                    </TableHead>
+                    <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                      Estado
+                    </TableHead>
+                    <TableHead className="hidden h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:table-cell">
+                      Creada
+                    </TableHead>
+                    <TableHead className="hidden h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:table-cell">
+                      Actualizada
+                    </TableHead>
+                    <TableHead className="hidden h-10 text-[11px] font-medium uppercase tracking-wider text-slate-500 xl:table-cell">
+                      Actividad
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -185,16 +190,13 @@ export default function MisSolicitudes() {
                           {ticket.ticket_number}
                         </TableCell>
                         <TableCell className="max-w-[260px] truncate text-sm font-medium text-slate-100">
-                          {ticket.title}
+                          {getPortalTicketTitle(ticket)}
                         </TableCell>
                         <TableCell className="hidden text-xs text-slate-400 md:table-cell">
                           {ticket.ticket_categories?.name ?? "—"}
                         </TableCell>
                         <TableCell>
-                          <StatusBadge status={ticket.status} />
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          <PriorityBadge priority={ticket.priority} />
+                          <StatusBadge status={ticket.status} waiting={waiting} />
                         </TableCell>
                         <TableCell className="hidden text-xs tabular-nums text-slate-400 lg:table-cell">
                           {ticket.created_at
