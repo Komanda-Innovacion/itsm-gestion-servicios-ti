@@ -29,24 +29,24 @@ function textoUmbral(grupo: DesgloseSla): string {
 }
 
 function getGaugeColor(percentage: number | null) {
-  if (percentage === null) return "text-muted-foreground";
-  if (percentage >= 90) return "text-emerald-600";
-  if (percentage >= 70) return "text-amber-600";
-  return "text-red-600";
+  if (percentage === null) return "text-slate-400";
+  if (percentage >= 90) return "text-emerald-400";
+  if (percentage >= 70) return "text-amber-400";
+  return "text-rose-400";
 }
 
 function getGaugeBgColor(percentage: number | null) {
-  if (percentage === null) return "bg-muted-foreground/30";
-  if (percentage >= 90) return "bg-emerald-600";
-  if (percentage >= 70) return "bg-amber-600";
-  return "bg-red-600";
+  if (percentage === null) return "bg-slate-600";
+  if (percentage >= 90) return "bg-emerald-400";
+  if (percentage >= 70) return "bg-amber-400";
+  return "bg-rose-400";
 }
 
 function getStatusIcon(percentage: number | null) {
-  if (percentage === null) return <Clock className="h-5 w-5 text-muted-foreground" />;
-  if (percentage >= 90) return <CheckCircle className="h-5 w-5 text-emerald-600" />;
-  if (percentage >= 70) return <Clock className="h-5 w-5 text-amber-600" />;
-  return <AlertCircle className="h-5 w-5 text-red-600" />;
+  if (percentage === null) return <Clock className="h-4 w-4 shrink-0 text-slate-400" />;
+  if (percentage >= 90) return <CheckCircle className="h-4 w-4 shrink-0 text-emerald-400" />;
+  if (percentage >= 70) return <Clock className="h-4 w-4 shrink-0 text-amber-400" />;
+  return <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />;
 }
 
 function getStatusText(percentage: number | null) {
@@ -55,6 +55,34 @@ function getStatusText(percentage: number | null) {
   if (percentage >= 70) return "Aceptable";
   if (percentage >= 50) return "En Riesgo";
   return "Crítico";
+}
+
+function SlaRow({ label, description, value }: { label: string; description: string; value: number | null }) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          {getStatusIcon(value)}
+          <span className="truncate text-sm font-medium text-slate-200">{label}</span>
+        </div>
+        <span className={cn("shrink-0 text-lg font-semibold tabular-nums", getGaugeColor(value))}>
+          {value === null ? "—" : `${value}%`}
+        </span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+        <div
+          className={cn("h-full rounded-full transition-all duration-500", getGaugeBgColor(value))}
+          style={{ width: `${value ?? 0}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-3 text-xs text-slate-400">
+        <span className="truncate">{description}</span>
+        <span className={cn("shrink-0 font-medium", getGaugeColor(value))}>
+          {getStatusText(value)}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
@@ -72,106 +100,40 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
       : null;
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">Cumplimiento de SLA</CardTitle>
-        <p className="type-meta">Respuesta y Resolución</p>
+    <Card className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-medium text-slate-200">Cumplimiento de SLA</CardTitle>
+        <p className="text-xs text-slate-400">Respuesta y Resolución</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Response SLA */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {getStatusIcon(response)}
-              <span className="text-sm font-medium">Respuesta</span>
-            </div>
-            <span className={cn("text-lg font-bold", getGaugeColor(response))}>
-              {response === null ? "—" : `${response}%`}
-            </span>
-          </div>
-          <div className="h-3 bg-muted rounded-full overflow-hidden">
-            <div
-              className={cn(
-                "h-full rounded-full transition-all duration-500",
-                getGaugeBgColor(response),
-              )}
-              style={{ width: `${response ?? 0}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Tiempo de primera respuesta</span>
-            <span className={cn("font-medium", getGaugeColor(response))}>
-              {getStatusText(response)}
-            </span>
-          </div>
-        </div>
+        <SlaRow label="Respuesta" description="Tiempo de primera respuesta" value={response} />
+        <SlaRow label="Resolución" description="Tiempo de resolución" value={resolution} />
 
-        {/* Resolution SLA */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {getStatusIcon(resolution)}
-              <span className="text-sm font-medium">Resolución</span>
-            </div>
-            <span className={cn("text-lg font-bold", getGaugeColor(resolution))}>
-              {resolution === null ? "—" : `${resolution}%`}
-            </span>
-          </div>
-          <div className="h-3 bg-muted rounded-full overflow-hidden">
-            <div
-              className={cn(
-                "h-full rounded-full transition-all duration-500",
-                getGaugeBgColor(resolution),
-              )}
-              style={{ width: `${resolution ?? 0}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Tiempo de resolución</span>
-            <span className={cn("font-medium", getGaugeColor(resolution))}>
-              {getStatusText(resolution)}
-            </span>
-          </div>
-        </div>
-
-        {/* Overall Status */}
-        <div className="pt-3 border-t">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Score General</span>
-            <span className={cn("text-lg font-bold", getGaugeColor(score))}>
+        <div className="border-t border-white/[0.06] pt-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-slate-300">Score General</span>
+            <span className={cn("text-lg font-semibold tabular-nums", getGaugeColor(score))}>
               {score === null ? "—" : `${score}%`}
             </span>
           </div>
-          <div className="mt-2 flex gap-1">
-            <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-              <div className="h-full bg-blue-500" style={{ width: `${response ?? 0}%` }} />
-            </div>
-            <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden -ml-1">
-              <div
-                className="h-full bg-emerald-500 rounded-full"
-                style={{ width: `${resolution ?? 0}%` }}
-              />
-            </div>
-          </div>
         </div>
 
-        {/* Cumplimiento contra la SLA de la póliza asignada a cada cuenta */}
         {!!slaByPolicy.length && (
-          <div className="pt-3 border-t space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Por póliza</p>
+          <div className="space-y-2 border-t border-white/[0.06] pt-3">
+            <p className="text-xs font-medium text-slate-400">Por póliza</p>
             {slaByPolicy.map((grupo) => (
               <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
-                <span className="flex items-center gap-1.5 min-w-0">
+                <span className="flex min-w-0 items-center gap-1.5">
                   <span
-                    className="h-2 w-2 rounded-full shrink-0"
+                    className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: grupo.colorHex ?? "#9ca3af" }}
                   />
-                  <span className="truncate font-medium">{grupo.etiqueta}</span>
-                  <span className="text-muted-foreground shrink-0">({textoUmbral(grupo)})</span>
+                  <span className="truncate font-medium text-slate-300">{grupo.etiqueta}</span>
+                  <span className="shrink-0 text-slate-500">({textoUmbral(grupo)})</span>
                 </span>
-                <span className="tabular-nums shrink-0">
-                  Resp <strong>{textoTasa(grupo.respuesta)}</strong> · Resol{" "}
-                  <strong>{textoTasa(grupo.resolucion)}</strong>
+                <span className="shrink-0 text-slate-400 tabular-nums">
+                  Resp <strong className="text-slate-200">{textoTasa(grupo.respuesta)}</strong> ·
+                  Resol <strong className="text-slate-200">{textoTasa(grupo.resolucion)}</strong>
                 </span>
               </div>
             ))}
@@ -179,21 +141,23 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
         )}
 
         {!!slaByClient.length && (
-          <div className="pt-3 border-t space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Por cuenta y póliza</p>
+          <div className="space-y-2 border-t border-white/[0.06] pt-3">
+            <p className="text-xs font-medium text-slate-400">Por cuenta y póliza</p>
             <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
               {slaByClient.map((grupo) => (
                 <div key={grupo.clave} className="flex items-center justify-between gap-2 text-xs">
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{grupo.etiqueta}</span>
-                    <span className="block truncate text-muted-foreground">
+                    <span className="block truncate font-medium text-slate-300">
+                      {grupo.etiqueta}
+                    </span>
+                    <span className="block truncate text-slate-500">
                       {grupo.nombrePoliza ?? "Sin póliza"}
                       {textoUmbral(grupo) ? ` · ${textoUmbral(grupo)}` : ""}
                     </span>
                   </span>
-                  <span className="tabular-nums shrink-0 text-right">
-                    Resp <strong>{textoTasa(grupo.respuesta)}</strong> · Resol{" "}
-                    <strong>{textoTasa(grupo.resolucion)}</strong>
+                  <span className="shrink-0 text-right text-slate-400 tabular-nums">
+                    Resp <strong className="text-slate-200">{textoTasa(grupo.respuesta)}</strong> ·
+                    Resol <strong className="text-slate-200">{textoTasa(grupo.resolucion)}</strong>
                   </span>
                 </div>
               ))}
@@ -202,7 +166,7 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
         )}
 
         {slaSinPoliza > 0 && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-slate-500">
             {slaSinPoliza} ticket{slaSinPoliza === 1 ? "" : "s"} sin póliza asignada no se midieron
             contra ningún SLA.
           </p>

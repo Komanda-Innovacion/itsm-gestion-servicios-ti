@@ -1,16 +1,5 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  Ticket,
-  CheckCircle,
-  Clock,
-  AlertTriangle,
-  Timer,
-  Hourglass,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-} from "lucide-react";
+import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { TrendData } from "@/services/helpdeskAnalyticsService";
 
 interface OperationalKPIsProps {
@@ -32,7 +21,6 @@ interface OperationalKPIsProps {
   };
 }
 
-// Format MTTR: hours and minutes
 function formatMTTR(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -40,7 +28,6 @@ function formatMTTR(totalMinutes: number): string {
   return `${hours}h ${minutes}m`;
 }
 
-// Format MTTA: hours and minutes (from seconds)
 function formatMTTA(totalSeconds: number): string {
   const totalMinutes = Math.floor(totalSeconds / 60);
   const hours = Math.floor(totalMinutes / 60);
@@ -49,7 +36,6 @@ function formatMTTA(totalSeconds: number): string {
   return `${hours}h ${minutes}m`;
 }
 
-// Trend indicator component with tooltip
 interface TrendIndicatorProps {
   change: number | null;
   previousValue: number | string;
@@ -71,19 +57,18 @@ function TrendIndicator({
   const isNegative = change < 0;
   const isNeutral = change === 0;
 
-  // For metrics like backlog and MTTR, lower is better (invert colors)
   const goodDirection = invertColors ? isNegative : isPositive;
   const badDirection = invertColors ? isPositive : isNegative;
 
   const indicator = isNeutral ? (
-    <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground cursor-help">
+    <span className="inline-flex cursor-help items-center gap-0.5 text-[11px] text-slate-400 tabular-nums">
       <Minus className="h-3 w-3" />
       <span>0%</span>
     </span>
   ) : (
     <span
-      className={`inline-flex items-center gap-0.5 text-xs cursor-help ${
-        goodDirection ? "text-green-600" : badDirection ? "text-red-600" : "text-muted-foreground"
+      className={`inline-flex cursor-help items-center gap-0.5 text-[11px] tabular-nums ${
+        goodDirection ? "text-emerald-400" : badDirection ? "text-rose-400" : "text-slate-400"
       }`}
     >
       {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -98,7 +83,7 @@ function TrendIndicator({
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>{indicator}</TooltipTrigger>
-        <TooltipContent>
+        <TooltipContent className="border-white/10 bg-[#171C2A] text-slate-100">
           <p className="text-xs">
             {label}: <span className="font-semibold">{previousValue}</span>
           </p>
@@ -120,14 +105,11 @@ export function HelpdeskOperationalKPIs({
   mttaSeconds,
   trends,
 }: OperationalKPIsProps) {
-  const row1Stats = [
+  const stats = [
     {
       title: "Tickets Totales",
       value: totalTickets,
       subtitle: `${ticketsThisMonth} este mes`,
-      icon: Ticket,
-      color: "text-blue-500",
-      bgColor: "bg-blue-500/10",
       trend: trends?.totalTickets.change ?? null,
       previousValue: trends?.totalTickets.previousValue ?? 0,
       invertTrend: false,
@@ -136,9 +118,6 @@ export function HelpdeskOperationalKPIs({
       title: "Tickets Hoy",
       value: ticketsToday,
       subtitle: `${ticketsThisWeek} esta semana`,
-      icon: Clock,
-      color: "text-purple-500",
-      bgColor: "bg-purple-500/10",
       trend: null,
       previousValue: 0,
       invertTrend: false,
@@ -147,9 +126,6 @@ export function HelpdeskOperationalKPIs({
       title: "Tickets Resueltos",
       value: ticketsResolved,
       subtitle: `${ticketsResolvedThisMonth} este mes`,
-      icon: CheckCircle,
-      color: "text-green-500",
-      bgColor: "bg-green-500/10",
       trend: trends?.ticketsResolved.change ?? null,
       previousValue: trends?.ticketsResolved.previousValue ?? 0,
       invertTrend: false,
@@ -158,95 +134,52 @@ export function HelpdeskOperationalKPIs({
       title: "Backlog",
       value: backlog,
       subtitle: "Tickets pendientes",
-      icon: AlertTriangle,
-      color: backlog > 10 ? "text-red-500" : "text-orange-500",
-      bgColor: backlog > 10 ? "bg-red-500/10" : "bg-orange-500/10",
       trend: trends?.backlog.change ?? null,
       previousValue: trends?.backlog.previousValue ?? 0,
-      invertTrend: true, // Lower backlog is better
+      invertTrend: true,
     },
-  ];
-
-  const row2Stats = [
     {
       title: "MTTR",
       value: formatMTTR(mttrMinutes),
       subtitle: "Tiempo promedio resolución",
-      icon: Timer,
-      color: "text-cyan-500",
-      bgColor: "bg-cyan-500/10",
       trend: trends?.mttrMinutes.change ?? null,
       previousValue: formatMTTR(trends?.mttrMinutes.previousValue ?? 0),
-      invertTrend: true, // Lower MTTR is better
+      invertTrend: true,
     },
     {
       title: "MTTA",
       value: formatMTTA(mttaSeconds),
       subtitle: "Tiempo promedio primera respuesta",
-      icon: Hourglass,
-      color: "text-indigo-500",
-      bgColor: "bg-indigo-500/10",
       trend: trends?.mttaSeconds.change ?? null,
       previousValue: formatMTTA(trends?.mttaSeconds.previousValue ?? 0),
-      invertTrend: true, // Lower MTTA is better
+      invertTrend: true,
     },
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h3 className="type-section-title">Desempeño operativo</h3>
-
-      {/* Row 1: 4 cards */}
-      <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">
-        {row1Stats.map((stat, index) => (
-          <Card key={index}>
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
-                  <div className="flex items-center gap-2">
-                    <p className={`text-2xl font-bold ${stat.color} tabular-nums`}>{stat.value}</p>
-                    <TrendIndicator
-                      change={stat.trend}
-                      previousValue={stat.previousValue}
-                      invertColors={stat.invertTrend}
-                    />
-                  </div>
-                  <p className="type-meta mt-1">{stat.subtitle}</p>
-                </div>
-                <div className={`p-3 rounded-full ${stat.bgColor}`}>
-                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Row 2: 2 cards */}
-      <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-2">
-        {row2Stats.map((stat, index) => (
-          <Card key={index}>
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
-                  <div className="flex items-center gap-2">
-                    <p className={`text-2xl font-bold ${stat.color} tabular-nums`}>{stat.value}</p>
-                    <TrendIndicator
-                      change={stat.trend}
-                      previousValue={stat.previousValue}
-                      invertColors={stat.invertTrend}
-                    />
-                  </div>
-                  <p className="type-meta mt-1">{stat.subtitle}</p>
-                </div>
-                <div className={`p-3 rounded-full ${stat.bgColor}`}>
-                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        {stats.map((stat) => (
+          <article
+            key={stat.title}
+            className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] p-4"
+          >
+            <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
+              {stat.title}
+            </p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <p className="text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
+                {stat.value}
+              </p>
+              <TrendIndicator
+                change={stat.trend}
+                previousValue={stat.previousValue}
+                invertColors={stat.invertTrend}
+              />
+            </div>
+            <p className="mt-2 text-xs leading-5 text-slate-400">{stat.subtitle}</p>
+          </article>
         ))}
       </div>
     </div>

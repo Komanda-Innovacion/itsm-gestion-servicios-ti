@@ -227,6 +227,9 @@ export interface HelpdeskAnalytics {
   // Sankey Nodes & Links
   sankeyNodes: { name: string; color: string }[];
   sankeyLinks: { source: string; target: string; value: number }[];
+
+  // Flujo real Categoría → Estado (sin duplicar el total de tickets)
+  categoryStatusFlow: { category: string; status: string; count: number }[];
 }
 
 // Los umbrales SLA ya no son fijos por prioridad: cada ticket se mide contra
@@ -1133,7 +1136,28 @@ export async function calculateHelpdeskAnalytics(
     // BI Analytics - Sankey Flow
     sankeyNodes: calculateSankeyNodes(allTickets, firstCommentByTicket),
     sankeyLinks: calculateSankeyLinks(allTickets, firstCommentByTicket),
+
+    // BI Analytics - Flujo real Categoría → Estado
+    categoryStatusFlow: calculateCategoryStatusFlow(allTickets),
   };
+}
+
+function calculateCategoryStatusFlow(tickets: TicketWithDetails[]) {
+  const flow = new Map<string, { category: string; status: string; count: number }>();
+
+  tickets.forEach((ticket) => {
+    const category = ticket.ticket_categories?.name || "Sin categoría";
+    const status = ticket.status || "sin_asignar";
+    const key = `${category}||${status}`;
+    const existing = flow.get(key);
+    if (existing) {
+      existing.count++;
+    } else {
+      flow.set(key, { category, status, count: 1 });
+    }
+  });
+
+  return Array.from(flow.values()).sort((a, b) => b.count - a.count);
 }
 
 function calculateCategoryRankings(

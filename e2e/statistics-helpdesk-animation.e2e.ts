@@ -127,7 +127,13 @@ test.describe("Estadísticas — pestaña Help Desk animada", () => {
     }, CLAVE_SESION);
     console.log("DIAGNOSTICO_SUPABASE", JSON.stringify(diagnosticoSupabase));
 
-    const pestana = page.getByRole("tab", { name: /Help Desk/i });
+    await expect(
+      page.getByRole("heading", { name: "Estadísticas", level: 1 }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole("combobox", { name: "Seleccionar módulo de estadísticas" }),
+    ).toContainText("Help Desk", { timeout: 20_000 });
+    const pestana = page.getByRole("tab", { name: "Resumen y SLA" });
     await expect(pestana).toBeVisible({ timeout: 20_000 });
     await pestana.click();
 
