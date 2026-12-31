@@ -1,5 +1,6 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { TrendData } from "@/services/helpdeskAnalyticsService";
 
 interface OperationalKPIsProps {
@@ -34,6 +35,28 @@ function formatMTTA(totalSeconds: number): string {
   const minutes = totalMinutes % 60;
   if (hours === 0) return `${minutes}m`;
   return `${hours}h ${minutes}m`;
+}
+
+function AnimatedDuration({
+  minutes,
+  className,
+}: {
+  minutes: number;
+  className?: string;
+}) {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  if (hours === 0) {
+    return <AnimatedNumber value={remainingMinutes} suffix="m" className={className} />;
+  }
+
+  return (
+    <span className={`inline-flex items-baseline gap-1 tabular-nums ${className ?? ""}`}>
+      <AnimatedNumber value={hours} suffix="h" />
+      <AnimatedNumber value={remainingMinutes} suffix="m" />
+    </span>
+  );
 }
 
 interface TrendIndicatorProps {
@@ -93,6 +116,9 @@ function TrendIndicator({
   );
 }
 
+const valueClass =
+  "text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums";
+
 export function HelpdeskOperationalKPIs({
   totalTickets,
   ticketsToday,
@@ -105,6 +131,7 @@ export function HelpdeskOperationalKPIs({
   mttaSeconds,
   trends,
 }: OperationalKPIsProps) {
+  const mttaMinutes = Math.floor(mttaSeconds / 60);
   const stats = [
     {
       title: "Tickets Totales",
@@ -140,7 +167,7 @@ export function HelpdeskOperationalKPIs({
     },
     {
       title: "MTTR",
-      value: formatMTTR(mttrMinutes),
+      durationMinutes: mttrMinutes,
       subtitle: "Tiempo promedio resolución",
       trend: trends?.mttrMinutes.change ?? null,
       previousValue: formatMTTR(trends?.mttrMinutes.previousValue ?? 0),
@@ -148,7 +175,7 @@ export function HelpdeskOperationalKPIs({
     },
     {
       title: "MTTA",
-      value: formatMTTA(mttaSeconds),
+      durationMinutes: mttaMinutes,
       subtitle: "Tiempo promedio primera respuesta",
       trend: trends?.mttaSeconds.change ?? null,
       previousValue: formatMTTA(trends?.mttaSeconds.previousValue ?? 0),
@@ -163,15 +190,17 @@ export function HelpdeskOperationalKPIs({
         {stats.map((stat) => (
           <article
             key={stat.title}
-            className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] p-4"
+            className="flex min-h-[112px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4"
           >
             <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
               {stat.title}
             </p>
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <p className="text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
-                {stat.value}
-              </p>
+              {"value" in stat ? (
+                <AnimatedNumber value={stat.value} className={valueClass} />
+              ) : (
+                <AnimatedDuration minutes={stat.durationMinutes} className={valueClass} />
+              )}
               <TrendIndicator
                 change={stat.trend}
                 previousValue={stat.previousValue}

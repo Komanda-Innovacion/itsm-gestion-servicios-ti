@@ -1,4 +1,7 @@
+import { useMemo } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { chartAnimation } from "@/lib/motion";
 import {
   LineChart,
   Line,
@@ -39,15 +42,25 @@ export function HelpdeskTrendCharts({
   ticketsByHour,
   ticketsByDay,
 }: TrendChartsProps) {
-  const formattedTrend = ticketTrend.map((item) => ({
-    ...item,
-    formattedDate: format(parseISO(item.date), "dd MMM", { locale: es }),
-  }));
+  const reduceMotion = useReducedMotion();
 
-  const formattedHours = ticketsByHour.map((item) => ({
-    ...item,
-    label: `${item.hour}:00`,
-  }));
+  const formattedTrend = useMemo(
+    () =>
+      ticketTrend.map((item) => ({
+        ...item,
+        formattedDate: format(parseISO(item.date), "dd MMM", { locale: es }),
+      })),
+    [ticketTrend],
+  );
+
+  const formattedHours = useMemo(
+    () =>
+      ticketsByHour.map((item) => ({
+        ...item,
+        label: `${item.hour}:00`,
+      })),
+    [ticketsByHour],
+  );
 
   return (
     <div className="space-y-3">
@@ -95,6 +108,10 @@ export function HelpdeskTrendCharts({
                   stroke="#818CF8"
                   strokeWidth={2}
                   dot={false}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={chartAnimation.duration}
+                  animationEasing={chartAnimation.easing}
+                  animationBegin={chartAnimation.begin}
                 />
                 <Line
                   type="monotone"
@@ -103,6 +120,10 @@ export function HelpdeskTrendCharts({
                   stroke="#34D399"
                   strokeWidth={2}
                   dot={false}
+                  isAnimationActive={!reduceMotion}
+                  animationDuration={chartAnimation.duration}
+                  animationEasing={chartAnimation.easing}
+                  animationBegin={chartAnimation.begin}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -147,7 +168,16 @@ export function HelpdeskTrendCharts({
                     labelStyle={{ color: "#E2E8F0" }}
                     itemStyle={{ color: "#E2E8F0" }}
                   />
-                  <Bar dataKey="count" fill={INDIGO} radius={[3, 3, 0, 0]} maxBarSize={22}>
+                  <Bar
+                    dataKey="count"
+                    fill={INDIGO}
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={22}
+                    isAnimationActive={!reduceMotion}
+                    animationDuration={chartAnimation.duration}
+                    animationEasing={chartAnimation.easing}
+                    animationBegin={chartAnimation.begin}
+                  >
                     {formattedHours.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
@@ -195,7 +225,16 @@ export function HelpdeskTrendCharts({
                     labelStyle={{ color: "#E2E8F0" }}
                     itemStyle={{ color: "#E2E8F0" }}
                   />
-                  <Bar dataKey="count" fill={INDIGO} radius={[3, 3, 0, 0]} maxBarSize={36} />
+                  <Bar
+                    dataKey="count"
+                    fill={INDIGO}
+                    radius={[3, 3, 0, 0]}
+                    maxBarSize={36}
+                    isAnimationActive={!reduceMotion}
+                    animationDuration={chartAnimation.duration}
+                    animationEasing={chartAnimation.easing}
+                    animationBegin={chartAnimation.begin}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Progress } from "@/components/ui/progress";
+import { useState, type CSSProperties } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Star, TrendingUp, TrendingDown, Minus, Eye } from "lucide-react";
 import { TrendData, ReopenedTicketDetail } from "@/services/helpdeskAnalyticsService";
 import { SurveyDetail } from "@/services/satisfactionSurveyService";
@@ -82,6 +82,38 @@ function TrendIndicator({
   );
 }
 
+function GrowBar({
+  percentage,
+  barClass,
+  label,
+}: {
+  percentage: number;
+  barClass: string;
+  label: string;
+}) {
+  const scale = Math.min(1, Math.max(0, percentage / 100));
+  return (
+    <div
+      className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(scale * 100)}
+    >
+      <div
+        key={scale}
+        className={`bar-grow h-full w-full origin-left rounded-full ${barClass}`}
+        style={{ "--bar-scale": scale } as CSSProperties}
+      />
+    </div>
+  );
+}
+
+const valueClass =
+  "text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums";
+const smallValueClass = "text-[11px] text-slate-400 tabular-nums";
+
 export function HelpdeskQualityKPIs({
   slaResponseRate,
   slaResolutionRate,
@@ -99,28 +131,33 @@ export function HelpdeskQualityKPIs({
   const [showSurveyDialog, setShowSurveyDialog] = useState(false);
   const [showReopenDialog, setShowReopenDialog] = useState(false);
   const hasReopenedDetails = reopenedDetails.length > 0;
+  const sinMediblesRespuesta = slaMedibles?.respuesta === 0;
+  const sinMediblesResolucion = slaMedibles?.resolucion === 0;
+  const sinEncuestas = csatTotalSurveys <= 0;
 
   return (
     <div className="space-y-3">
       <h3 className="type-section-title">Eficiencia y calidad del servicio</h3>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <article className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
           <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
             SLA de Respuesta
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
-              {slaMedibles?.respuesta === 0 ? "—" : `${slaResponseRate}%`}
-            </span>
+            {sinMediblesRespuesta ? (
+              <span className={valueClass}>—</span>
+            ) : (
+              <AnimatedNumber value={slaResponseRate} suffix="%" className={valueClass} />
+            )}
             <TrendIndicator
               change={trends?.slaResponseRate.change ?? null}
               previousValue={trends?.slaResponseRate.previousValue ?? 0}
             />
           </div>
-          <Progress
-            value={slaResponseRate}
-            className="mt-3 h-1.5 bg-white/[0.06]"
-            indicatorClassName="bg-emerald-400"
+          <GrowBar
+            percentage={sinMediblesRespuesta ? 0 : slaResponseRate}
+            barClass="bg-emerald-400"
+            label="Cumplimiento de SLA de respuesta"
           />
           <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">
             Dentro del SLA de su póliza
@@ -128,23 +165,25 @@ export function HelpdeskQualityKPIs({
           </p>
         </article>
 
-        <article className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
           <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
             SLA de Resolución
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
-              {slaMedibles?.resolucion === 0 ? "—" : `${slaResolutionRate}%`}
-            </span>
+            {sinMediblesResolucion ? (
+              <span className={valueClass}>—</span>
+            ) : (
+              <AnimatedNumber value={slaResolutionRate} suffix="%" className={valueClass} />
+            )}
             <TrendIndicator
               change={trends?.slaResolutionRate.change ?? null}
               previousValue={trends?.slaResolutionRate.previousValue ?? 0}
             />
           </div>
-          <Progress
-            value={slaResolutionRate}
-            className="mt-3 h-1.5 bg-white/[0.06]"
-            indicatorClassName="bg-[#818CF8]"
+          <GrowBar
+            percentage={sinMediblesResolucion ? 0 : slaResolutionRate}
+            barClass="bg-[#818CF8]"
+            label="Cumplimiento de SLA de resolución"
           />
           <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">
             Resueltos dentro del SLA de su póliza
@@ -152,7 +191,7 @@ export function HelpdeskQualityKPIs({
           </p>
         </article>
 
-        <article className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
               Reaperturas
@@ -179,30 +218,28 @@ export function HelpdeskQualityKPIs({
             )}
           </div>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-2xl font-semibold leading-none tracking-tight text-slate-50 tabular-nums">
-              {reopenedTickets}
-            </span>
-            <span className="text-[11px] text-slate-400 tabular-nums">{reopenRate}%</span>
+            <AnimatedNumber value={reopenedTickets} className={valueClass} />
+            <AnimatedNumber value={reopenRate} suffix="%" className={smallValueClass} />
             <TrendIndicator
               change={trends?.reopenedTickets?.change ?? null}
               previousValue={trends?.reopenedTickets?.previousValue ?? 0}
               invert
             />
           </div>
-          <Progress
-            value={Math.min(100, reopenRate)}
-            className="mt-3 h-1.5 bg-white/[0.06]"
-            indicatorClassName="bg-amber-400"
+          <GrowBar
+            percentage={reopenRate}
+            barClass="bg-amber-400"
+            label="Tasa de reaperturas"
           />
           <p className="mt-2 text-xs leading-5 text-slate-400">Tickets reabiertos</p>
         </article>
 
-        <article className="min-w-0 rounded-xl border border-white/[0.06] bg-[#131722] p-4">
+        <article className="flex min-h-[148px] min-w-0 flex-col rounded-xl border border-white/[0.06] bg-[#131722] p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-medium uppercase leading-4 tracking-wider text-slate-400">
               Satisfacción (CSAT)
             </p>
-            {csatTotalSurveys > 0 && (
+            {!sinEncuestas && (
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -224,27 +261,29 @@ export function HelpdeskQualityKPIs({
             )}
           </div>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span
-              className={`text-2xl font-semibold leading-none tracking-tight tabular-nums ${
-                csatTotalSurveys > 0 ? "text-slate-50" : "text-slate-500"
-              }`}
-            >
-              {csatTotalSurveys > 0 ? `${csatScore}%` : "--"}
-            </span>
-            {csatTotalSurveys > 0 && (
+            {sinEncuestas ? (
+              <span className={`${valueClass} text-slate-500`}>--</span>
+            ) : (
+              <AnimatedNumber value={csatScore} suffix="%" className={valueClass} />
+            )}
+            {!sinEncuestas && (
               <span className="flex items-center gap-1 text-[11px] text-slate-400 tabular-nums">
                 <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                {csatAverageRating.toFixed(1)}
+                <AnimatedNumber
+                  value={csatAverageRating}
+                  format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }}
+                  className="text-[11px] text-slate-400 tabular-nums"
+                />
               </span>
             )}
           </div>
-          <Progress
-            value={csatTotalSurveys > 0 ? csatScore : 0}
-            className="mt-3 h-1.5 bg-white/[0.06]"
-            indicatorClassName="bg-amber-400"
+          <GrowBar
+            percentage={sinEncuestas ? 0 : csatScore}
+            barClass="bg-amber-400"
+            label="Satisfacción CSAT"
           />
           <p className="mt-2 text-xs leading-5 text-slate-400">
-            {csatTotalSurveys > 0
+            {!sinEncuestas
               ? `${csatTotalSurveys} encuesta${csatTotalSurveys > 1 ? "s" : ""} recibida${csatTotalSurveys > 1 ? "s" : ""}`
               : "Sin encuestas aún"}
           </p>

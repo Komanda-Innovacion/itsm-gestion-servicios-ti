@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { chartAnimation } from "@/lib/motion";
 import {
   ScatterChart,
   Scatter,
@@ -35,6 +37,18 @@ const COLORS = [
 ];
 
 const CostVolumeUptimeBubbleCard: React.FC<CostVolumeUptimeBubbleCardProps> = ({ data }) => {
+  const reduceMotion = useReducedMotion();
+
+  const chartData = useMemo(
+    () =>
+      (data ?? []).map((item, index) => ({
+        ...item,
+        z: item.uptime || 50,
+        fill: COLORS[index % COLORS.length],
+      })),
+    [data],
+  );
+
   if (!data || data.length === 0) {
     return (
       <Card className="rounded-xl border border-white/[0.06] bg-[#131722] shadow-none">
@@ -47,12 +61,6 @@ const CostVolumeUptimeBubbleCard: React.FC<CostVolumeUptimeBubbleCardProps> = ({
       </Card>
     );
   }
-
-  const chartData = data.map((item, index) => ({
-    ...item,
-    z: item.uptime || 50,
-    fill: COLORS[index % COLORS.length],
-  }));
 
   const formatCurrency = (value: number) => {
     if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
@@ -101,7 +109,14 @@ const CostVolumeUptimeBubbleCard: React.FC<CostVolumeUptimeBubbleCardProps> = ({
                 }}
               />
               <Legend />
-              <Scatter name="Unidades de Negocio" data={chartData}>
+              <Scatter
+                name="Unidades de Negocio"
+                data={chartData}
+                isAnimationActive={!reduceMotion}
+                animationDuration={chartAnimation.duration}
+                animationEasing={chartAnimation.easing}
+                animationBegin={chartAnimation.begin}
+              >
                 {chartData.map((entry, index) => (
                   <path
                     key={`cell-${index}`}

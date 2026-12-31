@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type CSSProperties } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
@@ -70,15 +70,15 @@ const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) =
           Métricas comparativas por UB (últimos 3 meses)
         </p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-h-[220px]">
         <div className="space-y-4">
           {data.slice(0, 5).map((ub) => (
             <div key={ub.name} className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium truncate max-w-[150px]">{ub.name}</span>
+                <span className="max-w-[150px] truncate text-sm font-medium">{ub.name}</span>
                 <div className="flex items-center gap-1 text-muted-foreground">
                   <Star className="h-3 w-3 fill-current text-amber-500" />
-                  <span className="text-xs">{ub.satisfaction}%</span>
+                  <span className="text-xs tabular-nums">{ub.satisfaction}%</span>
                 </div>
               </div>
 
@@ -89,25 +89,30 @@ const UBComparisonRadarCard: React.FC<UBComparisonRadarCardProps> = ({ data }) =
 
                   return (
                     <div key={metric} className="space-y-1">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span className="text-[10px] text-muted-foreground">
                           {metricLabels[metric]}
                         </span>
-                        <span className="text-[10px] font-medium">
+                        <span className="text-[10px] font-medium tabular-nums">
                           {getMetricLabel(metric, value)}
                         </span>
                       </div>
-                      <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
+                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
                         <div
+                          key={`${metric}-${normalized}`}
                           className={cn(
-                            "h-full rounded-full transition-all",
+                            "bar-grow h-full w-full origin-left rounded-full",
                             metric === "satisfaction"
                               ? "bg-emerald-500"
                               : metric === "openTickets"
                                 ? "bg-amber-500"
                                 : "bg-blue-500",
                           )}
-                          style={{ width: `${normalized}%` }}
+                          style={
+                            {
+                              "--bar-scale": Math.min(1, Math.max(0, normalized / 100)),
+                            } as CSSProperties
+                          }
                         />
                       </div>
                     </div>

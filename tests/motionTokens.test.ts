@@ -5,7 +5,7 @@
  * siga existiendo para el microfeedback.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { easing, easingCss } from "@/lib/motion";
+import { chartAnimation, duration, easing, easingCss } from "@/lib/motion";
 import { parseAnimatedValue } from "@/lib/animatedValue";
 
 describe("curvas de aceleración personalizadas", () => {
@@ -31,6 +31,19 @@ describe("curvas de aceleración personalizadas", () => {
     for (const valor of Object.values(easingCss)) {
       expect(valor).toMatch(/^cubic-bezier\(/);
     }
+  });
+
+  it("outExpo usa la curva de salida rápida compartida", () => {
+    expect(easingCss.outExpo).toBe("cubic-bezier(0.16, 1, 0.3, 1)");
+  });
+
+  it("contadores y gráficas permanecen entre 450 y 600 ms", () => {
+    expect(duration.kpi).toBeGreaterThanOrEqual(450);
+    expect(duration.kpi).toBeLessThanOrEqual(600);
+    expect(chartAnimation.duration).toBeGreaterThanOrEqual(450);
+    expect(chartAnimation.duration).toBeLessThanOrEqual(600);
+    expect(chartAnimation.easing).toBe("ease-out");
+    expect(chartAnimation.begin).toBe(0);
   });
 });
 

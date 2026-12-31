@@ -1,5 +1,6 @@
-import React from "react";
+import React, { type CSSProperties } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { cn } from "@/lib/utils";
 import { AlertCircle, CheckCircle, Clock } from "lucide-react";
 import type { CumplimientoSla, DesgloseSla } from "@/services/helpdeskSla";
@@ -65,14 +66,25 @@ function SlaRow({ label, description, value }: { label: string; description: str
           {getStatusIcon(value)}
           <span className="truncate text-sm font-medium text-slate-200">{label}</span>
         </div>
-        <span className={cn("shrink-0 text-lg font-semibold tabular-nums", getGaugeColor(value))}>
-          {value === null ? "—" : `${value}%`}
-        </span>
+        {value === null ? (
+          <span className="shrink-0 text-lg font-semibold text-slate-400 tabular-nums">—</span>
+        ) : (
+          <AnimatedNumber
+            value={value}
+            suffix="%"
+            className={cn("shrink-0 text-lg font-semibold tabular-nums", getGaugeColor(value))}
+          />
+        )}
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
         <div
-          className={cn("h-full rounded-full transition-all duration-500", getGaugeBgColor(value))}
-          style={{ width: `${value ?? 0}%` }}
+          key={value ?? "sin-dato"}
+          className={cn("bar-grow h-full w-full origin-left rounded-full", getGaugeBgColor(value))}
+          style={
+            {
+              "--bar-scale": Math.min(1, Math.max(0, (value ?? 0) / 100)),
+            } as CSSProperties
+          }
         />
       </div>
       <div className="flex items-center justify-between gap-3 text-xs text-slate-400">
@@ -112,9 +124,15 @@ const SLAGaugeCard: React.FC<SLAGaugeCardProps> = ({
         <div className="border-t border-white/[0.06] pt-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-medium text-slate-300">Score General</span>
-            <span className={cn("text-lg font-semibold tabular-nums", getGaugeColor(score))}>
-              {score === null ? "—" : `${score}%`}
-            </span>
+            {score === null ? (
+              <span className="text-lg font-semibold text-slate-400 tabular-nums">—</span>
+            ) : (
+              <AnimatedNumber
+                value={score}
+                suffix="%"
+                className={cn("text-lg font-semibold tabular-nums", getGaugeColor(score))}
+              />
+            )}
           </div>
         </div>
 

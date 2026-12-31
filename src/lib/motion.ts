@@ -42,7 +42,15 @@ export const duration = {
   fast: 180,
   base: 260,
   slow: 420,
-  kpi: 680,
+  /** Contadores KPI y crecimiento de barras: dentro del rango 450–600 ms. */
+  kpi: 520,
+} as const;
+
+/** Configuración compartida para el crecimiento de gráficas Recharts. */
+export const chartAnimation = {
+  duration: 520,
+  easing: "ease-out",
+  begin: 0,
 } as const;
 
 /**

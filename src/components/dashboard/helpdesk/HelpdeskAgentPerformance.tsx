@@ -1,3 +1,5 @@
+import { useMemo, type CSSProperties } from "react";
+import { useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -7,8 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Progress } from "@/components/ui/progress";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Badge } from "@/components/ui/badge";
+import { chartAnimation } from "@/lib/motion";
 import {
   BarChart,
   Bar,
@@ -47,11 +50,16 @@ const tooltipStyle = {
 };
 
 export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformanceProps) {
-  const chartData = ticketsByAgent.slice(0, 6).map((agent) => ({
-    name: agent.name.split(" ")[0],
-    assigned: agent.assigned,
-    resolved: agent.resolved,
-  }));
+  const reduceMotion = useReducedMotion();
+  const chartData = useMemo(
+    () =>
+      ticketsByAgent.slice(0, 6).map((agent) => ({
+        name: agent.name.split(" ")[0],
+        assigned: agent.assigned,
+        resolved: agent.resolved,
+      })),
+    [ticketsByAgent],
+  );
 
   return (
     <div className="space-y-3">
@@ -116,6 +124,10 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
                     fill="#94A3B8"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={36}
+                    isAnimationActive={!reduceMotion}
+                    animationDuration={chartAnimation.duration}
+                    animationEasing={chartAnimation.easing}
+                    animationBegin={chartAnimation.begin}
                   />
                   <Bar
                     dataKey="resolved"
@@ -123,6 +135,10 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
                     fill="#6366F1"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={36}
+                    isAnimationActive={!reduceMotion}
+                    animationDuration={chartAnimation.duration}
+                    animationEasing={chartAnimation.easing}
+                    animationBegin={chartAnimation.begin}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -136,8 +152,8 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
               Productividad por Técnico
             </CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <div className="max-h-[280px] overflow-y-auto">
+          <CardContent className="min-h-[280px] overflow-x-auto">
+            <div className="h-[280px] overflow-y-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="border-white/[0.06] hover:bg-transparent">
@@ -178,14 +194,14 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
                           {agent.name}
                         </TableCell>
                         <TableCell className="text-center text-slate-300 tabular-nums">
-                          {agent.assigned}
+                          <AnimatedNumber value={agent.assigned} className="tabular-nums" />
                         </TableCell>
                         <TableCell className="text-center">
                           <Badge
                             variant="secondary"
                             className="bg-white/[0.06] text-slate-200 tabular-nums hover:bg-white/[0.06]"
                           >
-                            {agent.resolved}
+                            <AnimatedNumber value={agent.resolved} className="tabular-nums" />
                           </Badge>
                         </TableCell>
                         <TableCell className="hidden text-center text-sm text-slate-300 tabular-nums sm:table-cell">
@@ -196,14 +212,32 @@ export function HelpdeskAgentPerformance({ ticketsByAgent }: AgentPerformancePro
                         </TableCell>
                         <TableCell className="hidden text-right sm:table-cell">
                           <div className="flex items-center justify-end gap-2">
-                            <Progress
+                            <div
+                              className="h-1.5 w-12 overflow-hidden rounded-full bg-white/[0.06] sm:w-16"
+                              role="progressbar"
+                              aria-label={`SLA de resolución de ${agent.name}`}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={Math.round(agent.slaRate)}
+                            >
+                              <div
+                                key={`${agent.name}-${agent.slaRate}`}
+                                className="bar-grow h-full w-full origin-left rounded-full bg-[#6366F1]"
+                                style={
+                                  {
+                                    "--bar-scale": Math.min(
+                                      1,
+                                      Math.max(0, agent.slaRate / 100),
+                                    ),
+                                  } as CSSProperties
+                                }
+                              />
+                            </div>
+                            <AnimatedNumber
                               value={agent.slaRate}
-                              className="h-1.5 w-12 bg-white/[0.06] sm:w-16"
-                              indicatorClassName="bg-[#6366F1]"
+                              suffix="%"
+                              className="text-xs font-medium text-slate-300 tabular-nums"
                             />
-                            <span className="text-xs font-medium text-slate-300 tabular-nums">
-                              {agent.slaRate}%
-                            </span>
                           </div>
                         </TableCell>
                       </TableRow>
