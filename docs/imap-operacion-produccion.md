@@ -28,9 +28,11 @@
    `skipped` / `remitente_sistema` y avanza el cursor. Evita que las
    notificaciones internas de Resend que llegan a `soporte@komanda.mx`
    generen tickets en bucle.
-3. Correos con adjuntos bloqueados (`.exe`, >10 MB, MIME/extensión/firma
-   inválida) se rechazan completos (`skipped` / `blocked_attachment`) antes de
-   crear ticket.
+3. Adjuntos bloqueados (`.exe`, >20 MB, MIME/extensión/firma inválida) se
+   omiten individualmente: nunca se almacenan, se registra auditoría
+   `IMAP_MESSAGE_REJECTED` (`entity_type = imap_attachment`) y el correo sigue
+   su curso para generar ticket o comentario con un aviso visible en el
+   contenido (misma conducta que el webhook de Resend).
 4. Convierte el correo en ticket (`tickets.source_ref = imap:INBOX:<uidvalidity>:<uid>`)
    o en comentario si es respuesta a un correo ya procesado (por `In-Reply-To` /
    `References` contra `imap_processed_messages.message_id`).

@@ -23,7 +23,7 @@
  *
  *  | Criterio                     | WEB                | INBOUND_MAIL       |
  *  |------------------------------|--------------------|--------------------|
- *  | Límite de tamaño             | 20 MB              | 10 MB              |
+ *  | Límite de tamaño             | 20 MB              | 20 MB              |
  *  | MIME permitidos              | 14 tipos           | 13 tipos           |
  *  | Extensión obligatoria        | sí (fail-closed)   | no                 |
  *  | Lista blanca de extensiones  | sí                 | no                 |
@@ -35,10 +35,11 @@
  * Lo que la ruta web exige de más es una restricción de producto, no de
  * seguridad: la extensión debe existir y estar en la lista blanca. En el
  * correo entrante exigirla descartaría correos legítimos cuyo adjunto no
- * trae nombre de archivo o trae una extensión no suportada (`.log`, `.bak`),
- * y en las rutas de correo un adjunto bloqueado implica **descartar el correo
- * entero** (regla F5-13). En la ruta web el usuario tiene interfaz para
- * corregir el nombre antes de subir.
+ * trae nombre de archivo o trae una extensión no suportada (`.log`, `.bak`).
+ * En las rutas de correo un adjunto bloqueado se omite individualmente y el
+ * correo sigue su curso (ticket/comentario) con aviso y auditoría; nunca se
+ * almacena el archivo rechazado. En la ruta web el usuario tiene interfaz
+ * para corregir el nombre antes de subir.
  *
  * El módulo no usa ninguna API específica de Deno ni del navegador: es
  * TypeScript puro y se importa igual desde las Edge Functions y desde `src/`.
@@ -47,8 +48,8 @@
 /** Límite máximo por archivo en la ruta web (20 MB). Límite inclusivo. */
 export const ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
 
-/** Límite máximo por adjunto en las rutas de correo entrante (10 MB). */
-export const INBOUND_MAIL_MAX_BYTES = 10 * 1024 * 1024;
+/** Límite máximo por adjunto en las rutas de correo entrante (20 MB, alineado con web). */
+export const INBOUND_MAIL_MAX_BYTES = 20 * 1024 * 1024;
 
 /**
  * Lista blanca de tipos MIME aceptados en la ruta web (T5).

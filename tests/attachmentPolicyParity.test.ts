@@ -197,12 +197,12 @@ describe("paridad web ↔ correo entrante — diferencias de perfil documentadas
     expect(soloWeb).toEqual(["application/x-zip-compressed"]);
   });
 
-  it("los límites de tamaño son 20 MB (web) y 10 MB (correo entrante)", () => {
+  it("los límites de tamaño son 20 MB en web y correo entrante (unificados)", () => {
     expect(WEB_ATTACHMENT_POLICY.maxBytes).toBe(ATTACHMENT_MAX_BYTES);
     expect(INBOUND_MAIL_ATTACHMENT_POLICY.maxBytes).toBe(INBOUND_MAIL_MAX_BYTES);
     expect(IMAP_LIMITS.maxAttachmentBytes).toBe(INBOUND_MAIL_MAX_BYTES);
     expect(ATTACHMENT_MAX_BYTES).toBe(20_971_520);
-    expect(INBOUND_MAIL_MAX_BYTES).toBe(10_485_760);
+    expect(INBOUND_MAIL_MAX_BYTES).toBe(20_971_520);
   });
 
   it("solo la ruta web exige extensión válida y en la lista blanca", () => {
@@ -285,6 +285,7 @@ describe("paridad — el parser IMAP aplica la política compartida", () => {
     expect(parsed.attachments).toHaveLength(0);
     expect(parsed.hadBlockedAttachments).toBe(true);
     expect(parsed.blockedAttachmentCount).toBe(1);
+    expect(parsed.blockedAttachmentReasons[0].fileName).toBe("malware.exe");
     expect(parsed.blockedAttachmentReasons[0].reason).toContain("bloqueada");
   });
 
