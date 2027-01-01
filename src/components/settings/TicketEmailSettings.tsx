@@ -204,13 +204,18 @@ export function TicketEmailSettings() {
             const habilitado = borrador[bandera];
             return (
               <div key={definicion.clave} className="flex items-center gap-4 rounded-lg border p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                  <Icono className="h-5 w-5 text-primary" />
-                </div>
+                <Icono className="h-5 w-5 shrink-0 text-indigo-400" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{definicion.titulo}</p>
-                    <Badge variant={habilitado ? "default" : "secondary"}>
+                    <Badge
+                      variant="outline"
+                      className={
+                        habilitado
+                          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                          : "border-white/10 bg-white/[0.04] text-slate-400"
+                      }
+                    >
                       {habilitado ? "Activo" : "Desactivado"}
                     </Badge>
                   </div>
@@ -219,6 +224,7 @@ export function TicketEmailSettings() {
                 </div>
                 <Switch
                   checked={habilitado}
+                  className="data-[state=checked]:bg-indigo-600"
                   onCheckedChange={(valor) =>
                     setCambios((prev) => ({ ...prev, [bandera]: valor }))
                   }
@@ -263,7 +269,11 @@ export function TicketEmailSettings() {
             Descartar cambios
           </Button>
         )}
-        <Button onClick={() => guardar.mutate()} disabled={guardar.isPending || !hayCambios}>
+        <Button
+          onClick={() => guardar.mutate()}
+          disabled={guardar.isPending || !hayCambios}
+          className="bg-indigo-600 text-white hover:bg-indigo-500"
+        >
           {guardar.isPending ? "Guardando…" : "Guardar cambios"}
         </Button>
       </div>

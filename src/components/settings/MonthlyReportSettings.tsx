@@ -146,8 +146,10 @@ export const MonthlyReportSettings: React.FC = () => {
             <Badge
               variant="secondary"
               className={cn(
-                "tabular-nums",
-                enabled ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700",
+                "border tabular-nums",
+                enabled
+                  ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                  : "border-amber-500/20 bg-amber-500/10 text-amber-300",
               )}
             >
               {enabled ? "Automático activo" : "Pausado"}
@@ -175,6 +177,7 @@ export const MonthlyReportSettings: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={enabled}
+                  className="data-[state=checked]:bg-indigo-600"
                   onCheckedChange={(v) => toggleMutation.mutate(v)}
                   disabled={toggleMutation.isPending}
                   aria-label="Activar envío automático mensual"
@@ -197,12 +200,16 @@ export const MonthlyReportSettings: React.FC = () => {
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button size="sm" disabled={sendMutation.isPending}>
+                <Button
+                  size="sm"
+                  disabled={sendMutation.isPending}
+                  className="bg-indigo-600 text-white hover:bg-indigo-500"
+                >
                   <Send className="mr-1.5 h-4 w-4" />
                   {sendMutation.isPending ? "Enviando…" : "Enviar ahora"}
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent>
+              <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                 <AlertDialogHeader>
                   <AlertDialogTitle>¿Enviar el reporte mensual ahora?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -261,17 +268,18 @@ export const MonthlyReportSettings: React.FC = () => {
                   ) : (
                     logs.map((l) => (
                       <TableRow key={l.id}>
-                        <TableCell className="font-medium capitalize">
+                        <TableCell className="font-medium capitalize tabular-nums">
                           {formatMonth(l.month_start)}
                         </TableCell>
                         <TableCell>
                           <Badge
-                            variant={
+                            variant="outline"
+                            className={
                               l.status === "sent"
-                                ? "default"
+                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
                                 : l.status === "partial"
-                                  ? "secondary"
-                                  : "destructive"
+                                  ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
+                                  : "border-red-500/20 bg-red-500/10 text-red-300"
                             }
                           >
                             {l.status === "sent"
@@ -299,7 +307,7 @@ export const MonthlyReportSettings: React.FC = () => {
       </Card>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="ki-portal max-w-2xl rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>Vista previa del reporte mensual</DialogTitle>
             <DialogDescription>
@@ -317,6 +325,7 @@ export const MonthlyReportSettings: React.FC = () => {
                 sendMutation.mutate();
               }}
               disabled={sendMutation.isPending}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
             >
               <Send className="mr-1.5 h-4 w-4" />
               Enviar ahora
@@ -551,7 +560,7 @@ function MonthlyPreviewGrid({ preview, sections }: { preview: MonthlyReportStats
                     className={cn(
                       "flex items-center justify-between rounded-lg border px-3 py-1.5 text-sm",
                       i === preview.trend.length - 1
-                        ? "border-primary/40 bg-primary/5"
+                        ? "border-indigo-500/40 bg-indigo-500/5"
                         : "bg-muted/20",
                     )}
                   >

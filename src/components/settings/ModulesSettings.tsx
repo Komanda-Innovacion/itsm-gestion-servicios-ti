@@ -169,9 +169,7 @@ export function ModulesSettings() {
                 key={modulo.clave}
                 className="flex items-center gap-4 rounded-lg border p-4"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                  <Icono className="h-5 w-5 text-primary" />
-                </div>
+                <Icono className="h-5 w-5 shrink-0 text-indigo-400" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{modulo.nombre}</p>
@@ -181,7 +179,14 @@ export function ModulesSettings() {
                         Núcleo
                       </Badge>
                     ) : (
-                      <Badge variant={habilitado ? "default" : "secondary"}>
+                      <Badge
+                        variant="outline"
+                        className={
+                          habilitado
+                            ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                            : "border-white/10 bg-white/[0.04] text-slate-400"
+                        }
+                      >
                         {habilitado ? "Habilitado" : "Deshabilitado"}
                       </Badge>
                     )}
@@ -190,6 +195,7 @@ export function ModulesSettings() {
                 </div>
                 <Switch
                   checked={habilitado}
+                  className="data-[state=checked]:bg-indigo-600"
                   disabled={modulo.esNucleo || guardando}
                   onCheckedChange={(valor) => solicitarCambio(modulo, valor)}
                   aria-label={`Habilitar o deshabilitar ${modulo.nombre}`}
@@ -206,7 +212,7 @@ export function ModulesSettings() {
           if (!abierto) setPendienteDeshabilitar(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>
               ¿Deshabilitar {pendienteDeshabilitar?.nombre}?
@@ -220,6 +226,7 @@ export function ModulesSettings() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
               onClick={() => {
                 if (pendienteDeshabilitar) {
                   alternar.mutate({

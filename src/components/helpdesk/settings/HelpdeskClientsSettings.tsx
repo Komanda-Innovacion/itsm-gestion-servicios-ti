@@ -120,7 +120,10 @@ export function HelpdeskClientsSettings() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <h3 className="type-section-title">Clientes del help desk</h3>
-        <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+        <Button
+          onClick={() => handleOpenDialog()}
+          className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+        >
           <Plus className="h-4 w-4 mr-2" />
           Nuevo Cliente
         </Button>
@@ -163,7 +166,7 @@ export function HelpdeskClientsSettings() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent>
+        <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingClient ? "Editar Cliente" : "Nuevo Cliente"}</DialogTitle>
           </DialogHeader>
@@ -202,7 +205,7 @@ export function HelpdeskClientsSettings() {
                 <SelectTrigger id="client-businessunit">
                   <SelectValue placeholder="Seleccionar" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                   {businessUnits?.map((bu) => (
                     <SelectItem key={bu.id} value={bu.id}>
                       {bu.name}
@@ -216,7 +219,10 @@ export function HelpdeskClientsSettings() {
             <Button variant="outline" onClick={handleCloseDialog}>
               Cancelar
             </Button>
-            <Button onClick={() => createMutation.mutate()}>
+            <Button
+              onClick={() => createMutation.mutate()}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+            >
               {editingClient ? "Actualizar" : "Crear"}
             </Button>
           </DialogFooter>
@@ -224,7 +230,7 @@ export function HelpdeskClientsSettings() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar cliente?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -235,6 +241,7 @@ export function HelpdeskClientsSettings() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deletingClient && deleteMutation.mutate(deletingClient.id)}
             >
               Eliminar

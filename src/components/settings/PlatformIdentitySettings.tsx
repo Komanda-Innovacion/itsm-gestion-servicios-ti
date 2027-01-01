@@ -94,7 +94,7 @@ export function PlatformIdentitySettings() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5 text-primary" />Identidad de la plataforma</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5 text-indigo-400" />Identidad de la plataforma</CardTitle>
           <CardDescription>La marca ITSM permanece fija. Personaliza los datos de la organización que aparecen en el acceso.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -104,7 +104,7 @@ export function PlatformIdentitySettings() {
           </div>
           <div className="space-y-2"><Label htmlFor="nombre-organizacion">Nombre de la organización</Label><Input id="nombre-organizacion" maxLength={100} value={organizacion} onChange={(evento) => setOrganizacion(evento.target.value)} placeholder="Nombre de la organización" /></div>
           <div className="space-y-2"><Label htmlFor="frase-institucional">Frase institucional <span className="font-normal text-muted-foreground">(opcional)</span></Label><Textarea id="frase-institucional" maxLength={180} value={frase} onChange={(evento) => setFrase(evento.target.value)} placeholder="Tecnología conectada. Operaciones bajo control." rows={2} /></div>
-          <div className="space-y-2"><Label>Tema predeterminado de la instalación</Label><Select value={tema} onValueChange={(valor: TemaPlataforma) => setTema(valor)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="system">Tema del sistema</SelectItem><SelectItem value="light">Claro</SelectItem><SelectItem value="dark">Oscuro</SelectItem></SelectContent></Select></div>
+          <div className="space-y-2"><Label>Tema predeterminado de la instalación</Label><Select value={tema} onValueChange={(valor: TemaPlataforma) => setTema(valor)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60"><SelectItem value="system">Tema del sistema</SelectItem><SelectItem value="light">Claro</SelectItem><SelectItem value="dark">Oscuro</SelectItem></SelectContent></Select></div>
           <div className="grid gap-4 md:grid-cols-2">
             {(["light", "dark"] as const).map((variante) => (
               <div key={variante} className="space-y-3 rounded-lg border p-4">
@@ -118,7 +118,7 @@ export function PlatformIdentitySettings() {
               </div>
             ))}
           </div>
-          <Button onClick={() => guardar.mutate()} disabled={guardar.isPending || !!subiendo} className="gap-2"><Save className="h-4 w-4" />{guardar.isPending ? "Guardando…" : "Guardar identidad"}</Button>
+          <Button onClick={() => guardar.mutate()} disabled={guardar.isPending || !!subiendo} className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"><Save className="h-4 w-4" />{guardar.isPending ? "Guardando…" : "Guardar identidad"}</Button>
         </CardContent>
       </Card>
     </div>

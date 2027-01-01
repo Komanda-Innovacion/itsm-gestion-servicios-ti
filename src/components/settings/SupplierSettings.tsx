@@ -314,7 +314,11 @@ function SupplierFormFields({
               </p>
             </div>
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              <Switch
+                checked={field.value}
+                className="data-[state=checked]:bg-indigo-600"
+                onCheckedChange={field.onChange}
+              />
             </FormControl>
           </FormItem>
         )}
@@ -420,7 +424,11 @@ function ContactFormFields({
               </p>
             </div>
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              <Switch
+                checked={field.value}
+                className="data-[state=checked]:bg-indigo-600"
+                onCheckedChange={field.onChange}
+              />
             </FormControl>
           </FormItem>
         )}
@@ -644,12 +652,16 @@ export const SupplierSettings: React.FC = () => {
         </div>
         <Dialog open={supplierDialogOpen} onOpenChange={setSupplierDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="gap-1.5" onClick={openNew}>
+            <Button
+              size="sm"
+              className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500"
+              onClick={openNew}
+            >
               <Plus className="h-4 w-4" />
               Nuevo
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogContent className="ki-portal max-h-[90vh] overflow-y-auto rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60 sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingSupplier ? "Editar proveedor" : "Nuevo proveedor"}</DialogTitle>
               <DialogDescription>Datos corporativos y fiscales del proveedor.</DialogDescription>
@@ -666,7 +678,11 @@ export const SupplierSettings: React.FC = () => {
                       Cancelar
                     </Button>
                   </DialogClose>
-                  <Button type="submit" disabled={saveSupplierMutation.isPending}>
+                  <Button
+                    type="submit"
+                    className="bg-indigo-600 text-white hover:bg-indigo-500"
+                    disabled={saveSupplierMutation.isPending}
+                  >
                     {saveSupplierMutation.isPending
                       ? "Guardando..."
                       : editingSupplier
@@ -697,7 +713,14 @@ export const SupplierSettings: React.FC = () => {
                 <AccordionTrigger className="hover:no-underline">
                   <div className="flex w-full flex-wrap items-center gap-2 text-left">
                     <span className="font-medium">{s.name}</span>
-                    <Badge variant={s.activo ? "default" : "secondary"}>
+                    <Badge
+                      variant="outline"
+                      className={
+                        s.activo
+                          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                          : "border-white/10 bg-white/[0.04] text-slate-400"
+                      }
+                    >
                       {s.activo ? "Activo" : "Inactivo"}
                     </Badge>
                     {s.rfc && <Badge variant="outline">{s.rfc}</Badge>}
@@ -854,7 +877,7 @@ export const SupplierSettings: React.FC = () => {
           }
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="ki-portal max-h-[90vh] overflow-y-auto rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60 sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {editingContact ? "Editar contacto" : "Nuevo contacto"} — {contactSupplier?.name}
@@ -873,7 +896,11 @@ export const SupplierSettings: React.FC = () => {
                     Cancelar
                   </Button>
                 </DialogClose>
-                <Button type="submit" disabled={saveContactMutation.isPending}>
+                <Button
+                  type="submit"
+                  className="bg-indigo-600 text-white hover:bg-indigo-500"
+                  disabled={saveContactMutation.isPending}
+                >
                   {saveContactMutation.isPending ? "Guardando..." : "Guardar"}
                 </Button>
               </DialogFooter>
@@ -889,7 +916,7 @@ export const SupplierSettings: React.FC = () => {
           if (!o) setDeleteTarget(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar proveedor</AlertDialogTitle>
             <AlertDialogDescription>

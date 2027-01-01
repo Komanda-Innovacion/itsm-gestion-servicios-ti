@@ -248,8 +248,10 @@ export const WeeklySummarySettings: React.FC = () => {
             <Badge
               variant="secondary"
               className={cn(
-                "tabular-nums",
-                enabled ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700",
+                "border tabular-nums",
+                enabled
+                  ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                  : "border-amber-500/20 bg-amber-500/10 text-amber-300",
               )}
             >
               {enabled ? "Automático activo" : "Pausado"}
@@ -292,6 +294,7 @@ export const WeeklySummarySettings: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={enabled}
+                  className="data-[state=checked]:bg-indigo-600"
                   onCheckedChange={(v) => toggleEnabledMutation.mutate(v)}
                   disabled={toggleEnabledMutation.isPending}
                   aria-label="Activar envío automático"
@@ -314,12 +317,16 @@ export const WeeklySummarySettings: React.FC = () => {
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button size="sm" disabled={sendMutation.isPending}>
+                <Button
+                  size="sm"
+                  disabled={sendMutation.isPending}
+                  className="bg-indigo-600 text-white hover:bg-indigo-500"
+                >
                   <Send className="mr-1.5 h-4 w-4" />
                   {sendMutation.isPending ? "Enviando…" : "Enviar ahora"}
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent>
+              <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                 <AlertDialogHeader>
                   <AlertDialogTitle>¿Enviar el resumen ahora?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -402,12 +409,12 @@ export const WeeklySummarySettings: React.FC = () => {
           </div>
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-1.5">
+              <Button size="sm" className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500">
                 <Plus className="h-4 w-4" />
                 Agregar
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
               <DialogHeader>
                 <DialogTitle>Agregar destinatario</DialogTitle>
                 <DialogDescription>
@@ -458,7 +465,7 @@ export const WeeklySummarySettings: React.FC = () => {
                               <SelectValue placeholder="Selecciona los reportes" />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent>
+                          <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                             <SelectItem value="both">Ambos (semanal y mensual)</SelectItem>
                             <SelectItem value="weekly">Solo semanal</SelectItem>
                             <SelectItem value="monthly">Solo mensual</SelectItem>
@@ -474,7 +481,11 @@ export const WeeklySummarySettings: React.FC = () => {
                         Cancelar
                       </Button>
                     </DialogClose>
-                    <Button type="submit" disabled={addMutation.isPending}>
+                    <Button
+                      type="submit"
+                      disabled={addMutation.isPending}
+                      className="bg-indigo-600 text-white hover:bg-indigo-500"
+                    >
                       {addMutation.isPending ? "Agregando…" : "Agregar"}
                     </Button>
                   </DialogFooter>
@@ -524,6 +535,7 @@ export const WeeklySummarySettings: React.FC = () => {
                           <div className="flex items-center gap-2">
                             <Switch
                               checked={r.activo}
+                              className="data-[state=checked]:bg-indigo-600"
                               onCheckedChange={(v) =>
                                 toggleMutation.mutate({ id: r.id, activo: v })
                               }
@@ -548,7 +560,7 @@ export const WeeklySummarySettings: React.FC = () => {
                             >
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                               <SelectItem value="both">Ambos</SelectItem>
                               <SelectItem value="weekly">Semanal</SelectItem>
                               <SelectItem value="monthly">Mensual</SelectItem>
@@ -567,7 +579,7 @@ export const WeeklySummarySettings: React.FC = () => {
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
-                            <AlertDialogContent>
+                            <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                               <AlertDialogHeader>
                                 <AlertDialogTitle>¿Eliminar destinatario?</AlertDialogTitle>
                                 <AlertDialogDescription>
@@ -636,12 +648,13 @@ export const WeeklySummarySettings: React.FC = () => {
                         </TableCell>
                         <TableCell>
                           <Badge
-                            variant={
+                            variant="outline"
+                            className={
                               l.status === "sent"
-                                ? "default"
+                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
                                 : l.status === "partial"
-                                  ? "secondary"
-                                  : "destructive"
+                                  ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
+                                  : "border-red-500/20 bg-red-500/10 text-red-300"
                             }
                           >
                             {l.status === "sent"
@@ -669,7 +682,7 @@ export const WeeklySummarySettings: React.FC = () => {
       </Card>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="ki-portal max-w-2xl rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>Vista previa del resumen</DialogTitle>
             <DialogDescription>
@@ -689,6 +702,7 @@ export const WeeklySummarySettings: React.FC = () => {
                 sendMutation.mutate();
               }}
               disabled={sendMutation.isPending}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
             >
               <Send className="mr-1.5 h-4 w-4" />
               Enviar ahora

@@ -45,6 +45,7 @@ export function ReportSectionSelector({ sections, disabled, hiddenKeys = [], onC
             </div>
             <Switch
               checked={sections[item.key] !== false}
+              className="data-[state=checked]:bg-indigo-600"
               disabled={disabled}
               onCheckedChange={(checked) => onChange({ ...sections, [item.key]: checked })}
               aria-label={item.label}

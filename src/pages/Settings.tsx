@@ -34,6 +34,8 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import "@/components/intelligence-dashboard/intelligence.css";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -302,6 +304,37 @@ const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean)
     hint: "Eventos del sistema",
   },
 ];
+
+const TAB_GROUP_ORDER = [
+  "General",
+  "Operaciones y Help Desk",
+  "Catálogos y Facturación",
+  "Inteligencia Artificial",
+  "Seguridad y Auditoría",
+] as const;
+
+const TAB_GROUPS: Record<string, (typeof TAB_GROUP_ORDER)[number]> = {
+  "platform-identity": "General",
+  modules: "General",
+  users: "General",
+  helpdesk: "Operaciones y Help Desk",
+  "ticket-emails": "Operaciones y Help Desk",
+  "weekly-summary": "Operaciones y Help Desk",
+  "portal-analytics": "Operaciones y Help Desk",
+  equipment: "Catálogos y Facturación",
+  business: "Catálogos y Facturación",
+  supplier: "Catálogos y Facturación",
+  facturas: "Catálogos y Facturación",
+  maintenance: "Catálogos y Facturación",
+  "activity-reports": "Catálogos y Facturación",
+  "ai-providers": "Inteligencia Artificial",
+  "ai-classification": "Inteligencia Artificial",
+  "login-history": "Seguridad y Auditoría",
+  audit: "Seguridad y Auditoría",
+};
+
+const PRIMARY_BUTTON_CLASS = "bg-indigo-600 text-white hover:bg-indigo-500";
+const INDIGO_SWITCH_CLASS = "data-[state=checked]:bg-indigo-600";
 
 // Loading skeleton component
 const TableSkeleton = ({ columns = 3, rows = 5 }: { columns?: number; rows?: number }) => (
@@ -857,17 +890,18 @@ const Settings: React.FC = () => {
     }
   };
 
-  const getRoleBadgeVariant = (role: string) => {
+  const getRoleBadgeClass = (role: string) => {
     switch (role) {
-      case "admin":
       case "owner":
-        return "default";
+        return "border-indigo-500/20 bg-indigo-500/10 text-indigo-300";
+      case "admin":
+        return "border-violet-500/20 bg-violet-500/10 text-violet-300";
       case "tecnico":
-        return "secondary";
+        return "border-white/10 bg-white/[0.05] text-slate-300";
       case "read_only":
-        return "outline";
+        return "border-white/10 bg-transparent text-slate-400";
       default:
-        return "secondary";
+        return "border-white/10 bg-white/[0.05] text-slate-300";
     }
   };
 
@@ -879,6 +913,10 @@ const Settings: React.FC = () => {
       tab.label.toLowerCase().includes(settingsSearch.toLowerCase()) ||
       (tab.hint ?? "").toLowerCase().includes(settingsSearch.toLowerCase()),
   );
+  const groupedTabs = TAB_GROUP_ORDER.map((group) => ({
+    group,
+    tabs: filteredTabs.filter((tab) => TAB_GROUPS[tab.value] === group),
+  })).filter((item) => item.tabs.length > 0);
 
   // Si la pestaña activa no está visible con el rol actual (p. ej. owner solo
   // ve "Usuarios"), caer a la primera pestaña disponible.
@@ -889,92 +927,115 @@ const Settings: React.FC = () => {
   }, [activeTab, visibleTabs]);
 
   return (
-    <div className="space-y-6">
+    <div className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-6 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-              <SettingsIcon className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="type-page-title">Configuración</h1>
-                <Badge variant="secondary" className="tabular-nums">
-                  {visibleTabs.length} secciones
-                </Badge>
-              </div>
-              <p className="type-meta mt-1">
-                Administra los catálogos y configuraciones del sistema
-              </p>
-            </div>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="type-page-title flex items-center gap-2 text-slate-50">
+              <SettingsIcon className="h-6 w-6 text-indigo-400" />
+              Configuración
+            </h1>
+            <Badge
+              variant="outline"
+              className="border-white/10 bg-white/[0.04] text-slate-300 tabular-nums"
+            >
+              {visibleTabs.length} secciones
+            </Badge>
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={settingsSearch}
-              onChange={(e) => setSettingsSearch(e.target.value)}
-              placeholder="Buscar ajuste… (ej. checklist, email)"
-              className="pl-9"
-              aria-label="Buscar ajuste de configuración"
-            />
-          </div>
+          <p className="type-meta mt-1 text-slate-400">
+            Administra los catálogos y configuraciones del sistema
+          </p>
         </div>
-      </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Input
+            value={settingsSearch}
+            onChange={(e) => setSettingsSearch(e.target.value)}
+            placeholder="Buscar ajuste..."
+            className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] pl-9 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+            aria-label="Buscar ajuste de configuración"
+          />
+        </div>
+      </header>
 
-      {/* Main Tabs */}
+      {/* Navegación lateral + contenido */}
       <Tabs defaultValue="equipment" value={activeTab} onValueChange={setActiveTab}>
-        <div className="sticky top-0 z-10 -mx-1 bg-background/95 px-1 py-2 backdrop-blur">
-          <TabsList className="inline-flex h-auto w-full justify-start gap-1 overflow-x-auto bg-muted/60 p-1">
-            {filteredTabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <TooltipProvider key={tab.value}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value={tab.value}
-                        className="shrink-0 gap-2 whitespace-nowrap px-3 py-2 text-xs sm:text-sm data-[state=active]:bg-background data-[state=active]:shadow-sm"
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{tab.label}</span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent>{tab.hint ?? tab.label}</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              );
-            })}
-          </TabsList>
-          {settingsSearch.trim() !== "" && filteredTabs.length === 0 && (
-            <p className="type-meta px-1 pt-2">
-              Sin resultados para “{settingsSearch}”. Prueba con “checklist”, “email” o “usuarios”.
-            </p>
-          )}
-        </div>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <aside className="min-w-0 lg:col-span-3">
+            <nav
+              aria-label="Secciones de configuración"
+              className="space-y-4 rounded-2xl border border-white/[0.06] bg-[#131722] p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
+            >
+              {groupedTabs.map(({ group, tabs: groupTabs }) => (
+                <div key={group} className="space-y-1">
+                  <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    {group}
+                  </p>
+                  <div className="space-y-1">
+                    {groupTabs.map((tab) => {
+                      const Icon = tab.icon;
+                      const active = activeTab === tab.value;
+                      return (
+                        <button
+                          key={tab.value}
+                          type="button"
+                          onClick={() => setActiveTab(tab.value)}
+                          title={tab.hint ?? tab.label}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors",
+                            active
+                              ? "border-indigo-500/30 bg-indigo-500/[0.12] text-indigo-200"
+                              : "border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200",
+                          )}
+                        >
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              active ? "text-indigo-300" : "text-slate-500",
+                            )}
+                          />
+                          <span className="truncate">{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {settingsSearch.trim() !== "" && filteredTabs.length === 0 && (
+                <p className="px-2 py-4 text-xs text-slate-400">
+                  Sin resultados para “{settingsSearch}”. Prueba con “checklist”, “email” o
+                  “usuarios”.
+                </p>
+              )}
+            </nav>
+          </aside>
 
-        {isAdmin && (
-          <TabsContent value="platform-identity" className="mt-6">
-            <PlatformIdentitySettings />
-          </TabsContent>
-        )}
+          <section className="min-w-0 lg:col-span-9">
+            <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] p-6">
+              {isAdmin && (
+                <TabsContent value="platform-identity" className="mt-0">
+                  <PlatformIdentitySettings />
+                </TabsContent>
+              )}
 
-        {/* Módulos del sistema - solo admin/owner (RLS: public.is_admin()) */}
-        {isAdmin && (
-          <TabsContent value="modules" className="mt-6">
-            <ModulesSettings />
-          </TabsContent>
-        )}
+              {/* Módulos del sistema - solo admin/owner (RLS: public.is_admin()) */}
+              {isAdmin && (
+                <TabsContent value="modules" className="mt-0">
+                  <ModulesSettings />
+                </TabsContent>
+              )}
 
-        {/* Correos de tickets - solo admin/owner (RLS: public.is_admin()) */}
-        {isAdmin && (
-          <TabsContent value="ticket-emails" className="mt-6">
-            <TicketEmailSettings />
-          </TabsContent>
-        )}
+              {/* Correos de tickets - solo admin/owner (RLS: public.is_admin()) */}
+              {isAdmin && (
+                <TabsContent value="ticket-emails" className="mt-0">
+                  <TicketEmailSettings />
+                </TabsContent>
+              )}
 
-        {/* Equipment Types Tab */}
-        <TabsContent value="equipment" className="mt-6">
+              {/* Equipment Types Tab */}
+              <TabsContent value="equipment" className="mt-0">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div className="space-y-1">
@@ -988,12 +1049,12 @@ const Settings: React.FC = () => {
               </div>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button size="sm" className="gap-1.5">
+                  <Button size="sm" className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500">
                     <Plus className="h-4 w-4" />
                     Nuevo
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                   <DialogHeader>
                     <DialogTitle>Nuevo Tipo de Equipo</DialogTitle>
                     <DialogDescription>
@@ -1028,7 +1089,7 @@ const Settings: React.FC = () => {
                             Cancelar
                           </Button>
                         </DialogClose>
-                        <Button type="submit" disabled={createEquipmentMutation.isPending}>
+                        <Button type="submit" className={PRIMARY_BUTTON_CLASS} disabled={createEquipmentMutation.isPending}>
                           {createEquipmentMutation.isPending ? "Creando..." : "Crear"}
                         </Button>
                       </DialogFooter>
@@ -1077,9 +1138,9 @@ const Settings: React.FC = () => {
                                           </Button>
                                         </DialogTrigger>
                                       </TooltipTrigger>
-                                      <TooltipContent>Editar</TooltipContent>
+                                      <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Editar</TooltipContent>
                                     </Tooltip>
-                                    <DialogContent>
+                                    <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                                       <DialogHeader>
                                         <DialogTitle>Editar Tipo de Equipo</DialogTitle>
                                         <DialogDescription>
@@ -1138,7 +1199,7 @@ const Settings: React.FC = () => {
                                         <Trash2 className="h-4 w-4" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>Eliminar</TooltipContent>
+                                    <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Eliminar</TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>
                               </div>
@@ -1155,7 +1216,7 @@ const Settings: React.FC = () => {
         </TabsContent>
 
         {/* Business Units Tab */}
-        <TabsContent value="business" className="mt-6">
+        <TabsContent value="business" className="mt-0">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div className="space-y-1">
@@ -1169,12 +1230,12 @@ const Settings: React.FC = () => {
               </div>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button size="sm" className="gap-1.5">
+                  <Button size="sm" className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500">
                     <Plus className="h-4 w-4" />
                     Nueva
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                   <DialogHeader>
                     <DialogTitle>Nueva Unidad de Negocio</DialogTitle>
                     <DialogDescription>Agrega una nueva unidad de negocio</DialogDescription>
@@ -1207,7 +1268,7 @@ const Settings: React.FC = () => {
                             Cancelar
                           </Button>
                         </DialogClose>
-                        <Button type="submit" disabled={createBusinessUnitMutation.isPending}>
+                        <Button type="submit" className={PRIMARY_BUTTON_CLASS} disabled={createBusinessUnitMutation.isPending}>
                           {createBusinessUnitMutation.isPending ? "Creando..." : "Crear"}
                         </Button>
                       </DialogFooter>
@@ -1256,9 +1317,9 @@ const Settings: React.FC = () => {
                                           </Button>
                                         </DialogTrigger>
                                       </TooltipTrigger>
-                                      <TooltipContent>Editar</TooltipContent>
+                                      <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Editar</TooltipContent>
                                     </Tooltip>
-                                    <DialogContent>
+                                    <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                                       <DialogHeader>
                                         <DialogTitle>Editar Unidad de Negocio</DialogTitle>
                                         <DialogDescription>
@@ -1317,7 +1378,7 @@ const Settings: React.FC = () => {
                                         <Trash2 className="h-4 w-4" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>Eliminar</TooltipContent>
+                                    <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Eliminar</TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>
                               </div>
@@ -1334,13 +1395,13 @@ const Settings: React.FC = () => {
         </TabsContent>
 
         {/* Suppliers Tab */}
-        <TabsContent value="supplier" className="mt-6">
+        <TabsContent value="supplier" className="mt-0">
           <SupplierSettings />
         </TabsContent>
 
         {/* Maintenance Tab - Admin Only */}
         {isAdmin && (
-          <TabsContent value="maintenance" className="mt-6">
+          <TabsContent value="maintenance" className="mt-0">
             <Card>
               <CardHeader className="pb-4">
                 <div className="space-y-1">
@@ -1362,7 +1423,7 @@ const Settings: React.FC = () => {
 
         {/* Activity Reports Tab - Admin Only */}
         {isAdmin && (
-          <TabsContent value="activity-reports" className="mt-6">
+          <TabsContent value="activity-reports" className="mt-0">
             <Card>
               <CardHeader className="pb-4">
                 <div className="space-y-1">
@@ -1384,7 +1445,7 @@ const Settings: React.FC = () => {
         )}
 
         {/* Users Tab */}
-        <TabsContent value="users" className="mt-6">
+        <TabsContent value="users" className="mt-0">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div className="space-y-1">
@@ -1397,12 +1458,12 @@ const Settings: React.FC = () => {
               {canManageUsers && (
                 <Dialog open={registerUserOpen} onOpenChange={setRegisterUserOpen}>
                   <DialogTrigger asChild>
-                    <Button size="sm" className="gap-1.5">
+                    <Button size="sm" className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500">
                       <UserPlus className="h-4 w-4" />
                       Nuevo
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                     <DialogHeader>
                       <DialogTitle>Registrar Usuario</DialogTitle>
                       <DialogDescription>Crea una nueva cuenta de usuario</DialogDescription>
@@ -1467,7 +1528,7 @@ const Settings: React.FC = () => {
                                     <SelectValue placeholder="Selecciona un rol" />
                                   </SelectTrigger>
                                 </FormControl>
-                                <SelectContent>
+                                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                                   <SelectItem value="admin">Administrador</SelectItem>
                                   <SelectItem value="tecnico">Técnico</SelectItem>
                                   <SelectItem value="read_only">Usuario</SelectItem>
@@ -1483,7 +1544,7 @@ const Settings: React.FC = () => {
                               Cancelar
                             </Button>
                           </DialogClose>
-                          <Button type="submit" disabled={registerUserMutation.isPending}>
+                          <Button type="submit" className={PRIMARY_BUTTON_CLASS} disabled={registerUserMutation.isPending}>
                             {registerUserMutation.isPending ? "Registrando..." : "Registrar"}
                           </Button>
                         </DialogFooter>
@@ -1528,7 +1589,10 @@ const Settings: React.FC = () => {
                             </TableCell>
                             <TableCell className="text-muted-foreground">{user.username}</TableCell>
                             <TableCell>
-                              <Badge variant={getRoleBadgeVariant(user.role || "user")}>
+                              <Badge
+                                variant="outline"
+                                className={getRoleBadgeClass(user.role || "user")}
+                              >
                                 {getUserRoleText(user.role || "user")}
                               </Badge>
                             </TableCell>
@@ -1565,9 +1629,9 @@ const Settings: React.FC = () => {
                                             </Button>
                                           </DialogTrigger>
                                         </TooltipTrigger>
-                                        <TooltipContent>Editar</TooltipContent>
+                                        <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Editar</TooltipContent>
                                       </Tooltip>
-                                      <DialogContent>
+                                      <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                                         <DialogHeader>
                                           <DialogTitle>Editar Usuario</DialogTitle>
                                           <DialogDescription>
@@ -1631,7 +1695,7 @@ const Settings: React.FC = () => {
                                                         <SelectValue placeholder="Selecciona un rol" />
                                                       </SelectTrigger>
                                                     </FormControl>
-                                                    <SelectContent>
+                                                    <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                                                       <SelectItem value="admin">
                                                         Administrador
                                                       </SelectItem>
@@ -1685,6 +1749,7 @@ const Settings: React.FC = () => {
                                                     <Switch
                                                       checked={field.value}
                                                       onCheckedChange={field.onChange}
+                                                      className={INDIGO_SWITCH_CLASS}
                                                     />
                                                   </FormControl>
                                                 </FormItem>
@@ -1724,7 +1789,7 @@ const Settings: React.FC = () => {
                                           <Key className="h-4 w-4" />
                                         </Button>
                                       </TooltipTrigger>
-                                      <TooltipContent>Cambiar contraseña</TooltipContent>
+                                      <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Cambiar contraseña</TooltipContent>
                                     </Tooltip>
                                   </TooltipProvider>
                                 </div>
@@ -1742,7 +1807,7 @@ const Settings: React.FC = () => {
         </TabsContent>
 
         {/* Help Desk Tab */}
-        <TabsContent value="helpdesk" className="mt-6">
+        <TabsContent value="helpdesk" className="mt-0">
           <Card>
             <CardHeader className="pb-4">
               <div className="space-y-1">
@@ -1757,7 +1822,7 @@ const Settings: React.FC = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue="categories" className="space-y-4">
-                <TabsList className="flex w-full gap-2 overflow-x-auto pb-2 flex-nowrap">
+                <TabsList className="flex h-auto w-fit max-w-full flex-nowrap gap-1 overflow-x-auto overflow-y-hidden p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   <TabsTrigger value="categories" className="whitespace-nowrap shrink-0">Categorías</TabsTrigger>
                   <TabsTrigger value="accounts" className="whitespace-nowrap shrink-0">Cuentas</TabsTrigger>
                   <TabsTrigger value="branches" className="whitespace-nowrap shrink-0">Sucursales</TabsTrigger>
@@ -1794,7 +1859,7 @@ const Settings: React.FC = () => {
 
         {/* Facturas Email Recipients Tab - Admin Only */}
         {isAdmin && (
-          <TabsContent value="portal-analytics" className="mt-6">
+          <TabsContent value="portal-analytics" className="mt-0">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-lg">
@@ -1807,7 +1872,7 @@ const Settings: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button asChild>
+                <Button asChild className={PRIMARY_BUTTON_CLASS}>
                   <Link to="/portal/analitica">
                     <BarChart3 className="h-4 w-4 mr-2" />
                     Abrir analítica completa
@@ -1818,7 +1883,7 @@ const Settings: React.FC = () => {
           </TabsContent>
         )}
         {isAdmin && (
-          <TabsContent value="facturas" className="mt-6">
+          <TabsContent value="facturas" className="mt-0">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                 <div className="space-y-1">
@@ -1832,12 +1897,12 @@ const Settings: React.FC = () => {
                 </div>
                 <Dialog>
                   <DialogTrigger asChild>
-                    <Button size="sm" className="gap-1.5">
+                    <Button size="sm" className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500">
                       <Plus className="h-4 w-4" />
                       Agregar
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                     <DialogHeader>
                       <DialogTitle>Agregar Destinatario</DialogTitle>
                       <DialogDescription>
@@ -1881,7 +1946,7 @@ const Settings: React.FC = () => {
                               Cancelar
                             </Button>
                           </DialogClose>
-                          <Button type="submit" disabled={isAddingDestinatario}>
+                          <Button type="submit" className={PRIMARY_BUTTON_CLASS} disabled={isAddingDestinatario}>
                             {isAddingDestinatario ? (
                               <>
                                 <RefreshCw className="h-4 w-4 animate-spin" /> Agregando...
@@ -1926,7 +1991,14 @@ const Settings: React.FC = () => {
                             <TableCell className="font-medium">{dest.email}</TableCell>
                             <TableCell>{dest.nombre}</TableCell>
                             <TableCell>
-                              <Badge variant={dest.activo ? "default" : "secondary"}>
+                              <Badge
+                                variant="outline"
+                                className={
+                                  dest.activo
+                                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                                    : "border-white/10 bg-white/[0.04] text-slate-400"
+                                }
+                              >
                                 {dest.activo ? "Activo" : "Inactivo"}
                               </Badge>
                             </TableCell>
@@ -1948,7 +2020,7 @@ const Settings: React.FC = () => {
                                         )}
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>
+                                    <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">
                                       {dest.activo ? "Desactivar" : "Activar"}
                                     </TooltipContent>
                                   </Tooltip>
@@ -1966,7 +2038,7 @@ const Settings: React.FC = () => {
                                         <Trash2 className="h-4 w-4" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>Eliminar</TooltipContent>
+                                    <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Eliminar</TooltipContent>
                                   </Tooltip>
                                 </TooltipProvider>
                               </div>
@@ -1984,21 +2056,21 @@ const Settings: React.FC = () => {
 
         {/* Proveedores IA (OpenAI/Anthropic/OpenRouter) - Admin Only */}
         {isAdmin && (
-          <TabsContent value="ai-providers" className="mt-6">
+          <TabsContent value="ai-providers" className="mt-0">
             <AiProvidersSettings />
           </TabsContent>
         )}
 
         {/* AI Classification Metrics Tab - Admin Only */}
         {isAdmin && (
-          <TabsContent value="ai-classification" className="mt-6">
+          <TabsContent value="ai-classification" className="mt-0">
             <CategoryAccuracyDashboard />
           </TabsContent>
         )}
 
         {/* Login History Tab - Admin Only */}
         {isAdmin && (
-          <TabsContent value="login-history" className="mt-6">
+          <TabsContent value="login-history" className="mt-0">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                 <div className="space-y-1">
@@ -2089,22 +2161,25 @@ const Settings: React.FC = () => {
 
         {/* Audit Tab - Admin y Auditor */}
         {canViewAudit && (
-          <TabsContent value="audit" className="mt-6">
+          <TabsContent value="audit" className="mt-0">
             <AuditSettingsView />
           </TabsContent>
         )}
 
-        {/* Weekly Summary Tab - Admin Only */}
-        {isAdmin && (
-          <TabsContent value="weekly-summary" className="mt-6">
-            <WeeklySummarySettings />
-          </TabsContent>
-        )}
+              {/* Weekly Summary Tab - Admin Only */}
+              {isAdmin && (
+                <TabsContent value="weekly-summary" className="mt-0">
+                  <WeeklySummarySettings />
+                </TabsContent>
+              )}
+            </div>
+          </section>
+        </div>
       </Tabs>
 
       {/* Password Change Dialog */}
       <Dialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen}>
-        <DialogContent>
+        <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>Cambiar Contraseña</DialogTitle>
             <DialogDescription>Establece una nueva contraseña para el usuario</DialogDescription>
@@ -2168,7 +2243,7 @@ const Settings: React.FC = () => {
                     Cancelar
                   </Button>
                 </DialogClose>
-                <Button type="submit" disabled={changeUserPasswordMutation.isPending}>
+                <Button type="submit" className={PRIMARY_BUTTON_CLASS} disabled={changeUserPasswordMutation.isPending}>
                   {changeUserPasswordMutation.isPending ? "Cambiando..." : "Cambiar Contraseña"}
                 </Button>
               </DialogFooter>

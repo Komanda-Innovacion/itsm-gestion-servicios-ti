@@ -191,7 +191,7 @@ export default function AuditSettings() {
       </div>
 
       {soloLectura && (
-        <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+        <div className="flex items-start gap-2 rounded-lg border border-indigo-500/20 bg-indigo-500/10 p-3 text-sm text-indigo-200">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             Tu rol permite consultar la configuración de auditoría, pero solo administradores y
@@ -233,6 +233,7 @@ export default function AuditSettings() {
             <Switch
               id="audit-immutable"
               checked={form.is_immutable ?? true}
+              className="data-[state=checked]:bg-indigo-600"
               onCheckedChange={(valor) => setForm({ ...form, is_immutable: valor })}
               disabled={soloLectura}
             />
@@ -257,6 +258,7 @@ export default function AuditSettings() {
             <Switch
               id="audit-track-reads"
               checked={form.track_reads ?? false}
+              className="data-[state=checked]:bg-indigo-600"
               onCheckedChange={(valor) => setForm({ ...form, track_reads: valor })}
               disabled={soloLectura}
             />
@@ -271,6 +273,7 @@ export default function AuditSettings() {
             <Switch
               id="audit-realtime"
               checked={form.enable_real_time ?? true}
+              className="data-[state=checked]:bg-indigo-600"
               onCheckedChange={(valor) => setForm({ ...form, enable_real_time: valor })}
               disabled={soloLectura}
             />
@@ -358,6 +361,7 @@ export default function AuditSettings() {
               type="button"
               onClick={addSensitiveField}
               disabled={soloLectura}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
               aria-label="Agregar campo sensible"
             >
               <Plus className="h-4 w-4" />
@@ -395,7 +399,11 @@ export default function AuditSettings() {
           >
             Cancelar
           </Button>
-          <Button onClick={handleSave} disabled={!hayCambios || updateMutation.isPending}>
+          <Button
+            onClick={handleSave}
+            disabled={!hayCambios || updateMutation.isPending}
+            className="bg-indigo-600 text-white hover:bg-indigo-500"
+          >
             <Save className="mr-2 h-4 w-4" />
             {updateMutation.isPending ? "Guardando..." : "Guardar configuración"}
           </Button>
