@@ -20,7 +20,11 @@ export const eosDashboardService = {
     const hoy = formatearFechaISO(new Date());
     const { data, error } = await cliente
       .from("meeting_action_items")
-      .select("id, description, deadline, status, assigned_to, guest_assigned_to")
+      .select(
+        "id, description, deadline, status, assigned_to, guest_assigned_to, meeting:meeting_minutes!inner(meeting_type, meeting_scope)",
+      )
+      .eq("meeting.meeting_type", "l10")
+      .eq("meeting.meeting_scope", "internal")
       .lt("deadline", hoy)
       .in("status", ["pendiente", "en_progreso"])
       .order("deadline", { ascending: true });
@@ -46,6 +50,8 @@ export const eosDashboardService = {
     const { data, error } = await cliente
       .from("meeting_minutes")
       .select("id, title, date, template:meeting_templates(name)")
+      .eq("meeting_type", "l10")
+      .eq("meeting_scope", "internal")
       .gte("date", ahora)
       .order("date", { ascending: true })
       .limit(200);

@@ -38,7 +38,7 @@ import { EosTabs } from "@/components/eos/EosTabs";
 import { meetingMinutesService } from "@/services/meetingMinutesService";
 import { eosIssueService } from "@/services/eosIssueService";
 import { listarPerfilesEos } from "@/services/eosCommon";
-import { eosService, NOMBRE_PLANTILLA_L10 } from "@/services/eosService";
+import { eosService } from "@/services/eosService";
 import type { MeetingActionItem, MeetingMinute } from "@/types/meetings";
 import type { EosIssue, EosPerfil } from "@/types/eos";
 import {
@@ -152,8 +152,10 @@ function L10Lista() {
   } = useQuery({
     queryKey: ["eos-l10-minutas"],
     queryFn: async () => {
-      const todas = await meetingMinutesService.fetchAll();
-      return todas.filter((minuta) => minuta.template?.name === NOMBRE_PLANTILLA_L10);
+      const minutas = await meetingMinutesService.fetchInternalL10();
+      return minutas.filter(
+        (minuta) => minuta.meeting_type === "l10" && minuta.meeting_scope === "internal",
+      );
     },
   });
 
@@ -448,13 +450,18 @@ function L10Sesion({ id }: { id: string }) {
     );
   }
 
-  if (error || !meeting) {
+  const esL10Interna =
+    meeting?.meeting_type === "l10" && meeting?.meeting_scope === "internal";
+
+  if (error || !meeting || !esL10Interna) {
     return (
       <div className={GESTION_SURFACE}>
         <div className={GESTION_EMPTY}>
           <AlertCircle className="h-8 w-8 text-rose-400" />
           <p className="text-sm font-medium text-slate-200">
-            No se encontró la L10 solicitada.
+            {meeting && !esL10Interna
+              ? "Esta minuta no pertenece a una reunión L10 interna."
+              : "No se encontró la L10 solicitada."}
           </p>
           <Button
             variant="outline"

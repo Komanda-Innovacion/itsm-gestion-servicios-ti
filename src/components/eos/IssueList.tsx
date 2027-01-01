@@ -166,8 +166,9 @@ export function IssueList({
           variant="outline"
           className={cn("h-5 w-fit px-2 text-[10px] font-medium", GESTION_BADGE_NEUTRAL)}
         >
-          <span className="tabular-nums">{filtrados.length}</span> de{" "}
-          <span className="tabular-nums">{issues.length}</span> Issues
+          <span className="tabular-nums">
+            {filtrados.length} de {issues.length} Issues
+          </span>
         </Badge>
       </div>
 

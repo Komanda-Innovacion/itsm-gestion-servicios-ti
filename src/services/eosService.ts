@@ -103,6 +103,8 @@ export const eosService = {
       end_time: `${fechaISO}T17:30:00.000Z`,
       template_id: plantilla.id,
       status: "borrador",
+      meeting_type: "l10",
+      meeting_scope: "internal",
       attendees: [],
       agenda_items: agenda,
       action_items: [],

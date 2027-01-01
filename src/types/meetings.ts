@@ -1,4 +1,6 @@
 export type MeetingStatus = "borrador" | "publicada" | "firmada";
+export type MeetingType = "external" | "l10";
+export type MeetingScope = "external" | "internal";
 export type AttendanceStatus = "presente" | "ausente_justificado";
 export type ActionItemStatus = "pendiente" | "en_progreso" | "completada" | "cancelada";
 export type ActionPriority = "baja" | "media" | "alta" | "urgente";
@@ -39,6 +41,8 @@ export interface MeetingMinute {
   next_meeting_date: string | null;
   next_meeting_notes: string | null;
   status: MeetingStatus;
+  meeting_type?: MeetingType;
+  meeting_scope?: MeetingScope;
   created_by: string;
   signed_by: string | null;
   created_at: string;
@@ -99,6 +103,8 @@ export interface MeetingMinutesFilters {
   series_id?: string;
   date_from?: string;
   date_to?: string;
+  meeting_type?: MeetingType;
+  meeting_scope?: MeetingScope;
 }
 
 export interface CreateMeetingMinuteInput {
@@ -115,6 +121,8 @@ export interface CreateMeetingMinuteInput {
   next_meeting_date?: string | null;
   next_meeting_notes?: string | null;
   status?: MeetingStatus;
+  meeting_type?: MeetingType;
+  meeting_scope?: MeetingScope;
   signed_by?: string | null;
   attendees: {
     user_id?: string;
@@ -152,6 +160,8 @@ export interface UpdateMeetingMinuteInput {
   next_meeting_date?: string | null;
   next_meeting_notes?: string | null;
   status?: MeetingStatus;
+  meeting_type?: MeetingType;
+  meeting_scope?: MeetingScope;
   signed_by?: string | null;
   attendees?: {
     user_id?: string;

@@ -4,11 +4,6 @@ import { buildPaginatedResult, normalizePagination } from "@/lib/pagination";
 import type { PaginatedResult, PaginationParams } from "@/types/pagination";
 import type {
   Acuerdo,
-  AcuerdoParticipante,
-  AcuerdoComentario,
-  AcuerdoAdjunto,
-  AcuerdoHistorial,
-  AcuerdoRelacion,
   AcuerdoDashboardData,
   AcuerdoFilters,
   CreateAcuerdoInput,
@@ -590,6 +585,7 @@ export const acuerdoService = {
     const { data: minutas, error: mError } = await supabase
       .from("meeting_minutes")
       .select("id, title, date")
+      .eq("meeting_type", "external")
       .in("id", minutaIds);
 
     if (mError) throw mError;

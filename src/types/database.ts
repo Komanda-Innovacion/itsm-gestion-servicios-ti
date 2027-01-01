@@ -709,6 +709,8 @@ export interface DatabaseTables {
       next_meeting_date: string | null;
       next_meeting_notes: string | null;
       status: string;
+      meeting_type: string;
+      meeting_scope: string;
       created_by: string;
       signed_by: string | null;
       created_at: string;
@@ -729,6 +731,8 @@ export interface DatabaseTables {
       next_meeting_date?: string | null;
       next_meeting_notes?: string | null;
       status?: string;
+      meeting_type?: string;
+      meeting_scope?: string;
       created_by: string;
       signed_by?: string | null;
       created_at?: string;
@@ -749,6 +753,8 @@ export interface DatabaseTables {
       next_meeting_date?: string | null;
       next_meeting_notes?: string | null;
       status?: string;
+      meeting_type?: string;
+      meeting_scope?: string;
       created_by?: string;
       signed_by?: string | null;
       created_at?: string;
