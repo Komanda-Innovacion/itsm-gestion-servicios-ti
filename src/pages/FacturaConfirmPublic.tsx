@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, AlertCircle, FileText, Loader2 } from "lucide-react";
+import { CheckCircle, AlertCircle, FileText } from "lucide-react";
 import AppFooter from "@/components/common/AppFooter";
+import { RouteProgressBar } from "@/components/common/RouteFallback";
 
 const FacturaConfirmPublic: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -129,7 +130,10 @@ const FacturaConfirmPublic: React.FC = () => {
           <div className="text-center space-y-6">
             {loading && (
               <>
-                <Loader2 className="h-16 w-16 mx-auto text-primary animate-spin" />
+                <RouteProgressBar />
+                <div className="mx-auto h-1.5 w-40 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full w-1/2 animate-route-progress rounded-full bg-indigo-500/80 motion-reduce:animate-none" />
+                </div>
                 <div>
                   <h2 className="text-xl font-semibold">Confirmando factura...</h2>
                   <p className="text-muted-foreground mt-2">Por favor espera un momento</p>

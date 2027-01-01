@@ -1,5 +1,6 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import { RouteFallback } from "@/components/common/RouteFallback";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import AppSidebar from "./AppSidebar";
 import Header from "./Header";
@@ -52,7 +53,13 @@ const AppLayout: React.FC = () => {
             <Header />
             <main className="flex-1 overflow-y-auto p-4 md:p-6">
               <ModuleAccessGuard>
-                <Outlet />
+                <Suspense
+                  fallback={
+                    <RouteFallback className="min-h-[calc(100vh-8rem)] rounded-xl" />
+                  }
+                >
+                  <Outlet />
+                </Suspense>
               </ModuleAccessGuard>
             </main>
             <AppFooter variant="app" />
