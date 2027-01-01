@@ -178,7 +178,7 @@ export function PolicyPlansManagement() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-primary" />
+          <Shield className="h-5 w-5 text-indigo-400" />
           <div>
             <h3 className="type-section-title">Planes de póliza</h3>
             <p className="type-meta">
@@ -186,7 +186,10 @@ export function PolicyPlansManagement() {
             </p>
           </div>
         </div>
-        <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+        <Button
+          onClick={() => handleOpenDialog()}
+          className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+        >
           <Plus className="h-4 w-4 mr-2" />
           Nuevo Plan
         </Button>
@@ -236,11 +239,17 @@ export function PolicyPlansManagement() {
                 <TableCell className="hidden lg:table-cell">{plan.sort_order}</TableCell>
                 <TableCell>
                   {plan.is_active ? (
-                    <Badge variant="outline" className="gap-1 border-green-300 bg-green-100 text-green-700">
+                    <Badge
+                      variant="outline"
+                      className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                    >
                       <Eye className="h-3 w-3" /> Activo
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="gap-1 border-gray-300 bg-gray-100 text-gray-600">
+                    <Badge
+                      variant="outline"
+                      className="gap-1 border-white/10 bg-white/[0.04] text-slate-400"
+                    >
                       <EyeOff className="h-3 w-3" /> Inactivo
                     </Badge>
                   )}
@@ -268,7 +277,7 @@ export function PolicyPlansManagement() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingPlan ? "Editar Plan" : "Nuevo Plan de Póliza"}</DialogTitle>
           </DialogHeader>
@@ -388,7 +397,7 @@ export function PolicyPlansManagement() {
                   <SelectTrigger id="plan-icon">
                     <SelectValue placeholder="Sin icono" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                     {ICON_OPTIONS.map((opt) => (
                       <SelectItem key={opt.value || "__none__"} value={opt.value || "__none__"}>
                         <span className="flex items-center gap-2">{opt.icon}{opt.label}</span>
@@ -423,7 +432,11 @@ export function PolicyPlansManagement() {
             <Button variant="outline" onClick={handleCloseDialog}>
               Cancelar
             </Button>
-            <Button onClick={() => saveMutation.mutate()} disabled={!isValid || saveMutation.isPending}>
+            <Button
+              onClick={() => saveMutation.mutate()}
+              disabled={!isValid || saveMutation.isPending}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+            >
               {saveMutation.isPending ? "Guardando..." : editingPlan ? "Actualizar" : "Crear"}
             </Button>
           </DialogFooter>
@@ -431,7 +444,7 @@ export function PolicyPlansManagement() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar plan?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -441,7 +454,10 @@ export function PolicyPlansManagement() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deletingPlan && deleteMutation.mutate(deletingPlan.id)}>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deletingPlan && deleteMutation.mutate(deletingPlan.id)}
+            >
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -114,7 +114,14 @@ export function AuditImapPanel() {
           <CardContent className="space-y-1">
             <div className="text-lg font-semibold">{frecuencia}</div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <Badge variant={cronActivo ? "default" : "secondary"}>
+              <Badge
+                variant="outline"
+                className={
+                  cronActivo
+                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                    : "border-white/10 bg-white/[0.04] text-slate-400"
+                }
+              >
                 {job ? (cronActivo ? "Programación activa" : "Programación inactiva") : "Sin programación"}
               </Badge>
               <span>Última ejecución programada: {fechaHora((data.last_cron_run?.start_time as string | undefined) ?? null)}</span>

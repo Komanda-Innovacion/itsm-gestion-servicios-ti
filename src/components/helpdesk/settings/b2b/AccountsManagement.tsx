@@ -41,9 +41,9 @@ import { toast } from "sonner";
 import { Account } from "@/types/helpdesk";
 
 const FINANCIAL_STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string }> = {
-  active: { label: "Activa", color: "text-green-700", bgColor: "bg-green-100" },
-  delinquent: { label: "Morosa", color: "text-red-700", bgColor: "bg-red-100" },
-  suspended: { label: "Suspendida", color: "text-yellow-700", bgColor: "bg-yellow-100" },
+  active: { label: "Activa", color: "text-emerald-300", bgColor: "bg-emerald-500/10" },
+  delinquent: { label: "Morosa", color: "text-rose-300", bgColor: "bg-rose-500/10" },
+  suspended: { label: "Suspendida", color: "text-amber-300", bgColor: "bg-amber-500/10" },
 };
 
 export function AccountsManagement() {
@@ -129,10 +129,13 @@ export function AccountsManagement() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-primary" />
+          <Building2 className="h-5 w-5 text-indigo-400" />
           <h3 className="type-section-title">Cuentas / corporativos</h3>
         </div>
-        <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+        <Button
+          onClick={() => handleOpenDialog()}
+          className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+        >
           <Plus className="h-4 w-4 mr-2" />
           Nueva Cuenta
         </Button>
@@ -192,7 +195,7 @@ export function AccountsManagement() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingAccount ? "Editar Cuenta" : "Nueva Cuenta"}</DialogTitle>
           </DialogHeader>
@@ -235,7 +238,7 @@ export function AccountsManagement() {
                 <SelectTrigger id="account-financial">
                   <SelectValue placeholder="Seleccionar" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                   <SelectItem value="active">Activa</SelectItem>
                   <SelectItem value="delinquent">Morosa</SelectItem>
                   <SelectItem value="suspended">Suspendida</SelectItem>
@@ -256,7 +259,11 @@ export function AccountsManagement() {
             <Button variant="outline" onClick={handleCloseDialog}>
               Cancelar
             </Button>
-            <Button onClick={() => createMutation.mutate()} disabled={!formData.commercial_name}>
+            <Button
+              onClick={() => createMutation.mutate()}
+              disabled={!formData.commercial_name}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+            >
               {editingAccount ? "Actualizar" : "Crear"}
             </Button>
           </DialogFooter>
@@ -264,7 +271,7 @@ export function AccountsManagement() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar cuenta?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -275,6 +282,7 @@ export function AccountsManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deletingAccount && deleteMutation.mutate(deletingAccount.id)}
             >
               Eliminar

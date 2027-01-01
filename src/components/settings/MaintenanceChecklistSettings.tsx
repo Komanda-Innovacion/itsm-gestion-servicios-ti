@@ -349,9 +349,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Settings className="h-5 w-5 text-primary" />
-          </div>
+          <Settings className="h-5 w-5 shrink-0 text-indigo-400" />
           <div>
             <h3 className="type-section-title">Plantillas de mantenimiento</h3>
             <p className="type-meta">Gestiona los checklists y sus elementos</p>
@@ -360,7 +358,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
         <Dialog open={checklistDialogOpen} onOpenChange={setChecklistDialogOpen}>
           <DialogTrigger asChild>
             <Button
-              className="gap-2"
+              className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
               onClick={() => {
                 resetChecklistForm();
                 setChecklistDialogOpen(true);
@@ -370,12 +368,10 @@ export const MaintenanceChecklistSettings: React.FC = () => {
               Nueva Plantilla
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
             <DialogHeader>
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <ClipboardList className="h-5 w-5 text-primary" />
-                </div>
+                <ClipboardList className="h-5 w-5 shrink-0 text-indigo-400" />
                 <div>
                   <DialogTitle>
                     {editingChecklist ? "Editar Plantilla" : "Nueva Plantilla"}
@@ -422,7 +418,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Sin tipo específico" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                     <SelectItem value="none">Sin tipo específico</SelectItem>
                     {equipmentTypes.map((et) => (
                       <SelectItem key={et.id} value={et.id}>
@@ -449,6 +445,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                 </div>
                 <Switch
                   checked={checklistForm.is_active}
+                  className="data-[state=checked]:bg-indigo-600"
                   onCheckedChange={(v) => setChecklistForm((p) => ({ ...p, is_active: v }))}
                 />
               </div>
@@ -462,7 +459,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
               <Button
                 onClick={handleSubmitChecklist}
                 disabled={checklistMutation.isPending}
-                className="gap-2"
+                className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
               >
                 <Save className="h-4 w-4" />
                 {editingChecklist ? "Actualizar" : "Crear"}
@@ -481,8 +478,8 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                 <p className="type-meta">Total Plantillas</p>
                 <p className="text-2xl font-bold tabular-nums">{stats.total}</p>
               </div>
-              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Layers className="h-4 w-4 text-primary" />
+              <div className="h-9 w-9 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                <Layers className="h-4 w-4 text-indigo-300" />
               </div>
             </div>
           </CardContent>
@@ -531,7 +528,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                 resetChecklistForm();
                 setChecklistDialogOpen(true);
               }}
-              className="gap-2"
+              className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
             >
               <Plus className="h-4 w-4" />
               Crear Plantilla
@@ -559,7 +556,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
 
       {/* Item Dialog */}
       <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
-        <DialogContent>
+        <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
@@ -627,6 +624,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
               </div>
               <Switch
                 checked={itemForm.is_required}
+                className="data-[state=checked]:bg-indigo-600"
                 onCheckedChange={(v) => setItemForm((p) => ({ ...p, is_required: v }))}
               />
             </div>
@@ -637,7 +635,7 @@ export const MaintenanceChecklistSettings: React.FC = () => {
                 Cancelar
               </Button>
             </DialogClose>
-            <Button onClick={handleSubmitItem} disabled={itemMutation.isPending} className="gap-2">
+            <Button onClick={handleSubmitItem} disabled={itemMutation.isPending} className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500">
               <Save className="h-4 w-4" />
               {editingItem ? "Actualizar" : "Crear"}
             </Button>
@@ -701,13 +699,9 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div
-              className={`h-10 w-10 rounded-lg flex items-center justify-center ${checklist.is_active ? "bg-primary/10" : "bg-muted"}`}
-            >
-              <ClipboardList
-                className={`h-5 w-5 ${checklist.is_active ? "text-primary" : "text-muted-foreground"}`}
-              />
-            </div>
+            <ClipboardList
+              className={`h-5 w-5 shrink-0 ${checklist.is_active ? "text-indigo-400" : "text-muted-foreground"}`}
+            />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <CardTitle className="text-base">{checklist.name}</CardTitle>
@@ -722,7 +716,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                   </Badge>
                 )}
               </div>
-              <CardDescription className="mt-0.5">
+              <CardDescription className="mt-0.5 tabular-nums">
                 {items.length} elementos • {requiredCount} obligatorios
               </CardDescription>
             </div>
@@ -742,7 +736,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                     <Edit className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Editar plantilla</TooltipContent>
+                <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Editar plantilla</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -757,7 +751,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                     <Plus className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Agregar elemento</TooltipContent>
+                <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Agregar elemento</TooltipContent>
               </Tooltip>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -770,7 +764,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </AlertDialogTrigger>
-                <AlertDialogContent>
+                <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                   <AlertDialogHeader>
                     <AlertDialogTitle>¿Eliminar plantilla?</AlertDialogTitle>
                     <AlertDialogDescription>
@@ -843,7 +837,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                 {Object.entries(groupedItems).map(([category, categoryItems]) => (
                   <div key={category}>
                     <div className="flex items-center gap-2 mb-2">
-                      <div className="h-6 w-6 rounded bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                      <div className="flex h-6 min-w-6 items-center justify-center rounded bg-indigo-500/10 px-1.5 text-xs font-bold tabular-nums text-indigo-300">
                         {categoryItems.length}
                       </div>
                       <h4 className="type-section-title">{category}</h4>
@@ -875,7 +869,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                                   <Edit className="h-3.5 w-3.5" />
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>Editar</TooltipContent>
+                              <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Editar</TooltipContent>
                             </Tooltip>
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -888,7 +882,7 @@ const ChecklistCard: React.FC<ChecklistCardProps> = ({
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>Eliminar</TooltipContent>
+                              <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">Eliminar</TooltipContent>
                             </Tooltip>
                           </div>
                         </div>

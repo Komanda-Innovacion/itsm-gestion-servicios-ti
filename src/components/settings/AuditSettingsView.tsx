@@ -6,7 +6,7 @@ import { AuditImapPanel } from "@/components/audit/AuditImapPanel";
 export default function AuditSettingsView() {
   return (
     <Tabs defaultValue="registro" className="space-y-4">
-      <TabsList>
+      <TabsList className="w-fit max-w-full overflow-x-auto overflow-y-hidden">
         <TabsTrigger value="registro">Registro de auditoría</TabsTrigger>
         <TabsTrigger value="imap">Correo IMAP</TabsTrigger>
         <TabsTrigger value="configuracion">Configuración</TabsTrigger>

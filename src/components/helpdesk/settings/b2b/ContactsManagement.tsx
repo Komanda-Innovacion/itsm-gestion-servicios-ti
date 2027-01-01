@@ -52,10 +52,10 @@ import { Contact } from "@/types/helpdesk";
 import { cn } from "@/lib/utils";
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ReactNode }> = {
-  operator: { label: "Operador", color: "text-blue-700", bgColor: "bg-blue-100", icon: <User className="h-3 w-3" /> },
-  manager: { label: "Gerente", color: "text-purple-700", bgColor: "bg-purple-100", icon: <Users className="h-3 w-3" /> },
-  corporate: { label: "Corporativo", color: "text-amber-700", bgColor: "bg-amber-100", icon: <Building2 className="h-3 w-3" /> },
-  billing_approver: { label: "Aprobador Facturación", color: "text-green-700", bgColor: "bg-green-100", icon: <Shield className="h-3 w-3" /> },
+  operator: { label: "Operador", color: "text-sky-300", bgColor: "bg-sky-500/10", icon: <User className="h-3 w-3" /> },
+  manager: { label: "Gerente", color: "text-violet-300", bgColor: "bg-violet-500/10", icon: <Users className="h-3 w-3" /> },
+  corporate: { label: "Corporativo", color: "text-amber-300", bgColor: "bg-amber-500/10", icon: <Building2 className="h-3 w-3" /> },
+  billing_approver: { label: "Aprobador Facturación", color: "text-emerald-300", bgColor: "bg-emerald-500/10", icon: <Shield className="h-3 w-3" /> },
 };
 
 export function ContactsManagement() {
@@ -238,7 +238,7 @@ export function ContactsManagement() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
-          <User className="h-5 w-5 text-primary" />
+          <User className="h-5 w-5 text-indigo-400" />
           <h3 className="type-section-title">Contactos / usuarios solicitantes</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -246,7 +246,7 @@ export function ContactsManagement() {
             <SelectTrigger className="w-full sm:w-[250px]">
               <SelectValue placeholder="Filtrar por cuenta..." />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
               <SelectItem value="all">Todas las cuentas</SelectItem>
               {accounts?.map((acc) => (
                 <SelectItem key={acc.id} value={acc.id}>
@@ -255,7 +255,10 @@ export function ContactsManagement() {
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+          <Button
+            onClick={() => handleOpenDialog()}
+            className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+          >
             <Plus className="h-4 w-4 mr-2" />
             Nuevo Contacto
           </Button>
@@ -282,7 +285,7 @@ export function ContactsManagement() {
                 <TableRow key={contact.id}>
                   <TableCell className="font-medium">{contact.full_name}</TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    <a href={`mailto:${contact.email}`} className="text-primary hover:underline">
+                    <a href={`mailto:${contact.email}`} className="text-indigo-300 hover:text-indigo-200 hover:underline">
                       {contact.email || "—"}
                     </a>
                   </TableCell>
@@ -306,8 +309,8 @@ export function ContactsManagement() {
                     <span className={cn(
                       "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
                       contact.all_branches_access
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-700"
+                        ? "bg-emerald-500/10 text-emerald-300"
+                        : "bg-white/[0.05] text-slate-400"
                     )}>
                       {contact.all_branches_access ? (
                         <>
@@ -348,7 +351,7 @@ export function ContactsManagement() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingContact ? "Editar Contacto" : "Nuevo Contacto"}</DialogTitle>
           </DialogHeader>
@@ -363,7 +366,7 @@ export function ContactsManagement() {
                 <SelectTrigger id="contact-account">
                   <SelectValue placeholder="Seleccionar cuenta" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                   {accounts?.map((acc) => (
                     <SelectItem key={acc.id} value={acc.id}>
                       {acc.commercial_name}
@@ -413,7 +416,7 @@ export function ContactsManagement() {
                   <SelectTrigger id="contact-role">
                     <SelectValue placeholder="Seleccionar" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                     <SelectItem value="operator">
                       <span className="flex items-center gap-2">
                         <User className="h-4 w-4 text-blue-500" />
@@ -479,7 +482,7 @@ export function ContactsManagement() {
                         className={cn(
                           "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-colors border",
                           formData.branch_ids.includes(branch.id)
-                            ? "bg-primary/10 border-primary text-primary"
+                            ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
                             : "bg-muted/50 border-transparent hover:bg-muted"
                         )}
                       >
@@ -512,7 +515,11 @@ export function ContactsManagement() {
             <Button variant="outline" onClick={handleCloseDialog}>
               Cancelar
             </Button>
-            <Button onClick={() => createMutation.mutate()} disabled={!formData.full_name || !formData.account_id}>
+            <Button
+              onClick={() => createMutation.mutate()}
+              disabled={!formData.full_name || !formData.account_id}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+            >
               {editingContact ? "Actualizar" : "Crear"}
             </Button>
           </DialogFooter>
@@ -520,7 +527,7 @@ export function ContactsManagement() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar contacto?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -531,6 +538,7 @@ export function ContactsManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deletingContact && deleteMutation.mutate(deletingContact.id)}
             >
               Eliminar

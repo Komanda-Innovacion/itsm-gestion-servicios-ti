@@ -117,7 +117,10 @@ export function TicketCategoriesSettings() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <h3 className="type-section-title">Categorías de tickets</h3>
-        <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+        <Button
+          onClick={() => handleOpenDialog()}
+          className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+        >
           <Plus className="h-4 w-4 mr-2" />
           Nueva Categoría
         </Button>
@@ -166,7 +169,7 @@ export function TicketCategoriesSettings() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent>
+        <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingCategory ? "Editar Categoría" : "Nueva Categoría"}</DialogTitle>
           </DialogHeader>
@@ -213,7 +216,10 @@ export function TicketCategoriesSettings() {
             <Button variant="outline" onClick={handleCloseDialog}>
               Cancelar
             </Button>
-            <Button onClick={() => createMutation.mutate()}>
+            <Button
+              onClick={() => createMutation.mutate()}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+            >
               {editingCategory ? "Actualizar" : "Crear"}
             </Button>
           </DialogFooter>
@@ -221,7 +227,7 @@ export function TicketCategoriesSettings() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar categoría?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -232,6 +238,7 @@ export function TicketCategoriesSettings() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deletingCategory && deleteMutation.mutate(deletingCategory.id)}
             >
               Eliminar

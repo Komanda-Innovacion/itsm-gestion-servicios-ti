@@ -42,9 +42,9 @@ import { toast } from "sonner";
 import { Branch, Account } from "@/types/helpdesk";
 
 const OPERATIONAL_STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ReactNode }> = {
-  production: { label: "Producción", color: "text-green-700", bgColor: "bg-green-100", icon: <CheckCircle className="h-3 w-3" /> },
-  implementation: { label: "Implementación", color: "text-blue-700", bgColor: "bg-blue-100", icon: <AlertTriangle className="h-3 w-3" /> },
-  inactive: { label: "Inactiva", color: "text-gray-700", bgColor: "bg-gray-100", icon: <XCircle className="h-3 w-3" /> },
+  production: { label: "Producción", color: "text-emerald-300", bgColor: "bg-emerald-500/10", icon: <CheckCircle className="h-3 w-3" /> },
+  implementation: { label: "Implementación", color: "text-sky-300", bgColor: "bg-sky-500/10", icon: <AlertTriangle className="h-3 w-3" /> },
+  inactive: { label: "Inactiva", color: "text-slate-400", bgColor: "bg-white/[0.05]", icon: <XCircle className="h-3 w-3" /> },
 };
 
 const TIMEZONES = [
@@ -186,7 +186,7 @@ export function BranchesManagement() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
-          <Building className="h-5 w-5 text-primary" />
+          <Building className="h-5 w-5 text-indigo-400" />
           <h3 className="type-section-title">Sucursales / unidades de negocio</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -194,7 +194,7 @@ export function BranchesManagement() {
             <SelectTrigger className="w-full sm:w-[200px]">
               <SelectValue placeholder="Filtrar por cuenta..." />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
               <SelectItem value="all">Todas las cuentas</SelectItem>
               {accounts?.map((acc) => (
                 <SelectItem key={acc.id} value={acc.id}>
@@ -203,7 +203,10 @@ export function BranchesManagement() {
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+          <Button
+            onClick={() => handleOpenDialog()}
+            className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+          >
             <Plus className="h-4 w-4 mr-2" />
             Nueva Sucursal
           </Button>
@@ -271,7 +274,7 @@ export function BranchesManagement() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingBranch ? "Editar Sucursal" : "Nueva Sucursal"}</DialogTitle>
           </DialogHeader>
@@ -286,7 +289,7 @@ export function BranchesManagement() {
                 <SelectTrigger id="branch-account">
                   <SelectValue placeholder="Seleccionar cuenta" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                   {accounts?.map((acc) => (
                     <SelectItem key={acc.id} value={acc.id}>
                       {acc.commercial_name}
@@ -314,7 +317,7 @@ export function BranchesManagement() {
                 <SelectTrigger id="branch-timezone">
                   <SelectValue placeholder="Seleccionar" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                   {TIMEZONES.map((tz) => (
                     <SelectItem key={tz} value={tz}>
                       {tz}
@@ -332,7 +335,7 @@ export function BranchesManagement() {
                 <SelectTrigger id="branch-status">
                   <SelectValue placeholder="Seleccionar" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                   <SelectItem value="implementation">
                     <span className="flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4 text-blue-500" />
@@ -400,7 +403,11 @@ export function BranchesManagement() {
             <Button variant="outline" onClick={handleCloseDialog}>
               Cancelar
             </Button>
-            <Button onClick={() => createMutation.mutate()} disabled={!formData.name || !formData.account_id}>
+            <Button
+              onClick={() => createMutation.mutate()}
+              disabled={!formData.name || !formData.account_id}
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+            >
               {editingBranch ? "Actualizar" : "Crear"}
             </Button>
           </DialogFooter>
@@ -408,7 +415,7 @@ export function BranchesManagement() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar sucursal?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -419,6 +426,7 @@ export function BranchesManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deletingBranch && deleteMutation.mutate(deletingBranch.id)}
             >
               Eliminar

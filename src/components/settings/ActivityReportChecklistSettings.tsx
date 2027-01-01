@@ -295,7 +295,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="type-section-title flex items-center gap-2">
-            <ClipboardList className="h-5 w-5 text-primary" />
+            <ClipboardList className="h-5 w-5 text-indigo-400" />
             Plantillas de checklist
           </h3>
           <p className="type-meta mt-1">
@@ -304,12 +304,12 @@ export const ActivityReportChecklistSettings: React.FC = () => {
         </div>
         <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="gap-1.5">
+            <Button size="sm" className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-500">
               <Plus className="h-4 w-4" />
               Nueva Plantilla
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
             <DialogHeader>
               <DialogTitle>{editingTemplate ? "Editar Plantilla" : "Nueva Plantilla"}</DialogTitle>
               <DialogDescription>Define el nombre y descripción de la plantilla</DialogDescription>
@@ -338,6 +338,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={templateForm.is_active}
+                  className="data-[state=checked]:bg-indigo-600"
                   onCheckedChange={(checked) =>
                     setTemplateForm((prev) => ({ ...prev, is_active: checked }))
                   }
@@ -353,7 +354,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                 onClick={() =>
                   templateMutation.mutate({ ...templateForm, id: editingTemplate?.id })
                 }
-                className="gap-2"
+                className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
               >
                 <Save className="h-4 w-4" />
                 Guardar
@@ -393,9 +394,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <ClipboardList className="h-4 w-4 text-primary" />
-                      </div>
+                      <ClipboardList className="h-4 w-4 shrink-0 text-indigo-400" />
                       <div className="min-w-0">
                         <CardTitle className="text-base truncate">{template.name}</CardTitle>
                         {template.description && (
@@ -438,7 +437,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </AlertDialogTrigger>
-                        <AlertDialogContent>
+                        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
                           <AlertDialogHeader>
                             <AlertDialogTitle>¿Eliminar esta plantilla?</AlertDialogTitle>
                             <AlertDialogDescription>
@@ -471,7 +470,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
                     <div className="flex items-center justify-between mb-3">
                       <p className="type-meta flex items-center gap-2">
                         <FileText className="h-4 w-4" />
-                        Actividades ({items.length})
+                        Actividades (<span className="tabular-nums">{items.length}</span>)
                       </p>
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={openNewItem}>
                         <Plus className="h-4 w-4" />
@@ -536,7 +535,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
 
       {/* Item Dialog */}
       <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
-        <DialogContent>
+        <DialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader>
             <DialogTitle>{editingItem ? "Editar Actividad" : "Nueva Actividad"}</DialogTitle>
             <DialogDescription>Define la actividad a marcar en el reporte diario</DialogDescription>
@@ -567,7 +566,7 @@ export const ActivityReportChecklistSettings: React.FC = () => {
             </DialogClose>
             <Button
               onClick={() => itemMutation.mutate({ ...itemForm, id: editingItem?.id })}
-              className="gap-2"
+              className="gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
             >
               <Save className="h-4 w-4" />
               Guardar

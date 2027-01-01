@@ -49,9 +49,9 @@ import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 
 const POLICY_STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ReactNode }> = {
-  active: { label: "Activa", color: "text-green-700", bgColor: "bg-green-100", icon: <CheckCircle className="h-3 w-3" /> },
-  expired: { label: "Vencida", color: "text-red-700", bgColor: "bg-red-100", icon: <XCircle className="h-3 w-3" /> },
-  pending_renewal: { label: "Por Renovar", color: "text-yellow-700", bgColor: "bg-yellow-100", icon: <AlertTriangle className="h-3 w-3" /> },
+  active: { label: "Activa", color: "text-emerald-300", bgColor: "bg-emerald-500/10", icon: <CheckCircle className="h-3 w-3" /> },
+  expired: { label: "Vencida", color: "text-rose-300", bgColor: "bg-rose-500/10", icon: <XCircle className="h-3 w-3" /> },
+  pending_renewal: { label: "Por Renovar", color: "text-amber-300", bgColor: "bg-amber-500/10", icon: <AlertTriangle className="h-3 w-3" /> },
 };
 
 export function PoliciesManagement() {
@@ -231,7 +231,7 @@ export function PoliciesManagement() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-primary" />
+          <Shield className="h-5 w-5 text-indigo-400" />
           <h3 className="type-section-title">Pólizas de servicio / SLAs</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -239,7 +239,7 @@ export function PoliciesManagement() {
             <SelectTrigger className="w-full sm:w-[250px]">
               <SelectValue placeholder="Filtrar por sucursal..." />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
               <SelectItem value="all">Todas las sucursales</SelectItem>
               {branches?.map((branch) => (
                 <SelectItem key={branch.id} value={branch.id}>
@@ -248,7 +248,10 @@ export function PoliciesManagement() {
               ))}
             </SelectContent>
           </Select>
-          <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+          <Button
+            onClick={() => handleOpenDialog()}
+            className="w-full bg-indigo-600 text-white hover:bg-indigo-500 sm:w-auto"
+          >
             <Plus className="h-4 w-4 mr-2" />
             Nueva Póliza
           </Button>
@@ -286,7 +289,7 @@ export function PoliciesManagement() {
                       />
                       <span className="font-medium">{getPlanName(policy)}</span>
                       {planInactive && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                        <span className="inline-flex items-center gap-1 rounded bg-white/[0.05] px-1.5 py-0.5 text-xs font-medium text-slate-400">
                           <AlertTriangle className="h-3 w-3" />
                           Plan inactivo
                         </span>
@@ -320,7 +323,7 @@ export function PoliciesManagement() {
                           {statusConfig.label}
                         </span>
                       </PopoverTrigger>
-                      <PopoverContent className="w-48" align="start">
+                      <PopoverContent className="w-48 ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60" align="start">
                         <div className="flex flex-col">
                           {(["active", "expired", "pending_renewal"] as const).map((s) => {
                             const cfg = POLICY_STATUS_CONFIG[s];
@@ -345,7 +348,7 @@ export function PoliciesManagement() {
                       </PopoverContent>
                     </Popover>
                     {showExpiredBadge && (
-                      <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
+                      <span className="ml-2 inline-flex items-center gap-1 rounded bg-rose-500/10 px-1.5 py-0.5 text-xs font-medium text-rose-300">
                         <XCircle className="h-3 w-3" />
                         Vencida
                       </span>
@@ -390,10 +393,10 @@ export function PoliciesManagement() {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
-        <DialogContent className="flex max-h-[90dvh] max-w-xl flex-col gap-0 overflow-hidden p-0">
+        <DialogContent className="flex max-h-[90dvh] max-w-xl flex-col gap-0 overflow-hidden p-0 ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <DialogHeader className="border-b px-6 py-4 pr-12">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-300">
                 <Shield className="h-5 w-5" />
               </span>
               <div className="min-w-0">
@@ -425,7 +428,7 @@ export function PoliciesManagement() {
                     <SelectTrigger id="policy-branch">
                       <SelectValue placeholder="Seleccionar sucursal" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                       {branches?.map((branch) => (
                         <SelectItem key={branch.id} value={branch.id}>
                           {branch.name} ({branch.accounts?.commercial_name})
@@ -445,7 +448,7 @@ export function PoliciesManagement() {
                     <SelectTrigger id="policy-plan">
                       <SelectValue placeholder="Seleccionar plan" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                       {policyPlans?.map((plan) => (
                         <SelectItem key={plan.id} value={plan.id}>
                           <span className="flex items-center gap-2">
@@ -533,7 +536,7 @@ export function PoliciesManagement() {
                       <SelectTrigger id="policy-status">
                         <SelectValue placeholder="Seleccionar" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
                         <SelectItem value="pending_renewal">
                           <span className="flex items-center gap-2">
                             <AlertTriangle className="h-4 w-4 text-yellow-500" />
@@ -571,6 +574,7 @@ export function PoliciesManagement() {
                     <Switch
                       id="policy-auto-renew"
                       checked={formData.auto_renew}
+                      className="data-[state=checked]:bg-indigo-600"
                       onCheckedChange={(checked) =>
                         setFormData({ ...formData, auto_renew: checked })
                       }
@@ -609,7 +613,11 @@ export function PoliciesManagement() {
               <Button type="button" variant="outline" onClick={handleCloseDialog}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={!canSubmit}>
+              <Button
+                type="submit"
+                disabled={!canSubmit}
+                className="bg-indigo-600 text-white hover:bg-indigo-500"
+              >
                 {createMutation.isPending
                   ? "Guardando..."
                   : editingPolicy
@@ -622,7 +630,7 @@ export function PoliciesManagement() {
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="ki-portal rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar póliza?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -633,6 +641,7 @@ export function PoliciesManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => deletingPolicy && deleteMutation.mutate(deletingPolicy.id)}
             >
               Eliminar

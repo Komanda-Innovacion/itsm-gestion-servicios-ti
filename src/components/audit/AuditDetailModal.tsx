@@ -50,7 +50,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
 
   return (
     <Dialog open={!!entry} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="ki-portal max-h-[85vh] max-w-3xl overflow-y-auto rounded-2xl border-white/[0.08] bg-[#131722] text-slate-100 shadow-2xl shadow-black/60">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">
             <span>{labelAction(entry.action)}</span>
@@ -83,17 +83,17 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               </div>
               <div className="space-y-3">
                 {changes.map((change, index) => (
-                  <div key={`${change.field}-${index}`} className="border-l-2 border-blue-400 pl-3">
+                  <div key={`${change.field}-${index}`} className="border-l-2 border-indigo-400 pl-3">
                     <div className="font-medium">{labelField(change.field)}</div>
                     <div className="mt-1 grid gap-1 sm:grid-cols-2">
-                      <div className="rounded bg-red-50 p-2 text-red-800">
-                        <div className="text-[11px] font-semibold uppercase text-red-600">Antes</div>
+                      <div className="rounded bg-rose-500/10 p-2 text-rose-300">
+                        <div className="text-[11px] font-semibold uppercase text-rose-400">Antes</div>
                         <div className="whitespace-pre-wrap break-words">
                           {formatAuditValue(change.field, change.oldValue)}
                         </div>
                       </div>
-                      <div className="rounded bg-green-50 p-2 text-green-800">
-                        <div className="text-[11px] font-semibold uppercase text-green-700">Después</div>
+                      <div className="rounded bg-emerald-500/10 p-2 text-emerald-300">
+                        <div className="text-[11px] font-semibold uppercase text-emerald-400">Después</div>
                         <div className="whitespace-pre-wrap break-words">
                           {formatAuditValue(change.field, change.newValue)}
                         </div>
@@ -121,12 +121,12 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
               </div>
               <div className="mt-1 font-medium">{labelField(entry.field_name)}</div>
               {entry.old_value !== null && entry.old_value !== undefined && (
-                <div className="mt-2 whitespace-pre-wrap break-words rounded bg-red-50 p-2 text-red-800">
+                <div className="mt-2 whitespace-pre-wrap break-words rounded bg-rose-500/10 p-2 text-rose-300">
                   Antes: {formatAuditValue(entry.field_name, entry.old_value)}
                 </div>
               )}
               {entry.new_value !== null && entry.new_value !== undefined && (
-                <div className="mt-1 whitespace-pre-wrap break-words rounded bg-green-50 p-2 text-green-800">
+                <div className="mt-1 whitespace-pre-wrap break-words rounded bg-emerald-500/10 p-2 text-emerald-300">
                   Después: {formatAuditValue(entry.field_name, entry.new_value)}
                 </div>
               )}
@@ -152,7 +152,7 @@ export function AuditDetailModal({ entry, onClose }: AuditDetailModalProps) {
           )}
 
           {entry.is_sensitive && (
-            <div className="flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+            <div className="flex items-start gap-2 rounded border border-amber-500/20 bg-amber-500/10 p-2 text-xs text-amber-300">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>Este evento contiene campos sensibles que se muestran redactados por seguridad.</span>
             </div>

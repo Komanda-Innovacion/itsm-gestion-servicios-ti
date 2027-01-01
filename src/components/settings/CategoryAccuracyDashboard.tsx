@@ -87,11 +87,7 @@ export function CategoryAccuracyDashboard() {
     return `${Math.min(pct, 100)}%`;
   };
 
-  const getBarColor = (pct: number) => {
-    if (pct >= 80) return "bg-green-500";
-    if (pct >= 50) return "bg-amber-500";
-    return "bg-red-500";
-  };
+  const getBarColor = () => "bg-indigo-500";
 
   const totalTickets =
     accuracyData?.reduce(
@@ -113,19 +109,19 @@ export function CategoryAccuracyDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total Tickets</CardDescription>
-            <CardTitle className="text-3xl">{totalTickets}</CardTitle>
+            <CardTitle className="text-3xl tabular-nums">{totalTickets}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Correcciones</CardDescription>
-            <CardTitle className="text-3xl text-amber-600">{totalCorrections}</CardTitle>
+            <CardTitle className="text-3xl tabular-nums text-amber-400">{totalCorrections}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Precisión Promedio</CardDescription>
-            <CardTitle className={`text-3xl ${getAccuracyColor(avgPrecision)}`}>
+            <CardTitle className={`text-3xl tabular-nums ${getAccuracyColor(avgPrecision)}`}>
               {avgPrecision}%
             </CardTitle>
           </CardHeader>
@@ -177,8 +173,8 @@ export function CategoryAccuracyDashboard() {
               return (
                 <div className="space-y-3">
                   <div className="text-sm font-medium">
-                    Se agregaron <span className="text-green-600">{totalNew}</span> keywords nuevas
-                    en <span className="text-green-600">{added.length}</span> categorías.
+                    Se agregaron <span className="text-green-600 tabular-nums">{totalNew}</span> keywords nuevas
+                    en <span className="text-green-600 tabular-nums">{added.length}</span> categorías.
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto">
                     {added.map((r, i) => (
@@ -187,7 +183,10 @@ export function CategoryAccuracyDashboard() {
                         className="flex items-center justify-between text-sm py-1 px-2 rounded border bg-muted/30"
                       >
                         <span className="font-medium truncate">{r.categoria_nombre}</span>
-                        <Badge variant="default" className="ml-2">
+                        <Badge
+                          variant="outline"
+                          className="ml-2 border-indigo-500/20 bg-indigo-500/10 tabular-nums text-indigo-300"
+                        >
                           +{r.keywords_agregadas}
                         </Badge>
                       </div>
@@ -236,7 +235,7 @@ export function CategoryAccuracyDashboard() {
                 <div
                   key={cat.categoria_id}
                   className={`p-4 rounded-lg border transition-colors cursor-pointer hover:bg-muted/50 ${
-                    selectedCategory === cat.categoria_id ? "border-primary bg-muted" : ""
+                    selectedCategory === cat.categoria_id ? "border-indigo-500/40 bg-indigo-500/[0.06]" : ""
                   }`}
                   onClick={() => handleCategoryClick(cat.categoria_id)}
                 >
@@ -246,17 +245,20 @@ export function CategoryAccuracyDashboard() {
                       <span className="font-medium">{cat.categoria_nombre}</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-sm tabular-nums text-muted-foreground">
                         {cat.total_tickets - cat.correcciones}/{cat.total_tickets}
                       </span>
-                      <Badge variant="outline" className={getAccuracyColor(cat.precision_pct)}>
+                      <Badge
+                        variant="outline"
+                        className={`tabular-nums ${getAccuracyColor(cat.precision_pct)}`}
+                      >
                         {cat.precision_pct}%
                       </Badge>
                     </div>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
-                      className={`h-full ${getBarColor(cat.precision_pct)} transition-all`}
+                      className={`h-full ${getBarColor()} transition-all`}
                       style={{ width: getBarWidth(cat.precision_pct) }}
                     />
                   </div>
@@ -295,7 +297,7 @@ export function CategoryAccuracyDashboard() {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {suggestedKeywords.map((kw, idx) => (
-                  <Badge key={idx} variant="secondary" className="text-sm py-1.5 px-3">
+                  <Badge key={idx} variant="secondary" className="py-1.5 px-3 text-sm tabular-nums">
                     "{kw.palabra}" ({kw.frecuencia} veces)
                   </Badge>
                 ))}
