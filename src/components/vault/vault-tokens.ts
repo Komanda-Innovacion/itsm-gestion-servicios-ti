@@ -28,9 +28,9 @@ export function expiryTone(daysLeft: number | null): ExpiryTone {
 export function expiryBadgeClass(daysLeft: number | null): string {
   switch (expiryTone(daysLeft)) {
     case "expired":
-      return "border-destructive/60 bg-destructive/10 text-destructive";
+      return "border-rose-500/30 bg-rose-500/10 text-rose-300";
     case "expiring":
-      return "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+      return "border-amber-500/30 bg-amber-500/10 text-amber-300";
     default:
       return "";
   }
@@ -94,7 +94,12 @@ export function passwordStrength(password: string): StrengthInfo {
         textClass: "text-emerald-600 dark:text-emerald-400",
       };
     case 3:
-      return { score: 3, label: "Fuerte", barClass: "bg-primary", textClass: "text-primary" };
+      return {
+        score: 3,
+        label: "Fuerte",
+        barClass: "bg-indigo-500",
+        textClass: "text-indigo-400",
+      };
     case 2:
       return {
         score: 2,

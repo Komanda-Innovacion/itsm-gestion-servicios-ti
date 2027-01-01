@@ -19,6 +19,13 @@ import type { VaultItemPlain } from "@/types/vault";
 import VaultCategoryIcon from "./VaultCategoryIcon";
 import { categoryLabel, daysUntilExpiry, expiryBadgeClass, expiryText } from "./vault-tokens";
 import { cn } from "@/lib/utils";
+import {
+  VAULT_BUTTON_GHOST,
+  VAULT_DIALOG_CONTENT,
+  VAULT_DIALOG_DESCRIPTION,
+  VAULT_DIALOG_HEADER,
+  VAULT_DIALOG_TITLE,
+} from "./vaultStyles";
 
 interface Props {
   open: boolean;
@@ -42,16 +49,18 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-slate-400">{label}</p>
       <div
         className={cn(
           "flex items-center gap-2 rounded-xl border p-2.5",
-          highlight ? "border-primary/40 bg-primary/[0.06]" : "bg-muted/40",
+          highlight
+            ? "border-indigo-500/30 bg-indigo-500/[0.06]"
+            : "border-white/[0.06] bg-white/[0.02]",
         )}
       >
         <span
           className={cn(
-            "flex-1 break-all text-sm",
+            "flex-1 break-all text-sm text-slate-100",
             mono && "font-mono",
             highlight && "text-base font-semibold",
           )}
@@ -61,7 +70,7 @@ function Field({
         <CopyButton
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0"
+          className={cn(VAULT_BUTTON_GHOST, "h-8 w-8 shrink-0 hover:bg-white/[0.08]")}
           title={`Copiar ${label}`}
           aria-label={`Copiar ${label}`}
           onCopy={onCopy}
@@ -110,14 +119,18 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
+      <DialogContent className={cn(VAULT_DIALOG_CONTENT, "max-w-md")}>
+        <DialogHeader className={VAULT_DIALOG_HEADER}>
           <div className="flex items-center gap-3">
             {item && <VaultCategoryIcon category={item.category} />}
             <div className="min-w-0">
-              <DialogTitle className="truncate">{item?.title ?? "Secreto"}</DialogTitle>
-              <DialogDescription className="flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 shrink-0" />
+              <DialogTitle className={cn(VAULT_DIALOG_TITLE, "truncate")}>
+                {item?.title ?? "Secreto"}
+              </DialogTitle>
+              <DialogDescription
+                className={cn(VAULT_DIALOG_DESCRIPTION, "flex items-center gap-1")}
+              >
+                <ShieldCheck className="h-3 w-3 shrink-0 text-indigo-400" />
                 Visible solo en este dispositivo. Se purga al bloquear.
               </DialogDescription>
             </div>
@@ -126,8 +139,15 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
         {item && (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-1.5">
-              <Badge variant="secondary">{item.folder}</Badge>
-              <Badge variant="outline">{categoryLabel(item.category)}</Badge>
+              <Badge
+                variant="secondary"
+                className="border border-white/[0.06] bg-white/[0.04] text-slate-300"
+              >
+                {item.folder}
+              </Badge>
+              <Badge variant="outline" className="border-white/[0.08] text-slate-300">
+                {categoryLabel(item.category)}
+              </Badge>
               {expiry && (
                 <Badge variant="outline" className={cn("tabular-nums", expiryBadgeClass(daysLeft))}>
                   {expiry}
@@ -163,22 +183,18 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
             {item.totp_seed_plain && (
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Código TOTP
-                  </p>
-                  <span className="tabular-nums text-muted-foreground type-data">
-                    {remaining}s
-                  </span>
+                  <p className="text-xs font-medium text-slate-400">Código TOTP</p>
+                  <span className="type-data tabular-nums text-slate-400">{remaining}s</span>
                 </div>
-                <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/[0.06] p-2.5">
+                <div className="space-y-2 rounded-xl border border-indigo-500/30 bg-indigo-500/[0.06] p-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 font-mono text-lg font-bold tracking-[0.2em] tabular-nums">
+                    <span className="flex-1 font-mono text-lg font-bold tracking-[0.2em] tabular-nums text-slate-100">
                       {totp}
                     </span>
                     <CopyButton
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 shrink-0"
+                      className={cn(VAULT_BUTTON_GHOST, "h-8 w-8 shrink-0 hover:bg-white/[0.08]")}
                       title="Copiar código TOTP"
                       aria-label="Copiar código TOTP"
                       onCopy={() => onCopy("código TOTP", totp)}
@@ -186,14 +202,14 @@ export default function VaultRevealDialog({ open, onClose, item, onCopy }: Props
                   </div>
                   <Progress
                     value={(remaining / 30) * 100}
-                    className="h-1"
-                    indicatorClassName="duration-1000 ease-linear"
+                    className="h-1 bg-white/[0.08]"
+                    indicatorClassName="bg-indigo-500 duration-1000 ease-linear"
                     aria-label={`El código TOTP cambia en ${remaining} segundos`}
                   />
                 </div>
                 <button
                   type="button"
-                  className="text-xs text-muted-foreground underline underline-offset-2 hover:text-primary"
+                  className="text-xs text-slate-400 underline underline-offset-2 hover:text-indigo-400"
                   onClick={() =>
                     onCopy(
                       "URI de aprovisionamiento TOTP",

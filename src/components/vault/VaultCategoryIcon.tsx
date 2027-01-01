@@ -16,16 +16,6 @@ const CATEGORY_ICON: Record<VaultCategory, typeof KeyRound> = {
   otro: Package,
 };
 
-const CATEGORY_TINT: Record<VaultCategory, string> = {
-  login: "bg-primary/10 text-primary",
-  api_key: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  servidor: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
-  wifi: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  nota: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  tarjeta: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-  otro: "bg-muted text-muted-foreground",
-};
-
 interface Props {
   category: string;
   className?: string;
@@ -39,8 +29,7 @@ export default function VaultCategoryIcon({ category, className, iconClassName }
     <span
       aria-hidden
       className={cn(
-        "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-        CATEGORY_TINT[key],
+        "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-slate-300",
         className,
       )}
     >

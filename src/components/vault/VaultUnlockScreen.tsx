@@ -27,6 +27,12 @@ import { useAuditLog } from "@/hooks/useAuditLog";
 import { logSecurityEvent } from "@/utils/securityLogger";
 import { cn } from "@/lib/utils";
 import { passwordStrength } from "./vault-tokens";
+import {
+  VAULT_BUTTON_OUTLINE,
+  VAULT_BUTTON_PRIMARY,
+  VAULT_CARD,
+  VAULT_INPUT,
+} from "./vaultStyles";
 
 const masterSchema = z.object({
   masterPassword: z.string().min(12, "La contraseña maestra debe tener al menos 12 caracteres."),
@@ -77,14 +83,21 @@ function UnlockShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-0 overflow-hidden rounded-3xl border bg-card shadow-[0_24px_60px_-30px_hsl(var(--primary)/0.35)] md:grid-cols-[1fr_1.1fr]">
-      <div className="flex flex-col justify-center gap-4 bg-primary/[0.06] p-8">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15">
+    <div
+      className={cn(
+        VAULT_CARD,
+        "mx-auto grid w-full max-w-3xl gap-0 overflow-hidden rounded-2xl border border-white/[0.06] bg-[#131722] shadow-2xl shadow-black/40 md:grid-cols-[1fr_1.1fr]",
+      )}
+    >
+      <div className="flex flex-col justify-center gap-4 border-b border-white/[0.06] bg-white/[0.02] p-8 md:border-b-0 md:border-r">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400">
           {icon}
         </div>
-        <div>
+        <div className="min-w-0">
           <h2 className="type-page-title">{title}</h2>
-          <p className="type-meta mt-1">{description}</p>
+          <p className="mt-1 whitespace-normal break-words text-xs leading-relaxed text-slate-400">
+            {description}
+          </p>
         </div>
         <ul className="space-y-2.5 text-sm">
           {[
@@ -92,14 +105,14 @@ function UnlockShell({
             "Bloqueo automático tras 10 min sin actividad.",
             "Cada copia y revelado queda auditado.",
           ].map((t) => (
-            <li key={t} className="flex items-start gap-2 text-muted-foreground">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <li key={t} className="flex items-start gap-2 text-slate-400">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
               {t}
             </li>
           ))}
         </ul>
       </div>
-      <div className="p-8">{children}</div>
+      <div className="min-w-0 p-8">{children}</div>
     </div>
   );
 }
@@ -135,7 +148,10 @@ function PasswordField<T extends FieldValues>({
                   type={show ? "text" : "password"}
                   autoComplete={autoComplete}
                   placeholder={placeholder}
-                  className="h-11"
+                  className={cn(
+                    VAULT_INPUT,
+                    "h-11 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20",
+                  )}
                   {...field}
                 />
               </FormControl>
@@ -143,7 +159,7 @@ function PasswordField<T extends FieldValues>({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="h-11 w-11 shrink-0"
+                className={cn(VAULT_BUTTON_OUTLINE, "h-11 w-11 shrink-0")}
                 title={show ? "Ocultar" : "Mostrar"}
                 aria-label={show ? `Ocultar ${label}` : `Mostrar ${label}`}
                 aria-pressed={show}
@@ -202,7 +218,7 @@ function SetupPanel({ vaultId }: { vaultId: string }) {
 
   return (
     <UnlockShell
-      icon={<ShieldCheck className="h-6 w-6 text-primary" />}
+      icon={<ShieldCheck className="h-6 w-6 text-indigo-400" />}
       title="Crear bóveda"
       description="Eres el primer administrador. Define una contraseña maestra (mínimo 12 caracteres). Sin ella nadie —ni el equipo de plataforma— podrá leer los secretos."
     >
@@ -216,7 +232,7 @@ function SetupPanel({ vaultId }: { vaultId: string }) {
             autoComplete="new-password"
             showMeter
           />
-          <Button type="submit" className="h-11 w-full" disabled={busy}>
+          <Button type="submit" className={cn(VAULT_BUTTON_PRIMARY, "h-11 w-full")} disabled={busy}>
             {busy ? "Generando claves…" : "Crear y desbloquear"}
           </Button>
           <p className="type-meta text-center">
@@ -252,7 +268,7 @@ function InvitePanel() {
 
   return (
     <UnlockShell
-      icon={<UserPlus className="h-6 w-6 text-primary" />}
+      icon={<UserPlus className="h-6 w-6 text-indigo-400" />}
       title="Tienes una invitación"
       description="Otro administrador te dio acceso. Pega el código de un solo uso (vigencia 48 h) y define tu contraseña maestra personal."
     >
@@ -267,7 +283,7 @@ function InvitePanel() {
                 <FormControl>
                   <Input
                     placeholder="Código entregado fuera del sistema"
-                    className="h-11 font-mono"
+                    className={cn(VAULT_INPUT, "h-11 font-mono")}
                     autoComplete="off"
                     {...field}
                   />
@@ -284,7 +300,7 @@ function InvitePanel() {
             autoComplete="new-password"
             showMeter
           />
-          <Button type="submit" className="h-11 w-full" disabled={busy}>
+          <Button type="submit" className={cn(VAULT_BUTTON_PRIMARY, "h-11 w-full")} disabled={busy}>
             {busy ? "Activando…" : "Activar y desbloquear"}
           </Button>
         </form>
@@ -337,7 +353,7 @@ function LockedPanel({ vaultId, noAccess }: { vaultId: string; noAccess: boolean
 
   return (
     <UnlockShell
-      icon={<Lock className="h-6 w-6 text-primary" />}
+      icon={<Lock className="h-6 w-6 text-indigo-400" />}
       title="Bóveda bloqueada"
       description={
         noAccess
@@ -346,7 +362,7 @@ function LockedPanel({ vaultId, noAccess }: { vaultId: string; noAccess: boolean
       }
     >
       {noAccess ? (
-        <p className="type-meta rounded-xl border border-dashed p-6 text-center">
+        <p className="rounded-xl border border-dashed border-white/[0.08] p-6 text-center text-xs text-slate-400">
           Cuando recibas el código de invitación, recarga esta página para activarlo.
         </p>
       ) : (
@@ -364,9 +380,7 @@ function LockedPanel({ vaultId, noAccess }: { vaultId: string; noAccess: boolean
                 <div className="flex items-center justify-between text-sm">
                   <span
                     className={cn(
-                      failedAttempts >= 3
-                        ? "font-medium text-destructive"
-                        : "text-muted-foreground",
+                      failedAttempts >= 3 ? "font-medium text-rose-300" : "text-slate-400",
                     )}
                   >
                     Intentos fallidos: {failedAttempts} de 5
@@ -374,18 +388,23 @@ function LockedPanel({ vaultId, noAccess }: { vaultId: string; noAccess: boolean
                 </div>
                 <Progress
                   value={(failedAttempts / 5) * 100}
-                  className={cn("h-1.5", failedAttempts >= 3 && "[&>div]:bg-destructive")}
+                  className="h-1.5 bg-white/[0.08]"
+                  indicatorClassName={failedAttempts >= 3 ? "bg-rose-500" : "bg-indigo-500"}
                   aria-label={`${failedAttempts} de 5 intentos fallidos`}
                 />
               </div>
             )}
             {locked && (
-              <p className="flex items-center gap-2 rounded-xl bg-destructive/10 p-3 text-sm font-medium text-destructive">
+              <p className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm font-medium text-rose-300">
                 <Timer className="h-4 w-4 shrink-0" />
                 Bloqueo temporal activo. Intenta de nuevo en {lockMins} min.
               </p>
             )}
-            <Button type="submit" className="h-11 w-full gap-2" disabled={busy || locked}>
+            <Button
+              type="submit"
+              className={cn(VAULT_BUTTON_PRIMARY, "h-11 w-full gap-2")}
+              disabled={busy || locked}
+            >
               <KeyRound className="h-4 w-4" /> {busy ? "Descifrando…" : "Desbloquear"}
             </Button>
           </form>
@@ -400,7 +419,7 @@ export default function VaultUnlockScreen() {
 
   if (status === "loading" || !vault) {
     return (
-      <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-3xl border">
+      <div className={cn(VAULT_CARD, "mx-auto w-full max-w-3xl overflow-hidden")}>
         <div className="grid md:grid-cols-[1fr_1.1fr]">
           <Skeleton className="h-64 rounded-none md:h-72" />
           <div className="space-y-4 p-8">
@@ -418,7 +437,7 @@ export default function VaultUnlockScreen() {
     <div className="space-y-4">
       <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-2">
         <Card className="w-full border-0 bg-transparent shadow-none">
-          <CardContent className="flex items-center justify-center gap-2 p-0 text-sm text-muted-foreground">
+          <CardContent className="flex items-center justify-center gap-2 p-0 text-sm text-slate-400">
             <Lock className="h-4 w-4" />
             Bóveda de contraseñas · acceso restringido a administradores
           </CardContent>

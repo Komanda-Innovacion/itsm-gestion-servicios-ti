@@ -27,6 +27,15 @@ import {
   setRotationRequired,
 } from "@/services/passwordVaultService";
 import { initialsOf } from "./vault-tokens";
+import { cn } from "@/lib/utils";
+import {
+  VAULT_BUTTON_OUTLINE,
+  VAULT_DIALOG_CONTENT,
+  VAULT_DIALOG_DESCRIPTION,
+  VAULT_DIALOG_FOOTER,
+  VAULT_DIALOG_HEADER,
+  VAULT_DIALOG_TITLE,
+} from "./vaultStyles";
 
 interface AdminEntry {
   user_id: string;
@@ -61,7 +70,7 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
             return {
               user_id: e.user_id,
               created_at: e.created_at,
-              email: admin?.email ?? e.user_id,
+              email: admin?.email ?? "",
               full_name: admin?.full_name ?? null,
               isSelf: e.user_id === user?.id,
             };
@@ -72,7 +81,7 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
       .finally(() => setLoading(false));
   }, [open, vaultId, user?.id]);
 
-  const revoke = async (targetUserId: string, targetEmail: string) => {
+  const revoke = async (targetUserId: string, targetLabel: string) => {
     if (targetUserId === user?.id) {
       toast.error("No puedes revocar tu propio acceso desde aquí.");
       return;
@@ -85,7 +94,7 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
         action: "DELETE",
         module: "password_vault",
         entity_type: "vault_envelope",
-        entity_description: `Acceso revocado a ${targetEmail}. Se requiere rotación.`,
+        entity_description: `Acceso revocado a ${targetLabel}. Se requiere rotación.`,
         severity: "CRITICAL",
         is_sensitive: true,
       }).catch(() => null);
@@ -101,75 +110,97 @@ export default function VaultAccessDialog({ open, onClose, vaultId, onRevoked }:
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Administradores con acceso</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={cn(VAULT_DIALOG_CONTENT, "max-w-lg")}>
+        <DialogHeader className={VAULT_DIALOG_HEADER}>
+          <DialogTitle className={VAULT_DIALOG_TITLE}>Administradores con acceso</DialogTitle>
+          <DialogDescription
+            className={cn(
+              VAULT_DIALOG_DESCRIPTION,
+              "w-full max-w-full whitespace-normal break-words leading-relaxed",
+            )}
+          >
             Cada uno descifra con su propia contraseña maestra. Al revocar, rota la clave para que
             su copia deje de servir.
           </DialogDescription>
         </DialogHeader>
         {loading ? (
           <div className="space-y-2" aria-label="Cargando accesos">
-            <Skeleton className="h-14 w-full rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl bg-white/[0.06]" />
+            <Skeleton className="h-14 w-full rounded-xl bg-white/[0.06]" />
           </div>
         ) : entries.length === 0 ? (
-          <p className="type-meta rounded-xl border border-dashed p-6 text-center">
+          <p className="rounded-xl border border-dashed border-white/[0.08] p-6 text-center text-xs text-slate-400">
             Sin accesos registrados.
           </p>
         ) : (
           <div>
-            <p className="mb-2 text-xs font-medium text-muted-foreground">
+            <p className="mb-2 text-xs font-medium text-slate-400">
               {entries.length} {entries.length === 1 ? "administrador" : "administradores"}
             </p>
             <ul className="max-h-[40vh] space-y-2 overflow-y-auto pr-1">
-              {entries.map((e) => (
-                <li
-                  key={e.user_id}
-                  className="flex items-center gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/40"
-                >
-                  <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
-                      {initialsOf(e.full_name, e.email)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 truncate text-sm font-medium">
-                      <span className="truncate">{e.full_name ?? e.email}</span>
-                      {e.isSelf && (
-                        <Badge variant="secondary" className="shrink-0 text-[10px]">
-                          Tú
-                        </Badge>
-                      )}
-                    </p>
-                    <p className="type-meta truncate">
-                      {e.email} · desde {new Date(e.created_at).toLocaleDateString("es-MX")}
-                    </p>
-                  </div>
-                  {!e.isSelf && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="shrink-0 gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      disabled={revoking === e.user_id}
-                      onClick={() => revoke(e.user_id, e.email)}
-                    >
-                      <UserX className="h-3.5 w-3.5" />
-                      {revoking === e.user_id ? "Revocando…" : "Revocar"}
-                    </Button>
-                  )}
-                </li>
-              ))}
+              {entries.map((e) => {
+                const displayName = e.full_name?.trim() || e.email || "Administrador";
+                const showEmailBesideName = Boolean(e.full_name?.trim() && e.email);
+                return (
+                  <li
+                    key={e.user_id}
+                    className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 transition-colors hover:bg-white/[0.04]"
+                  >
+                    <Avatar className="h-9 w-9 shrink-0 border border-indigo-500/20">
+                      <AvatarFallback className="bg-indigo-500/10 text-xs font-semibold text-indigo-300">
+                        {initialsOf(e.full_name, e.email)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-slate-100">
+                        <span className="min-w-0 break-words">{displayName}</span>
+                        {showEmailBesideName && (
+                          <>
+                            <span aria-hidden className="text-slate-600">
+                              ·
+                            </span>
+                            <span className="min-w-0 break-all text-xs font-normal text-slate-400">
+                              {e.email}
+                            </span>
+                          </>
+                        )}
+                        {e.isSelf && (
+                          <Badge
+                            variant="secondary"
+                            className="shrink-0 border border-white/10 bg-white/[0.06] text-[10px] text-slate-300"
+                          >
+                            Tú
+                          </Badge>
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Acceso desde {new Date(e.created_at).toLocaleDateString("es-MX")}
+                      </p>
+                    </div>
+                    {!e.isSelf && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="shrink-0 gap-1.5 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                        disabled={revoking === e.user_id}
+                        onClick={() => revoke(e.user_id, e.email || displayName)}
+                      >
+                        <UserX className="h-3.5 w-3.5" />
+                        {revoking === e.user_id ? "Revocando…" : "Revocar"}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+            <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-300">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               Tras revocar, usa «Rotar clave» para re-cifrar todos los secretos con una DEK nueva.
             </p>
           </div>
         )}
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter className={VAULT_DIALOG_FOOTER}>
+          <Button variant="outline" className={VAULT_BUTTON_OUTLINE} onClick={onClose}>
             Cerrar
           </Button>
         </DialogFooter>

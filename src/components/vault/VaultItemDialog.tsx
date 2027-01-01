@@ -39,6 +39,21 @@ import { VAULT_CATEGORIES, VAULT_FOLDERS } from "@/types/vault";
 import type { VaultItemFormData, VaultItemPlain } from "@/types/vault";
 import { passwordStrength } from "./vault-tokens";
 import { cn } from "@/lib/utils";
+import {
+  VAULT_BUTTON_OUTLINE,
+  VAULT_BUTTON_PRIMARY,
+  VAULT_DIALOG_CONTENT,
+  VAULT_DIALOG_DESCRIPTION,
+  VAULT_DIALOG_FOOTER,
+  VAULT_DIALOG_HEADER,
+  VAULT_DIALOG_TITLE,
+  VAULT_INPUT,
+  VAULT_SELECT_CONTENT,
+  VAULT_SELECT_ITEM,
+  VAULT_SELECT_TRIGGER,
+  VAULT_SWITCH,
+  VAULT_TEXTAREA,
+} from "./vaultStyles";
 
 const formSchema = z.object({
   folder: z.string().min(1, "La carpeta es obligatoria.").max(60),
@@ -92,8 +107,8 @@ function toValues(initial?: VaultItemPlain | null): FormValues {
 function SectionTitle({ step, title, hint }: { step: string; title: string; hint?: string }) {
   return (
     <div className="pt-1">
-      <h3 className="type-section-title flex items-center gap-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">
+      <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight text-slate-100">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-indigo-500/20 bg-indigo-500/10 font-mono text-[11px] font-bold text-indigo-300">
           {step}
         </span>
         {title}
@@ -153,11 +168,13 @@ export default function VaultItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{initial ? "Editar secreto" : "Nuevo secreto"}</DialogTitle>
-          <DialogDescription className="flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 shrink-0" />
+      <DialogContent className={cn(VAULT_DIALOG_CONTENT, "max-h-[90vh] max-w-lg overflow-y-auto")}>
+        <DialogHeader className={VAULT_DIALOG_HEADER}>
+          <DialogTitle className={VAULT_DIALOG_TITLE}>
+            {initial ? "Editar secreto" : "Nuevo secreto"}
+          </DialogTitle>
+          <DialogDescription className={cn(VAULT_DIALOG_DESCRIPTION, "flex items-center gap-1.5")}>
+            <Lock className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
             Los datos se cifran en tu navegador antes de guardarse. Nada viaja en claro.
           </DialogDescription>
         </DialogHeader>
@@ -176,7 +193,12 @@ export default function VaultItemDialog({
                   <FormItem>
                     <FormLabel>Nombre</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ej: Firewall matriz" autoFocus {...field} />
+                      <Input
+                        placeholder="Ej: Firewall matriz"
+                        autoFocus
+                        className={VAULT_INPUT}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -190,13 +212,17 @@ export default function VaultItemDialog({
                     <FormLabel>Categoría</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={VAULT_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={VAULT_SELECT_CONTENT}>
                         {VAULT_CATEGORIES.map((c) => (
-                          <SelectItem key={c.value} value={c.value}>
+                          <SelectItem
+                            key={c.value}
+                            value={c.value}
+                            className={VAULT_SELECT_ITEM}
+                          >
                             {c.label}
                           </SelectItem>
                         ))}
@@ -216,7 +242,12 @@ export default function VaultItemDialog({
                   <FormItem>
                     <FormLabel>Carpeta</FormLabel>
                     <FormControl>
-                      <Input placeholder="General" list="vault-folders" {...field} />
+                      <Input
+                        placeholder="General"
+                        list="vault-folders"
+                        className={VAULT_INPUT}
+                        {...field}
+                      />
                     </FormControl>
                     <datalist id="vault-folders">
                       {folderSuggestions.map((f) => (
@@ -237,7 +268,12 @@ export default function VaultItemDialog({
                   <FormItem>
                     <FormLabel>URL (opcional)</FormLabel>
                     <FormControl>
-                      <Input placeholder="https://…" inputMode="url" {...field} />
+                      <Input
+                        placeholder="https://…"
+                        inputMode="url"
+                        className={VAULT_INPUT}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -257,7 +293,12 @@ export default function VaultItemDialog({
                 <FormItem>
                   <FormLabel>Usuario (opcional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="admin@empresa.mx" autoComplete="off" {...field} />
+                    <Input
+                      placeholder="admin@empresa.mx"
+                      autoComplete="off"
+                      className={VAULT_INPUT}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -275,7 +316,7 @@ export default function VaultItemDialog({
                       <Input
                         type={showSecret ? "text" : "password"}
                         autoComplete="new-password"
-                        className="font-mono"
+                        className={cn(VAULT_INPUT, "font-mono")}
                         {...field}
                       />
                     </FormControl>
@@ -283,7 +324,7 @@ export default function VaultItemDialog({
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="shrink-0"
+                      className={cn(VAULT_BUTTON_OUTLINE, "shrink-0")}
                       title={showSecret ? "Ocultar" : "Mostrar"}
                       aria-label={showSecret ? "Ocultar contraseña" : "Mostrar contraseña"}
                       aria-pressed={showSecret}
@@ -295,7 +336,7 @@ export default function VaultItemDialog({
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="shrink-0"
+                      className={cn(VAULT_BUTTON_OUTLINE, "shrink-0")}
                       title="Generar contraseña segura"
                       aria-label="Generar contraseña segura"
                       onClick={() => field.onChange(generatePassword({ length: 20 }))}
@@ -339,7 +380,11 @@ export default function VaultItemDialog({
                   <FormItem>
                     <FormLabel>API Key (opcional)</FormLabel>
                     <FormControl>
-                      <Input autoComplete="off" className="font-mono" {...field} />
+                      <Input
+                        autoComplete="off"
+                        className={cn(VAULT_INPUT, "font-mono")}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -355,7 +400,7 @@ export default function VaultItemDialog({
                       <Input
                         autoComplete="off"
                         placeholder="Base32"
-                        className="font-mono"
+                        className={cn(VAULT_INPUT, "font-mono")}
                         {...field}
                       />
                     </FormControl>
@@ -376,6 +421,7 @@ export default function VaultItemDialog({
                     <Textarea
                       rows={3}
                       placeholder="Contexto, responsable, procedimiento…"
+                      className={VAULT_TEXTAREA}
                       {...field}
                     />
                   </FormControl>
@@ -392,7 +438,7 @@ export default function VaultItemDialog({
                   <FormItem>
                     <FormLabel>Etiquetas (separadas por coma)</FormLabel>
                     <FormControl>
-                      <Input placeholder="matriz, crítico" {...field} />
+                      <Input placeholder="matriz, crítico" className={VAULT_INPUT} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -405,7 +451,7 @@ export default function VaultItemDialog({
                   <FormItem>
                     <FormLabel>Vence (opcional)</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" className={VAULT_INPUT} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -417,15 +463,18 @@ export default function VaultItemDialog({
               control={form.control}
               name="favorite"
               render={({ field }) => (
-                <FormItem className="flex items-center justify-between rounded-xl border p-3">
+                <FormItem className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
                   <div>
-                    <FormLabel className="text-sm font-medium">Favorito</FormLabel>
-                    <p className="type-meta">Aparece primero en el tablero.</p>
+                    <FormLabel className="text-sm font-medium text-slate-200">
+                      Favorito
+                    </FormLabel>
+                    <p className="text-xs text-slate-400">Aparece primero en el tablero.</p>
                   </div>
                   <FormControl>
                     <Switch
                       checked={field.value}
                       onCheckedChange={field.onChange}
+                      className={VAULT_SWITCH}
                       aria-label="Marcar como favorito"
                     />
                   </FormControl>
@@ -433,11 +482,22 @@ export default function VaultItemDialog({
               )}
             />
 
-            <DialogFooter className="sticky bottom-0 -mx-1 bg-background/95 px-1 pb-1 pt-3 backdrop-blur">
-              <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <DialogFooter
+              className={cn(
+                VAULT_DIALOG_FOOTER,
+                "sticky bottom-0 -mx-1 bg-[#131722]/95 px-1 pb-1 pt-3 backdrop-blur",
+              )}
+            >
+              <Button
+                type="button"
+                variant="outline"
+                className={VAULT_BUTTON_OUTLINE}
+                onClick={onClose}
+                disabled={saving}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" className={VAULT_BUTTON_PRIMARY} disabled={saving}>
                 {saving ? "Cifrando…" : initial ? "Guardar cambios" : "Guardar secreto"}
               </Button>
             </DialogFooter>
