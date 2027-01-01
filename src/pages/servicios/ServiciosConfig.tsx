@@ -117,6 +117,25 @@ import { ActivoBadge } from "@/components/servicios/EstadoBadge";
 import { ServiciosPage, ServiciosCard } from "@/components/servicios/ServiciosPage";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
 import { TINTE } from "@/components/servicios/servicios-tokens";
+import {
+  SERVICIOS_BUTTON_GHOST,
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_BUTTON_PRIMARY,
+  SERVICIOS_DIALOG_CONTENT,
+  SERVICIOS_DIALOG_DESCRIPTION,
+  SERVICIOS_DIALOG_FOOTER,
+  SERVICIOS_DIALOG_HEADER,
+  SERVICIOS_DIALOG_TITLE,
+  SERVICIOS_INPUT,
+  SERVICIOS_LABEL,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+  SERVICIOS_SWITCH,
+  SERVICIOS_TAB_TRIGGER,
+  SERVICIOS_TABS_LIST,
+  SERVICIOS_TEXTAREA,
+} from "@/components/servicios/serviciosStyles";
 import { cn } from "@/lib/utils";
 
 const EVENTOS = Object.keys(ETIQUETAS_EVENTO) as EventoSubscripcion[];
@@ -151,6 +170,12 @@ const DATOS_PREVIA_PLANTILLA: Record<string, string> = {
 
 const ServiciosConfig: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  const { toast } = useToast();
+  const [zonaHoraria, setZonaHoraria] = useState("America/Mexico_City");
+  const [canalEmail, setCanalEmail] = useState(true);
+  const [canalSlack, setCanalSlack] = useState(true);
+  const [eventos, setEventos] = useState<EventoSubscripcion[]>([]);
+  const [guardando, setGuardando] = useState(false);
 
   const { data: config, refetch: refetchConfig } = useQuery({
     queryKey: ["subscriptionSettings"],
@@ -187,36 +212,84 @@ const ServiciosConfig: React.FC = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const conteo = (lista?: unknown[]) => (lista?.length ? ` (${lista.length})` : "");
+  useEffect(() => {
+    if (!config) return;
+    setZonaHoraria(config.zona_horaria || "America/Mexico_City");
+    setCanalEmail(config.canal_email);
+    setCanalSlack(config.canal_slack);
+    setEventos(config.eventos_activos ?? []);
+  }, [config]);
+
+  const toggleEvento = (e: EventoSubscripcion) =>
+    setEventos((prev) => (prev.includes(e) ? prev.filter((x) => x !== e) : [...prev, e]));
+
+  const guardarPreferencias = async () => {
+    if (!user) return;
+    setGuardando(true);
+    try {
+      await updateConfig(
+        {
+          zona_horaria: zonaHoraria,
+          canal_email: canalEmail,
+          canal_slack: canalSlack,
+          eventos_activos: eventos,
+        },
+        user.id,
+      );
+      await refetchConfig();
+      toast({ title: "Configuración actualizada" });
+    } catch (e) {
+      toast({
+        title: "Error al guardar",
+        description: e instanceof Error ? e.message : "Error inesperado",
+        variant: "destructive",
+      });
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const conteo = (lista?: unknown[]) =>
+    lista?.length ? <span className="tabular-nums"> ({lista.length})</span> : null;
 
   return (
     <ServiciosPage
       title="Configuración de servicios"
       description="Canales, reglas de notificación, destinatarios, remitentes y plantillas."
+      actions={
+        <Button
+          onClick={() => void guardarPreferencias()}
+          disabled={!config || guardando}
+          size="sm"
+          className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+        >
+          <Save className="mr-2 h-4 w-4" aria-hidden /> Guardar configuración
+        </Button>
+      }
     >
       <Tabs defaultValue="general">
-        <TabsList className="flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="general">
+        <TabsList className={SERVICIOS_TABS_LIST}>
+          <TabsTrigger value="general" className={SERVICIOS_TAB_TRIGGER}>
             <SlidersHorizontal className="mr-2 h-4 w-4" aria-hidden /> General
           </TabsTrigger>
           {isAdmin && (
-            <TabsTrigger value="categorias">
+            <TabsTrigger value="categorias" className={SERVICIOS_TAB_TRIGGER}>
               <FolderTree className="mr-2 h-4 w-4" aria-hidden /> Categorías{conteo(categorias)}
             </TabsTrigger>
           )}
-          <TabsTrigger value="reglas">
+          <TabsTrigger value="reglas" className={SERVICIOS_TAB_TRIGGER}>
             <BellRing className="mr-2 h-4 w-4" aria-hidden /> Reglas{conteo(reglas)}
           </TabsTrigger>
-          <TabsTrigger value="destinatarios">
+          <TabsTrigger value="destinatarios" className={SERVICIOS_TAB_TRIGGER}>
             <Users className="mr-2 h-4 w-4" aria-hidden /> Destinatarios{conteo(destinatarios)}
           </TabsTrigger>
-          <TabsTrigger value="remitentes">
+          <TabsTrigger value="remitentes" className={SERVICIOS_TAB_TRIGGER}>
             <Send className="mr-2 h-4 w-4" aria-hidden /> Remitentes{conteo(remitentes)}
           </TabsTrigger>
-          <TabsTrigger value="plantillas">
+          <TabsTrigger value="plantillas" className={SERVICIOS_TAB_TRIGGER}>
             <FileText className="mr-2 h-4 w-4" aria-hidden /> Plantillas{conteo(plantillas)}
           </TabsTrigger>
-          <TabsTrigger value="slack">
+          <TabsTrigger value="slack" className={SERVICIOS_TAB_TRIGGER}>
             <MessageSquare className="mr-2 h-4 w-4" aria-hidden /> Slack
           </TabsTrigger>
         </TabsList>
@@ -224,9 +297,14 @@ const ServiciosConfig: React.FC = () => {
         <TabsContent value="general" className="mt-4">
           {config ? (
             <SeccionGeneral
-              config={config}
-              onChanged={() => refetchConfig()}
-              userId={user?.id ?? ""}
+              zonaHoraria={zonaHoraria}
+              onZonaHorariaChange={setZonaHoraria}
+              canalEmail={canalEmail}
+              onCanalEmailChange={setCanalEmail}
+              canalSlack={canalSlack}
+              onCanalSlackChange={setCanalSlack}
+              eventos={eventos}
+              onToggleEvento={toggleEvento}
             />
           ) : (
             <Skeleton className="h-64 w-full rounded-xl" />
@@ -317,7 +395,7 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
       titulo="Categorías de servicios"
       descripcion="Organiza dominios, hosting, licencias y otros servicios recurrentes. Las categorías inactivas se conservan en los registros existentes, pero no aparecen al crear o editar una suscripción."
       acciones={
-        <Button size="sm" onClick={() => abrir()}>
+        <Button size="sm" onClick={() => abrir()} className={SERVICIOS_BUTTON_PRIMARY}>
           <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nueva categoría
         </Button>
       }
@@ -328,7 +406,7 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
           titulo="No hay categorías"
           descripcion="Crea una categoría para clasificar las suscripciones del módulo."
           accion={
-            <Button size="sm" onClick={() => abrir()}>
+            <Button size="sm" onClick={() => abrir()} className={SERVICIOS_BUTTON_PRIMARY}>
               Crear categoría
             </Button>
           }
@@ -348,7 +426,7 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
             {categorias.map((categoria) => (
               <TableRow
                 key={categoria.id}
-                className={cn("hover:bg-muted/50", !categoria.activo && "opacity-60")}
+                className={cn("border-white/[0.06] hover:bg-white/[0.04]", !categoria.activo && "opacity-60")}
               >
                 <TableCell className="font-medium">{categoria.nombre}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">
@@ -370,10 +448,10 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
       )}
 
       <Dialog open={dialogo.abierto} onOpenChange={(abierto) => setDialogo({ abierto })}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{dialogo.item ? "Editar categoría" : "Nueva categoría"}</DialogTitle>
-            <DialogDescription>
+        <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-md")}>
+          <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+            <DialogTitle className={SERVICIOS_DIALOG_TITLE}>{dialogo.item ? "Editar categoría" : "Nueva categoría"}</DialogTitle>
+            <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
               El nombre debe ser único. Puedes desactivar una categoría sin afectar las
               suscripciones ya clasificadas.
             </DialogDescription>
@@ -387,7 +465,7 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
                   <FormItem>
                     <FormLabel>Nombre *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ej. Dominios" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="Ej. Dominios" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -400,7 +478,7 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
                   <FormItem>
                     <FormLabel>Descripción</FormLabel>
                     <FormControl>
-                      <Textarea rows={3} placeholder="Qué servicios incluye" {...field} />
+                      <Textarea className={SERVICIOS_TEXTAREA} rows={3} placeholder="Qué servicios incluye" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -413,6 +491,7 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
                   <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
                       <Switch
+                        className={SERVICIOS_SWITCH}
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         aria-label="Categoría activa"
@@ -422,15 +501,16 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
                 <Button
                   type="button"
                   variant="outline"
+                  className={SERVICIOS_BUTTON_OUTLINE}
                   onClick={() => setDialogo({ abierto: false })}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit">Guardar categoría</Button>
+                <Button type="submit" className={SERVICIOS_BUTTON_PRIMARY}>Guardar categoría</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -445,103 +525,69 @@ const SeccionCategorias = ({ categorias }: { categorias?: CategoriaSuscripcion[]
 // ---------------------------------------------------------------------------
 
 const SeccionGeneral = ({
-  config,
-  onChanged,
-  userId,
+  zonaHoraria,
+  onZonaHorariaChange,
+  canalEmail,
+  onCanalEmailChange,
+  canalSlack,
+  onCanalSlackChange,
+  eventos,
+  onToggleEvento,
 }: {
-  config: ConfigNotificaciones;
-  onChanged: () => void;
-  userId: string;
+  zonaHoraria: string;
+  onZonaHorariaChange: (v: string) => void;
+  canalEmail: boolean;
+  onCanalEmailChange: (v: boolean) => void;
+  canalSlack: boolean;
+  onCanalSlackChange: (v: boolean) => void;
+  eventos: EventoSubscripcion[];
+  onToggleEvento: (e: EventoSubscripcion) => void;
 }) => {
-  const { toast } = useToast();
-  const [zonaHoraria, setZonaHoraria] = useState(config.zona_horaria || "America/Mexico_City");
-  const [canalEmail, setCanalEmail] = useState(config.canal_email);
-  const [canalSlack, setCanalSlack] = useState(config.canal_slack);
-  const [eventos, setEventos] = useState<string[]>(config.eventos_activos ?? []);
-  const [guardando, setGuardando] = useState(false);
-
-  useEffect(() => {
-    setZonaHoraria(config.zona_horaria || "America/Mexico_City");
-    setCanalEmail(config.canal_email);
-    setCanalSlack(config.canal_slack);
-    setEventos(config.eventos_activos ?? []);
-  }, [config]);
-
-  const toggleEvento = (e: EventoSubscripcion) =>
-    setEventos((prev) => (prev.includes(e) ? prev.filter((x) => x !== e) : [...prev, e]));
-
-  const guardar = async () => {
-    setGuardando(true);
-    try {
-      await updateConfig(
-        {
-          zona_horaria: zonaHoraria,
-          canal_email: canalEmail,
-          canal_slack: canalSlack,
-          eventos_activos: eventos as ConfigNotificaciones["eventos_activos"],
-        },
-        userId,
-      );
-      onChanged();
-      toast({ title: "Configuración actualizada" });
-    } catch (e) {
-      toast({
-        title: "Error al guardar",
-        description: e instanceof Error ? e.message : "Error inesperado",
-        variant: "destructive",
-      });
-    } finally {
-      setGuardando(false);
-    }
-  };
-
   return (
     <ServiciosCard
       titulo="Preferencias generales"
       descripcion="El correo usa la integración Resend existente; Slack usa el webhook configurado en el servidor (SLACK_WEBHOOK_URL). No se almacenan credenciales en la base de datos."
-      acciones={
-        <Button onClick={guardar} disabled={guardando} size="sm">
-          <Save className="mr-2 h-4 w-4" aria-hidden /> Guardar configuración
-        </Button>
-      }
       cuerpoClassName="space-y-4 px-4 py-4"
     >
       <div className="grid gap-3 md:grid-cols-3">
         <div className="space-y-1">
-          <Label htmlFor="zona-horaria">Zona horaria</Label>
+          <Label htmlFor="zona-horaria" className={SERVICIOS_LABEL}>
+            Zona horaria
+          </Label>
           <Input
             id="zona-horaria"
             value={zonaHoraria}
-            onChange={(e) => setZonaHoraria(e.target.value)}
-          />
+            onChange={(e) => onZonaHorariaChange(e.target.value)} className={SERVICIOS_INPUT} />
           <p className="type-meta">
             Ej. America/Mexico_City (la usa el ciclo diario de 08:00).
           </p>
         </div>
-        <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] p-3">
           <div>
             <p className="text-sm font-medium">Canal correo (Resend)</p>
             <p className="type-meta">Desactiva todos los envíos por correo.</p>
           </div>
           <Switch
             checked={canalEmail}
-            onCheckedChange={setCanalEmail}
+            onCheckedChange={onCanalEmailChange}
+            className={SERVICIOS_SWITCH}
             aria-label="Activar canal correo"
           />
         </div>
-        <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-white/[0.02] p-3">
           <div>
             <p className="text-sm font-medium">Canal Slack</p>
             <p className="type-meta">Desactiva todos los envíos a Slack.</p>
           </div>
           <Switch
             checked={canalSlack}
-            onCheckedChange={setCanalSlack}
+            onCheckedChange={onCanalSlackChange}
+            className={SERVICIOS_SWITCH}
             aria-label="Activar canal Slack"
           />
         </div>
       </div>
-      <Separator />
+      <Separator className="bg-white/[0.06]" />
       <div>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-medium">Eventos que generan notificaciones</p>
@@ -553,14 +599,13 @@ const SeccionGeneral = ({
           {EVENTOS.map((e) => (
             <div
               key={e}
-              className="flex items-center justify-between gap-2 rounded-lg border p-2.5"
+              className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-white/[0.02] p-2.5"
             >
               <span className="text-sm">{ETIQUETAS_EVENTO[e]}</span>
               <Switch
                 checked={eventos.includes(e)}
-                onCheckedChange={() => toggleEvento(e)}
-                aria-label={`Notificar ${ETIQUETAS_EVENTO[e]}`}
-              />
+                onCheckedChange={() => onToggleEvento(e)}
+                aria-label={`Notificar ${ETIQUETAS_EVENTO[e]}`} className={SERVICIOS_SWITCH} />
             </div>
           ))}
         </div>
@@ -578,7 +623,7 @@ const BotonEditar = ({ etiqueta, onClick }: { etiqueta: string; onClick: () => v
   <Button
     size="icon"
     variant="ghost"
-    className="h-8 w-8"
+    className={cn(SERVICIOS_BUTTON_GHOST, "h-8 w-8")}
     onClick={onClick}
     aria-label={`Editar ${etiqueta}`}
   >
@@ -590,7 +635,10 @@ const BotonEliminar = ({ etiqueta, onClick }: { etiqueta: string; onClick: () =>
   <Button
     size="icon"
     variant="ghost"
-    className="h-8 w-8 text-destructive hover:text-destructive"
+    className={cn(
+      SERVICIOS_BUTTON_GHOST,
+      "h-8 w-8 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300",
+    )}
     onClick={onClick}
     aria-label={`Eliminar ${etiqueta}`}
   >
@@ -691,7 +739,7 @@ const SeccionReglas: React.FC = () => {
       titulo="Reglas de notificación"
       descripcion="Anticipaciones para «Próxima a vencer»; «Vencida» sin anticipación = recordatorio diario mientras siga vencida. Vacío de categorías = todas."
       acciones={
-        <Button size="sm" onClick={() => abrir()}>
+        <Button size="sm" onClick={() => abrir()} className={SERVICIOS_BUTTON_PRIMARY}>
           <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nueva regla
         </Button>
       }
@@ -727,7 +775,7 @@ const SeccionReglas: React.FC = () => {
             </TableRow>
           ) : (
             reglas.map((r) => (
-              <TableRow key={r.id} className={cn("hover:bg-muted/50", !r.activo && "opacity-60")}>
+              <TableRow key={r.id} className={cn("border-white/[0.06] hover:bg-white/[0.04]", !r.activo && "opacity-60")}>
                 <TableCell className="font-medium">{r.nombre}</TableCell>
                 <TableCell className="text-sm">{ETIQUETAS_EVENTO[r.evento]}</TableCell>
                 <TableCell className="text-sm tabular-nums">
@@ -759,10 +807,10 @@ const SeccionReglas: React.FC = () => {
       </Table>
 
       <Dialog open={dialogo.abierto} onOpenChange={(v) => setDialogo({ abierto: v })}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{dialogo.item ? "Editar regla" : "Nueva regla"}</DialogTitle>
-            <DialogDescription>
+        <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-lg")}>
+          <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+            <DialogTitle className={SERVICIOS_DIALOG_TITLE}>{dialogo.item ? "Editar regla" : "Nueva regla"}</DialogTitle>
+            <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
               Una regla decide qué evento, con cuánta anticipación y por qué canal se avisa.
             </DialogDescription>
           </DialogHeader>
@@ -775,7 +823,7 @@ const SeccionReglas: React.FC = () => {
                   <FormItem>
                     <FormLabel>Nombre *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ej. Aviso 30 días antes a TI" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="Ej. Aviso 30 días antes a TI" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -790,13 +838,13 @@ const SeccionReglas: React.FC = () => {
                       <FormLabel>Evento</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                           {EVENTOS.map((e) => (
-                            <SelectItem key={e} value={e}>
+                            <SelectItem className={SERVICIOS_SELECT_ITEM} key={e} value={e}>
                               {ETIQUETAS_EVENTO[e]}
                             </SelectItem>
                           ))}
@@ -815,6 +863,7 @@ const SeccionReglas: React.FC = () => {
                         <FormLabel>Anticipación (días) *</FormLabel>
                         <FormControl>
                           <Input
+                            className={SERVICIOS_INPUT}
                             type="number"
                             min={0}
                             value={field.value ?? ""}
@@ -828,7 +877,7 @@ const SeccionReglas: React.FC = () => {
                 )}
               </div>
               <div>
-                <Label>Canales</Label>
+                <Label className={SERVICIOS_LABEL}>Canales</Label>
                 <div className="mt-2 flex gap-4">
                   {(["email", "slack"] as const).map((c) => (
                     <FormField
@@ -839,6 +888,7 @@ const SeccionReglas: React.FC = () => {
                         <FormItem className="flex items-center gap-2 space-y-0">
                           <FormControl>
                             <Switch
+                        className={SERVICIOS_SWITCH}
                               checked={field.value.includes(c)}
                               onCheckedChange={(v) =>
                                 field.onChange(
@@ -865,6 +915,7 @@ const SeccionReglas: React.FC = () => {
                     <FormLabel>Prioridad (0–999)</FormLabel>
                     <FormControl>
                       <Input
+                            className={SERVICIOS_INPUT}
                         type="number"
                         min={0}
                         max={999}
@@ -883,6 +934,7 @@ const SeccionReglas: React.FC = () => {
                   <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
                       <Switch
+                        className={SERVICIOS_SWITCH}
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         aria-label="Regla activa"
@@ -892,15 +944,16 @@ const SeccionReglas: React.FC = () => {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
                 <Button
                   type="button"
                   variant="outline"
+                  className={SERVICIOS_BUTTON_OUTLINE}
                   onClick={() => setDialogo({ abierto: false })}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit" className={SERVICIOS_BUTTON_PRIMARY}>Guardar</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -988,7 +1041,7 @@ const SeccionDestinatarios: React.FC = () => {
       titulo="Destinatarios por correo"
       descripcion="Sin eventos seleccionados recibe todos; el filtro de categorías usa las categorías del módulo (vacío = todas)."
       acciones={
-        <Button size="sm" onClick={() => abrir()}>
+        <Button size="sm" onClick={() => abrir()} className={SERVICIOS_BUTTON_PRIMARY}>
           <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nuevo destinatario
         </Button>
       }
@@ -1024,7 +1077,7 @@ const SeccionDestinatarios: React.FC = () => {
             </TableRow>
           ) : (
             lista.map((d) => (
-              <TableRow key={d.id} className={cn("hover:bg-muted/50", !d.activo && "opacity-60")}>
+              <TableRow key={d.id} className={cn("border-white/[0.06] hover:bg-white/[0.04]", !d.activo && "opacity-60")}>
                 <TableCell className="font-medium">{d.nombre}</TableCell>
                 <TableCell className="text-sm">{d.email}</TableCell>
                 <TableCell className="text-sm">{d.area ?? "—"}</TableCell>
@@ -1055,10 +1108,10 @@ const SeccionDestinatarios: React.FC = () => {
       </Table>
 
       <Dialog open={dialogo.abierto} onOpenChange={(v) => setDialogo({ abierto: v })}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{dialogo.item ? "Editar destinatario" : "Nuevo destinatario"}</DialogTitle>
-            <DialogDescription>
+        <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-lg")}>
+          <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+            <DialogTitle className={SERVICIOS_DIALOG_TITLE}>{dialogo.item ? "Editar destinatario" : "Nuevo destinatario"}</DialogTitle>
+            <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
               Los destinatarios reciben los avisos por correo según los eventos marcados.
             </DialogDescription>
           </DialogHeader>
@@ -1072,7 +1125,7 @@ const SeccionDestinatarios: React.FC = () => {
                     <FormItem>
                       <FormLabel>Nombre *</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input className={SERVICIOS_INPUT} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1085,7 +1138,7 @@ const SeccionDestinatarios: React.FC = () => {
                     <FormItem>
                       <FormLabel>Área</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input className={SERVICIOS_INPUT} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1099,14 +1152,14 @@ const SeccionDestinatarios: React.FC = () => {
                   <FormItem>
                     <FormLabel>Correo *</FormLabel>
                     <FormControl>
-                      <Input placeholder="usuario@ejemplo.com" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="usuario@ejemplo.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <div>
-                <Label>Eventos</Label>
+                <Label className={SERVICIOS_LABEL}>Eventos</Label>
                 <p className="type-meta mb-1">
                   Sin selección recibe todos los eventos.
                 </p>
@@ -1123,6 +1176,7 @@ const SeccionDestinatarios: React.FC = () => {
                           </FormLabel>
                           <FormControl>
                             <Switch
+                        className={SERVICIOS_SWITCH}
                               checked={field.value.includes(e)}
                               onCheckedChange={() =>
                                 field.onChange(
@@ -1152,6 +1206,7 @@ const SeccionDestinatarios: React.FC = () => {
                   <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
                       <Switch
+                        className={SERVICIOS_SWITCH}
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         aria-label="Destinatario activo"
@@ -1161,15 +1216,16 @@ const SeccionDestinatarios: React.FC = () => {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
                 <Button
                   type="button"
                   variant="outline"
+                  className={SERVICIOS_BUTTON_OUTLINE}
                   onClick={() => setDialogo({ abierto: false })}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit" className={SERVICIOS_BUTTON_PRIMARY}>Guardar</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -1247,7 +1303,7 @@ const SeccionRemitentes: React.FC = () => {
       titulo="Remitentes"
       descripcion="Solo direcciones de dominios ya verificados en Resend. La API key vive únicamente en las variables de entorno del servidor, nunca en la base de datos."
       acciones={
-        <Button size="sm" onClick={() => abrir()}>
+        <Button size="sm" onClick={() => abrir()} className={SERVICIOS_BUTTON_PRIMARY}>
           <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nuevo remitente
         </Button>
       }
@@ -1282,7 +1338,7 @@ const SeccionRemitentes: React.FC = () => {
             </TableRow>
           ) : (
             lista.map((r) => (
-              <TableRow key={r.id} className={cn("hover:bg-muted/50", !r.activo && "opacity-60")}>
+              <TableRow key={r.id} className={cn("border-white/[0.06] hover:bg-white/[0.04]", !r.activo && "opacity-60")}>
                 <TableCell className="font-medium">{r.nombre}</TableCell>
                 <TableCell className="text-sm">{r.direccion}</TableCell>
                 <TableCell className="text-sm">{r.uso}</TableCell>
@@ -1305,10 +1361,10 @@ const SeccionRemitentes: React.FC = () => {
       </Table>
 
       <Dialog open={dialogo.abierto} onOpenChange={(v) => setDialogo({ abierto: v })}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{dialogo.item ? "Editar remitente" : "Nuevo remitente"}</DialogTitle>
-            <DialogDescription>
+        <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-md")}>
+          <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+            <DialogTitle className={SERVICIOS_DIALOG_TITLE}>{dialogo.item ? "Editar remitente" : "Nuevo remitente"}</DialogTitle>
+            <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
               La dirección debe pertenecer a un dominio verificado en Resend.
             </DialogDescription>
           </DialogHeader>
@@ -1321,7 +1377,7 @@ const SeccionRemitentes: React.FC = () => {
                   <FormItem>
                     <FormLabel>Nombre *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ej. TI la organización" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="Ej. TI la organización" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1334,7 +1390,7 @@ const SeccionRemitentes: React.FC = () => {
                   <FormItem>
                     <FormLabel>Dirección de envío *</FormLabel>
                     <FormControl>
-                      <Input placeholder="notificaciones@ejemplo.com" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="notificaciones@ejemplo.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1347,7 +1403,7 @@ const SeccionRemitentes: React.FC = () => {
                   <FormItem>
                     <FormLabel>Uso *</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input className={SERVICIOS_INPUT} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1360,6 +1416,7 @@ const SeccionRemitentes: React.FC = () => {
                   <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
                       <Switch
+                        className={SERVICIOS_SWITCH}
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         aria-label="Remitente activo"
@@ -1369,15 +1426,16 @@ const SeccionRemitentes: React.FC = () => {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
                 <Button
                   type="button"
                   variant="outline"
+                  className={SERVICIOS_BUTTON_OUTLINE}
                   onClick={() => setDialogo({ abierto: false })}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit">Guardar</Button>
+                <Button type="submit" className={SERVICIOS_BUTTON_PRIMARY}>Guardar</Button>
               </DialogFooter>
             </form>
           </Form>
@@ -1426,7 +1484,7 @@ const SeccionPlantillas: React.FC = () => {
       titulo="Plantillas"
       descripcion="Contenido textual con variables {{variable}}. El texto final se escapa (sin HTML libre) para prevenir inyección. Al eliminar la plantilla vuelve la predeterminada."
       acciones={
-        <Button size="sm" onClick={() => setDialogo({ abierto: true })}>
+        <Button size="sm" onClick={() => setDialogo({ abierto: true })} className={SERVICIOS_BUTTON_PRIMARY}>
           <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nueva plantilla
         </Button>
       }
@@ -1461,7 +1519,7 @@ const SeccionPlantillas: React.FC = () => {
             </TableRow>
           ) : (
             plantillas.map((p) => (
-              <TableRow key={p.id} className={cn("hover:bg-muted/50", !p.activo && "opacity-60")}>
+              <TableRow key={p.id} className={cn("border-white/[0.06] hover:bg-white/[0.04]", !p.activo && "opacity-60")}>
                 <TableCell className="text-sm">{ETIQUETAS_EVENTO[p.evento]}</TableCell>
                 <TableCell className="text-sm">
                   {p.canal === "email" ? "Correo" : "Slack"}
@@ -1561,10 +1619,10 @@ const EditorPlantilla = ({
 
   return (
     <Dialog open={abierto} onOpenChange={(v) => (v ? undefined : alCerrar())}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Plantilla de {canal === "email" ? "correo" : "Slack"}</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-2xl")}>
+        <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+          <DialogTitle className={SERVICIOS_DIALOG_TITLE}>Plantilla de {canal === "email" ? "correo" : "Slack"}</DialogTitle>
+          <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
             Usa variables entre dobles llaves; se sustituyen al enviar el aviso.
           </DialogDescription>
         </DialogHeader>
@@ -1579,13 +1637,13 @@ const EditorPlantilla = ({
                     <FormLabel>Evento</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                         {EVENTOS.map((e) => (
-                          <SelectItem key={e} value={e}>
+                          <SelectItem className={SERVICIOS_SELECT_ITEM} key={e} value={e}>
                             {ETIQUETAS_EVENTO[e]}
                           </SelectItem>
                         ))}
@@ -1603,13 +1661,13 @@ const EditorPlantilla = ({
                     <FormLabel>Canal</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="email">Correo</SelectItem>
-                        <SelectItem value="slack">Slack</SelectItem>
+                      <SelectContent className={SERVICIOS_SELECT_CONTENT}>
+                        <SelectItem className={SERVICIOS_SELECT_ITEM} value="email">Correo</SelectItem>
+                        <SelectItem className={SERVICIOS_SELECT_ITEM} value="slack">Slack</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -1624,7 +1682,7 @@ const EditorPlantilla = ({
                 <FormItem>
                   <FormLabel>Asunto (correo)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ej. {{nombre}} vence el {{vencimiento}}" {...field} />
+                    <Input className={SERVICIOS_INPUT} placeholder="Ej. {{nombre}} vence el {{vencimiento}}" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1637,7 +1695,7 @@ const EditorPlantilla = ({
                 <FormItem>
                   <FormLabel>Título (Slack)</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input className={SERVICIOS_INPUT} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1650,7 +1708,7 @@ const EditorPlantilla = ({
                 <FormItem>
                   <FormLabel>Cuerpo *</FormLabel>
                   <FormControl>
-                    <Textarea rows={8} {...field} />
+                    <Textarea className={SERVICIOS_TEXTAREA} rows={8} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1663,6 +1721,7 @@ const EditorPlantilla = ({
                 <FormItem className="flex items-center gap-2 space-y-0">
                   <FormControl>
                     <Switch
+                        className={SERVICIOS_SWITCH}
                       checked={field.value}
                       onCheckedChange={field.onChange}
                       aria-label="Plantilla activa"
@@ -1690,7 +1749,7 @@ const EditorPlantilla = ({
                 ))}
               </div>
               {canal === "email" && (
-                <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] p-3">
                   <p className="type-meta mb-2">
                     Vista previa del correo con datos de ejemplo
                     {cuerpo.trim()
@@ -1706,11 +1765,16 @@ const EditorPlantilla = ({
                 </div>
               )}
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={alCerrar}>
+            <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
+              <Button
+                type="button"
+                variant="outline"
+                className={SERVICIOS_BUTTON_OUTLINE}
+                onClick={alCerrar}
+              >
                 Cancelar
               </Button>
-              <Button type="submit">Guardar plantilla</Button>
+              <Button type="submit" className={SERVICIOS_BUTTON_PRIMARY}>Guardar plantilla</Button>
             </DialogFooter>
           </form>
         </Form>
@@ -1738,7 +1802,7 @@ const SeccionSlack: React.FC<{ config?: ConfigNotificaciones }> = ({ config }) =
       <EstadoCanal etiqueta="Canal Slack" activo={config?.canal_slack ?? true} />
       <EstadoCanal etiqueta="Webhook compartido del ITSM" activo />
     </div>
-    <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
+    <div className="space-y-2 rounded-lg border border-white/[0.08] bg-white/[0.02] p-3 text-sm text-slate-400">
       <p className="flex items-start gap-2">
         <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         Los reintentos manuales se disparan desde el centro de notificaciones (rol técnico o

@@ -63,6 +63,17 @@ import {
 import { ServiciosPage } from "@/components/servicios/ServiciosPage";
 import { ServiciosToolbar } from "@/components/servicios/ServiciosToolbar";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
+import {
+  SERVICIOS_BUTTON_GHOST,
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_CARD,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+  SERVICIOS_TAB_TRIGGER,
+  SERVICIOS_TABS_LIST,
+} from "@/components/servicios/serviciosStyles";
+import { cn } from "@/lib/utils";
 
 const EVENTOS: Array<EventoSubscripcion | "todos"> = [
   "todos",
@@ -175,7 +186,7 @@ const NotificacionesServicios: React.FC = () => {
       description="Historial de avisos por correo y Slack, con reintentos manuales."
       actions={
         isAdmin && (
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className={SERVICIOS_BUTTON_OUTLINE}>
             <Link to="/servicios/configuracion">
               <Settings className="mr-2 h-4 w-4" aria-hidden /> Configuración
             </Link>
@@ -184,19 +195,19 @@ const NotificacionesServicios: React.FC = () => {
       }
     >
       <Tabs defaultValue="envios">
-        <TabsList>
-          <TabsTrigger value="envios">
+        <TabsList className={SERVICIOS_TABS_LIST}>
+          <TabsTrigger value="envios" className={SERVICIOS_TAB_TRIGGER}>
             <BellRing className="mr-2 h-4 w-4" aria-hidden /> Envíos
           </TabsTrigger>
           {isAdmin && (
-            <TabsTrigger value="ejecuciones">
+            <TabsTrigger value="ejecuciones" className={SERVICIOS_TAB_TRIGGER}>
               <Clock className="mr-2 h-4 w-4" aria-hidden /> Ejecuciones programadas
             </TabsTrigger>
           )}
         </TabsList>
 
         <TabsContent value="envios" className="mt-4 space-y-4">
-          <div className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
+          <div className="grid gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.08] sm:grid-cols-3">
             {[
               {
                 etiqueta: "Fallidas",
@@ -214,7 +225,7 @@ const NotificacionesServicios: React.FC = () => {
                 punto: "h-1.5 w-1.5 rounded-full bg-emerald-500",
               },
             ].map((celda) => (
-              <div key={celda.etiqueta} className="bg-card px-4 py-3.5">
+              <div key={celda.etiqueta} className="bg-[#131722] px-4 py-3.5">
                 <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <span className={celda.punto} aria-hidden />
                   {celda.etiqueta}
@@ -264,12 +275,12 @@ const NotificacionesServicios: React.FC = () => {
             ]}
           >
             <Select value={evento} onValueChange={(v) => setEvento(v as EventoSubscripcion | "todos")}>
-              <SelectTrigger className="h-10 w-52" aria-label="Filtrar por evento">
+              <SelectTrigger className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-52")} aria-label="Filtrar por evento">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                 {EVENTOS.map((e) => (
-                  <SelectItem key={e} value={e}>
+                  <SelectItem key={e} value={e} className={SERVICIOS_SELECT_ITEM}>
                     {e === "todos" ? "Todos los eventos" : ETIQUETAS_EVENTO[e]}
                   </SelectItem>
                 ))}
@@ -277,12 +288,12 @@ const NotificacionesServicios: React.FC = () => {
             </Select>
 
             <Select value={canal} onValueChange={(v) => setCanal(v as CanalNotificacion | "todos")}>
-              <SelectTrigger className="h-10 w-40" aria-label="Filtrar por canal">
+              <SelectTrigger className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-44")} aria-label="Filtrar por canal">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                 {CANALES.map((c) => (
-                  <SelectItem key={c} value={c}>
+                  <SelectItem key={c} value={c} className={SERVICIOS_SELECT_ITEM}>
                     {c === "todos" ? "Todos los canales" : c === "email" ? "Correo (Resend)" : "Slack"}
                   </SelectItem>
                 ))}
@@ -293,12 +304,12 @@ const NotificacionesServicios: React.FC = () => {
               value={estado}
               onValueChange={(v) => setEstado(v as EstadoNotificacion | "todos")}
             >
-              <SelectTrigger className="h-10 w-44" aria-label="Filtrar por estado">
+              <SelectTrigger className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-48")} aria-label="Filtrar por estado">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                 {ESTADOS.map((e) => (
-                  <SelectItem key={e} value={e}>
+                  <SelectItem key={e} value={e} className={SERVICIOS_SELECT_ITEM}>
                     {e === "todos" ? "Todos los estados" : ETIQUETAS_NOTIFICACION[e]}
                   </SelectItem>
                 ))}
@@ -308,7 +319,7 @@ const NotificacionesServicios: React.FC = () => {
 
           <section
             aria-label="Historial de envíos"
-            className="overflow-hidden rounded-xl border bg-card"
+            className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
           >
             {isLoading ? (
               <div className="space-y-2 p-4">
@@ -334,6 +345,7 @@ const NotificacionesServicios: React.FC = () => {
                     <Button
                       variant="outline"
                       size="sm"
+                      className={SERVICIOS_BUTTON_OUTLINE}
                       onClick={() => {
                         setEvento("todos");
                         setCanal("todos");
@@ -366,12 +378,12 @@ const NotificacionesServicios: React.FC = () => {
                         const sub = Array.isArray(l.subscriptions) ? l.subscriptions[0] : l.subscriptions;
                         const reintentable = canEdit && l.estado === "fallido";
                         return (
-                          <TableRow key={l.id} className="hover:bg-muted/50">
+                          <TableRow key={l.id} className="border-white/[0.06] hover:bg-white/[0.04]">
                             <TableCell className="text-sm">{ETIQUETAS_EVENTO[l.evento]}</TableCell>
                             <TableCell className="text-sm">
                               {l.subscription_id ? (
                                 <Link
-                                  className="font-medium text-primary hover:underline"
+                                  className="font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
                                   to={`/servicios/suscripciones/${l.subscription_id}`}
                                 >
                                   {sub?.nombre ?? "Ver registro"}
@@ -410,6 +422,7 @@ const NotificacionesServicios: React.FC = () => {
                                   <Button
                                     size="sm"
                                     variant="ghost"
+                                    className={SERVICIOS_BUTTON_GHOST}
                                     onClick={() => void reintentar(l.id)}
                                     disabled={procesando === l.id}
                                     aria-label="Reintentar el envío"
@@ -441,7 +454,7 @@ const NotificacionesServicios: React.FC = () => {
                             <p className="text-sm font-medium">{ETIQUETAS_EVENTO[l.evento]}</p>
                             {l.subscription_id && (
                               <Link
-                                className="truncate text-xs text-primary"
+                                className="truncate text-xs text-indigo-400 hover:text-indigo-300"
                                 to={`/servicios/suscripciones/${l.subscription_id}`}
                               >
                                 {sub?.nombre ?? "Ver registro"}
@@ -461,6 +474,7 @@ const NotificacionesServicios: React.FC = () => {
                             <Button
                               size="sm"
                               variant="outline"
+                              className={SERVICIOS_BUTTON_OUTLINE}
                               onClick={() => void reintentar(l.id)}
                               disabled={procesando === l.id}
                             >
@@ -484,7 +498,7 @@ const NotificacionesServicios: React.FC = () => {
           </section>
 
           {!isLoading && totalCount > 0 && (
-            <Card>
+            <Card className={SERVICIOS_CARD}>
               <CardContent className="p-4">
                 <DataPagination
                   currentPage={page}
@@ -504,7 +518,7 @@ const NotificacionesServicios: React.FC = () => {
           <TabsContent value="ejecuciones" className="mt-4">
             <section
               aria-label="Ejecuciones programadas"
-              className="overflow-hidden rounded-xl border bg-card"
+              className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
             >
               {cargandoEjecuciones ? (
                 <div className="space-y-2 p-4">
@@ -535,7 +549,7 @@ const NotificacionesServicios: React.FC = () => {
                       </TableHeader>
                       <TableBody>
                         {ejecuciones.map((e) => (
-                          <TableRow key={e.id} className="hover:bg-muted/50">
+                          <TableRow key={e.id} className="border-white/[0.06] hover:bg-white/[0.04]">
                             <TableCell className="whitespace-nowrap text-sm tabular-nums">
                               {format(new Date(`${e.fecha_programada}T12:00:00`), "d MMM yyyy", {
                                 locale: es,

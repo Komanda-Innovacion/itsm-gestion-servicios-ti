@@ -39,6 +39,21 @@ import { cn } from "@/lib/utils";
 import { pagoSchema, type PagoFormValues } from "@/schemas/subscriptionSchemas";
 import { futuroVencimiento, formatearMoneda } from "@/services/subscriptionLogic";
 import { ETIQUETAS_PAGO, ETIQUETAS_PERIODICIDAD, type Suscripcion } from "@/types/subscription";
+import {
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_BUTTON_PRIMARY,
+  SERVICIOS_DIALOG_CONTENT,
+  SERVICIOS_DIALOG_DESCRIPTION,
+  SERVICIOS_DIALOG_FOOTER,
+  SERVICIOS_DIALOG_HEADER,
+  SERVICIOS_DIALOG_TITLE,
+  SERVICIOS_INPUT,
+  SERVICIOS_POPOVER,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+  SERVICIOS_TEXTAREA,
+} from "@/components/servicios/serviciosStyles";
 
 // ---------------------------------------------------------------------------
 // Registrar pago
@@ -74,10 +89,10 @@ export const RegistrarPagoDialog = ({
 
   return (
     <Dialog open={abierta} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Registrar pago</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-lg")}>
+        <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+          <DialogTitle className={SERVICIOS_DIALOG_TITLE}>Registrar pago</DialogTitle>
+          <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
             Registra un pago o renovación de {suscripcion.nombre}. El periodo se deduce de la
             periodicidad ({ETIQUETAS_PERIODICIDAD[suscripcion.periodicidad]}).
           </DialogDescription>
@@ -93,13 +108,13 @@ export const RegistrarPagoDialog = ({
                     <FormLabel>Estado</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                         {Object.entries(ETIQUETAS_PAGO).map(([v, lbl]) => (
-                          <SelectItem key={v} value={v}>
+                          <SelectItem key={v} value={v} className={SERVICIOS_SELECT_ITEM}>
                             {lbl}
                           </SelectItem>
                         ))}
@@ -127,7 +142,7 @@ export const RegistrarPagoDialog = ({
                   <FormItem>
                     <FormLabel>Importe</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" {...field} />
+                      <Input className={SERVICIOS_INPUT} type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -140,7 +155,7 @@ export const RegistrarPagoDialog = ({
                   <FormItem>
                     <FormLabel>Método de pago</FormLabel>
                     <FormControl>
-                      <Input placeholder="Tarjeta, transferencia…" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="Tarjeta, transferencia…" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -176,7 +191,7 @@ export const RegistrarPagoDialog = ({
                 <FormItem>
                   <FormLabel>Referencia / factura</FormLabel>
                   <FormControl>
-                    <Input placeholder="Nº de transacción o factura" {...field} />
+                    <Input className={SERVICIOS_INPUT} placeholder="Nº de transacción o factura" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -189,17 +204,22 @@ export const RegistrarPagoDialog = ({
                 <FormItem>
                   <FormLabel>Observaciones</FormLabel>
                   <FormControl>
-                    <Textarea rows={2} {...field} />
+                    <Textarea className={SERVICIOS_TEXTAREA} rows={2} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
+              <Button
+                type="button"
+                variant="outline"
+                className={SERVICIOS_BUTTON_OUTLINE}
+                onClick={() => onOpenChange(false)}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={enviando}>
+              <Button type="submit" disabled={enviando} className={SERVICIOS_BUTTON_PRIMARY}>
                 {enviando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Registrar
               </Button>
             </DialogFooter>
@@ -247,37 +267,45 @@ export const RenovarDialog = ({
 
   return (
     <Dialog open={abierta} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Renovar {suscripcion.nombre}</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-md")}>
+        <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+          <DialogTitle className={SERVICIOS_DIALOG_TITLE}>Renovar {suscripcion.nombre}</DialogTitle>
+          <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
             Confirma la renovación para recalcular el vencimiento. El pago correspondiente se
             registra de forma separada en el historial.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <label className="text-sm font-medium">Inicio del nuevo periodo</label>
+          <label className="text-sm font-medium text-slate-300">Inicio del nuevo periodo</label>
           <DatePickerSolo value={desde} onChange={setDesde} />
-          <div className="rounded-md border bg-muted/40 p-3 text-sm">
+          <div className="rounded-md border border-white/[0.08] bg-white/[0.03] p-3 text-sm text-slate-300">
             <p>
               Nuevo vencimiento:{" "}
-              <strong>
+              <strong className="tabular-nums text-slate-100">
                 {format(new Date(`${preview.nuevo}T12:00:00`), "d 'de' MMMM 'de' yyyy", {
                   locale: es,
                 })}
               </strong>
             </p>
-            <p className="text-muted-foreground">
+            <p className="tabular-nums text-slate-400">
               Periodicidad: {ETIQUETAS_PERIODICIDAD[suscripcion.periodicidad]} · Importe:{" "}
               {preview.importe}
             </p>
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
+          <Button
+            variant="outline"
+            className={SERVICIOS_BUTTON_OUTLINE}
+            onClick={() => onOpenChange(false)}
+          >
             Cancelar
           </Button>
-          <Button onClick={() => onConfirmar(desde)} disabled={enviando}>
+          <Button
+            onClick={() => onConfirmar(desde)}
+            disabled={enviando}
+            className={SERVICIOS_BUTTON_PRIMARY}
+          >
             {enviando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Confirmar renovación
           </Button>
         </DialogFooter>
@@ -303,7 +331,7 @@ export const DatePickerField = ({
   value?: string;
   onChange: (v: string) => void;
 }) => (
-  <Input
+  <Input className={SERVICIOS_INPUT}
     type="date"
     value={value ?? ""}
     onChange={(event) => onChange(event.target.value || FECHA_NULA)}
@@ -324,14 +352,19 @@ export const DatePickerSolo = ({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={cn("w-full justify-start font-normal", !value && "text-muted-foreground")}
+          className={cn(
+            SERVICIOS_BUTTON_OUTLINE,
+            "w-full justify-start font-normal tabular-nums",
+            !value && "text-slate-500",
+          )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
           {value ? format(new Date(`${value}T12:00:00`), "dd/MM/yyyy") : "Seleccionar fecha"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className={cn(SERVICIOS_POPOVER, "w-auto p-0")} align="start">
         <Calendar
+          className="text-slate-100"
           mode="single"
           selected={value ? new Date(`${value}T12:00:00`) : undefined}
           onSelect={(d) => {

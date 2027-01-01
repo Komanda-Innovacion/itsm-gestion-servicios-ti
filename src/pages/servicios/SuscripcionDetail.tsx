@@ -82,6 +82,17 @@ import {
 import { ServiciosPage, ServiciosCard } from "@/components/servicios/ServiciosPage";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
 import { VencimientoChip } from "@/components/servicios/Vencimiento";
+import {
+  SERVICIOS_BUTTON_GHOST,
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_BUTTON_PRIMARY,
+  SERVICIOS_DIALOG_CONTENT,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+  SERVICIOS_SURFACE,
+} from "@/components/servicios/serviciosStyles";
+import { cn } from "@/lib/utils";
 
 const SuscripcionDetail: React.FC = () => {
   const { id } = useParams();
@@ -264,11 +275,13 @@ const SuscripcionDetail: React.FC = () => {
 
   if (isLoading || !sub || !resumen) {
     return (
-      <div className="container mx-auto space-y-4 p-4 md:p-6">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-64 w-full rounded-xl" />
-      </div>
+      <section className={SERVICIOS_SURFACE}>
+        <div className="container mx-auto space-y-4">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-10 w-72" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </div>
+      </section>
     );
   }
 
@@ -296,7 +309,7 @@ const SuscripcionDetail: React.FC = () => {
       actions={
         <>
           {sub.url_panel && (
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="ghost" size="sm" className={SERVICIOS_BUTTON_GHOST}>
               <a href={sub.url_panel} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-2 h-4 w-4" aria-hidden /> Abrir panel
               </a>
@@ -304,15 +317,24 @@ const SuscripcionDetail: React.FC = () => {
           )}
           {canEdit && (
             <>
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className={SERVICIOS_BUTTON_OUTLINE}>
                 <Link to={`/servicios/suscripciones/${sub.id}/editar`}>
                   <Pencil className="mr-2 h-4 w-4" aria-hidden /> Editar
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setDialogoRenovar(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={SERVICIOS_BUTTON_OUTLINE}
+                onClick={() => setDialogoRenovar(true)}
+              >
                 <RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Renovar
               </Button>
-              <Button size="sm" onClick={() => setDialogoPago(true)}>
+              <Button
+                size="sm"
+                className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+                onClick={() => setDialogoPago(true)}
+              >
                 <Wallet className="mr-2 h-4 w-4" aria-hidden /> Registrar pago
               </Button>
             </>
@@ -321,27 +343,27 @@ const SuscripcionDetail: React.FC = () => {
       }
     >
       {/* Banda de estado: la primera pregunta es «¿en qué situación está?» */}
-      <section className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
-        <div className="bg-card px-4 py-3.5">
+      <section className="grid gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.08] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="bg-[#131722] px-4 py-3.5">
           <span className="text-xs font-medium text-muted-foreground">Estado</span>
           <div className="mt-1.5">
             <EstadoSuscripcionBadge estado={resumen.estado} />
           </div>
         </div>
-        <div className="bg-card px-4 py-3.5">
+        <div className="bg-[#131722] px-4 py-3.5">
           <span className="text-xs font-medium text-muted-foreground">Próximo vencimiento</span>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium tabular-nums">{fechaCorta(fechaClave)}</span>
             <VencimientoChip hoy={resumen.hoy} fecha={fechaClave} />
           </div>
         </div>
-        <div className="bg-card px-4 py-3.5">
+        <div className="bg-[#131722] px-4 py-3.5">
           <span className="text-xs font-medium text-muted-foreground">Gasto mensual equivalente</span>
           <span className="mt-1.5 block text-lg font-semibold leading-none tabular-nums">
             {formatearMoneda(resumen.mes, sub.moneda)}
           </span>
         </div>
-        <div className="bg-card px-4 py-3.5">
+        <div className="bg-[#131722] px-4 py-3.5">
           <span className="text-xs font-medium text-muted-foreground">Último pago</span>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {ultimoPago ? (
@@ -370,7 +392,7 @@ const SuscripcionDetail: React.FC = () => {
               valor={
                 sub.url_panel ? (
                   <a
-                    className="break-all text-primary hover:underline"
+                    className="break-all text-indigo-400 hover:text-indigo-300 hover:underline"
                     href={sub.url_panel}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -440,6 +462,7 @@ const SuscripcionDetail: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
+                className={SERVICIOS_BUTTON_OUTLINE}
                 onClick={() =>
                   setConfirmarAccion({
                     estado: "suspendida",
@@ -454,6 +477,7 @@ const SuscripcionDetail: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
+                className={SERVICIOS_BUTTON_OUTLINE}
                 onClick={() =>
                   setConfirmarAccion({
                     estado: "activa",
@@ -468,7 +492,10 @@ const SuscripcionDetail: React.FC = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:text-destructive"
+                className={cn(
+                  SERVICIOS_BUTTON_GHOST,
+                  "text-rose-400 hover:bg-rose-500/10 hover:text-rose-300",
+                )}
                 onClick={() =>
                   setConfirmarAccion({
                     estado: "cancelada",
@@ -483,7 +510,7 @@ const SuscripcionDetail: React.FC = () => {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+          <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-4">
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4" aria-hidden /> Responsable interno
             </span>
@@ -491,15 +518,15 @@ const SuscripcionDetail: React.FC = () => {
               value={sub.responsable_id ?? "sin"}
               onValueChange={(v) => v !== "sin" && doCambiarResponsable.mutate(v)}
             >
-              <SelectTrigger className="w-64" aria-label="Cambiar responsable">
+              <SelectTrigger className={cn(SERVICIOS_SELECT_TRIGGER, "w-64")} aria-label="Cambiar responsable">
                 <SelectValue placeholder="Selecciona un responsable" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sin" disabled>
+              <SelectContent className={SERVICIOS_SELECT_CONTENT}>
+                <SelectItem value="sin" disabled className={SERVICIOS_SELECT_ITEM}>
                   Selecciona un responsable…
                 </SelectItem>
                 {(responsables ?? []).map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
+                  <SelectItem key={r.id} value={r.id} className={SERVICIOS_SELECT_ITEM}>
                     {r.full_name || r.username}
                   </SelectItem>
                 ))}
@@ -532,7 +559,7 @@ const SuscripcionDetail: React.FC = () => {
             descripcion="Registra el primer pago para llevar el historial de este servicio."
             accion={
               canEdit && (
-                <Button size="sm" onClick={() => setDialogoPago(true)}>
+                <Button size="sm" className={SERVICIOS_BUTTON_PRIMARY} onClick={() => setDialogoPago(true)}>
                   Registrar pago
                 </Button>
               )
@@ -555,7 +582,7 @@ const SuscripcionDetail: React.FC = () => {
                 </TableHeader>
                 <TableBody>
                   {pagos.map((p) => (
-                    <TableRow key={p.id} className="hover:bg-muted/50">
+                    <TableRow key={p.id} className="border-white/[0.06] hover:bg-white/[0.04]">
                       <TableCell>
                         <EstadoPagoBadge estado={p.pago_status} />
                       </TableCell>
@@ -573,7 +600,7 @@ const SuscripcionDetail: React.FC = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         {canEdit && p.pago_status === "pendiente" && (
-                          <Button size="sm" variant="ghost" onClick={() => void marcarPagado(p.id)}>
+                          <Button size="sm" variant="ghost" className={SERVICIOS_BUTTON_GHOST} onClick={() => void marcarPagado(p.id)}>
                             Marcar pagado
                           </Button>
                         )}
@@ -602,7 +629,7 @@ const SuscripcionDetail: React.FC = () => {
                       {formatearMoneda(Number(p.importe), p.moneda)}
                     </span>
                     {canEdit && p.pago_status === "pendiente" && (
-                      <Button size="sm" variant="outline" onClick={() => void marcarPagado(p.id)}>
+                      <Button size="sm" variant="outline" className={SERVICIOS_BUTTON_OUTLINE} onClick={() => void marcarPagado(p.id)}>
                         Marcar pagado
                       </Button>
                     )}
@@ -632,15 +659,19 @@ const SuscripcionDetail: React.FC = () => {
         open={Boolean(confirmarAccion)}
         onOpenChange={(v) => !v && setConfirmarAccion(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-lg")}>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar cambio de estado</AlertDialogTitle>
             <AlertDialogDescription>{confirmarAccion?.texto}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className={SERVICIOS_BUTTON_OUTLINE}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className={confirmarAccion?.destructivo ? "bg-destructive hover:bg-destructive/90" : undefined}
+              className={
+                confirmarAccion?.destructivo
+                  ? "bg-rose-600 text-white hover:bg-rose-500"
+                  : SERVICIOS_BUTTON_PRIMARY
+              }
               onClick={() => confirmarAccion && doCambiarEstado.mutate(confirmarAccion.estado)}
             >
               Confirmar
@@ -660,7 +691,7 @@ function Fila({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode })
   return (
     <div className="grid grid-cols-1 gap-0.5 border-b py-2.5 last:border-b-0 sm:grid-cols-3 sm:gap-3">
       <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
-      <dd className="min-w-0 break-words text-sm font-medium sm:col-span-2">{valor}</dd>
+      <dd className="min-w-0 break-words text-sm font-medium tabular-nums sm:col-span-2">{valor}</dd>
     </div>
   );
 }

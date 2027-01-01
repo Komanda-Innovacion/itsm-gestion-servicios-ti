@@ -26,7 +26,7 @@ import { formatearMoneda } from "@/services/subscriptionLogic";
 import type { EstadisticasSuscripciones } from "@/services/subscriptionStatsService";
 
 const MONEDA = (importe: number) => formatearMoneda(importe, "MXN");
-const COLOR_PRIMARIO = "hsl(var(--primary))";
+const COLOR_PRIMARIO = "#6366F1";
 const COLOR_EJE = "hsl(var(--muted-foreground))";
 const COLOR_REJILLA = "hsl(var(--border))";
 
@@ -39,7 +39,7 @@ interface TooltipDatos {
 const TooltipContenido = ({ active, payload, label }: TooltipDatos) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
+    <div className="ki-portal rounded-lg border border-white/[0.08] bg-[#171C2A] px-3 py-2 text-xs text-slate-100 shadow-2xl shadow-black/60">
       <p className="font-medium">{label}</p>
       <p className="tabular-nums text-muted-foreground">{MONEDA(Number(payload[0].value ?? 0))}</p>
     </div>
@@ -61,9 +61,9 @@ export const ServiciosDistribucion = ({
   return (
     <section
       aria-label="Gasto mensual por categoría"
-      className="flex h-full flex-col overflow-hidden rounded-xl border bg-card"
+      className="flex h-full flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
     >
-      <header className="border-b px-4 py-3">
+      <header className="border-b border-white/[0.06] px-4 py-3">
         <h2 className="type-section-title">Gasto mensual por categoría</h2>
         <p className="type-meta mt-1">
           Sólo servicios en vigor (excluye cancelados y suspendidos).
@@ -92,7 +92,7 @@ export const ServiciosDistribucion = ({
                     aria-label={`${c.nombre}: ${MONEDA(c.valor)}`}
                   >
                     <div
-                      className="h-full rounded-full bg-primary"
+                      className="h-full rounded-full bg-indigo-500"
                       style={{ width: `${Math.max(pct, 2)}%` }}
                     />
                   </div>
@@ -128,9 +128,9 @@ export const ServiciosCharts = ({
     <div className="grid gap-4 lg:grid-cols-2">
       <section
         aria-label="Gasto mensual por proveedor"
-        className="flex flex-col overflow-hidden rounded-xl border bg-card"
+        className="flex flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
       >
-        <header className="border-b px-4 py-3">
+        <header className="border-b border-white/[0.06] px-4 py-3">
           <h2 className="type-section-title">Top proveedores</h2>
           <p className="type-meta mt-1">Mayor compromiso mensual equivalente.</p>
         </header>
@@ -181,9 +181,9 @@ export const ServiciosCharts = ({
 
       <section
         aria-label="Evolución del gasto pagado"
-        className="flex flex-col overflow-hidden rounded-xl border bg-card"
+        className="flex flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
       >
-        <header className="border-b px-4 py-3">
+        <header className="border-b border-white/[0.06] px-4 py-3">
           <h2 className="type-section-title">Evolución del gasto pagado</h2>
           <p className="type-meta mt-1">
             Suma de pagos realizados por mes (últimos 12 meses).

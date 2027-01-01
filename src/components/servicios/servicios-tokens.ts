@@ -8,26 +8,26 @@
  */
 
 export const TINTE = {
-  ok: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  aviso: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  critico: "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-400",
-  peligro: "border-destructive/30 bg-destructive/10 text-destructive",
-  info: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  violeta: "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400",
-  neutro: "border-border bg-muted text-muted-foreground",
+  ok: "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
+  aviso: "border-amber-500/20 bg-amber-500/10 text-amber-300",
+  critico: "border-orange-500/20 bg-orange-500/10 text-orange-300",
+  peligro: "border-rose-500/20 bg-rose-500/10 text-rose-300",
+  info: "border-sky-500/20 bg-sky-500/10 text-sky-300",
+  violeta: "border-violet-500/20 bg-violet-500/10 text-violet-300",
+  neutro: "border-white/10 bg-white/[0.06] text-slate-300",
 } as const;
 
 export type Tinte = keyof typeof TINTE;
 
 /** Color del punto de estado (mismo lenguaje visual que los badges). */
 export const PUNTO = {
-  ok: "bg-emerald-500",
-  aviso: "bg-amber-500",
-  critico: "bg-orange-500",
-  peligro: "bg-destructive",
-  info: "bg-sky-500",
-  violeta: "bg-violet-500",
-  neutro: "bg-muted-foreground",
+  ok: "bg-emerald-400",
+  aviso: "bg-amber-400",
+  critico: "bg-orange-400",
+  peligro: "bg-rose-400",
+  info: "bg-sky-400",
+  violeta: "bg-violet-400",
+  neutro: "bg-slate-400",
 } as const;
 
 export type Punto = keyof typeof PUNTO;

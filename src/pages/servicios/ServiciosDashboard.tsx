@@ -19,6 +19,7 @@ import { ServiciosPage } from "@/components/servicios/ServiciosPage";
 import { AvisoNotificaciones, ServiciosResumen } from "@/components/dashboard/servicios/ServiciosResumen";
 import { AgendaVencimientos } from "@/components/dashboard/servicios/AgendaVencimientos";
 import { ServiciosCharts, ServiciosDistribucion } from "@/components/dashboard/servicios/ServiciosCharts";
+import { SERVICIOS_BUTTON_OUTLINE } from "@/components/servicios/serviciosStyles";
 
 const queryKeyStats = ["subscriptionStats"] as const;
 
@@ -55,13 +56,13 @@ const ServiciosDashboard: React.FC = () => {
       description="Suscripciones, contratos, dominios, licencias y servicios recurrentes."
       actions={
         <>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className={SERVICIOS_BUTTON_OUTLINE}>
             <Link to="/servicios/notificaciones">
               <BellRing className="mr-2 h-4 w-4" aria-hidden /> Notificaciones
             </Link>
           </Button>
           {isAdmin && (
-            <Button variant="outline" size="sm" onClick={ejecutarCiclo}>
+            <Button variant="outline" size="sm" className={SERVICIOS_BUTTON_OUTLINE} onClick={ejecutarCiclo}>
               <RefreshCw className="mr-2 h-4 w-4" aria-hidden /> Ejecutar ciclo ahora
             </Button>
           )}

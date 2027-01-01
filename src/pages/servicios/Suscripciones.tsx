@@ -51,6 +51,13 @@ import { ServiciosPage } from "@/components/servicios/ServiciosPage";
 import { ServiciosToolbar } from "@/components/servicios/ServiciosToolbar";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
 import { FechaVencimiento } from "@/components/servicios/Vencimiento";
+import {
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+} from "@/components/servicios/serviciosStyles";
+import { cn } from "@/lib/utils";
 
 const ESTADOS_FILTRO: Array<EstadoSuscripcion | "todos"> = [
   "todos",
@@ -177,7 +184,11 @@ const Suscripciones: React.FC = () => {
       description="Dominios, hosting, licencias, SaaS, cloud y demás servicios recurrentes."
       actions={
         canEdit && (
-          <Button asChild size="sm">
+          <Button
+            asChild
+            size="sm"
+            className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+          >
             <Link to="/servicios/suscripciones/nuevo">
               <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nueva suscripción
             </Link>
@@ -206,12 +217,15 @@ const Suscripciones: React.FC = () => {
             setParams(next, { replace: true });
           }}
         >
-          <SelectTrigger className="h-10 w-48" aria-label="Filtrar por estado">
+          <SelectTrigger
+            className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-52")}
+            aria-label="Filtrar por estado"
+          >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={SERVICIOS_SELECT_CONTENT}>
             {ESTADOS_FILTRO.map((e) => (
-              <SelectItem key={e} value={e}>
+              <SelectItem key={e} value={e} className={SERVICIOS_SELECT_ITEM}>
                 {e === "todos" ? "Todos los estados" : ETIQUETAS_ESTADO[e]}
               </SelectItem>
             ))}
@@ -219,13 +233,18 @@ const Suscripciones: React.FC = () => {
         </Select>
 
         <Select value={categoriaId} onValueChange={setCategoriaId}>
-          <SelectTrigger className="h-10 w-44" aria-label="Filtrar por categoría">
+          <SelectTrigger
+            className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-52")}
+            aria-label="Filtrar por categoría"
+          >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todas">Todas las categorías</SelectItem>
+          <SelectContent className={SERVICIOS_SELECT_CONTENT}>
+            <SelectItem value="todas" className={SERVICIOS_SELECT_ITEM}>
+              Todas las categorías
+            </SelectItem>
             {(categorias ?? []).map((c) => (
-              <SelectItem key={c.id} value={c.id}>
+              <SelectItem key={c.id} value={c.id} className={SERVICIOS_SELECT_ITEM}>
                 {c.nombre}
               </SelectItem>
             ))}
@@ -233,13 +252,18 @@ const Suscripciones: React.FC = () => {
         </Select>
 
         <Select value={proveedorId} onValueChange={setProveedorId}>
-          <SelectTrigger className="h-10 w-44" aria-label="Filtrar por proveedor">
+          <SelectTrigger
+            className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-56")}
+            aria-label="Filtrar por proveedor"
+          >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos los proveedores</SelectItem>
+          <SelectContent className={SERVICIOS_SELECT_CONTENT}>
+            <SelectItem value="todos" className={SERVICIOS_SELECT_ITEM}>
+              Todos los proveedores
+            </SelectItem>
             {(proveedores ?? []).map((p) => (
-              <SelectItem key={p.id} value={p.id}>
+              <SelectItem key={p.id} value={p.id} className={SERVICIOS_SELECT_ITEM}>
                 {p.nombre}
               </SelectItem>
             ))}
@@ -249,7 +273,7 @@ const Suscripciones: React.FC = () => {
 
       <section
         aria-label="Catálogo de suscripciones"
-        className="overflow-hidden rounded-xl border bg-card"
+        className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
       >
         {isLoading ? (
           <div className="space-y-2 p-4">
@@ -272,12 +296,21 @@ const Suscripciones: React.FC = () => {
             }
             accion={
               hayFiltros ? (
-                <Button variant="outline" size="sm" onClick={limpiar}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={SERVICIOS_BUTTON_OUTLINE}
+                  onClick={limpiar}
+                >
                   Limpiar filtros
                 </Button>
               ) : (
                 canEdit && (
-                  <Button asChild size="sm">
+                  <Button
+                    asChild
+                    size="sm"
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+                  >
                     <Link to="/servicios/suscripciones/nuevo">Registrar suscripción</Link>
                   </Button>
                 )
@@ -308,11 +341,11 @@ const Suscripciones: React.FC = () => {
                       : s.subscription_providers;
                     const importeMes = gastoMensualEquivalente(s);
                     return (
-                      <TableRow key={s.id} className="hover:bg-muted/50">
+                      <TableRow key={s.id} className="border-white/[0.06] hover:bg-white/[0.04]">
                         <TableCell>
                           <Link
                             to={`/servicios/suscripciones/${s.id}`}
-                            className="font-medium text-primary hover:underline"
+                            className="font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
                           >
                             {s.nombre}
                           </Link>
@@ -358,7 +391,7 @@ const Suscripciones: React.FC = () => {
                   <li key={s.id}>
                     <Link
                       to={`/servicios/suscripciones/${s.id}`}
-                      className="block px-4 py-3 transition-colors hover:bg-muted/50"
+                      className="block px-4 py-3 transition-colors hover:bg-white/[0.04]"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
