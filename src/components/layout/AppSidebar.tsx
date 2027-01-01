@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowLeft,
   LayoutDashboard,
   PlusCircle,
   ShoppingCart,
@@ -74,6 +75,13 @@ import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { usePlatformIdentity } from "@/hooks/usePlatformIdentity";
 import { useModules } from "@/hooks/useModules";
 import { useUbicacionApp } from "@/contexts/LocationContext";
+import {
+  filterSettingsTabs,
+  getSettingsTabFromLocation,
+  getSettingsTabs,
+  groupSettingsTabs,
+  resolveSettingsTab,
+} from "@/components/settings/settingsNavigation";
 
 type NavItem = {
   title: string;
@@ -229,6 +237,8 @@ const AppSidebar: React.FC = () => {
   const { isAdmin, isTechnician, isAuditor, isOwner, canEdit, canViewAudit, user, profile } =
     useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
   const { data: portalIdentity } = usePortalIdentity();
   const { data: platformIdentity } = usePlatformIdentity();
@@ -620,6 +630,165 @@ const AppSidebar: React.FC = () => {
   const hayItemsSistema =
     (isOwner && estaHabilitado("herramientas-owner")) || isAdmin || canViewAudit;
 
+  const esRutaConfiguracion =
+    location.pathname === "/configuracion" || location.pathname.startsWith("/configuracion/");
+
+  if (esRutaConfiguracion) {
+    const visibleSettingsTabs = getSettingsTabs({ isAdmin, canViewAudit, isOwner }).filter(
+      (tab) => tab.show,
+    );
+    const settingsQuery = searchParams.get("q") ?? "";
+    const activeSettingsTab = resolveSettingsTab(
+      getSettingsTabFromLocation(searchParams, location.hash),
+      visibleSettingsTabs,
+    );
+    const groupedSettingsTabs = groupSettingsTabs(
+      filterSettingsTabs(visibleSettingsTabs, settingsQuery),
+    );
+
+    const settingsTabUrl = (tabValue: string) => {
+      const next = new URLSearchParams(searchParams);
+      next.set("tab", tabValue);
+      next.delete("q");
+      return `/configuracion?${next.toString()}`;
+    };
+
+    const volverAKomanda = () => {
+      if (isMobile) setOpenMobile(false);
+      if (location.key !== "default") navigate(-1);
+      else navigate("/");
+    };
+
+    return (
+      <Sidebar collapsible="icon">
+        <SidebarHeader className="flex-col items-stretch gap-1 border-b border-sidebar-border px-3 py-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
+          <div className="flex items-center justify-between gap-1">
+            <button
+              type="button"
+              onClick={volverAKomanda}
+              className="mb-4 flex items-center gap-2 text-xs font-medium text-slate-400 transition-colors hover:text-white group-data-[collapsible=icon]:justify-center"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="group-data-[collapsible=icon]:hidden">Volver a Komanda</span>
+            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleToggleSidebar}
+                  aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}
+                  className="h-7 w-7 min-w-0 shrink-0 rounded-lg p-0 text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+                >
+                  {colapsado ? (
+                    <PanelLeftOpen className="h-4 w-4" />
+                  ) : (
+                    <PanelLeftClose className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                {colapsado ? "Expandir menú" : "Colapsar menú"}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+          <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:justify-center">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-400">
+              <Settings className="h-4 w-4" />
+            </div>
+            <span className="truncate text-sm font-semibold tracking-tight text-slate-100 group-data-[collapsible=icon]:hidden">
+              Configuración
+            </span>
+          </div>
+        </SidebarHeader>
+
+        <SidebarContent className="gap-0 overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2">
+            {groupedSettingsTabs.length === 0 ? (
+              <p className="px-3 py-4 text-xs text-slate-500">
+                Sin resultados para “{settingsQuery}”. Prueba con “checklist”, “email” o
+                “usuarios”.
+              </p>
+            ) : (
+              groupedSettingsTabs.map(({ group, tabs: groupTabs }) => (
+                <SidebarGroup key={group} className="p-2 py-1">
+                  <SidebarGroupLabel className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 group-data-[collapsible=icon]:hidden">
+                    <Link
+                      to={settingsTabUrl(groupTabs[0].value)}
+                      onClick={handleNavClick}
+                      className={
+                        groupTabs.some((tab) => tab.value === activeSettingsTab)
+                          ? "block w-full text-indigo-300 transition-colors hover:text-indigo-200"
+                          : "block w-full transition-colors hover:text-slate-300"
+                      }
+                    >
+                      {group}
+                    </Link>
+                  </SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu className="gap-0.5">
+                      {groupTabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = activeSettingsTab === tab.value;
+                        return (
+                          <SidebarMenuItem key={tab.value}>
+                            <SidebarMenuButton
+                              asChild
+                              tooltip={tab.hint}
+                              className={`h-8 rounded-lg text-[13px] [&>svg]:text-current ${
+                                active
+                                  ? "bg-indigo-500/10 font-medium text-indigo-400 rounded-lg"
+                                  : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100"
+                              }`}
+                            >
+                              <Link
+                                to={settingsTabUrl(tab.value)}
+                                onClick={handleNavClick}
+                                aria-current={active ? "page" : undefined}
+                              >
+                                <Icon className="h-4 w-4 shrink-0" />
+                                <span className="truncate">{tab.label}</span>
+                              </Link>
+                            </SidebarMenuButton>
+                          </SidebarMenuItem>
+                        );
+                      })}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              ))
+            )}
+          </div>
+        </SidebarContent>
+
+        <SidebarFooter className="border-t border-sidebar-border p-2">
+          <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+            <Avatar className="h-8 w-8 shrink-0 ring-2 ring-indigo-500/20">
+              <AvatarImage src={profile?.avatar_url} />
+              <AvatarFallback>{initials}</AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col overflow-hidden text-[13px] group-data-[collapsible=icon]:hidden">
+              <span className="truncate font-medium text-slate-200">{displayName}</span>
+              <span className="truncate text-[11px] text-slate-500">
+                {isOwner
+                  ? "Propietario"
+                  : isAdmin
+                    ? "Administrador"
+                    : isAuditor
+                      ? "Auditor"
+                      : isTechnician
+                        ? "Técnico"
+                        : "Usuario"}
+              </span>
+            </div>
+          </div>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+    );
+  }
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 flex-row items-center justify-between gap-1 border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1.5">
@@ -636,7 +805,7 @@ const AppSidebar: React.FC = () => {
               <span className="truncate text-sm font-semibold tracking-tight text-slate-100">
                 Komanda
               </span>
-              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V4.08</span>
+              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V4.09</span>
             </div>
             <span className="truncate text-[11px] leading-tight text-slate-500">
               {subtituloMarca}

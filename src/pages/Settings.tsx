@@ -16,7 +16,6 @@ import {
   Key,
   Monitor,
   Building2,
-  Truck,
   Wrench,
   Users,
   Headset,
@@ -25,17 +24,19 @@ import {
   XCircle,
   RefreshCw,
   Mail,
-  Brain,
   ClipboardList,
   Search,
   LifeBuoy,
   BarChart3,
-  Bot,
-  LayoutGrid,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import "@/components/intelligence-dashboard/intelligence.css";
-import { cn } from "@/lib/utils";
+import {
+  DEFAULT_SETTINGS_TAB,
+  getSettingsTabFromLocation,
+  getSettingsTabs,
+  resolveSettingsTab,
+} from "@/components/settings/settingsNavigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -192,163 +193,8 @@ const fetchLoginHistory = async () => {
   return data || [];
 };
 
-// Tab configuration — Reportes Diarios y Resumen semanal son módulos distintos y se mantienen separados
-// owner = admin + AI Playground: las pestañas repiten la matriz de isAdmin;
-// las restricciones sensibles a owner (roles de usuario) se aplican más abajo.
-const getTabConfig = (isAdmin: boolean, canViewAudit: boolean, isOwner: boolean) => [
-  {
-    value: "platform-identity",
-    label: "Identidad de la plataforma",
-    icon: Building2,
-    show: isAdmin,
-    hint: "Nombre, logotipos y tema predeterminado",
-  },
-  {
-    value: "modules",
-    label: "Módulos",
-    icon: LayoutGrid,
-    show: isAdmin,
-    hint: "Habilitar o deshabilitar módulos del sistema",
-  },
-  {
-    value: "ticket-emails",
-    label: "Correos de tickets",
-    icon: Mail,
-    show: isAdmin,
-    hint: "Recepción, respuesta y cierre",
-  },
-  {
-    value: "equipment",
-    label: "Tipos de Equipo",
-    icon: Monitor,
-    show: isAdmin || canViewAudit,
-    hint: "Catálogo de equipos",
-  },
-  {
-    value: "business",
-    label: "Unidades de Negocio",
-    icon: Building2,
-    show: isAdmin || canViewAudit,
-    hint: "Organización",
-  },
-  {
-    value: "supplier",
-    label: "Proveedores",
-    icon: Truck,
-    show: isAdmin || canViewAudit,
-    hint: "Directorio",
-  },
-  { value: "maintenance", label: "Mantenimiento", icon: Wrench, show: isAdmin, hint: "Plantillas" },
-  {
-    value: "activity-reports",
-    label: "Plantillas diarias",
-    icon: ClipboardList,
-    show: isAdmin,
-    hint: "Checklist del reporte diario",
-  },
-  {
-    value: "users",
-    label: "Usuarios",
-    icon: Users,
-    show: isAdmin || canViewAudit || isOwner,
-    hint: "Roles y accesos",
-  },
-  {
-    value: "helpdesk",
-    label: "Help Desk",
-    icon: Headset,
-    show: isAdmin || canViewAudit,
-    hint: "Categorías y clientes",
-  },
-  { value: "facturas", label: "Facturas", icon: Mail, show: isAdmin, hint: "Destinatarios email" },
-  {
-    value: "weekly-summary",
-    label: "Resumen ITSM email",
-    icon: ClipboardList,
-    show: isAdmin,
-    hint: "Semanal (lunes) y mensual (día 1), 07:00",
-  },
-  {
-    value: "ai-providers",
-    label: "Proveedores IA",
-    icon: Bot,
-    show: isAdmin,
-    hint: "OpenAI, Anthropic y OpenRouter: claves y modelos",
-  },
-  {
-    value: "ai-classification",
-    label: "Clasificación IA",
-    icon: Brain,
-    show: isAdmin,
-    hint: "Precisión del modelo",
-  },
-  {
-    value: "portal-analytics",
-    label: "Portal de Soporte",
-    icon: LifeBuoy,
-    show: isAdmin,
-    hint: "Analítica del autoservicio",
-  },
-  {
-    value: "login-history",
-    label: "Historial de Acceso",
-    icon: Shield,
-    show: isAdmin,
-    hint: "Últimos 100 accesos",
-  },
-  {
-    value: "audit",
-    label: "Auditoría",
-    icon: Shield,
-    show: canViewAudit,
-    hint: "Eventos del sistema",
-  },
-];
-
-const TAB_GROUP_ORDER = [
-  "General",
-  "Operaciones y Help Desk",
-  "Catálogos y Facturación",
-  "Inteligencia Artificial",
-  "Seguridad y Auditoría",
-] as const;
-
-const TAB_GROUPS: Record<string, (typeof TAB_GROUP_ORDER)[number]> = {
-  "platform-identity": "General",
-  modules: "General",
-  users: "General",
-  helpdesk: "Operaciones y Help Desk",
-  "ticket-emails": "Operaciones y Help Desk",
-  "weekly-summary": "Operaciones y Help Desk",
-  "portal-analytics": "Operaciones y Help Desk",
-  equipment: "Catálogos y Facturación",
-  business: "Catálogos y Facturación",
-  supplier: "Catálogos y Facturación",
-  facturas: "Catálogos y Facturación",
-  maintenance: "Catálogos y Facturación",
-  "activity-reports": "Catálogos y Facturación",
-  "ai-providers": "Inteligencia Artificial",
-  "ai-classification": "Inteligencia Artificial",
-  "login-history": "Seguridad y Auditoría",
-  audit: "Seguridad y Auditoría",
-};
-
 const PRIMARY_BUTTON_CLASS = "bg-indigo-600 text-white hover:bg-indigo-500";
 const INDIGO_SWITCH_CLASS = "data-[state=checked]:bg-indigo-600";
-const DEFAULT_SETTINGS_TAB = "platform-identity";
-
-const getInitialSettingsTab = () => {
-  if (typeof window === "undefined") return DEFAULT_SETTINGS_TAB;
-  const params = new URLSearchParams(window.location.search);
-  const hash = window.location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
-  const candidate = (
-    params.get("tab") ??
-    params.get("seccion") ??
-    params.get("section") ??
-    decodeURIComponent(hash)
-  ).trim();
-  return candidate || DEFAULT_SETTINGS_TAB;
-};
 
 // Loading skeleton component
 const TableSkeleton = ({ columns = 3, rows = 5 }: { columns?: number; rows?: number }) => (
@@ -364,8 +210,8 @@ const TableSkeleton = ({ columns = 3, rows = 5 }: { columns?: number; rows?: num
 );
 
 const Settings: React.FC = () => {
-  const [activeTab, setActiveTab] = useState(getInitialSettingsTab);
-  const [settingsSearch, setSettingsSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [registerUserOpen, setRegisterUserOpen] = useState(false);
@@ -919,26 +765,25 @@ const Settings: React.FC = () => {
     }
   };
 
-  const tabs = getTabConfig(isAdmin, canViewAudit, isOwner);
-  const visibleTabs = tabs.filter((tab) => tab.show);
-  const filteredTabs = visibleTabs.filter(
-    (tab) =>
-      settingsSearch.trim() === "" ||
-      tab.label.toLowerCase().includes(settingsSearch.toLowerCase()) ||
-      (tab.hint ?? "").toLowerCase().includes(settingsSearch.toLowerCase()),
-  );
-  const groupedTabs = TAB_GROUP_ORDER.map((group) => ({
-    group,
-    tabs: filteredTabs.filter((tab) => TAB_GROUPS[tab.value] === group),
-  })).filter((item) => item.tabs.length > 0);
+  const settingsTabs = getSettingsTabs({ isAdmin, canViewAudit, isOwner });
+  const visibleTabs = settingsTabs.filter((tab) => tab.show);
+  const requestedTab = getSettingsTabFromLocation(searchParams, location.hash);
+  const activeTab = resolveSettingsTab(requestedTab, visibleTabs);
+  const settingsSearch = searchParams.get("q") ?? "";
 
-  // Si la pestaña activa no está visible con el rol actual (p. ej. owner solo
-  // ve "Usuarios"), caer a la primera pestaña disponible.
-  useEffect(() => {
-    if (!visibleTabs.some((tab) => tab.value === activeTab)) {
-      setActiveTab(visibleTabs[0]?.value ?? activeTab);
-    }
-  }, [activeTab, visibleTabs]);
+  const handleTabChange = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", value);
+    next.delete("q");
+    setSearchParams(next);
+  };
+
+  const handleSettingsSearchChange = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
 
   return (
     <div className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-6 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6">
@@ -965,7 +810,7 @@ const Settings: React.FC = () => {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <Input
             value={settingsSearch}
-            onChange={(e) => setSettingsSearch(e.target.value)}
+            onChange={(e) => handleSettingsSearchChange(e.target.value)}
             placeholder="Buscar ajuste..."
             className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] pl-9 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
             aria-label="Buscar ajuste de configuración"
@@ -973,71 +818,10 @@ const Settings: React.FC = () => {
         </div>
       </header>
 
-      {/* Navegación lateral + contenido */}
-      <Tabs defaultValue={DEFAULT_SETTINGS_TAB} value={activeTab} onValueChange={setActiveTab}>
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <aside className="min-w-0 lg:col-span-3">
-            <nav
-              aria-label="Secciones de configuración"
-              className="space-y-4 rounded-2xl border border-white/[0.06] bg-[#131722] p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto"
-            >
-              {groupedTabs.map(({ group, tabs: groupTabs }) => (
-                <div key={group} className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab(groupTabs[0].value)}
-                    title={`Ir a ${groupTabs[0].label}`}
-                    className={cn(
-                      "block w-full rounded px-2 pb-1 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30",
-                      groupTabs.some((tab) => tab.value === activeTab)
-                        ? "text-indigo-300"
-                        : "text-slate-500 hover:text-slate-300",
-                    )}
-                  >
-                    {group}
-                  </button>
-                  <div className="space-y-1">
-                    {groupTabs.map((tab) => {
-                      const Icon = tab.icon;
-                      const active = activeTab === tab.value;
-                      return (
-                        <button
-                          key={tab.value}
-                          type="button"
-                          onClick={() => setActiveTab(tab.value)}
-                          title={tab.hint ?? tab.label}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors",
-                            active
-                              ? "border-indigo-500/30 bg-indigo-500/[0.12] text-indigo-200"
-                              : "border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200",
-                          )}
-                        >
-                          <Icon
-                            className={cn(
-                              "h-4 w-4 shrink-0",
-                              active ? "text-indigo-300" : "text-slate-500",
-                            )}
-                          />
-                          <span className="truncate">{tab.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-              {settingsSearch.trim() !== "" && filteredTabs.length === 0 && (
-                <p className="px-2 py-4 text-xs text-slate-400">
-                  Sin resultados para “{settingsSearch}”. Prueba con “checklist”, “email” o
-                  “usuarios”.
-                </p>
-              )}
-            </nav>
-          </aside>
-
-          <section className="min-w-0 lg:col-span-9">
-            <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] p-6">
+      {/* Contenido a ancho completo; la navegación vive en el sidebar contextual */}
+      <Tabs defaultValue={DEFAULT_SETTINGS_TAB} value={activeTab} onValueChange={handleTabChange}>
+        <section className="min-w-0">
+          <div className="min-w-0 rounded-2xl border border-white/[0.06] bg-[#131722] p-6">
               {isAdmin && (
                 <TabsContent value="platform-identity" className="mt-0">
                   <PlatformIdentitySettings />
@@ -2197,8 +1981,7 @@ const Settings: React.FC = () => {
                 </TabsContent>
               )}
             </div>
-          </section>
-        </div>
+        </section>
       </Tabs>
 
       {/* Password Change Dialog */}
