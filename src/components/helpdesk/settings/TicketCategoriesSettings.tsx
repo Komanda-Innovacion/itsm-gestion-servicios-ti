@@ -30,6 +30,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { toast } from "sonner";
 import { TicketCategory } from "@/types/helpdesk";
@@ -138,32 +144,71 @@ export function TicketCategoriesSettings() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories?.map((cat) => (
-              <TableRow key={cat.id}>
-                <TableCell>{cat.name}</TableCell>
-                <TableCell className="hidden sm:table-cell">{cat.description}</TableCell>
-                <TableCell className="hidden md:table-cell">
-                  <div className="flex flex-wrap gap-1">
-                    {(cat.keywords || []).map((kw, i) => (
-                      <Badge key={i} variant="outline" className="text-xs">
-                        {kw}
-                      </Badge>
-                    ))}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge style={{ backgroundColor: cat.color }}>{cat.color}</Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(cat)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(cat)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {categories?.map((cat) => {
+              const keywords = cat.keywords || [];
+              const visibleKeywords = keywords.slice(0, 4);
+              const remainingKeywords = keywords.slice(4);
+              return (
+                <TableRow key={cat.id}>
+                  <TableCell className="py-2">{cat.name}</TableCell>
+                  <TableCell className="hidden py-2 sm:table-cell">{cat.description}</TableCell>
+                  <TableCell className="hidden py-2 md:table-cell">
+                    <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
+                      {visibleKeywords.map((kw, i) => (
+                        <Badge
+                          key={i}
+                          variant="outline"
+                          className="max-w-[120px] shrink-0 truncate text-xs"
+                        >
+                          {kw}
+                        </Badge>
+                      ))}
+                      {remainingKeywords.length > 0 && (
+                        <TooltipProvider delayDuration={150}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="inline-flex shrink-0 cursor-help items-center rounded-full border border-transparent bg-white/[0.06] px-2 py-0.5 text-xs font-semibold text-slate-400">
+                                +{remainingKeywords.length}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="ki-portal rounded-lg border-white/10 bg-[#171C2A] text-slate-100 shadow-xl">
+                              <div className="flex max-w-xs flex-wrap gap-1">
+                                {remainingKeywords.map((kw, i) => (
+                                  <span
+                                    key={i}
+                                    className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px]"
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full border border-white/10"
+                        style={{ backgroundColor: cat.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono text-xs text-slate-300">{cat.color}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-2 text-right">
+                    <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(cat)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleDelete(cat)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
