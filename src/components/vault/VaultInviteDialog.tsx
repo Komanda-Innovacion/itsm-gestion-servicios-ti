@@ -36,6 +36,20 @@ import { createInvite, listAdminUsers } from "@/services/passwordVaultService";
 import { useAuditLog } from "@/hooks/useAuditLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { initialsOf } from "./vault-tokens";
+import { cn } from "@/lib/utils";
+import {
+  VAULT_BUTTON_OUTLINE,
+  VAULT_BUTTON_PRIMARY,
+  VAULT_DIALOG_CONTENT,
+  VAULT_DIALOG_DESCRIPTION,
+  VAULT_DIALOG_FOOTER,
+  VAULT_DIALOG_HEADER,
+  VAULT_DIALOG_TITLE,
+  VAULT_INPUT,
+  VAULT_SELECT_CONTENT,
+  VAULT_SELECT_ITEM,
+  VAULT_SELECT_TRIGGER,
+} from "./vaultStyles";
 
 interface Props {
   open: boolean;
@@ -136,12 +150,12 @@ export default function VaultInviteDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-primary" /> Invitar administrador
+      <DialogContent className={cn(VAULT_DIALOG_CONTENT, "max-w-md")}>
+        <DialogHeader className={VAULT_DIALOG_HEADER}>
+          <DialogTitle className={cn(VAULT_DIALOG_TITLE, "flex items-center gap-2")}>
+            <UserPlus className="h-5 w-5 text-indigo-400" /> Invitar administrador
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className={VAULT_DIALOG_DESCRIPTION}>
             El invitado definirá su propia contraseña maestra. El código caduca en 48 horas y se
             muestra una sola vez.
           </DialogDescription>
@@ -149,17 +163,20 @@ export default function VaultInviteDialog({
 
         {code ? (
           <div className="space-y-4">
-            <Alert>
+            <Alert className="border-white/[0.08] bg-white/[0.03] text-slate-300">
               <AlertDescription>
-                Comparte este código <strong>fuera del sistema</strong> (en persona o canal
-                verificado). Se muestra una sola vez.
+                Comparte este código <strong className="text-slate-100">fuera del sistema</strong>{" "}
+                (en persona o canal verificado). Se muestra una sola vez.
               </AlertDescription>
             </Alert>
-            <div className="flex items-center gap-2 rounded-xl border bg-muted/50 p-3">
-              <code className="flex-1 break-all font-mono text-sm tabular-nums">{code}</code>
+            <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0B0E14] p-3">
+              <code className="flex-1 break-all font-mono text-sm tabular-nums text-slate-100">
+                {code}
+              </code>
               <CopyButton
                 variant="outline"
                 size="icon"
+                className={VAULT_BUTTON_OUTLINE}
                 onCopy={copyCode}
                 feedbackMs={3000}
                 title="Copiar código"
@@ -171,10 +188,10 @@ export default function VaultInviteDialog({
           <div className="space-y-3">
             {admins.length > 4 && (
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <Input
                   placeholder="Filtrar por nombre o correo…"
-                  className="pl-9"
+                  className={cn(VAULT_INPUT, "pl-9")}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   aria-label="Filtrar administradores"
@@ -182,53 +199,57 @@ export default function VaultInviteDialog({
               </div>
             )}
             <Select value={selected} onValueChange={setSelected} disabled={loadingAdmins}>
-              <SelectTrigger aria-label="Seleccionar administrador">
+              <SelectTrigger className={VAULT_SELECT_TRIGGER} aria-label="Seleccionar administrador">
                 <SelectValue
                   placeholder={
                     loadingAdmins ? "Cargando administradores…" : "Selecciona un administrador"
                   }
                 />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={VAULT_SELECT_CONTENT}>
                 {visibleAdmins.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
+                  <SelectItem key={a.id} value={a.id} className={VAULT_SELECT_ITEM}>
                     {a.full_name ? `${a.full_name} (${a.email})` : a.email}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {selectedAdmin && (
-              <div className="flex items-center gap-3 rounded-xl border bg-muted/40 p-3">
-                <Avatar className="h-9 w-9">
-                  <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+              <div className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                <Avatar className="h-9 w-9 shrink-0 border border-indigo-500/20">
+                  <AvatarFallback className="bg-indigo-500/10 text-xs font-semibold text-indigo-300">
                     {initialsOf(selectedAdmin.full_name, selectedAdmin.email)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-sm font-medium text-slate-100">
                     {selectedAdmin.full_name ?? selectedAdmin.email}
                   </p>
-                  <p className="type-meta truncate">{selectedAdmin.email}</p>
+                  <p className="truncate text-xs text-slate-400">{selectedAdmin.email}</p>
                 </div>
               </div>
             )}
             {!loadingAdmins && admins.length === 0 && (
-              <p className="type-meta rounded-xl border border-dashed p-4 text-center">
+              <p className="rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-xs text-slate-400">
                 No hay administradores pendientes de acceso.
               </p>
             )}
             {!loadingAdmins && admins.length > 0 && visibleAdmins.length === 0 && (
-              <p className="type-meta">Sin coincidencias para «{filter}».</p>
+              <p className="text-xs text-slate-400">Sin coincidencias para «{filter}».</p>
             )}
           </div>
         )}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter className={VAULT_DIALOG_FOOTER}>
+          <Button variant="outline" className={VAULT_BUTTON_OUTLINE} onClick={onClose}>
             {code ? "Cerrar" : "Cancelar"}
           </Button>
           {!code && (
-            <Button onClick={handleInvite} disabled={!selected || busy || !dek}>
+            <Button
+              className={VAULT_BUTTON_PRIMARY}
+              onClick={handleInvite}
+              disabled={!selected || busy || !dek}
+            >
               {busy ? "Generando…" : "Generar código"}
             </Button>
           )}

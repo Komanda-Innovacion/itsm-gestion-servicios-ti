@@ -188,10 +188,11 @@ export async function setRotationRequired(vaultId: string, required: boolean): P
 export async function listAdminUsers(): Promise<
   Array<{ id: string; email: string; full_name: string | null }>
 > {
+  // La bóveda está disponible para administradores y propietarios (isAdmin).
   const { data, error } = await supabase
     .from("profiles")
     .select("id, username, full_name")
-    .eq("role", "admin");
+    .in("role", ["admin", "owner"]);
   if (error) throw toError(error, "No se pudieron listar los administradores");
   return (data ?? []).map((p) => ({
     id: p.id,
