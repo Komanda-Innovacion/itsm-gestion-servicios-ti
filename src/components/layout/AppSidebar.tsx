@@ -640,7 +640,7 @@ const AppSidebar: React.FC = () => {
               <span className="truncate text-sm font-semibold tracking-tight text-slate-100">
                 Komanda
               </span>
-              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.97</span>
+              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.98</span>
             </div>
             <span className="truncate text-[11px] leading-tight text-slate-500">
               {subtituloMarca}
@@ -1053,15 +1053,6 @@ const AppSidebar: React.FC = () => {
                                   title: "Nuevo Acuerdo",
                                   path: "/gestion/acuerdos/nuevo",
                                   icon: PlusCircle,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "Seguimiento Ejecutivo",
-                                  path: "/gestion/acuerdos/ejecutivo",
-                                  icon: Target,
                                 }}
                                 pathname={location.pathname}
                                 onNavigate={handleNavClick}

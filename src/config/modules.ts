@@ -165,7 +165,7 @@ export const MODULOS: readonly DefinicionModulo[] = [
   {
     clave: "acuerdos",
     nombre: "Acuerdos y Seguimiento",
-    descripcion: "Acuerdos, seguimiento ejecutivo y cumplimiento por minuta.",
+    descripcion: "Acuerdos, dashboard ejecutivo/operativo y cumplimiento por minuta.",
     icono: Handshake,
     esNucleo: false,
     prefijos: ["/gestion/acuerdos"],
