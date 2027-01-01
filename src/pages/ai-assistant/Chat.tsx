@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bot, MessageSquare, Sparkles, PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import { AlertCircle, Bot, PanelLeftClose, PanelLeftOpen, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ChatMessage } from "@/components/ai-assistant/ChatMessage";
 import { ChatInput } from "@/components/ai-assistant/ChatInput";
 import { ChatHistory } from "@/components/ai-assistant/ChatHistory";
@@ -12,6 +11,7 @@ import { queryService } from "@/services/ai/queryService";
 import { toast } from "sonner";
 import type { ChatMessage as ChatMessageType, ChatConversation } from "@/types/ai-assistant";
 import { v4 as uuidv4 } from "uuid";
+import "@/components/intelligence-dashboard/intelligence.css";
 
 const SUGGESTED_QUESTIONS = [
   "¿Cómo activar Windows u Office?",
@@ -26,6 +26,7 @@ export default function AIChat() {
   const [showHistory, setShowHistory] = useState(true);
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [activeConv, setActiveConv] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const { data: history } = useQuery({
@@ -62,7 +63,7 @@ export default function AIChat() {
 
   // Throttled scroll para evitar problemas de rendimiento con streaming
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const scrollToBottom = () => {
     if (scrollTimeoutRef.current) {
       clearTimeout(scrollTimeoutRef.current);
@@ -87,6 +88,7 @@ export default function AIChat() {
     };
 
     setMessages((prev) => [...prev, userMsg]);
+    setNotice(null);
     setIsLoading(true);
 
     // Crear mensaje de asistente vacío para actualizarlo con los tokens
@@ -96,33 +98,54 @@ export default function AIChat() {
       role: "assistant",
       content: "",
       timestamp: new Date().toISOString(),
-      hay_contexto: true
+      hay_contexto: true,
     };
 
     setMessages((prev) => [...prev, initialAssistantMsg]);
 
+    let respuestaAcumulada = "";
+
     try {
-      await ragService.streamChat(question, (token) => {
+      await ragService.streamChat(
+        question,
+        (token) => {
+          respuestaAcumulada += token;
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantMsgId ? { ...msg, content: msg.content + token } : msg,
+            ),
+          );
+        },
+        (aviso) => setNotice(aviso),
+      );
+
+      if (!respuestaAcumulada.trim()) {
         setMessages((prev) =>
           prev.map((msg) =>
             msg.id === assistantMsgId
-              ? { ...msg, content: msg.content + token }
-              : msg
-          )
+              ? {
+                  ...msg,
+                  content: "No encontré suficiente información en la Base de Conocimiento.",
+                  hay_contexto: false,
+                }
+              : msg,
+          ),
         );
-      });
-    } catch {
+      }
+    } catch (error) {
+      console.error("Error al procesar la consulta:", error);
       toast.error("Error al procesar la consulta");
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: uuidv4(),
-          role: "assistant",
-          content: "No encontré suficiente información en la Base de Conocimiento.",
-          timestamp: new Date().toISOString(),
-          hay_contexto: false,
-        },
-      ]);
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMsgId
+            ? {
+                ...msg,
+                content: "No encontré suficiente información en la Base de Conocimiento.",
+                hay_contexto: false,
+              }
+            : msg,
+        ),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -140,6 +163,7 @@ export default function AIChat() {
   const handleNewConversation = () => {
     setMessages([]);
     setActiveConv(null);
+    setNotice(null);
   };
 
   const handleSelectConversation = (id: string) => {
@@ -147,13 +171,17 @@ export default function AIChat() {
     if (conv) {
       setMessages(conv.mensajes);
       setActiveConv(id);
+      setNotice(null);
     }
   };
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] gap-0">
+    <section
+      className="ki-surface relative -m-4 flex h-[calc(100vh-6.5rem)] min-h-[520px] overflow-hidden bg-[#0B0E14] text-slate-50 antialiased md:-m-6"
+      aria-label="Asistente IA"
+    >
       {showHistory && (
-        <div className="w-72 border-r hidden md:flex flex-col bg-muted/20">
+        <div className="hidden w-72 shrink-0 flex-col border-r border-white/[0.06] bg-[#0B0E14] md:flex">
           <ChatHistory
             conversations={conversations}
             activeId={activeConv || undefined}
@@ -164,13 +192,14 @@ export default function AIChat() {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col">
-        <div className="flex items-center gap-2 p-4 border-b">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setShowHistory(!showHistory)}
-            className="hidden md:flex"
+            className="hidden text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 md:flex"
+            aria-label={showHistory ? "Ocultar historial" : "Mostrar historial"}
           >
             {showHistory ? (
               <PanelLeftClose className="h-4 w-4" />
@@ -178,30 +207,49 @@ export default function AIChat() {
               <PanelLeftOpen className="h-4 w-4" />
             )}
           </Button>
-          <Bot className="h-5 w-5 text-primary" />
-          <h1 className="type-section-title">Asistente IA</h1>
-          <Sparkles className="h-4 w-4 text-yellow-500" />
+          <Bot className="h-5 w-5 text-indigo-400" />
+          <h1 className="type-section-title text-slate-50">Asistente IA</h1>
+          <Sparkles className="h-4 w-4 text-indigo-400" />
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-6">
+        {notice && (
+          <div
+            role="status"
+            className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+          >
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 break-words">{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="rounded p-0.5 text-amber-200/70 transition-colors hover:bg-white/[0.06] hover:text-amber-100"
+              aria-label="Cerrar aviso"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-4">
           {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center max-w-xl mx-auto space-y-8">
+            <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center space-y-8 text-center">
               <div className="space-y-2">
-                <Bot className="h-12 w-12 mx-auto text-primary/50" />
-                <h2 className="type-section-title">¿En qué puedo ayudarte?</h2>
-                <p className="type-meta mt-1">
+                <Bot className="mx-auto h-12 w-12 text-indigo-400/70" />
+                <h2 className="type-section-title text-slate-50">¿En qué puedo ayudarte?</h2>
+                <p className="type-meta mt-1 text-slate-400">
                   Pregunta sobre procedimientos técnicos, configuraciones y soluciones documentadas.
                 </p>
               </div>
 
               <div className="w-full space-y-2">
-                <p className="type-meta text-left">Sugerencias:</p>
+                <p className="type-meta text-left text-slate-400">Sugerencias:</p>
                 <div className="grid gap-2">
                   {SUGGESTED_QUESTIONS.map((q) => (
                     <button
                       key={q}
+                      type="button"
                       onClick={() => handleSend(q)}
-                      className="text-left p-3 rounded-lg border hover:bg-muted/50 transition-colors text-sm"
+                      className="rounded-xl border border-white/[0.06] bg-[#131722] p-3 text-left text-sm text-slate-300 transition-colors hover:border-indigo-500/30 hover:bg-white/[0.04] hover:text-slate-100"
                     >
                       {q}
                     </button>
@@ -214,7 +262,7 @@ export default function AIChat() {
               <ChatMessage
                 key={msg.id}
                 message={msg}
-                showFeedback={msg.role === "assistant"}
+                showFeedback={msg.role === "assistant" && msg.content.trim().length > 0}
                 onFeedback={handleFeedback}
               />
             ))
@@ -222,21 +270,21 @@ export default function AIChat() {
 
           {isLoading && (
             <div className="flex gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-indigo-500/20 bg-indigo-500/10 text-indigo-400">
                 <Bot className="h-4 w-4" />
               </div>
-              <div className="rounded-2xl px-4 py-3 bg-muted/50 border">
+              <div className="rounded-2xl border border-white/[0.06] bg-[#131722] px-4 py-3">
                 <div className="flex gap-1">
                   <div
-                    className="h-2 w-2 rounded-full bg-foreground/30 animate-bounce"
+                    className="h-2 w-2 animate-bounce rounded-full bg-slate-400/60"
                     style={{ animationDelay: "0ms" }}
                   />
                   <div
-                    className="h-2 w-2 rounded-full bg-foreground/30 animate-bounce"
+                    className="h-2 w-2 animate-bounce rounded-full bg-slate-400/60"
                     style={{ animationDelay: "150ms" }}
                   />
                   <div
-                    className="h-2 w-2 rounded-full bg-foreground/30 animate-bounce"
+                    className="h-2 w-2 animate-bounce rounded-full bg-slate-400/60"
                     style={{ animationDelay: "300ms" }}
                   />
                 </div>
@@ -247,6 +295,6 @@ export default function AIChat() {
 
         <ChatInput onSend={handleSend} isLoading={isLoading} />
       </div>
-    </div>
+    </section>
   );
 }

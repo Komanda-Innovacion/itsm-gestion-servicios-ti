@@ -1,13 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  FileText,
-  MessageSquare,
-  CheckCircle2,
-  XCircle,
-  TrendingUp,
-  Users,
-  BookOpen,
-} from "lucide-react";
+import { FileText, MessageSquare, CheckCircle2, XCircle, TrendingUp, Users, BookOpen } from "lucide-react";
 import type { KnowledgeDashboardStats } from "@/types/ai-assistant";
 
 interface KnowledgeStatsProps {
@@ -15,14 +7,17 @@ interface KnowledgeStatsProps {
   isLoading: boolean;
 }
 
+const DARK_CARD =
+  "rounded-2xl border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none";
+
 export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
   if (isLoading || !stats) {
     return (
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i}>
-            <CardContent className="p-6">
-              <div className="h-20 animate-pulse bg-muted rounded" />
+          <Card key={i} className={DARK_CARD}>
+            <CardContent className="p-4">
+              <div className="h-14 animate-pulse rounded-lg bg-white/[0.04]" />
             </CardContent>
           </Card>
         ))}
@@ -31,71 +26,51 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
   }
 
   const cards = [
-    {
-      title: "Documentos",
-      value: stats.total_documentos,
-      icon: FileText,
-      color: "text-blue-600",
-      bg: "bg-blue-100 dark:bg-blue-900/30",
-    },
-    {
-      title: "Consultas Realizadas",
-      value: stats.consultas_realizadas,
-      icon: MessageSquare,
-      color: "text-purple-600",
-      bg: "bg-purple-100 dark:bg-purple-900/30",
-    },
-    {
-      title: "Consultas Exitosas",
-      value: stats.consultas_exitosas,
-      icon: CheckCircle2,
-      color: "text-green-600",
-      bg: "bg-green-100 dark:bg-green-900/30",
-    },
-    {
-      title: "Sin Respuesta",
-      value: stats.consultas_sin_respuesta,
-      icon: XCircle,
-      color: "text-red-600",
-      bg: "bg-red-100 dark:bg-red-900/30",
-    },
+    { title: "Documentos", value: stats.total_documentos, icon: FileText },
+    { title: "Consultas Realizadas", value: stats.consultas_realizadas, icon: MessageSquare },
+    { title: "Consultas Exitosas", value: stats.consultas_exitosas, icon: CheckCircle2 },
+    { title: "Sin Respuesta", value: stats.consultas_sin_respuesta, icon: XCircle },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
-          <Card key={card.title}>
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className={`p-3 rounded-lg ${card.bg}`}>
-                <card.icon className={`h-6 w-6 ${card.color}`} />
+          <Card key={card.title} className={DARK_CARD}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  {card.title}
+                </p>
+                <card.icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
               </div>
-              <div>
-                <p className="text-2xl font-bold tabular-nums">{card.value}</p>
-                <p className="type-meta">{card.title}</p>
-              </div>
+              <p className="mt-1.5 text-2xl font-semibold tabular-nums text-slate-50">
+                {card.value}
+              </p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+        <Card className={DARK_CARD}>
           <CardHeader>
-            <CardTitle className="text-sm flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
+            <CardTitle className="flex items-center gap-2 text-sm text-slate-100">
+              <TrendingUp className="h-4 w-4 text-indigo-400" />
               Top Categorías
             </CardTitle>
           </CardHeader>
           <CardContent>
             {stats.top_categorias.length === 0 ? (
-              <p className="type-meta">Sin datos</p>
+              <p className="text-xs text-slate-400">Sin datos</p>
             ) : (
               <div className="space-y-2">
                 {stats.top_categorias.slice(0, 5).map((cat, i) => (
                   <div key={i} className="flex items-center justify-between text-sm">
-                    <span className="truncate">{cat.nombre}</span>
-                    <span className="font-medium ml-2">{cat.total}</span>
+                    <span className="truncate text-slate-300">{cat.nombre}</span>
+                    <span className="ml-2 font-medium tabular-nums text-slate-200">
+                      {cat.total}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -103,22 +78,24 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={DARK_CARD}>
           <CardHeader>
-            <CardTitle className="text-sm flex items-center gap-2">
-              <BookOpen className="h-4 w-4" />
+            <CardTitle className="flex items-center gap-2 text-sm text-slate-100">
+              <BookOpen className="h-4 w-4 text-indigo-400" />
               Top Preguntas
             </CardTitle>
           </CardHeader>
           <CardContent>
             {stats.top_preguntas.length === 0 ? (
-              <p className="type-meta">Sin datos</p>
+              <p className="text-xs text-slate-400">Sin datos</p>
             ) : (
               <div className="space-y-2">
                 {stats.top_preguntas.slice(0, 5).map((q, i) => (
-                  <div key={i} className="flex items-start justify-between text-sm gap-2">
-                    <span className="truncate text-muted-foreground">{q.pregunta}</span>
-                    <span className="font-medium shrink-0">{q.total}</span>
+                  <div key={i} className="flex items-start justify-between gap-2 text-sm">
+                    <span className="truncate text-slate-400">{q.pregunta}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-slate-200">
+                      {q.total}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -126,22 +103,24 @@ export function KnowledgeStats({ stats, isLoading }: KnowledgeStatsProps) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={DARK_CARD}>
           <CardHeader>
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Users className="h-4 w-4" />
+            <CardTitle className="flex items-center gap-2 text-sm text-slate-100">
+              <Users className="h-4 w-4 text-indigo-400" />
               Top Creadores de Conocimiento
             </CardTitle>
           </CardHeader>
           <CardContent>
             {stats.top_creadores.length === 0 ? (
-              <p className="type-meta">Sin datos</p>
+              <p className="text-xs text-slate-400">Sin datos</p>
             ) : (
               <div className="space-y-2">
                 {stats.top_creadores.slice(0, 5).map((c, i) => (
                   <div key={i} className="flex items-center justify-between text-sm">
-                    <span className="truncate">{c.nombre}</span>
-                    <span className="font-medium ml-2">{c.total}</span>
+                    <span className="truncate text-slate-300">{c.nombre}</span>
+                    <span className="ml-2 font-medium tabular-nums text-slate-200">
+                      {c.total}
+                    </span>
                   </div>
                 ))}
               </div>

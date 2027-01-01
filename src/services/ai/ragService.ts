@@ -1,48 +1,163 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { AIChatResponse, AISearchResult } from "@/types/ai-assistant";
 
+interface PayloadChat {
+  respuesta?: unknown;
+  error?: unknown;
+  choices?: Array<{
+    delta?: { content?: unknown };
+    message?: { content?: unknown };
+    text?: unknown;
+  }>;
+}
+
+function extraerTexto(payload: PayloadChat): string {
+  if (typeof payload.respuesta === "string") return payload.respuesta;
+
+  const choice = Array.isArray(payload.choices) ? payload.choices[0] : undefined;
+  const contenido = choice?.delta?.content ?? choice?.message?.content ?? choice?.text;
+  return typeof contenido === "string" ? contenido : "";
+}
+
+function manejarPayload(
+  payload: unknown,
+  emitir: (texto: string) => void,
+  avisar: (mensaje: string) => void,
+): void {
+  if (!payload || typeof payload !== "object") return;
+
+  const datos = payload as PayloadChat;
+  if (typeof datos.error === "string" && datos.error.trim()) {
+    const mensaje = datos.error.trim();
+    console.error("ai-chat:", mensaje);
+    avisar(mensaje);
+  }
+
+  const texto = extraerTexto(datos);
+  if (texto) emitir(texto);
+}
+
 export const ragService = {
   async streamChat(
     question: string,
-    onToken: (token: string) => void
+    onToken: (token: string) => void,
+    onNotice?: (mensaje: string) => void,
   ): Promise<AIChatResponse | null> {
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const functionUrl = `${supabase.functions.url}/ai-chat`;
+    const supabaseUrl =
+      import.meta.env.VITE_SUPABASE_URL || "https://TU_PROYECTO.supabase.co";
+    const functionUrl = `${supabaseUrl}/functions/v1/ai-chat`;
+    const accessToken = await supabase.auth
+      .getSession()
+      .then((s) => s.data.session?.access_token);
+
     const response = await fetch(functionUrl, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${await supabase.auth.getSession().then(s => s.data.session?.access_token)}`,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({ question, userId: user?.id }),
     });
 
+    const avisar = (mensaje: string) => {
+      if (mensaje.trim()) onNotice?.(mensaje.trim());
+    };
+
+    if (!response.ok) {
+      const texto = await response.text();
+      let mensaje = `No se pudo contactar con el asistente (HTTP ${response.status}).`;
+      try {
+        const data = JSON.parse(texto) as PayloadChat;
+        if (typeof data.error === "string" && data.error.trim()) mensaje = data.error.trim();
+        else if (typeof data.respuesta === "string" && data.respuesta.trim()) {
+          mensaje = data.respuesta.trim();
+        }
+      } catch {
+        // Respuesta no JSON: no se muestra el cuerpo crudo al usuario.
+      }
+      console.error("ai-chat HTTP error:", response.status, mensaje);
+      avisar(mensaje);
+      throw new Error(mensaje);
+    }
+
     if (!response.body) return null;
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
     let fullResponse = "";
+    const emitir = (texto: string) => {
+      if (!texto) return;
+      fullResponse += texto;
+      onToken(texto);
+    };
 
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        
-        // La Edge Function ya envía el stream de texto directamente
-        const chunk = decoder.decode(value, { stream: true });
-        if (chunk) {
-          onToken(chunk);
-          fullResponse += chunk;
-        }
+    const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+
+    if (contentType.includes("application/json")) {
+      const texto = await response.text();
+      try {
+        manejarPayload(JSON.parse(texto), emitir, avisar);
+      } catch (e) {
+        console.error("Respuesta JSON inválida de ai-chat:", e);
+        avisar("No se pudo interpretar la respuesta del asistente.");
       }
-    } catch (e) {
-      console.error("Error reading stream", e);
+    } else if (contentType.includes("text/event-stream")) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      const procesarLinea = (linea: string) => {
+        const limpia = linea.trim();
+        if (!limpia.startsWith("data:")) return;
+        const contenido = limpia.slice(5).trim();
+        if (!contenido || contenido === "[DONE]") return;
+        if (contenido.startsWith("{") || contenido.startsWith("[")) {
+          try {
+            manejarPayload(JSON.parse(contenido), emitir, avisar);
+          } catch {
+            console.error("Evento SSE inválido recibido de ai-chat");
+          }
+        } else {
+          emitir(contenido);
+        }
+      };
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let corte: number;
+          while ((corte = buffer.indexOf("\n")) >= 0) {
+            const linea = buffer.slice(0, corte).replace(/\r$/, "");
+            buffer = buffer.slice(corte + 1);
+            procesarLinea(linea);
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) procesarLinea(buffer);
+      } catch (e) {
+        console.error("Error reading stream", e);
+        avisar("La respuesta del asistente se interrumpió.");
+      }
+    } else {
+      const texto = (await response.text()).trim();
+      if (!texto) {
+        // Sin contenido que mostrar.
+      } else if (texto.startsWith("{") || texto.startsWith("[")) {
+        try {
+          manejarPayload(JSON.parse(texto), emitir, avisar);
+        } catch (e) {
+          console.error("Respuesta no interpretable de ai-chat:", e);
+          avisar("No se pudo interpretar la respuesta del asistente.");
+        }
+      } else {
+        emitir(texto);
+      }
     }
-    
-    // Devolver un objeto AIChatResponse simulado con la respuesta completa
+
     return {
       respuesta: fullResponse,
       confianza: 0, // No disponible en streaming
@@ -50,7 +165,7 @@ export const ragService = {
       modelo: "",
       tokens_usados: 0,
       tiempo_ms: 0,
-      hay_contexto: true
+      hay_contexto: true,
     };
   },
 
