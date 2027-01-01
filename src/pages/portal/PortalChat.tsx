@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { portalChatService } from "@/services/portalChatService";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -206,12 +207,18 @@ export default function PortalChat() {
               onChange={(e) => setMessageText(e.target.value)}
               placeholder="Describe tu problema…"
               disabled={sending}
+              className="focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
             />
             <Button
               type="submit"
               disabled={sending || messageText.trim().length === 0}
               aria-label="Enviar"
-              className="bg-indigo-600 text-white hover:bg-indigo-500"
+              className={cn(
+                "transition-colors",
+                messageText.trim().length > 0
+                  ? "bg-indigo-600 text-white hover:bg-indigo-500"
+                  : "bg-white/[0.06] text-slate-400 hover:bg-white/[0.06] hover:text-slate-400",
+              )}
             >
               <Send className="h-4 w-4" />
             </Button>
