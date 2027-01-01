@@ -13,6 +13,23 @@ export interface TicketDraft {
   tema: string | null;
 }
 
+const MENSAJE_ERROR_PORTAL =
+  "El asistente no está disponible en este momento. Intenta de nuevo en unos minutos.";
+
+const PATRON_ERROR_TECNICO =
+  /permission denied|search error|search_knowledge_chunks|knowledge_chunks|row-level security|relation "|syntax error|invalid api key|edge function returned|failed to fetch|networkerror|timeout|internal server error/i;
+
+/** Oculta detalles técnicos internos en la UI; el detalle queda en consola. */
+function mensajeSeguroPortal(detalle: string | undefined): string {
+  const limpio = (detalle ?? "").trim();
+  if (!limpio) return MENSAJE_ERROR_PORTAL;
+  if (PATRON_ERROR_TECNICO.test(limpio)) {
+    console.error("ai-portal-chat error técnico:", limpio);
+    return MENSAJE_ERROR_PORTAL;
+  }
+  return limpio;
+}
+
 export const portalChatService = {
   async fetchSessions(): Promise<PortalChatSession[]> {
     const { data, error } = await supabase
@@ -53,11 +70,31 @@ export const portalChatService = {
       body: { session_id: sessionId, question },
     });
     if (error) {
-      const message =
-        (error as { context?: { error?: string } }).context?.error ||
-        error.message ||
-        "El asistente no está disponible en este momento.";
-      throw new Error(message);
+      let detalle = error.message || "";
+      const contexto = (error as { context?: unknown }).context;
+
+      if (contexto instanceof Response) {
+        try {
+          const cuerpo = (await contexto.clone().json()) as {
+            error?: string;
+            mensaje_error?: string;
+          };
+          if (cuerpo?.error) detalle = cuerpo.error;
+          else if (cuerpo?.mensaje_error) detalle = cuerpo.mensaje_error;
+        } catch {
+          // El cuerpo no era JSON; se conserva el mensaje de transporte.
+        }
+      } else if (
+        contexto &&
+        typeof contexto === "object" &&
+        "error" in contexto &&
+        typeof (contexto as { error?: unknown }).error === "string"
+      ) {
+        detalle = (contexto as { error: string }).error;
+      }
+
+      console.error("ai-portal-chat invoke error:", detalle);
+      throw new Error(mensajeSeguroPortal(detalle));
     }
     const payload = data as {
       session_id: string;
@@ -65,7 +102,7 @@ export const portalChatService = {
       error?: string;
     };
     if (payload?.error && (!payload.messages || payload.messages.length === 0)) {
-      throw new Error(payload.error);
+      throw new Error(mensajeSeguroPortal(payload.error));
     }
     return { sessionId: payload.session_id, messages: payload.messages };
   },
