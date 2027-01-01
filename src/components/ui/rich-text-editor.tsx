@@ -45,9 +45,17 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
   placeholder?: string;
   className?: string;
+  appearance?: "default" | "komanda";
 }
 
-const MenuBar = ({ editor }: { editor: Editor | null }) => {
+const MenuBar = ({
+  editor,
+  appearance = "default",
+}: {
+  editor: Editor | null;
+  appearance?: "default" | "komanda";
+}) => {
+  const isKomanda = appearance === "komanda";
   const [linkUrl, setLinkUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -134,7 +142,12 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
   ];
 
   return (
-    <div className="flex flex-wrap gap-1 p-2 border-b bg-muted/30">
+    <div
+      className={cn(
+        "flex flex-wrap gap-1 p-2 border-b",
+        isKomanda ? "border-white/[0.06] bg-white/[0.02]" : "bg-muted/30",
+      )}
+    >
       {/* Undo/Redo */}
       <Toggle
         size="sm"
@@ -215,7 +228,13 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
             <Palette className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-2" align="start">
+        <PopoverContent
+          className={cn(
+            "w-auto p-2",
+            isKomanda && "ki-portal rte-komanda border-white/[0.08] bg-[#171C2A] text-slate-100",
+          )}
+          align="start"
+        >
           <div className="grid grid-cols-5 gap-1">
             {colors.map((color) => (
               <button
@@ -229,7 +248,7 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
           <Button
             variant="ghost"
             size="sm"
-            className="w-full mt-2"
+            className={cn("w-full mt-2", isKomanda && "text-slate-300 hover:bg-white/[0.08] hover:text-slate-100")}
             onClick={() => editor.chain().focus().unsetColor().run()}
           >
             Quitar color
@@ -302,15 +321,29 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
             <LinkIcon className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-80" align="start">
+        <PopoverContent
+          className={cn(
+            "w-80",
+            isKomanda && "ki-portal rte-komanda border-white/[0.08] bg-[#171C2A] text-slate-100",
+          )}
+          align="start"
+        >
           <div className="flex gap-2">
             <Input
               placeholder="https://ejemplo.com"
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && setLink()}
+              className={cn(
+                isKomanda &&
+                  "border-white/[0.08] bg-[#0B0E14] text-slate-100 placeholder:text-slate-500 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20",
+              )}
             />
-            <Button size="sm" onClick={setLink}>
+            <Button
+              size="sm"
+              onClick={setLink}
+              className={cn(isKomanda && "bg-indigo-600 text-white hover:bg-indigo-500")}
+            >
               Agregar
             </Button>
           </div>
@@ -329,11 +362,38 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
             <ImageIcon className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-80" align="start">
+        <PopoverContent
+          className={cn(
+            "w-80",
+            isKomanda && "ki-portal rte-komanda border-white/[0.08] bg-[#171C2A] text-slate-100",
+          )}
+          align="start"
+        >
           <Tabs defaultValue="url" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="url">URL</TabsTrigger>
-              <TabsTrigger value="upload">Subir</TabsTrigger>
+            <TabsList
+              className={cn(
+                "grid w-full grid-cols-2",
+                isKomanda && "border border-white/[0.06] bg-white/[0.03] text-slate-400",
+              )}
+            >
+              <TabsTrigger
+                value="url"
+                className={cn(
+                  isKomanda &&
+                    "rounded-lg text-xs text-slate-400 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0 data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none",
+                )}
+              >
+                URL
+              </TabsTrigger>
+              <TabsTrigger
+                value="upload"
+                className={cn(
+                  isKomanda &&
+                    "rounded-lg text-xs text-slate-400 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0 data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none",
+                )}
+              >
+                Subir
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="url" className="space-y-3 mt-3">
               <div className="space-y-2">
@@ -343,11 +403,15 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && insertImageFromUrl()}
+                  className={cn(
+                    isKomanda &&
+                      "border-white/[0.08] bg-[#0B0E14] text-slate-100 placeholder:text-slate-500 focus-visible:border-indigo-500 focus-visible:ring-indigo-500/20",
+                  )}
                 />
               </div>
               <Button
                 size="sm"
-                className="w-full"
+                className={cn("w-full", isKomanda && "bg-indigo-600 text-white hover:bg-indigo-500")}
                 onClick={insertImageFromUrl}
                 disabled={!imageUrl}
               >
@@ -367,7 +431,11 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 />
                 <Button
                   variant="outline"
-                  className="w-full"
+                  className={cn(
+                    "w-full",
+                    isKomanda &&
+                      "border-white/[0.08] bg-transparent text-slate-300 hover:bg-white/[0.06] hover:text-slate-100",
+                  )}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
                 >
@@ -395,7 +463,14 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
   );
 };
 
-export function RichTextEditor({ content, onChange, placeholder, className }: RichTextEditorProps) {
+export function RichTextEditor({
+  content,
+  onChange,
+  placeholder,
+  className,
+  appearance = "default",
+}: RichTextEditorProps) {
+  const isKomanda = appearance === "komanda";
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -406,7 +481,7 @@ export function RichTextEditor({ content, onChange, placeholder, className }: Ri
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: "text-primary underline",
+          class: isKomanda ? "text-indigo-400 underline" : "text-primary underline",
         },
       }),
       TextAlign.configure({
@@ -434,8 +509,14 @@ export function RichTextEditor({ content, onChange, placeholder, className }: Ri
   });
 
   return (
-    <div className={cn("border rounded-md bg-background overflow-hidden", className)}>
-      <MenuBar editor={editor} />
+    <div
+      className={cn(
+        "border rounded-md bg-background overflow-hidden",
+        isKomanda && "border-white/[0.08] bg-[#0B0E14] text-slate-100",
+        className,
+      )}
+    >
+      <MenuBar editor={editor} appearance={appearance} />
       <EditorContent editor={editor} placeholder={placeholder} />
     </div>
   );

@@ -31,9 +31,7 @@ import {
   Send,
   Eye,
   Trash2,
-  Mail,
   Users,
-  BarChart3,
   Loader2,
   Calendar,
   TrendingUp,
@@ -77,27 +75,19 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
     const config = {
       draft: {
         label: "Borrador",
-        className:
-          "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800",
-        gradient: "from-amber-400/20 to-orange-400/10",
+        className: "border-amber-500/20 bg-amber-500/10 text-amber-300",
       },
       scheduled: {
         label: "Programado",
-        className:
-          "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800",
-        gradient: "from-blue-400/20 to-cyan-400/10",
+        className: "border-indigo-500/20 bg-indigo-500/10 text-indigo-300",
       },
       sending: {
         label: "Enviando...",
-        className:
-          "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-800",
-        gradient: "from-orange-400/20 to-red-400/10",
+        className: "border-orange-500/20 bg-orange-500/10 text-orange-300",
       },
       sent: {
         label: "Enviado",
-        className:
-          "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
-        gradient: "from-emerald-400/20 to-green-400/10",
+        className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
       },
     };
     return config[status];
@@ -111,45 +101,49 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
 
   return (
     <>
-      <Card className="group hover:shadow-lg transition-shadow duration-300 overflow-hidden border-0 shadow-sm">
-        {/* Status gradient bar */}
-        <div className={`h-1.5 bg-gradient-to-r ${statusConfig.gradient}`} />
-
+      <Card className="group overflow-hidden rounded-2xl border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none transition-colors hover:border-white/[0.12]">
         <CardContent className="p-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-base truncate group-hover:text-primary transition-colors">
+              <h3 className="truncate text-sm font-semibold text-slate-100 transition-colors group-hover:text-indigo-300">
                 {newsletter.title}
               </h3>
-              <p className="type-meta truncate mt-0.5">{newsletter.subject}</p>
+              <p className="mt-0.5 truncate text-xs text-slate-400">{newsletter.subject}</p>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="h-8 w-8 text-slate-400 opacity-0 transition-opacity hover:bg-white/[0.06] hover:text-slate-200 focus-visible:ring-indigo-500/30 group-hover:opacity-100"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuContent
+                align="end"
+                className="ki-portal w-48 rounded-xl border border-white/10 bg-[#171C2A] text-slate-100"
+              >
                 <DropdownMenuItem
                   onClick={() => navigate(`/helpdesk/newsletters/${newsletter.id}`)}
+                  className="focus:bg-white/[0.08] focus:text-slate-50"
                 >
                   <Eye className="h-4 w-4 mr-2" />
                   Ver detalles
                 </DropdownMenuItem>
                 {(newsletter.status === "draft" || newsletter.status === "scheduled") && (
-                  <DropdownMenuItem onClick={() => setShowSendDialog(true)}>
+                  <DropdownMenuItem
+                    onClick={() => setShowSendDialog(true)}
+                    className="focus:bg-white/[0.08] focus:text-slate-50"
+                  >
                     <Send className="h-4 w-4 mr-2" />
                     Enviar ahora
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="bg-white/[0.06]" />
                 <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
+                  className="text-red-400 focus:bg-red-500/10 focus:text-red-300"
                   onClick={() => setShowDeleteDialog(true)}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
@@ -165,8 +159,11 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
               {statusConfig.label}
             </Badge>
             {newsletter.ticket_categories && (
-              <Badge variant="outline" className="gap-1.5 bg-background">
-                <div
+              <Badge
+                variant="outline"
+                className="gap-1.5 border-white/10 bg-white/[0.04] text-slate-300"
+              >
+                <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: newsletter.ticket_categories.color }}
                 />
@@ -177,35 +174,41 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
 
           {/* Stats Grid */}
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-            <div className="bg-muted/40 rounded-lg p-2 sm:p-3 text-center group/stat hover:bg-muted/60 transition-colors min-w-0">
-              <div className="flex items-center justify-center mb-1">
-                <Users className="h-4 w-4 text-blue-500" />
+            <div className="min-w-0 rounded-lg border border-white/[0.06] bg-white/[0.03] p-2 text-center sm:p-3">
+              <div className="mb-1 flex items-center justify-center">
+                <Users className="h-4 w-4 text-slate-500" />
               </div>
-              <p className="text-lg font-bold">{newsletter.recipients_count}</p>
-              <p className="text-[10px] text-muted-foreground">Enviados</p>
+              <p className="text-base font-semibold tabular-nums text-slate-50 sm:text-lg">
+                {newsletter.recipients_count}
+              </p>
+              <p className="text-[10px] text-slate-400">Enviados</p>
             </div>
-            <div className="bg-muted/40 rounded-lg p-3 text-center group/stat hover:bg-muted/60 transition-colors">
-              <div className="flex items-center justify-center mb-1">
-                <Eye className="h-4 w-4 text-emerald-500" />
+            <div className="min-w-0 rounded-lg border border-white/[0.06] bg-white/[0.03] p-2 text-center sm:p-3">
+              <div className="mb-1 flex items-center justify-center">
+                <Eye className="h-4 w-4 text-slate-500" />
               </div>
-              <p className="text-lg font-bold">{newsletter.open_count}</p>
-              <p className="text-[10px] text-muted-foreground">Aperturas</p>
+              <p className="text-base font-semibold tabular-nums text-slate-50 sm:text-lg">
+                {newsletter.open_count}
+              </p>
+              <p className="text-[10px] text-slate-400">Aperturas</p>
             </div>
-            <div className="bg-muted/40 rounded-lg p-3 text-center group/stat hover:bg-muted/60 transition-colors">
-              <div className="flex items-center justify-center mb-1">
-                <TrendingUp className="h-4 w-4 text-violet-500" />
+            <div className="min-w-0 rounded-lg border border-white/[0.06] bg-white/[0.03] p-2 text-center sm:p-3">
+              <div className="mb-1 flex items-center justify-center">
+                <TrendingUp className="h-4 w-4 text-slate-500" />
               </div>
-              <p className="text-lg font-bold">{openRate}%</p>
-              <p className="text-[10px] text-muted-foreground">Tasa</p>
+              <p className="text-base font-semibold tabular-nums text-slate-50 sm:text-lg">
+                {openRate}%
+              </p>
+              <p className="text-[10px] text-slate-400">Tasa</p>
             </div>
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between mt-4 pt-3 border-t">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Calendar className="h-3.5 w-3.5" />
+          <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400">
+              <Calendar className="h-3.5 w-3.5 text-slate-500" />
               {newsletter.status === "scheduled" && newsletter.scheduled_at ? (
-                <span className="text-blue-600 dark:text-blue-400 font-medium">
+                <span className="font-medium text-indigo-300">
                   Programado:{" "}
                   {format(new Date(newsletter.scheduled_at), "d MMM yyyy HH:mm", { locale: es })}
                 </span>
@@ -218,7 +221,7 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="h-7 px-2 text-xs text-slate-400 hover:bg-white/[0.06] hover:text-slate-200 focus-visible:ring-indigo-500/30"
               onClick={() => navigate(`/helpdesk/newsletters/${newsletter.id}`)}
             >
               Ver más
@@ -230,19 +233,23 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
 
       {/* Send Confirmation Dialog */}
       <AlertDialog open={showSendDialog} onOpenChange={setShowSendDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border border-white/[0.08] bg-[#131722] text-slate-100">
           <AlertDialogHeader>
-            <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
-              <Send className="h-7 w-7 text-primary" />
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-500/15">
+              <Send className="h-7 w-7 text-indigo-300" />
             </div>
-            <AlertDialogTitle className="text-center">¿Enviar newsletter ahora?</AlertDialogTitle>
-            <AlertDialogDescription className="text-center">
-              El newsletter <strong>"{newsletter.title}"</strong> será enviado a todos los
-              destinatarios configurados. Esta acción no se puede deshacer.
+            <AlertDialogTitle className="text-center text-slate-100">
+              ¿Enviar newsletter ahora?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center text-slate-400">
+              El newsletter <strong className="text-slate-200">"{newsletter.title}"</strong> será
+              enviado a todos los destinatarios configurados. Esta acción no se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:justify-center gap-2">
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="border-white/[0.08] bg-transparent text-slate-300 hover:bg-white/[0.06] hover:text-slate-100">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 debouncedSend(async () => {
@@ -250,6 +257,7 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
                 });
               }}
               disabled={isSending}
+              className="bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:ring-indigo-500/30"
             >
               {isSending ? (
                 <>
@@ -269,19 +277,23 @@ export function NewsletterCard({ newsletter, onRefresh }: NewsletterCardProps) {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border border-white/[0.08] bg-[#131722] text-slate-100">
           <AlertDialogHeader>
             <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-destructive/10 flex items-center justify-center">
               <Trash2 className="h-7 w-7 text-destructive" />
             </div>
-            <AlertDialogTitle className="text-center">¿Eliminar newsletter?</AlertDialogTitle>
-            <AlertDialogDescription className="text-center">
+            <AlertDialogTitle className="text-center text-slate-100">
+              ¿Eliminar newsletter?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center text-slate-400">
               Esta acción no se puede deshacer. Se eliminará el newsletter y todos sus datos
               asociados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:justify-center gap-2">
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel className="border-white/[0.08] bg-transparent text-slate-300 hover:bg-white/[0.06] hover:text-slate-100">
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteMutation.mutate()}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
