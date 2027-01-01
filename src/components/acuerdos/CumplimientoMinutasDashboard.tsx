@@ -179,8 +179,8 @@ export function CumplimientoMinutasDashboard() {
                     )}
                     <span className="tabular-nums">{m.pendientes} pendientes</span>
                   </div>
-                  <div className="mt-2 flex items-center gap-2.5">
-                    <div className={cn(GESTION_PROGRESS_TRACK, "flex-1")}>
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className={cn(GESTION_PROGRESS_TRACK, "min-w-0 flex-1")}>
                       <div
                         className={cn("h-full rounded-full", barColorClass)}
                         style={{
@@ -188,7 +188,12 @@ export function CumplimientoMinutasDashboard() {
                         }}
                       />
                     </div>
-                    <span className={cn("w-10 text-right text-xs font-semibold tabular-nums", colorClass)}>
+                    <span
+                      className={cn(
+                        "w-10 shrink-0 text-right text-xs font-semibold tabular-nums",
+                        colorClass,
+                      )}
+                    >
                       {m.porcentaje_cumplimiento}%
                     </span>
                   </div>
@@ -198,7 +203,9 @@ export function CumplimientoMinutasDashboard() {
                     variant="outline"
                     className={cn("h-5 px-2 text-[10px] font-medium", GESTION_BADGE_NEUTRAL)}
                   >
-                    <span className="tabular-nums">{m.total_acuerdos}</span> acuerdos
+                    <span className="tabular-nums">
+                      {m.total_acuerdos} {m.total_acuerdos === 1 ? "acuerdo" : "acuerdos"}
+                    </span>
                   </Badge>
                   <Button
                     variant="ghost"
