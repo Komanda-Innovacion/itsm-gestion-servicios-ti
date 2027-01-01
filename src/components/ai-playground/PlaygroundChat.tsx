@@ -352,7 +352,7 @@ function SuggestedQuestions({
   if (questions.length === 0) return null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-3 animate-in fade-in-0 zoom-in-95 duration-300">
+    <div className="mx-auto w-full max-w-4xl space-y-2 animate-in fade-in-0 zoom-in-95 duration-300">
       <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
         <Zap className="h-4 w-4 text-indigo-400" aria-hidden="true" />
         <span>Preguntas sugeridas</span>
@@ -666,14 +666,14 @@ export function PlaygroundChat({ className }: PlaygroundChatProps) {
       {/* Conversation area */}
       <div className="min-h-0 flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          <div ref={scrollRef} className="space-y-4 px-4 py-6">
+          <div ref={scrollRef} className="space-y-4 px-4 py-1">
             {messages.length === 0 && showSuggestions ? (
-              <div className="flex min-h-[calc(100vh-300px)] flex-col items-center justify-center px-2 text-center">
-                <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400">
+              <div className="flex min-h-[calc(100vh-340px)] flex-col items-center justify-center px-2 text-center">
+                <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400">
                   <Bot className="h-10 w-10" aria-hidden="true" />
                 </div>
-                <h3 className="type-section-title mb-2 text-slate-100">AI Playground</h3>
-                <p className="type-meta mb-8 max-w-md text-center text-slate-400">
+                <h3 className="type-section-title mb-1 text-slate-100">AI Playground</h3>
+                <p className="type-meta mb-2 max-w-md text-center text-slate-400">
                   Haz preguntas en lenguaje natural sobre los datos del ITSM. La IA consultará los
                   datos reales y te responderá con métricas, tablas y referencias a tickets.
                 </p>
