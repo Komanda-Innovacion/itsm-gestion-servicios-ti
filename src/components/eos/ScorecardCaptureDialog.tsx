@@ -20,6 +20,18 @@ import {
 } from "@/components/ui/table";
 import type { EosMetrica, EosValorSemana } from "@/types/eos";
 import { formatearFechaCorta } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_DIALOG_BODY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_INPUT,
+} from "@/components/gestion/gestionStyles";
 
 export interface FilaCapturaSemana {
   metrica_id: string;
@@ -112,87 +124,105 @@ export function ScorecardCaptureDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Capturar semana</DialogTitle>
-          <DialogDescription>
-            Semana del lunes {formatearFechaCorta(semana)}. Captura la meta y el valor real de
-            todas las métricas activas en una sola pantalla.
+      <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-3xl")}>
+        <DialogHeader className={GESTION_DIALOG_HEADER}>
+          <DialogTitle className={GESTION_DIALOG_TITLE}>Capturar semana</DialogTitle>
+          <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+            Semana del lunes {formatearFechaCorta(semana)}. Captura meta y valor real de todas las
+            métricas activas.
           </DialogDescription>
         </DialogHeader>
 
-        {ordenadas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No hay métricas activas para capturar. Crea o activa una métrica desde el Scorecard.
-          </p>
-        ) : (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Métrica</TableHead>
-                  <TableHead className="w-[160px]">Meta</TableHead>
-                  <TableHead className="w-[160px]">Real</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ordenadas.map((metrica) => {
-                  const borrador = borradores[metrica.id] ?? { meta: "", real: "" };
-                  return (
-                    <TableRow key={metrica.id}>
-                      <TableCell>
-                        <div className="font-medium">{metrica.nombre}</div>
-                        {metrica.unidad && (
-                          <div className="text-xs text-muted-foreground">
-                            Unidad: {metrica.unidad}
+        <div className={GESTION_DIALOG_BODY}>
+          {ordenadas.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-white/[0.08] py-8 text-center text-xs text-slate-500">
+              No hay métricas activas para capturar. Crea o activa una métrica desde el Scorecard.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-white/[0.06]">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-white/[0.06] hover:bg-transparent">
+                    <TableHead className="h-8 text-[10px] uppercase tracking-wider text-slate-500">
+                      Métrica
+                    </TableHead>
+                    <TableHead className="h-8 w-[150px] text-[10px] uppercase tracking-wider text-slate-500">
+                      Meta
+                    </TableHead>
+                    <TableHead className="h-8 w-[150px] text-[10px] uppercase tracking-wider text-slate-500">
+                      Real
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ordenadas.map((metrica) => {
+                    const borrador = borradores[metrica.id] ?? { meta: "", real: "" };
+                    return (
+                      <TableRow
+                        key={metrica.id}
+                        className="border-white/[0.06] hover:bg-white/[0.02]"
+                      >
+                        <TableCell className="py-2">
+                          <div className="text-xs font-medium text-slate-200">
+                            {metrica.nombre}
                           </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          step="any"
-                          value={borrador.meta}
-                          disabled={guardando}
-                          onChange={(e) => actualizar(metrica.id, "meta", e.target.value)}
-                          aria-label={`Meta de ${metrica.nombre}`}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          step="any"
-                          value={borrador.real}
-                          disabled={guardando}
-                          onChange={(e) => actualizar(metrica.id, "real", e.target.value)}
-                          aria-label={`Real de ${metrica.nombre}`}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                          {metrica.unidad && (
+                            <div className="text-[10px] text-slate-500">
+                              Unidad: {metrica.unidad}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <Input
+                            type="number"
+                            step="any"
+                            value={borrador.meta}
+                            disabled={guardando}
+                            onChange={(e) => actualizar(metrica.id, "meta", e.target.value)}
+                            aria-label={`Meta de ${metrica.nombre}`}
+                            className={cn(GESTION_INPUT, "h-8 tabular-nums")}
+                          />
+                        </TableCell>
+                        <TableCell className="py-2">
+                          <Input
+                            type="number"
+                            step="any"
+                            value={borrador.real}
+                            disabled={guardando}
+                            onChange={(e) => actualizar(metrica.id, "real", e.target.value)}
+                            aria-label={`Real de ${metrica.nombre}`}
+                            className={cn(GESTION_INPUT, "h-8 tabular-nums")}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          {error && <p className="text-[11px] text-rose-400">{error}</p>}
+        </div>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
-
-        <DialogFooter>
+        <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={() => onOpenChange(false)}
             disabled={guardando}
+            className={GESTION_BUTTON_OUTLINE}
           >
             Cancelar
           </Button>
           <Button
             type="button"
+            size="sm"
             onClick={() => void manejarGuardar()}
             disabled={guardando || ordenadas.length === 0}
+            className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
           >
-            {guardando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             Guardar semana
           </Button>
         </DialogFooter>

@@ -17,6 +17,16 @@ import {
   formatearNumero,
   type EstadoSemaforo,
 } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BADGE_SUCCESS,
+  GESTION_BUTTON_GHOST,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_CARD,
+  GESTION_EMPTY,
+} from "@/components/gestion/gestionStyles";
 
 export interface ValoresMetricaSemana {
   actual?: EosValorSemana;
@@ -49,32 +59,45 @@ export function ScorecardTable({
   onCrearIssue,
   onEditarMetrica,
 }: ScorecardTableProps) {
+  if (metricas.length === 0) {
+    return (
+      <div className={GESTION_EMPTY}>
+        <p className="text-xs text-slate-400">
+          No hay métricas activas para el filtro seleccionado.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Métrica</TableHead>
-            <TableHead>Dueño</TableHead>
-            <TableHead>Meta</TableHead>
-            <TableHead>Real</TableHead>
-            <TableHead>Estado</TableHead>
-            <TableHead>Tendencia vs. semana anterior</TableHead>
-            {puedeEditar && <TableHead className="text-right">Acciones</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {metricas.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={puedeEditar ? 7 : 6}
-                className="py-6 text-center text-sm text-muted-foreground"
-              >
-                No hay métricas activas para el filtro seleccionado.
-              </TableCell>
+    <div className={cn(GESTION_CARD, "overflow-hidden")}>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-white/[0.06] hover:bg-transparent">
+              {[
+                "Métrica",
+                "Dueño",
+                "Meta",
+                "Real",
+                "Estado",
+                "Tendencia vs. semana anterior",
+                ...(puedeEditar ? ["Acciones"] : []),
+              ].map((label, i) => (
+                <TableHead
+                  key={label}
+                  className={cn(
+                    "h-9 text-[10px] font-medium uppercase tracking-wider text-slate-500",
+                    i === 6 && "text-right",
+                  )}
+                >
+                  {label}
+                </TableHead>
+              ))}
             </TableRow>
-          ) : (
-            metricas.map((metrica) => {
+          </TableHeader>
+          <TableBody>
+            {metricas.map((metrica) => {
               const valorSemana = valores[metrica.id];
               const actual = valorSemana?.actual;
               const anterior = valorSemana?.anterior;
@@ -85,77 +108,113 @@ export function ScorecardTable({
               const dueno = metrica.owner?.full_name || metrica.owner?.username || "Sin asignar";
 
               return (
-                <TableRow key={metrica.id}>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{metrica.nombre}</span>
+                <TableRow
+                  key={metrica.id}
+                  className="border-white/[0.06] transition-colors hover:bg-white/[0.03]"
+                >
+                  <TableCell className="py-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-slate-200">{metrica.nombre}</span>
                       {metrica.fuente === "auto" && (
-                        <Badge variant="secondary">Automática</Badge>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "h-5 px-1.5 text-[10px] font-medium",
+                            GESTION_BADGE_NEUTRAL,
+                          )}
+                        >
+                          Automática
+                        </Badge>
                       )}
                     </div>
                     {metrica.fuente === "auto" && (
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[10px] text-slate-500 tabular-nums">
                         {actual?.updated_at
                           ? `Último cálculo: ${formatearFechaHora(actual.updated_at)}`
                           : "Sin cálculo registrado para esta semana"}
                       </div>
                     )}
                     {metrica.descripcion && (
-                      <div className="line-clamp-2 text-xs text-muted-foreground">
+                      <div className="line-clamp-2 text-[11px] text-slate-500">
                         {metrica.descripcion}
                       </div>
                     )}
                   </TableCell>
-                  <TableCell>{dueno}</TableCell>
-                  <TableCell>{conUnidad(meta, metrica.unidad)}</TableCell>
-                  <TableCell>{conUnidad(real, metrica.unidad)}</TableCell>
-                  <TableCell>
+                  <TableCell className="py-2.5 text-xs text-slate-300">{dueno}</TableCell>
+                  <TableCell className="py-2.5 text-xs text-slate-300 tabular-nums">
+                    {conUnidad(meta, metrica.unidad)}
+                  </TableCell>
+                  <TableCell className="py-2.5 text-xs font-medium text-slate-100 tabular-nums">
+                    {conUnidad(real, metrica.unidad)}
+                  </TableCell>
+                  <TableCell className="py-2.5">
                     {estado === "verde" && (
-                      <Badge className="border-transparent bg-emerald-600 text-white hover:bg-emerald-600">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 px-2 text-[10px] font-medium",
+                          GESTION_BADGE_SUCCESS,
+                        )}
+                      >
                         {etiquetaEstado(estado)}
                       </Badge>
                     )}
                     {estado === "rojo" && (
-                      <Badge variant="destructive">{etiquetaEstado(estado)}</Badge>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 px-2 text-[10px] font-medium",
+                          GESTION_BADGE_DANGER,
+                        )}
+                      >
+                        {etiquetaEstado(estado)}
+                      </Badge>
                     )}
                     {estado === "sin_datos" && (
-                      <Badge variant="outline">{etiquetaEstado(estado)}</Badge>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 px-2 text-[10px] font-medium",
+                          GESTION_BADGE_NEUTRAL,
+                        )}
+                      >
+                        {etiquetaEstado(estado)}
+                      </Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="py-2.5">
                     {tendencia.sentido === "sin_datos" ? (
-                      <span className="text-sm text-muted-foreground">Sin dato</span>
+                      <span className="text-[11px] text-slate-500">Sin dato</span>
                     ) : (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {tendencia.sentido === "sube" && (
                           <ArrowUpRight
-                            className={`h-4 w-4 ${
-                              tendencia.favorable
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-destructive"
-                            }`}
+                            className={cn(
+                              "h-3.5 w-3.5",
+                              tendencia.favorable ? "text-emerald-400" : "text-rose-400",
+                            )}
                           />
                         )}
                         {tendencia.sentido === "baja" && (
                           <ArrowDownRight
-                            className={`h-4 w-4 ${
-                              tendencia.favorable
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-destructive"
-                            }`}
+                            className={cn(
+                              "h-3.5 w-3.5",
+                              tendencia.favorable ? "text-emerald-400" : "text-rose-400",
+                            )}
                           />
                         )}
                         {tendencia.sentido === "igual" && (
-                          <Minus className="h-4 w-4 text-muted-foreground" />
+                          <Minus className="h-3.5 w-3.5 text-slate-500" />
                         )}
                         <span
-                          className={`text-sm ${
+                          className={cn(
+                            "text-[11px] tabular-nums",
                             tendencia.favorable === null
-                              ? "text-muted-foreground"
+                              ? "text-slate-400"
                               : tendencia.favorable
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-destructive"
-                          }`}
+                                ? "text-emerald-300"
+                                : "text-rose-300",
+                          )}
                         >
                           {tendencia.sentido === "igual"
                             ? "Sin cambio"
@@ -167,14 +226,18 @@ export function ScorecardTable({
                     )}
                   </TableCell>
                   {puedeEditar && (
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
+                    <TableCell className="py-2.5">
+                      <div className="flex justify-end gap-1">
                         {estado === "rojo" && (
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => onCrearIssue(metrica)}
+                            className={cn(
+                              GESTION_BUTTON_OUTLINE,
+                              "h-7 px-2 text-[11px]",
+                            )}
                           >
                             Crear Issue
                           </Button>
@@ -185,8 +248,9 @@ export function ScorecardTable({
                           size="sm"
                           onClick={() => onEditarMetrica(metrica)}
                           title="Editar métrica"
+                          className={cn(GESTION_BUTTON_GHOST, "h-7 w-7 p-0")}
                         >
-                          <Pencil className="h-4 w-4" />
+                          <Pencil className="h-3.5 w-3.5" />
                           <span className="sr-only">Editar métrica</span>
                         </Button>
                       </div>
@@ -194,10 +258,10 @@ export function ScorecardTable({
                   )}
                 </TableRow>
               );
-            })
-          )}
-        </TableBody>
-      </Table>
+            })}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

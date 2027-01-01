@@ -64,10 +64,11 @@ export function MeetingSeriesDialog({ open, onOpenChange, editData }: MeetingSer
 
   const mutation = useMutation({
     mutationFn: async (values: MeetingSeriesFormValues) => {
+      const payload = { ...values, name: values.name ?? "" };
       if (editData) {
-        await meetingMinutesService.updateSeries(editData.id, values);
+        await meetingMinutesService.updateSeries(editData.id, payload);
       } else {
-        await meetingMinutesService.createSeries(values);
+        await meetingMinutesService.createSeries(payload);
       }
     },
     onSuccess: () => {

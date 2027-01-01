@@ -40,6 +40,23 @@ import {
   PRIORIDADES_ISSUE,
   formatearFechaISO,
 } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_DIALOG_BODY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_INPUT,
+  GESTION_LABEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 interface IssueDialogProps {
   open: boolean;
@@ -110,75 +127,81 @@ export function IssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Crear Issue</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-2xl")}>
+        <DialogHeader className={GESTION_DIALOG_HEADER}>
+          <DialogTitle className={GESTION_DIALOG_TITLE}>Crear Issue</DialogTitle>
+          <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
             Registra el problema en la lista de Issues para su análisis y resolución.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="titulo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Título *</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      disabled={mutation.isPending}
-                      placeholder="Título del Issue"
-                      maxLength={300}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className={cn(GESTION_DIALOG_BODY, "grid gap-3 sm:grid-cols-2")}>
+              <FormField
+                control={form.control}
+                name="titulo"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Título *</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        disabled={mutation.isPending}
+                        placeholder="Título del Issue"
+                        maxLength={300}
+                        className={GESTION_INPUT}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="descripcion"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Descripción</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      value={field.value ?? ""}
-                      disabled={mutation.isPending}
-                      rows={4}
-                      placeholder="Contexto, impacto y datos relevantes"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="descripcion"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Descripción</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value ?? ""}
+                        disabled={mutation.isPending}
+                        rows={3}
+                        placeholder="Contexto, impacto y datos relevantes"
+                        className={cn(GESTION_TEXTAREA, "min-h-[72px]")}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="prioridad"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prioridad</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Prioridad</FormLabel>
                     <Select
                       value={field.value}
                       onValueChange={field.onChange}
                       disabled={mutation.isPending}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
                         {PRIORIDADES_ISSUE.map((prioridad) => (
-                          <SelectItem key={prioridad} value={prioridad}>
+                          <SelectItem
+                            key={prioridad}
+                            value={prioridad}
+                            className={GESTION_SELECT_ITEM}
+                          >
                             {ETIQUETAS_PRIORIDAD_ISSUE[prioridad]}
                           </SelectItem>
                         ))}
@@ -194,20 +217,20 @@ export function IssueDialog({
                 name="estado"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Estado</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Estado</FormLabel>
                     <Select
                       value={field.value}
                       onValueChange={field.onChange}
                       disabled={mutation.isPending}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
                         {ESTADOS_ISSUE.map((estado) => (
-                          <SelectItem key={estado} value={estado}>
+                          <SelectItem key={estado} value={estado} className={GESTION_SELECT_ITEM}>
                             {ETIQUETAS_ESTADO_ISSUE[estado]}
                           </SelectItem>
                         ))}
@@ -217,15 +240,13 @@ export function IssueDialog({
                   </FormItem>
                 )}
               />
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="owner_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Responsable</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Responsable</FormLabel>
                     <Select
                       value={field.value || "__sin_asignar__"}
                       onValueChange={(valor) =>
@@ -234,14 +255,20 @@ export function IssueDialog({
                       disabled={mutation.isPending}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue placeholder="Sin asignar" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="__sin_asignar__">Sin asignar</SelectItem>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
+                        <SelectItem value="__sin_asignar__" className={GESTION_SELECT_ITEM}>
+                          Sin asignar
+                        </SelectItem>
                         {perfiles.map((perfil) => (
-                          <SelectItem key={perfil.id} value={perfil.id}>
+                          <SelectItem
+                            key={perfil.id}
+                            value={perfil.id}
+                            className={GESTION_SELECT_ITEM}
+                          >
                             {perfil.full_name || perfil.username}
                           </SelectItem>
                         ))}
@@ -257,13 +284,14 @@ export function IssueDialog({
                 name="fecha_identificacion"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Fecha de identificación</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Fecha de identificación</FormLabel>
                     <FormControl>
                       <Input
                         type="date"
                         {...field}
                         value={field.value ?? ""}
                         disabled={mutation.isPending}
+                        className={cn(GESTION_INPUT, "tabular-nums")}
                       />
                     </FormControl>
                     <FormMessage />
@@ -272,17 +300,24 @@ export function IssueDialog({
               />
             </div>
 
-            <DialogFooter>
+            <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 onClick={() => onOpenChange(false)}
                 disabled={mutation.isPending}
+                className={GESTION_BUTTON_OUTLINE}
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={mutation.isPending}
+                className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+              >
+                {mutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Crear Issue
               </Button>
             </DialogFooter>

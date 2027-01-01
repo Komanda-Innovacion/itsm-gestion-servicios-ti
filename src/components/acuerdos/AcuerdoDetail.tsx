@@ -60,7 +60,6 @@ import {
   GESTION_BADGE_WARNING,
   GESTION_BUTTON_GHOST,
   GESTION_BUTTON_OUTLINE,
-  GESTION_BUTTON_PRIMARY,
   GESTION_CARD,
   GESTION_PROGRESS_BAR,
   GESTION_PROGRESS_TRACK,
@@ -112,7 +111,6 @@ const PRIORIDAD_CLASS: Record<string, string> = {
 export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [nuevoAvance, setNuevoAvance] = useState(acuerdo.porcentaje_avance);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const estadoConfig = ACUERDO_ESTADO_CONFIG[acuerdo.estado] || {
@@ -363,7 +361,6 @@ export function AcuerdoDetail({ acuerdo }: AcuerdoDetailProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    setNuevoAvance(pct);
                     avanceMutation.mutate(pct);
                   }}
                   disabled={avanceMutation.isPending}

@@ -101,7 +101,8 @@ export function AcuerdoForm({
   }, []);
 
   const createMutation = useMutation({
-    mutationFn: (data: AcuerdoFormValues) => acuerdoService.create(data),
+    mutationFn: (data: AcuerdoFormValues) =>
+      acuerdoService.create({ ...data, titulo: data.titulo ?? "", origen: data.origen }),
     onMutate: async (data) => {
       const snapshot = await prepareOptimistic(queryClient, ACUERDOS_QUERY_KEY);
       const tempId = `optimistic-${Date.now()}`;
@@ -154,7 +155,8 @@ export function AcuerdoForm({
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: AcuerdoFormValues) => acuerdoService.update(editId!, data),
+    mutationFn: (data: AcuerdoFormValues) =>
+      acuerdoService.update(editId!, { ...data, titulo: data.titulo ?? "" }),
     onMutate: async (data) => {
       const snapshot = await prepareOptimistic(queryClient, ACUERDOS_QUERY_KEY);
       const patch = {

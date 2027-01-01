@@ -26,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { CreateMeetingMinuteInput, MeetingMinute } from "@/types/meetings";
+import type { CreateMeetingMinuteInput, MeetingMinute, MeetingStatus } from "@/types/meetings";
 import { cn } from "@/lib/utils";
 import {
   GESTION_BUTTON_OUTLINE,
@@ -157,7 +157,7 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
     return !!v.title && !!v.date;
   };
 
-  const buildInput = useCallback((values: any, status: string): CreateMeetingMinuteInput => {
+  const buildInput = useCallback((values: any, status: MeetingStatus): CreateMeetingMinuteInput => {
     return {
       title: values.title,
       date: parseAsTimezone(values.date).toISOString(),
@@ -321,7 +321,7 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
 
   const mutation = useMutation({
     mutationFn: async (values: any) => {
-      const input = buildInput(values, values.status);
+      const input = buildInput(values, values.status as MeetingStatus);
 
       const meetingId = draftId || editData?.id;
       if (meetingId) {

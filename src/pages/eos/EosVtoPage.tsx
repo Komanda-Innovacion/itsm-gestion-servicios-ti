@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, History, Printer, Sparkles } from "lucide-react";
+import { Eye, History, Printer, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -16,10 +17,25 @@ import {
 import { VtoEditor } from "@/components/eos/VtoEditor";
 import { VtoPrintView } from "@/components/eos/VtoPrintView";
 import { VtoBorradorIaDialog } from "@/components/eos/VtoBorradorIaDialog";
+import { EosTabs } from "@/components/eos/EosTabs";
 import { eosVtoService } from "@/services/eosVtoService";
 import type { VtoFormValues } from "@/schemas/eosSchema";
 import type { EosVto } from "@/types/eos";
 import { formatearFechaHora } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_CARD,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_EMPTY,
+  GESTION_SURFACE,
+  GESTION_TABS_LIST,
+  GESTION_TAB_TRIGGER,
+} from "@/components/gestion/gestionStyles";
 
 const EOS_VTO_QUERY_KEY = ["eos-vto"] as const;
 
@@ -34,6 +50,8 @@ export default function EosVtoPage() {
     data: versiones = [],
     isLoading,
     error,
+    refetch,
+    isFetching,
   } = useQuery({
     queryKey: EOS_VTO_QUERY_KEY,
     queryFn: () => eosVtoService.fetchVersiones(),
@@ -66,19 +84,30 @@ export default function EosVtoPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="eos-vto-screen space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className={GESTION_SURFACE}>
+      <div className="eos-vto-screen space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="type-page-title">V/TO</h1>
-            <p className="text-muted-foreground">
-              Vision/Traction Organizer: visión, enfoque, estrategia y plan de la organización.
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Visión / VTO</h1>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Vision/Traction Organizer: visión, enfoque, estrategia y plan.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+              Actualizar
+            </Button>
             <Button
               type="button"
               variant="outline"
+              size="sm"
               disabled={!vigente}
               onClick={() => window.print()}
               title={
@@ -86,125 +115,154 @@ export default function EosVtoPage() {
                   ? "Imprimir o guardar el V/TO vigente en PDF (una página)"
                   : "Guarda o aprueba un V/TO para imprimirlo"
               }
+              className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
             >
-              <Printer className="mr-2 h-4 w-4" />
+              <Printer className="h-3.5 w-3.5" />
               Imprimir
             </Button>
             {isAdmin && (
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 onClick={() => setBorradorDialogAbierto(true)}
+                className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
               >
-                <Sparkles className="mr-2 h-4 w-4" />
+                <Sparkles className="h-3.5 w-3.5" />
                 Borrador con IA
               </Button>
             )}
           </div>
         </div>
 
+        <EosTabs />
+
         {error && (
-          <Card className="border-destructive">
-            <CardContent className="p-4 text-sm text-destructive">
-              No se pudo cargar el V/TO: {(error as Error).message}
-            </CardContent>
-          </Card>
+          <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+            No se pudo cargar el V/TO: {(error as Error).message}
+          </div>
         )}
 
         {isLoading ? (
-          <Card>
-            <CardContent className="p-6 text-sm text-muted-foreground">Cargando V/TO...</CardContent>
-          </Card>
+          <div className={cn(GESTION_CARD, "space-y-3 p-5")}>
+            <Skeleton className="h-5 w-40 bg-white/[0.04]" />
+            <Skeleton className="h-24 w-full bg-white/[0.04]" />
+            <Skeleton className="h-24 w-full bg-white/[0.04]" />
+          </div>
         ) : (
-          <VtoEditor
-            key={vigente?.id ?? "nuevo"}
-            vto={vigente}
-            puedeEditar={isAdmin}
-            valoresIniciales={borradorIa}
-            guardando={guardarMutation.isPending}
-            aprobando={aprobarMutation.isPending}
-            onGuardar={async (datos) => {
-              await guardarMutation.mutateAsync(datos);
-            }}
-            onAprobar={async (datos) => {
-              await aprobarMutation.mutateAsync(datos);
-            }}
-          />
+          <Tabs defaultValue="editor" className="space-y-3">
+            <TabsList className={GESTION_TABS_LIST}>
+              <TabsTrigger value="editor" className={GESTION_TAB_TRIGGER}>
+                Editor
+              </TabsTrigger>
+              <TabsTrigger value="historial" className={GESTION_TAB_TRIGGER}>
+                <History className="h-3.5 w-3.5" />
+                Historial <span className="tabular-nums">({anteriores.length})</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="editor" className="mt-0">
+              <VtoEditor
+                key={vigente?.id ?? "nuevo"}
+                vto={vigente}
+                puedeEditar={isAdmin}
+                valoresIniciales={borradorIa}
+                guardando={guardarMutation.isPending}
+                aprobando={aprobarMutation.isPending}
+                onGuardar={async (datos) => {
+                  await guardarMutation.mutateAsync(datos);
+                }}
+                onAprobar={async (datos) => {
+                  await aprobarMutation.mutateAsync(datos);
+                }}
+              />
+            </TabsContent>
+
+            <TabsContent value="historial" className="mt-0">
+              <div className={cn(GESTION_CARD, "p-4")}>
+                {anteriores.length === 0 ? (
+                  <div className={GESTION_EMPTY}>
+                    <History className="h-6 w-6 text-slate-500" />
+                    <p className="text-xs text-slate-400">
+                      Aún no hay versiones anteriores. Al aprobar el V/TO se conservarán aquí en
+                      modo de solo lectura.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {anteriores.map((version) => (
+                      <div
+                        key={version.id}
+                        className="flex flex-col gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "h-5 px-2 text-[10px] font-medium",
+                                GESTION_BADGE_NEUTRAL,
+                              )}
+                            >
+                              Versión <span className="tabular-nums">{version.version}</span>
+                            </Badge>
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              {version.aprobado_en
+                                ? `Aprobada el ${formatearFechaHora(version.aprobado_en)}`
+                                : "Sin fecha de aprobación"}
+                            </span>
+                          </div>
+                          {version.enfoque_central && (
+                            <p className="line-clamp-1 text-xs text-slate-400">
+                              {version.enfoque_central}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setVersionSeleccionada(version)}
+                          className={cn(GESTION_BUTTON_OUTLINE, "shrink-0 gap-1.5")}
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Ver versión
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
         )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <History className="h-4 w-4" />
-            Historial de versiones
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {anteriores.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Aún no hay versiones anteriores. Al aprobar el V/TO se conservarán aquí las versiones
-              previas en modo de solo lectura.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {anteriores.map((version) => (
-                <div
-                  key={version.id}
-                  className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">Versión {version.version}</Badge>
-                      <span className="text-sm text-muted-foreground">
-                        {version.aprobado_en
-                          ? `Aprobada el ${formatearFechaHora(version.aprobado_en)}`
-                          : "Sin fecha de aprobación"}
-                      </span>
-                    </div>
-                    {version.enfoque_central && (
-                      <p className="line-clamp-1 text-sm text-muted-foreground">
-                        {version.enfoque_central}
-                      </p>
-                    )}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setVersionSeleccionada(version)}
-                  >
-                    <Eye className="mr-2 h-4 w-4" />
-                    Ver versión
-                  </Button>
-                </div>
-              ))}
+        <Dialog
+          open={Boolean(versionSeleccionada)}
+          onOpenChange={(abierto) => {
+            if (!abierto) setVersionSeleccionada(null);
+          }}
+        >
+          <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-3xl")}>
+            <DialogHeader className={GESTION_DIALOG_HEADER}>
+              <DialogTitle className={GESTION_DIALOG_TITLE}>
+                V/TO versión{" "}
+                <span className="tabular-nums">{versionSeleccionada?.version ?? ""}</span> (solo
+                lectura)
+              </DialogTitle>
+              <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+                {versionSeleccionada?.aprobado_en
+                  ? `Aprobada el ${formatearFechaHora(versionSeleccionada.aprobado_en)}`
+                  : "Versión histórica sin fecha de aprobación"}
+              </DialogDescription>
+            </DialogHeader>
+            <div className={cn(GESTION_CARD, "m-4 max-h-[70vh] overflow-y-auto bg-[#0B0E14] p-4")}>
+              {versionSeleccionada && (
+                <VtoEditor vto={versionSeleccionada} readOnly puedeEditar={false} />
+              )}
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Dialog
-        open={Boolean(versionSeleccionada)}
-        onOpenChange={(abierto) => {
-          if (!abierto) setVersionSeleccionada(null);
-        }}
-      >
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              V/TO versión {versionSeleccionada?.version ?? ""} (solo lectura)
-            </DialogTitle>
-            <DialogDescription>
-              {versionSeleccionada?.aprobado_en
-                ? `Aprobada el ${formatearFechaHora(versionSeleccionada.aprobado_en)}`
-                : "Versión histórica sin fecha de aprobación"}
-            </DialogDescription>
-          </DialogHeader>
-          {versionSeleccionada && (
-            <VtoEditor vto={versionSeleccionada} readOnly puedeEditar={false} />
-          )}
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <VtoPrintView vto={vigente} />

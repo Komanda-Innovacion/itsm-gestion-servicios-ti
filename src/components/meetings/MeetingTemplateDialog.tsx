@@ -67,10 +67,11 @@ export function MeetingTemplateDialog({
 
   const mutation = useMutation({
     mutationFn: async (values: MeetingTemplateFormValues) => {
+      const payload = { ...values, name: values.name ?? "" };
       if (editData) {
-        await meetingMinutesService.updateTemplate(editData.id, values);
+        await meetingMinutesService.updateTemplate(editData.id, payload);
       } else {
-        await meetingMinutesService.createTemplate(values);
+        await meetingMinutesService.createTemplate(payload);
       }
     },
     onSuccess: () => {

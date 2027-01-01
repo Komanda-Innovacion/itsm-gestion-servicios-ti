@@ -8,19 +8,17 @@ import {
   BarChart3,
   Calendar,
   CheckCircle2,
-  ClipboardList,
-  FileText,
   ListTodo,
   Loader2,
   Plus,
+  RefreshCw,
   Target,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { eosIssueService } from "@/services/eosIssueService";
 import { eosRockService } from "@/services/eosRockService";
 import { eosScorecardService } from "@/services/eosScorecardService";
@@ -42,16 +40,32 @@ import {
   seleccionarIssuesPrioritarios,
   trimestreActual,
 } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import { EosTabs } from "@/components/eos/EosTabs";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_INFO,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BADGE_WARNING,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_PROGRESS_BAR,
+  GESTION_PROGRESS_TRACK,
+  GESTION_SURFACE,
+  GESTION_TABS_LIST,
+  GESTION_TAB_TRIGGER,
+} from "@/components/gestion/gestionStyles";
 
-const VARIANTE_PRIORIDAD: Record<
-  EosIssuePrioridad,
-  "secondary" | "default" | "destructive" | "outline"
-> = {
-  baja: "outline",
-  media: "secondary",
-  alta: "default",
-  critica: "destructive",
+const CLASE_PRIORIDAD: Record<EosIssuePrioridad, string> = {
+  baja: GESTION_BADGE_NEUTRAL,
+  media: GESTION_BADGE_INFO,
+  alta: GESTION_BADGE_WARNING,
+  critica: GESTION_BADGE_DANGER,
 };
+
+const CARD_HEADER = "flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3";
+const CARD_TITLE = "text-xs font-medium text-slate-300";
 
 export default function EosDashboard() {
   const { isAdmin } = useAuth();
@@ -137,6 +151,13 @@ export default function EosDashboard() {
     issuesQuery.isLoading ||
     todosVencidosQuery.isLoading ||
     proximaL10Query.isLoading;
+  const actualizando =
+    rocksQuery.isFetching ||
+    metricasQuery.isFetching ||
+    semanasQuery.isFetching ||
+    issuesQuery.isFetching ||
+    todosVencidosQuery.isFetching ||
+    proximaL10Query.isFetching;
 
   const errores = [
     rocksQuery.error,
@@ -149,44 +170,47 @@ export default function EosDashboard() {
 
   const fechaProximaL10 = proximaL10?.fecha ?? `${proximaFecha}T16:00:00.000Z`;
 
+  const actualizarTodo = () => {
+    void queryClient.invalidateQueries({ queryKey: ["eos-dashboard-rocks"] });
+    void queryClient.invalidateQueries({ queryKey: ["eos-dashboard-metricas"] });
+    void queryClient.invalidateQueries({ queryKey: ["eos-dashboard-semanas"] });
+    void queryClient.invalidateQueries({ queryKey: ["eos-issues"] });
+    void queryClient.invalidateQueries({ queryKey: ["eos-dashboard-todos-vencidos"] });
+    void queryClient.invalidateQueries({ queryKey: ["eos-dashboard-proxima-l10"] });
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className={GESTION_SURFACE}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="type-page-title">EOS · Dashboard</h1>
-          <p className="text-muted-foreground">
-            Panorama ejecutivo de Rocks, Scorecard, Issues y la próxima reunión L10.
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">EOS</h1>
+          <p className="mt-0.5 text-xs text-slate-400">
+            Panorama ejecutivo de Rocas, Scorecard, Issues y la próxima L10.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/vto">
-              <FileText className="mr-2 h-4 w-4" />
-              V/TO
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/scorecard">
-              <BarChart3 className="mr-2 h-4 w-4" />
-              Scorecard
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/issues">
-              <AlertCircle className="mr-2 h-4 w-4" />
-              Issues
-            </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={actualizarTodo}
+            disabled={actualizando}
+            className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", actualizando && "animate-spin")} />
+            Actualizar
           </Button>
           {isAdmin && (
             <Button
               type="button"
+              size="sm"
               disabled={crearL10Mutation.isPending}
               onClick={() => crearL10Mutation.mutate()}
+              className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
             >
               {crearL10Mutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
               )}
               Nueva L10
             </Button>
@@ -194,259 +218,260 @@ export default function EosDashboard() {
         </div>
       </div>
 
+      <EosTabs />
+
       {errores.length > 0 && (
-        <Card className="border-destructive">
-          <CardContent className="p-4 text-sm text-destructive">
-            No se pudo cargar toda la información del dashboard: {errores[0].message}
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          No se pudo cargar toda la información del dashboard: {errores[0].message}
+        </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Rocks en verde</CardTitle>
-            <Target className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-semibold tabular-nums">
-              {cargando ? "…" : `${formatearNumero(rocksEnVerde)}%`}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {cargando
-                ? "Cargando…"
-                : `${rocksCompletados} de ${rocksActivos.length} completados en ${trimestre}`}
-            </p>
-          </CardContent>
-        </Card>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className={cn(GESTION_CARD, "p-4")}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-slate-400">Rocas en verde</p>
+            <Target className="h-3.5 w-3.5 text-emerald-400" />
+          </div>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-100 tabular-nums">
+            {cargando ? "…" : `${formatearNumero(rocksEnVerde)}%`}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+            {cargando
+              ? "Cargando…"
+              : `${rocksCompletados} de ${rocksActivos.length} completados en ${trimestre}`}
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Scorecard en rojo</CardTitle>
+        <div className={cn(GESTION_CARD, "p-4")}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-slate-400">Scorecard en rojo</p>
             <BarChart3
-              className={
-                metricasEnRojo.length > 0 ? "h-4 w-4 text-destructive" : "h-4 w-4 text-emerald-600"
-              }
+              className={cn(
+                "h-3.5 w-3.5",
+                metricasEnRojo.length > 0 ? "text-rose-400" : "text-emerald-400",
+              )}
             />
-          </CardHeader>
-          <CardContent>
-            <p
-              className={
-                metricasEnRojo.length > 0
-                  ? "text-2xl font-semibold tabular-nums text-destructive"
-                  : "text-2xl font-semibold tabular-nums"
-              }
-            >
-              {cargando ? "…" : metricasEnRojo.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {cargando
-                ? "Cargando…"
-                : `De ${metricas.length} métricas activas · semana del ${formatearFechaCorta(semana)}`}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Issues abiertos</CardTitle>
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-semibold tabular-nums">
-              {cargando ? "…" : issuesAbiertos.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {cargando ? "Cargando…" : "Pendientes de resolver en la lista IDS"}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">To-Dos vencidos</CardTitle>
-            <ListTodo
-              className={
-                todosVencidos.length > 0 ? "h-4 w-4 text-destructive" : "h-4 w-4 text-emerald-600"
-              }
-            />
-          </CardHeader>
-          <CardContent>
-            <p
-              className={
-                todosVencidos.length > 0
-                  ? "text-2xl font-semibold tabular-nums text-destructive"
-                  : "text-2xl font-semibold tabular-nums"
-              }
-            >
-              {cargando ? "…" : todosVencidos.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {cargando ? "Cargando…" : "Acciones de minuta con fecha límite vencida"}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Próxima L10</CardTitle>
-            <Calendar className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p className="text-sm font-semibold">
-              {cargando ? "…" : formatearFechaHora(fechaProximaL10)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {proximaL10 ? "Sesión programada" : "Por programar (lunes siguiente)"}
-            </p>
-            {proximaL10 && (
-              <Button asChild size="sm" variant="link" className="h-auto p-0">
-                <Link to={`/gestion/eos/l10/${proximaL10.id}`}>
-                  Abrir L10 <ArrowRight className="ml-1 h-3 w-3" />
-                </Link>
-              </Button>
+          </div>
+          <p
+            className={cn(
+              "mt-2 text-2xl font-semibold tracking-tight tabular-nums",
+              metricasEnRojo.length > 0 ? "text-rose-300" : "text-slate-100",
             )}
-          </CardContent>
-        </Card>
+          >
+            {cargando ? "…" : metricasEnRojo.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+            {cargando
+              ? "Cargando…"
+              : `De ${metricas.length} métricas activas · semana del ${formatearFechaCorta(semana)}`}
+          </p>
+        </div>
+
+        <div className={cn(GESTION_CARD, "p-4")}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-slate-400">Issues abiertos</p>
+            <AlertCircle className="h-3.5 w-3.5 text-amber-300" />
+          </div>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-100 tabular-nums">
+            {cargando ? "…" : issuesAbiertos.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {cargando ? "Cargando…" : "Pendientes de resolver en la lista IDS"}
+          </p>
+        </div>
+
+        <div className={cn(GESTION_CARD, "p-4")}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-slate-400">To-Dos vencidos</p>
+            <ListTodo
+              className={cn(
+                "h-3.5 w-3.5",
+                todosVencidos.length > 0 ? "text-rose-400" : "text-emerald-400",
+              )}
+            />
+          </div>
+          <p
+            className={cn(
+              "mt-2 text-2xl font-semibold tracking-tight tabular-nums",
+              todosVencidos.length > 0 ? "text-rose-300" : "text-slate-100",
+            )}
+          >
+            {cargando ? "…" : todosVencidos.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {cargando ? "Cargando…" : "Acciones de minuta con fecha límite vencida"}
+          </p>
+        </div>
+
+        <div className={cn(GESTION_CARD, "p-4")}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-slate-400">Próxima L10</p>
+            <Calendar className="h-3.5 w-3.5 text-indigo-300" />
+          </div>
+          <p className="mt-2 text-sm font-semibold text-slate-100 tabular-nums">
+            {cargando ? "…" : formatearFechaHora(fechaProximaL10)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {proximaL10 ? "Sesión programada" : "Por programar (lunes siguiente)"}
+          </p>
+          {proximaL10 && (
+            <Link
+              to={`/gestion/eos/l10/${proximaL10.id}`}
+              className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
+            >
+              Abrir L10 <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
+        </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <AlertCircle className="h-4 w-4" />
-              Top 5 Issues priorizados
-            </CardTitle>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/gestion/eos/issues">Ver todos</Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {issuesQuery.isLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando Issues…
+      <div className={GESTION_CARD}>
+        <div className={CARD_HEADER}>
+          <h2 className={CARD_TITLE}>Foco de la semana</h2>
+          <span className="text-[11px] text-slate-500 tabular-nums">
+            {trimestre} · semana del {formatearFechaCorta(semana)}
+          </span>
+        </div>
+        <div className="p-3">
+          <Tabs defaultValue="issues">
+            <TabsList className={GESTION_TABS_LIST}>
+              <TabsTrigger value="issues" className={GESTION_TAB_TRIGGER}>
+                Issues priorizados <span className="tabular-nums">({topIssues.length})</span>
+              </TabsTrigger>
+              <TabsTrigger value="rocks" className={GESTION_TAB_TRIGGER}>
+                Rocas en riesgo <span className="tabular-nums">({rocksEnRiesgo.length})</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="issues" className="mt-3">
+              {issuesQuery.isLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Cargando Issues…
+                </div>
+              ) : topIssues.length === 0 ? (
+                <div className="flex items-center gap-2 rounded-xl border border-dashed border-white/[0.08] px-4 py-6 text-xs text-slate-400">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  No hay Issues abiertos.
+                </div>
+              ) : (
+                <ol className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.06]">
+                  {topIssues.map((issue, indice) => (
+                    <li key={issue.id} className="flex items-start gap-3 px-3 py-2.5">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-[10px] font-medium text-slate-300 tabular-nums">
+                        {indice + 1}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="break-words text-xs font-medium text-slate-200">
+                          {issue.titulo}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "h-5 px-2 text-[10px] font-medium",
+                              CLASE_PRIORIDAD[issue.prioridad],
+                            )}
+                          >
+                            {ETIQUETAS_PRIORIDAD_ISSUE[issue.prioridad]}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "h-5 px-2 text-[10px] font-medium",
+                              GESTION_BADGE_NEUTRAL,
+                            )}
+                          >
+                            {ETIQUETAS_ESTADO_ISSUE[issue.estado]}
+                          </Badge>
+                          <span>
+                            {issue.owner_id
+                              ? nombresPorId.get(issue.owner_id) || "Usuario"
+                              : "Sin asignar"}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <div className="mt-3 flex justify-end">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className={cn(GESTION_BUTTON_OUTLINE, "h-7 px-2.5 text-[11px]")}
+                >
+                  <Link to="/gestion/eos/issues">Ver todos los Issues</Link>
+                </Button>
               </div>
-            ) : topIssues.length === 0 ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                No hay Issues abiertos.
-              </div>
-            ) : (
-              <ol className="space-y-3">
-                {topIssues.map((issue, indice) => (
-                  <li key={issue.id} className="flex items-start gap-3 rounded-md border p-3">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                      {indice + 1}
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-sm font-medium break-words">{issue.titulo}</p>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <Badge variant={VARIANTE_PRIORIDAD[issue.prioridad]}>
-                          {ETIQUETAS_PRIORIDAD_ISSUE[issue.prioridad]}
+            </TabsContent>
+
+            <TabsContent value="rocks" className="mt-3">
+              {rocksQuery.isLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Cargando Rocas…
+                </div>
+              ) : rocksEnRiesgo.length === 0 ? (
+                <div className="flex items-center gap-2 rounded-xl border border-dashed border-white/[0.08] px-4 py-6 text-xs text-slate-400">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  Sin Rocas en riesgo en {trimestre}.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {rocksEnRiesgo.map((rock) => (
+                    <div
+                      key={rock.id}
+                      className="space-y-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="break-words text-xs font-medium text-slate-200">
+                          {rock.titulo}
+                        </p>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "h-5 px-2 text-[10px] font-medium",
+                            GESTION_BADGE_DANGER,
+                          )}
+                        >
+                          <AlertTriangle className="mr-1 h-3 w-3" /> En riesgo
                         </Badge>
-                        <Badge variant="outline">{ETIQUETAS_ESTADO_ISSUE[issue.estado]}</Badge>
+                      </div>
+                      <div className={GESTION_PROGRESS_TRACK}>
+                        <div
+                          className={GESTION_PROGRESS_BAR}
+                          style={{ width: `${Math.min(rock.porcentaje_avance ?? 0, 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                         <span>
-                          {issue.owner_id
-                            ? nombresPorId.get(issue.owner_id) || "Usuario"
-                            : "Sin asignar"}
+                          {rock.owner?.full_name || rock.owner?.username || "Sin responsable"}
+                        </span>
+                        <span className="tabular-nums">
+                          {rock.porcentaje_avance}% · Límite{" "}
+                          {formatearFechaCorta(rock.fecha_limite)}
                         </span>
                       </div>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
-              Rocks en riesgo
-            </CardTitle>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/gestion/eos/rocks">Ver Rocks</Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {rocksQuery.isLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando Rocks…
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 flex justify-end">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className={cn(GESTION_BUTTON_OUTLINE, "h-7 px-2.5 text-[11px]")}
+                >
+                  <Link to="/gestion/eos/rocks">Ver Rocas</Link>
+                </Button>
               </div>
-            ) : rocksEnRiesgo.length === 0 ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Sin Rocks en riesgo en {trimestre}.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {rocksEnRiesgo.map((rock) => (
-                  <div key={rock.id} className="space-y-2 rounded-md border p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="text-sm font-medium break-words">{rock.titulo}</p>
-                      <Badge variant="destructive">En riesgo</Badge>
-                    </div>
-                    <Progress value={rock.porcentaje_avance} />
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span>
-                        {rock.owner?.full_name || rock.owner?.username || "Sin responsable"}
-                      </span>
-                      <span>
-                        {rock.porcentaje_avance}% · Límite{" "}
-                        {formatearFechaCorta(rock.fecha_limite)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardList className="h-4 w-4" />
-            Accesos rápidos
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/vto">
-              <FileText className="mr-2 h-4 w-4" />
-              Editar V/TO
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/scorecard">
-              <BarChart3 className="mr-2 h-4 w-4" />
-              Capturar Scorecard
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/issues">
-              <AlertCircle className="mr-2 h-4 w-4" />
-              Gestionar Issues
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/rocks">
-              <Target className="mr-2 h-4 w-4" />
-              Rocks del trimestre
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/gestion/eos/l10">
-              <Calendar className="mr-2 h-4 w-4" />
-              Sesiones L10
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
     </div>
   );
 }

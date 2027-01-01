@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -30,6 +29,21 @@ import {
   SIGUIENTE_ESTADO_IDS,
   formatearFechaCorta,
 } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_INFO,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BADGE_SUCCESS,
+  GESTION_BADGE_WARNING,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_EMPTY,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+} from "@/components/gestion/gestionStyles";
 
 interface IssueListProps {
   issues: EosIssue[];
@@ -43,14 +57,20 @@ interface IssueListProps {
   convirtiendoId?: string | null;
 }
 
-const VARIANTE_PRIORIDAD: Record<
-  EosIssuePrioridad,
-  "secondary" | "default" | "destructive" | "outline"
-> = {
-  baja: "outline",
-  media: "secondary",
-  alta: "default",
-  critica: "destructive",
+const CLASE_PRIORIDAD: Record<EosIssuePrioridad, string> = {
+  baja: GESTION_BADGE_NEUTRAL,
+  media: GESTION_BADGE_INFO,
+  alta: GESTION_BADGE_WARNING,
+  critica: GESTION_BADGE_DANGER,
+};
+
+const CLASE_ESTADO: Record<EosIssueEstado, string> = {
+  abierto: GESTION_BADGE_INFO,
+  en_analisis: GESTION_BADGE_WARNING,
+  en_discusion: GESTION_BADGE_WARNING,
+  en_resolucion: GESTION_BADGE_INFO,
+  resuelto: GESTION_BADGE_SUCCESS,
+  descartado: GESTION_BADGE_NEUTRAL,
 };
 
 export function IssueList({
@@ -91,20 +111,25 @@ export function IssueList({
   }, [issues, estadoFiltro, prioridadFiltro]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             value={estadoFiltro}
             onValueChange={(valor) => setEstadoFiltro(valor as "todos" | EosIssueEstado)}
           >
-            <SelectTrigger className="w-[190px]" aria-label="Filtrar por estado">
+            <SelectTrigger
+              className={cn(GESTION_SELECT_TRIGGER, "w-[180px]")}
+              aria-label="Filtrar por estado"
+            >
               <SelectValue placeholder="Estado" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos los estados</SelectItem>
+            <SelectContent className={GESTION_SELECT_CONTENT}>
+              <SelectItem value="todos" className={GESTION_SELECT_ITEM}>
+                Todos los estados
+              </SelectItem>
               {ESTADOS_ISSUE.map((estado) => (
-                <SelectItem key={estado} value={estado}>
+                <SelectItem key={estado} value={estado} className={GESTION_SELECT_ITEM}>
                   {ETIQUETAS_ESTADO_ISSUE[estado]}
                 </SelectItem>
               ))}
@@ -115,32 +140,45 @@ export function IssueList({
             value={prioridadFiltro}
             onValueChange={(valor) => setPrioridadFiltro(valor as "todas" | EosIssuePrioridad)}
           >
-            <SelectTrigger className="w-[190px]" aria-label="Filtrar por prioridad">
+            <SelectTrigger
+              className={cn(GESTION_SELECT_TRIGGER, "w-[180px]")}
+              aria-label="Filtrar por prioridad"
+            >
               <SelectValue placeholder="Prioridad" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todas">Todas las prioridades</SelectItem>
+            <SelectContent className={GESTION_SELECT_CONTENT}>
+              <SelectItem value="todas" className={GESTION_SELECT_ITEM}>
+                Todas las prioridades
+              </SelectItem>
               {PRIORIDADES_ISSUE.map((prioridad) => (
-                <SelectItem key={prioridad} value={prioridad}>
+                <SelectItem
+                  key={prioridad}
+                  value={prioridad}
+                  className={GESTION_SELECT_ITEM}
+                >
                   {ETIQUETAS_PRIORIDAD_ISSUE[prioridad]}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-        <Badge variant="outline">
-          {filtrados.length} de {issues.length} Issues
+        <Badge
+          variant="outline"
+          className={cn("h-5 w-fit px-2 text-[10px] font-medium", GESTION_BADGE_NEUTRAL)}
+        >
+          <span className="tabular-nums">{filtrados.length}</span> de{" "}
+          <span className="tabular-nums">{issues.length}</span> Issues
         </Badge>
       </div>
 
       {filtrados.length === 0 ? (
-        <Card>
-          <CardContent className="p-6 text-sm text-muted-foreground">
+        <div className={GESTION_EMPTY}>
+          <p className="text-xs text-slate-400">
             No hay Issues que coincidan con los filtros seleccionados.
-          </CardContent>
-        </Card>
+          </p>
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {filtrados.map((issue) => {
             const siguiente = SIGUIENTE_ESTADO_IDS[issue.estado];
             const etiquetaAccion = ETIQUETAS_ACCION_IDS[issue.estado];
@@ -148,133 +186,163 @@ export function IssueList({
             const convirtiendo = convirtiendoId === issue.id;
 
             return (
-              <Card key={issue.id}>
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-medium break-words">{issue.titulo}</h3>
-                        <Badge variant={VARIANTE_PRIORIDAD[issue.prioridad]}>
-                          {ETIQUETAS_PRIORIDAD_ISSUE[issue.prioridad]}
-                        </Badge>
-                        <Badge variant="outline">
-                          {ETIQUETAS_ESTADO_ISSUE[issue.estado]}
-                        </Badge>
-                      </div>
-                      {issue.descripcion && (
-                        <p className="whitespace-pre-line text-sm text-muted-foreground">
-                          {issue.descripcion}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span>
-                          Responsable:{" "}
-                          {issue.owner_id
-                            ? nombresPorId.get(issue.owner_id) || "Usuario"
-                            : "Sin asignar"}
-                        </span>
-                        <span>
-                          Identificado: {formatearFechaCorta(issue.fecha_identificacion)}
-                        </span>
-                        {issue.fecha_resolucion && (
-                          <span>Resuelto: {formatearFechaCorta(issue.fecha_resolucion)}</span>
+              <div key={issue.id} className={cn(GESTION_CARD, "p-3.5")}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="break-words text-xs font-medium text-slate-100">
+                        {issue.titulo}
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 px-2 text-[10px] font-medium",
+                          CLASE_PRIORIDAD[issue.prioridad],
                         )}
-                      </div>
-                      {issue.estado === "resuelto" && (issue.causa_raiz || issue.resolucion) && (
-                        <div className="space-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-                          {issue.causa_raiz && (
-                            <p>
-                              <span className="font-medium">Causa raíz:</span> {issue.causa_raiz}
-                            </p>
-                          )}
-                          {issue.resolucion && (
-                            <p>
-                              <span className="font-medium">Resolución:</span> {issue.resolucion}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap items-center gap-3 text-sm">
-                        {issue.ticket_id && (
-                          <Link
-                            to={`/helpdesk/tickets/${issue.ticket_id}`}
-                            className="inline-flex items-center gap-1 text-primary hover:underline"
-                          >
-                            <Ticket className="h-4 w-4" />
-                            Ver ticket
-                            <ExternalLink className="h-3 w-3" />
-                          </Link>
+                      >
+                        {ETIQUETAS_PRIORIDAD_ISSUE[issue.prioridad]}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 px-2 text-[10px] font-medium",
+                          CLASE_ESTADO[issue.estado],
                         )}
-                        {issue.acuerdo_id && (
-                          <Link
-                            to={`/gestion/acuerdos/${issue.acuerdo_id}`}
-                            className="inline-flex items-center gap-1 text-primary hover:underline"
-                          >
-                            <Handshake className="h-4 w-4" />
-                            Ver acuerdo
-                            <ExternalLink className="h-3 w-3" />
-                          </Link>
-                        )}
-                      </div>
+                      >
+                        {ETIQUETAS_ESTADO_ISSUE[issue.estado]}
+                      </Badge>
                     </div>
-
-                    {puedeEditar && (
-                      <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col sm:items-stretch">
-                        {siguiente && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={siguiente === "resuelto" ? "default" : "outline"}
-                            disabled={actualizando}
-                            onClick={() => {
-                              if (siguiente === "resuelto") {
-                                onResolver(issue);
-                              } else {
-                                onCambiarEstado(issue, siguiente);
-                              }
-                            }}
-                          >
-                            {actualizando ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : siguiente === "resuelto" ? (
-                              <CheckCircle2 className="mr-2 h-4 w-4" />
-                            ) : (
-                              <ArrowRight className="mr-2 h-4 w-4" />
-                            )}
-                            {etiquetaAccion}
-                          </Button>
+                    {issue.descripcion && (
+                      <p className="whitespace-pre-line text-[11px] leading-relaxed text-slate-400">
+                        {issue.descripcion}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                      <span>
+                        Responsable:{" "}
+                        {issue.owner_id
+                          ? nombresPorId.get(issue.owner_id) || "Usuario"
+                          : "Sin asignar"}
+                      </span>
+                      <span className="tabular-nums">
+                        Identificado: {formatearFechaCorta(issue.fecha_identificacion)}
+                      </span>
+                      {issue.fecha_resolucion && (
+                        <span className="tabular-nums">
+                          Resuelto: {formatearFechaCorta(issue.fecha_resolucion)}
+                        </span>
+                      )}
+                    </div>
+                    {issue.estado === "resuelto" && (issue.causa_raiz || issue.resolucion) && (
+                      <div className="space-y-1 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[11px] text-slate-400">
+                        {issue.causa_raiz && (
+                          <p>
+                            <span className="font-medium text-slate-300">Causa raíz:</span>{" "}
+                            {issue.causa_raiz}
+                          </p>
                         )}
+                        {issue.resolucion && (
+                          <p>
+                            <span className="font-medium text-slate-300">Resolución:</span>{" "}
+                            {issue.resolucion}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                      {issue.ticket_id && (
+                        <Link
+                          to={`/helpdesk/tickets/${issue.ticket_id}`}
+                          className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 hover:underline"
+                        >
+                          <Ticket className="h-3.5 w-3.5" />
+                          Ver ticket
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      )}
+                      {issue.acuerdo_id && (
+                        <Link
+                          to={`/gestion/acuerdos/${issue.acuerdo_id}`}
+                          className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 hover:underline"
+                        >
+                          <Handshake className="h-3.5 w-3.5" />
+                          Ver acuerdo
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+
+                  {puedeEditar && (
+                    <div className="flex shrink-0 flex-wrap gap-1.5 sm:flex-col sm:items-stretch">
+                      {siguiente && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={siguiente === "resuelto" ? "default" : "outline"}
+                          disabled={actualizando}
+                          onClick={() => {
+                            if (siguiente === "resuelto") {
+                              onResolver(issue);
+                            } else {
+                              onCambiarEstado(issue, siguiente);
+                            }
+                          }}
+                          className={cn(
+                            siguiente === "resuelto"
+                              ? GESTION_BUTTON_PRIMARY
+                              : GESTION_BUTTON_OUTLINE,
+                            "h-7 gap-1.5 px-2.5 text-[11px]",
+                          )}
+                        >
+                          {actualizando ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : siguiente === "resuelto" ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : (
+                            <ArrowRight className="h-3 w-3" />
+                          )}
+                          {etiquetaAccion}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={actualizando}
+                        onClick={() => onEditar(issue)}
+                        className={cn(
+                          GESTION_BUTTON_OUTLINE,
+                          "h-7 gap-1.5 px-2.5 text-[11px]",
+                        )}
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Editar
+                      </Button>
+                      {!issue.acuerdo_id && (
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          disabled={actualizando}
-                          onClick={() => onEditar(issue)}
+                          disabled={convirtiendo}
+                          onClick={() => onConvertirAcuerdo(issue)}
+                          className={cn(
+                            GESTION_BUTTON_OUTLINE,
+                            "h-7 gap-1.5 px-2.5 text-[11px]",
+                          )}
                         >
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Editar
+                          {convirtiendo ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Handshake className="h-3 w-3" />
+                          )}
+                          Convertir en acuerdo
                         </Button>
-                        {!issue.acuerdo_id && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={convirtiendo}
-                            onClick={() => onConvertirAcuerdo(issue)}
-                          >
-                            {convirtiendo ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <Handshake className="mr-2 h-4 w-4" />
-                            )}
-                            Convertir en acuerdo
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>

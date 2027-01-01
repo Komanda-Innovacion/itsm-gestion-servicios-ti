@@ -19,6 +19,16 @@ import {
   type SavedAttendee,
 } from "@/services/savedAttendeesService";
 import type { AttendanceStatus } from "@/types/meetings";
+
+interface AttendanceFormValues {
+  attendees: Array<{
+    user_id?: string;
+    guest_name?: string;
+    guest_email?: string;
+    role?: string;
+    status: AttendanceStatus;
+  }>;
+}
 import { InfoTooltip } from "@/components/intelligence-dashboard/InfoTooltip";
 import { cn } from "@/lib/utils";
 import {
@@ -39,7 +49,7 @@ interface AttendanceStepProps {
 type AddMode = "user" | "guest";
 
 export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProps) {
-  const form = useFormContext();
+  const form = useFormContext<AttendanceFormValues>();
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "attendees",
@@ -71,6 +81,7 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
         kind: "user",
         user_id: selectedUserId,
         display_name: profile?.full_name || "Usuario del sistema",
+        updated_at: new Date().toISOString(),
       });
       setSelectedUserId("");
     } else {
@@ -87,6 +98,7 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
         guest_name: guestName.trim(),
         guest_email: guestEmail.trim() || undefined,
         display_name: guestName.trim(),
+        updated_at: new Date().toISOString(),
       });
       setGuestName("");
       setGuestEmail("");

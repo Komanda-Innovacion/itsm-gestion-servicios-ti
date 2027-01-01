@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Sparkles } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -17,12 +16,28 @@ import { Textarea } from "@/components/ui/textarea";
 import { IssueDialog } from "@/components/eos/IssueDialog";
 import { IssueEditDialog } from "@/components/eos/IssueEditDialog";
 import { IssueList } from "@/components/eos/IssueList";
+import { EosTabs } from "@/components/eos/EosTabs";
 import { eosIssueService } from "@/services/eosIssueService";
 import { eosIaService } from "@/services/eosIaService";
 import { eosService, type ActualizarIssueInput } from "@/services/eosService";
 import { listarPerfilesEos } from "@/services/eosCommon";
 import type { EosCausaRaizIa, EosIssue, EosIssueEstado } from "@/types/eos";
 import type { ResolucionIssueFormValues } from "@/schemas/eosSchema";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_DIALOG_BODY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_LABEL,
+  GESTION_SURFACE,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 export default function EosIssuesPage() {
   const { isAdmin } = useAuth();
@@ -44,6 +59,8 @@ export default function EosIssuesPage() {
     data: issues = [],
     isLoading,
     error,
+    refetch,
+    isFetching,
   } = useQuery({
     queryKey: ["eos-issues"],
     queryFn: () => eosIssueService.fetchIssues(),
@@ -138,37 +155,51 @@ export default function EosIssuesPage() {
       : null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className={GESTION_SURFACE}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="type-page-title">Issues</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Problemas / IDS</h1>
+          <p className="mt-0.5 text-xs text-slate-400">
             Lista de problemas priorizados con flujo IDS (Identificar, Discutir, Resolver).
           </p>
         </div>
-        {isAdmin && (
-          <Button type="button" onClick={() => setCrearAbierto(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nuevo Issue
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+            Actualizar
           </Button>
-        )}
+          {isAdmin && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setCrearAbierto(true)}
+              className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+            >
+              <Plus className="h-3.5 w-3.5" /> Nuevo Issue
+            </Button>
+          )}
+        </div>
       </div>
 
+      <EosTabs />
+
       {error && (
-        <Card className="border-destructive">
-          <CardContent className="p-4 text-sm text-destructive">
-            No se pudieron cargar los Issues: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          No se pudieron cargar los Issues: {(error as Error).message}
+        </div>
       )}
 
       {isLoading ? (
-        <Card>
-          <CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Cargando Issues...
-          </CardContent>
-        </Card>
+        <div className={cn(GESTION_CARD, "flex items-center gap-2 p-6 text-xs text-slate-400")}>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Cargando Issues...
+        </div>
       ) : (
         <IssueList
           issues={issues}
@@ -212,15 +243,17 @@ export default function EosIssuesPage() {
           if (!abierto) setIssueResolviendo(null);
         }}
       >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Resolver Issue</DialogTitle>
-            <DialogDescription>{issueResolviendo?.titulo}</DialogDescription>
+        <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-2xl")}>
+          <DialogHeader className={GESTION_DIALOG_HEADER}>
+            <DialogTitle className={GESTION_DIALOG_TITLE}>Resolver Issue</DialogTitle>
+            <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+              {issueResolviendo?.titulo}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <div className={cn(GESTION_DIALOG_BODY, "space-y-4")}>
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="issue-causa-raiz" className="text-sm font-medium">
+                <label htmlFor="issue-causa-raiz" className={GESTION_LABEL}>
                   Causa raíz *
                 </label>
                 <Button
@@ -231,11 +264,12 @@ export default function EosIssuesPage() {
                   onClick={() => {
                     if (issueResolviendo) causaRaizIaMutation.mutate(issueResolviendo);
                   }}
+                  className={cn(GESTION_BUTTON_OUTLINE, "h-7 gap-1.5 px-2.5 text-[11px]")}
                 >
                   {causaRaizIaMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
-                    <Sparkles className="mr-2 h-4 w-4" />
+                    <Sparkles className="h-3 w-3" />
                   )}
                   Sugerir con IA
                 </Button>
@@ -250,18 +284,19 @@ export default function EosIssuesPage() {
                 rows={3}
                 placeholder="¿Cuál es la causa raíz del problema?"
                 disabled={resolverMutation.isPending}
+                className={GESTION_TEXTAREA}
               />
               {sugerenciaIa && (
-                <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
-                  <p className="font-medium">Sugerencias de IA</p>
+                <div className="space-y-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs">
+                  <p className="font-medium text-slate-200">Sugerencias de IA</p>
                   {sugerenciaIa.causas_raiz.length === 0 &&
                   sugerenciaIa.siguientes_pasos.length === 0 ? (
-                    <p className="text-muted-foreground">La IA no devolvió sugerencias.</p>
+                    <p className="text-slate-500">La IA no devolvió sugerencias.</p>
                   ) : (
                     <>
                       {sugerenciaIa.causas_raiz.length > 0 && (
                         <div className="space-y-1">
-                          <p className="text-xs font-semibold uppercase text-muted-foreground">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                             Posibles causas raíz
                           </p>
                           <ul className="space-y-1">
@@ -270,7 +305,7 @@ export default function EosIssuesPage() {
                                 key={`${causa}-${indice}`}
                                 className="flex items-start justify-between gap-2"
                               >
-                                <span>{causa}</span>
+                                <span className="text-slate-300">{causa}</span>
                                 <Button
                                   type="button"
                                   size="sm"
@@ -279,6 +314,10 @@ export default function EosIssuesPage() {
                                     setCausaRaiz(causa);
                                     setErrorResolucion("");
                                   }}
+                                  className={cn(
+                                    GESTION_BUTTON_OUTLINE,
+                                    "h-6 shrink-0 px-2 text-[10px]",
+                                  )}
                                 >
                                   Usar
                                 </Button>
@@ -289,10 +328,10 @@ export default function EosIssuesPage() {
                       )}
                       {sugerenciaIa.siguientes_pasos.length > 0 && (
                         <div className="space-y-1">
-                          <p className="text-xs font-semibold uppercase text-muted-foreground">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                             Siguientes pasos
                           </p>
-                          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                          <ul className="list-disc space-y-1 pl-4 text-slate-400">
                             {sugerenciaIa.siguientes_pasos.map((paso, indice) => (
                               <li key={`${paso}-${indice}`}>{paso}</li>
                             ))}
@@ -304,8 +343,8 @@ export default function EosIssuesPage() {
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <label htmlFor="issue-resolucion" className="text-sm font-medium">
+            <div className="space-y-1.5">
+              <label htmlFor="issue-resolucion" className={GESTION_LABEL}>
                 Resolución *
               </label>
               <Textarea
@@ -318,25 +357,30 @@ export default function EosIssuesPage() {
                 rows={3}
                 placeholder="Describe la resolución acordada"
                 disabled={resolverMutation.isPending}
+                className={GESTION_TEXTAREA}
               />
             </div>
-            {errorResolucion && <p className="text-sm text-destructive">{errorResolucion}</p>}
+            {errorResolucion && <p className="text-[11px] text-rose-400">{errorResolucion}</p>}
           </div>
-          <DialogFooter>
+          <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setIssueResolviendo(null)}
               disabled={resolverMutation.isPending}
+              className={GESTION_BUTTON_OUTLINE}
             >
               Cancelar
             </Button>
             <Button
               type="button"
+              size="sm"
               onClick={() => void confirmarResolver()}
               disabled={resolverMutation.isPending}
+              className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
             >
-              {resolverMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {resolverMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Resolver Issue
             </Button>
           </DialogFooter>
