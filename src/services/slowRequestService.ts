@@ -204,6 +204,113 @@ export async function listarPeticionesLentas(
   return (data ?? []) as FilaPeticionLenta[];
 }
 
+/** Percentil con interpolación lineal (equivalente a percentile_cont). */
+function percentil(ordenados: number[], proporcion: number): number {
+  if (ordenados.length === 0) return 0;
+  if (ordenados.length === 1) return ordenados[0];
+  const posicion = (ordenados.length - 1) * proporcion;
+  const inferior = Math.floor(posicion);
+  const superior = Math.ceil(posicion);
+  if (inferior === superior) return ordenados[inferior];
+  const peso = posicion - inferior;
+  return ordenados[inferior] * (1 - peso) + ordenados[superior] * peso;
+}
+
+/**
+ * Calcula localmente los agregados del dashboard a partir de las filas.
+ * Se usa cuando el filtro de telemetría de terceros está activo, ya que la
+ * RPC `slow_requests_stats` agrega todas las filas del periodo.
+ */
+export function calcularEstadisticasLatencias(
+  filas: FilaPeticionLenta[],
+): EstadisticasLatencia {
+  if (filas.length === 0) {
+    return {
+      total: 0,
+      avg_ms: 0,
+      p50_ms: 0,
+      p95_ms: 0,
+      max_ms: 0,
+      errores: 0,
+      por_operacion: [],
+      por_hora: [],
+    };
+  }
+
+  const duraciones = filas
+    .map((fila) => Number(fila.duration_ms))
+    .filter((valor) => Number.isFinite(valor))
+    .sort((a, b) => a - b);
+  const total = filas.length;
+  const suma = duraciones.reduce((acumulado, valor) => acumulado + valor, 0);
+
+  const operaciones = new Map<
+    string,
+    { total: number; suma: number; duraciones: number[]; max: number }
+  >();
+  const horas = new Map<string, { total: number; suma: number; max: number }>();
+
+  for (const fila of filas) {
+    const duracion = Number(fila.duration_ms);
+    const operacion = operaciones.get(fila.operation) ?? {
+      total: 0,
+      suma: 0,
+      duraciones: [],
+      max: 0,
+    };
+    operacion.total += 1;
+    operacion.suma += duracion;
+    operacion.duraciones.push(duracion);
+    operacion.max = Math.max(operacion.max, duracion);
+    operaciones.set(fila.operation, operacion);
+
+    const fecha = new Date(fila.created_at);
+    if (!Number.isNaN(fecha.getTime())) {
+      fecha.setMinutes(0, 0, 0);
+      const clave = fecha.toISOString();
+      const hora = horas.get(clave) ?? { total: 0, suma: 0, max: 0 };
+      hora.total += 1;
+      hora.suma += duracion;
+      hora.max = Math.max(hora.max, duracion);
+      horas.set(clave, hora);
+    }
+  }
+
+  const por_operacion: ResumenOperacionLenta[] = Array.from(operaciones.entries())
+    .map(([operation, datos]) => {
+      const ordenadas = [...datos.duraciones].sort((a, b) => a - b);
+      return {
+        operation,
+        total: datos.total,
+        avg_ms: Math.round(datos.suma / datos.total),
+        p50_ms: Math.round(percentil(ordenadas, 0.5)),
+        max_ms: Math.round(datos.max),
+      };
+    })
+    .sort((a, b) => b.total - a.total || b.max_ms - a.max_ms)
+    .slice(0, 10);
+
+  const por_hora: PuntoLatenciaPorHora[] = Array.from(horas.entries())
+    .map(([hora, datos]) => ({
+      hora,
+      total: datos.total,
+      avg_ms: Math.round(datos.suma / datos.total),
+      max_ms: Math.round(datos.max),
+    }))
+    .sort((a, b) => a.hora.localeCompare(b.hora));
+
+  return {
+    total,
+    avg_ms: Math.round(suma / total),
+    p50_ms: Math.round(percentil(duraciones, 0.5)),
+    p95_ms: Math.round(percentil(duraciones, 0.95)),
+    max_ms: Math.round(duraciones[duraciones.length - 1] ?? 0),
+    errores: filas.filter((fila) => (fila.http_status_code ?? 0) >= 400).length,
+    por_operacion,
+    por_hora,
+  };
+}
+
 /** Obtiene los agregados de latencia calculados en PostgreSQL. */
 export async function obtenerEstadisticasLatencia(
   filtros: FiltrosPeticionesLentas = {},

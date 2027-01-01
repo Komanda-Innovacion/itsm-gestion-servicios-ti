@@ -19,11 +19,14 @@ const TINT: Record<string, string> = {
 
 export function PageHeader({
   title,
+  titleAccessory,
   description,
   actions,
   above,
 }: {
   title: string;
+  /** Contenido opcional junto al título (ayudas contextuales, tooltips). */
+  titleAccessory?: React.ReactNode;
   description?: string;
   actions?: React.ReactNode;
   /** Contenido opcional sobre el título (migas de pan, contexto del registro). */
@@ -33,7 +36,10 @@ export function PageHeader({
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {above}
-        <h1 className="type-page-title">{title}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="type-page-title">{title}</h1>
+          {titleAccessory}
+        </div>
         {description && (
           <p className="type-meta mt-1 max-w-2xl">{description}</p>
         )}

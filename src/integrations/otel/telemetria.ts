@@ -31,7 +31,11 @@ import { ProcesadorDelegado } from "./procesadorDelegado";
  * que el propio guardado de una petición lenta genere otra traza (y una
  * recursión infinita).
  */
-const URLS_IGNORADAS: RegExp[] = [/\/rest\/v1\/slow_requests/];
+const URLS_IGNORADAS: RegExp[] = [
+  /\/rest\/v1\/slow_requests/,
+  /userback\.io/i,
+  /_vercel\/insights/i,
+];
 
 let inicializado = false;
 let provider: TracerProvider | null = null;
