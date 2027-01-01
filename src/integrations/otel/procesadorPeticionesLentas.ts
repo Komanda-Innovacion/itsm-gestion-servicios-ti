@@ -15,7 +15,7 @@ import {
   registrarEventoLento,
   type EventoPeticionLenta,
 } from "./storePeticionesLentas";
-import { describirOperacion } from "./operacion";
+import { describirOperacion, esTelemetriaTercera } from "./operacion";
 
 /** Atributos que usa la instrumentación de fetch/XHR. */
 const ATTR_HTTP_METHOD = "http.method";
@@ -99,6 +99,7 @@ export class ProcesadorPeticionesLentas implements SpanProcessor {
 
       const url = extraerUrl(span.attributes);
       if (!url) return;
+      if (esTelemetriaTercera(url)) return;
 
       const descripcion = describirOperacion(url);
       const contexto = span.spanContext();

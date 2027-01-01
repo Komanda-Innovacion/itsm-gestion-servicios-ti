@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vite-plus/test";
-import { describirOperacion } from "./operacion";
+import { describirOperacion, esTelemetriaTercera } from "./operacion";
 import { resolverUrlTracesOtlp } from "./config";
 
 const BASE = "https://TU_PROYECTO.supabase.co";
@@ -48,6 +48,19 @@ describe("describirOperacion", () => {
   it("degrada con seguridad ante una URL sin esquema ni ruta", () => {
     const resultado = describirOperacion("");
     expect(resultado.operation).toBe("app");
+  });
+});
+
+describe("esTelemetriaTercera", () => {
+  it("detecta las peticiones de Userback y Vercel Insights", () => {
+    expect(esTelemetriaTercera("https://events.userback.io/e/abc")).toBe(true);
+    expect(esTelemetriaTercera("https://app.example.com/_vercel/insights/view")).toBe(true);
+    expect(esTelemetriaTercera(null, "events.userback.io/e")).toBe(true);
+  });
+
+  it("no marca las peticiones propias de la aplicación", () => {
+    expect(esTelemetriaTercera(`${BASE}/rest/v1/tickets`, "tickets")).toBe(false);
+    expect(esTelemetriaTercera(null, null)).toBe(false);
   });
 });
 

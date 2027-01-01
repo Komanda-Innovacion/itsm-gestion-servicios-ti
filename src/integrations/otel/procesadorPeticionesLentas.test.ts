@@ -96,6 +96,26 @@ describe("ProcesadorPeticionesLentas", () => {
     expect(obtenerEventosLentos().length).toBe(antes);
   });
 
+  it("ignora la telemetría de terceros", () => {
+    const procesador = new ProcesadorPeticionesLentas({ umbralMs: 1000, persistir: false });
+    const antes = obtenerEventosLentos().length;
+
+    procesador.onEnd(
+      spanSimulado(4000, {
+        "http.method": "POST",
+        "http.url": "https://events.userback.io/e/abc",
+      }),
+    );
+    procesador.onEnd(
+      spanSimulado(4000, {
+        "http.method": "POST",
+        "http.url": "https://app.example.com/_vercel/insights/event",
+      }),
+    );
+
+    expect(obtenerEventosLentos().length).toBe(antes);
+  });
+
   it("notifica a los suscriptores cuando llega un evento", async () => {
     const recibidos: string[] = [];
     const cancelar = suscribirEventosLentos((evento) => recibidos.push(evento.operation));

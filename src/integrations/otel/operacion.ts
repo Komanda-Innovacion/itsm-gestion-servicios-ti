@@ -9,6 +9,20 @@
 
 export type TipoOperacion = "supabase" | "edge" | "http";
 
+/**
+ * Dominios de analítica y telemetría de terceros que no forman parte de la
+ * aplicación. Sus peticiones se excluyen del dashboard de latencia porque sus
+ * tiempos dependen de servicios externos y distorsionan la latencia real.
+ */
+const PATRONES_TELEMETRIA_TERCERA: RegExp[] = [/userback\.io/i, /_vercel\/insights/i];
+
+/** Indica si una URL u operación pertenece a telemetría de terceros. */
+export function esTelemetriaTercera(url?: string | null, operation?: string | null): boolean {
+  const texto = `${url ?? ""} ${operation ?? ""}`;
+  if (!texto.trim()) return false;
+  return PATRONES_TELEMETRIA_TERCERA.some((patron) => patron.test(texto));
+}
+
 export interface DescripcionOperacion {
   /** Etiqueta corta y estable, por ejemplo `tickets` o `rpc:ticket_stats`. */
   operation: string;

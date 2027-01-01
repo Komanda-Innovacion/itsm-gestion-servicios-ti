@@ -32,15 +32,17 @@ export function ChartCard({
   to,
   children,
   asOf,
+  className,
 }: {
   title: string;
   hint?: string;
   to?: string;
   children: React.ReactNode;
   asOf?: string | null;
+  className?: string;
 }) {
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
         <div>
           <CardTitle className="text-base">{title}</CardTitle>
