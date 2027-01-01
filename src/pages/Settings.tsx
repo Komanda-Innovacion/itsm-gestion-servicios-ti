@@ -335,6 +335,20 @@ const TAB_GROUPS: Record<string, (typeof TAB_GROUP_ORDER)[number]> = {
 
 const PRIMARY_BUTTON_CLASS = "bg-indigo-600 text-white hover:bg-indigo-500";
 const INDIGO_SWITCH_CLASS = "data-[state=checked]:bg-indigo-600";
+const DEFAULT_SETTINGS_TAB = "platform-identity";
+
+const getInitialSettingsTab = () => {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS_TAB;
+  const params = new URLSearchParams(window.location.search);
+  const hash = window.location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  const candidate = (
+    params.get("tab") ??
+    params.get("seccion") ??
+    params.get("section") ??
+    decodeURIComponent(hash)
+  ).trim();
+  return candidate || DEFAULT_SETTINGS_TAB;
+};
 
 // Loading skeleton component
 const TableSkeleton = ({ columns = 3, rows = 5 }: { columns?: number; rows?: number }) => (
@@ -350,7 +364,7 @@ const TableSkeleton = ({ columns = 3, rows = 5 }: { columns?: number; rows?: num
 );
 
 const Settings: React.FC = () => {
-  const [activeTab, setActiveTab] = useState("equipment");
+  const [activeTab, setActiveTab] = useState(getInitialSettingsTab);
   const [settingsSearch, setSettingsSearch] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
@@ -960,7 +974,7 @@ const Settings: React.FC = () => {
       </header>
 
       {/* Navegación lateral + contenido */}
-      <Tabs defaultValue="equipment" value={activeTab} onValueChange={setActiveTab}>
+      <Tabs defaultValue={DEFAULT_SETTINGS_TAB} value={activeTab} onValueChange={setActiveTab}>
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           <aside className="min-w-0 lg:col-span-3">
             <nav
@@ -969,9 +983,19 @@ const Settings: React.FC = () => {
             >
               {groupedTabs.map(({ group, tabs: groupTabs }) => (
                 <div key={group} className="space-y-1">
-                  <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(groupTabs[0].value)}
+                    title={`Ir a ${groupTabs[0].label}`}
+                    className={cn(
+                      "block w-full rounded px-2 pb-1 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30",
+                      groupTabs.some((tab) => tab.value === activeTab)
+                        ? "text-indigo-300"
+                        : "text-slate-500 hover:text-slate-300",
+                    )}
+                  >
                     {group}
-                  </p>
+                  </button>
                   <div className="space-y-1">
                     {groupTabs.map((tab) => {
                       const Icon = tab.icon;
