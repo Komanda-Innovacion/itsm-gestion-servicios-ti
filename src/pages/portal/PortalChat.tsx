@@ -186,7 +186,7 @@ export default function PortalChat() {
                   key={s}
                   variant="outline"
                   size="sm"
-                  className="h-7 text-xs"
+                  className="h-7 text-xs bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] hover:border-indigo-500/40 text-slate-300 hover:text-white transition-colors"
                   onClick={() => enviar(s)}
                   disabled={sending}
                 >
