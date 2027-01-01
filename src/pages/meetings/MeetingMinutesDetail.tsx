@@ -4,13 +4,18 @@ import { meetingMinutesService } from "@/services/meetingMinutesService";
 import { acuerdoService } from "@/services/acuerdoService";
 import { MeetingDetailView } from "@/components/meetings/MeetingDetailView";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDetalleUbicacion } from "@/contexts/LocationContext";
 import type { ActionItemStatus, MeetingAttendee } from "@/types/meetings";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_EMPTY,
+  GESTION_SURFACE,
+} from "@/components/gestion/gestionStyles";
 
 export default function MeetingMinutesDetail() {
   const { id } = useParams<{ id: string }>();
@@ -100,25 +105,29 @@ export default function MeetingMinutesDetail() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64" />
-        <Skeleton className="h-32" />
+      <div className={cn(GESTION_SURFACE, "space-y-4")}>
+        <Skeleton className="h-8 w-64 bg-white/[0.04]" />
+        <Skeleton className="h-56 rounded-2xl bg-white/[0.04]" />
+        <Skeleton className="h-32 rounded-2xl bg-white/[0.04]" />
       </div>
     );
   }
 
   if (error || !meeting) {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-2 py-12">
-          <AlertCircle className="h-12 w-12 text-destructive" />
-          <p className="text-lg font-medium">Minuta no encontrada</p>
-          <Button variant="outline" onClick={() => navigate("/gestion/minutas")}>
+      <div className={GESTION_SURFACE}>
+        <div className={GESTION_EMPTY}>
+          <AlertCircle className="h-8 w-8 text-rose-400" />
+          <p className="text-sm font-medium text-slate-200">Minuta no encontrada</p>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/gestion/minutas")}
+            className={cn(GESTION_BUTTON_OUTLINE, "mt-2")}
+          >
             Volver
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
@@ -135,7 +144,7 @@ export default function MeetingMinutesDetail() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className={cn(GESTION_SURFACE, "mx-auto max-w-5xl")}>
       <MeetingDetailView
         meeting={meeting}
         onSendEmail={handleSendEmail}

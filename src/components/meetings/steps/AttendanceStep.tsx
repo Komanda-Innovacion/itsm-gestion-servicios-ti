@@ -19,6 +19,17 @@ import {
   type SavedAttendee,
 } from "@/services/savedAttendeesService";
 import type { AttendanceStatus } from "@/types/meetings";
+import { InfoTooltip } from "@/components/intelligence-dashboard/InfoTooltip";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_GHOST,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_INPUT,
+  GESTION_PANEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+} from "@/components/gestion/gestionStyles";
 
 interface AttendanceStepProps {
   profiles: { id: string; full_name: string | null; role: string }[];
@@ -121,48 +132,54 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
 
   return (
     <div className="space-y-4">
-      <h3 className="type-section-title">Lista de asistencia</h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-sm font-semibold tracking-tight text-slate-100">Lista de asistencia</h3>
+        <InfoTooltip label="Ayuda sobre la asistencia">
+          Agrega usuarios del sistema o invitados externos. Los participantes recordados se
+          guardan solo en este navegador.
+        </InfoTooltip>
+      </div>
 
-      <div className="flex gap-2 items-center">
-        <div className="flex rounded-lg border p-0.5 bg-muted/50">
-          <button
-            type="button"
-            onClick={() => setAddMode("user")}
-            className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-              addMode === "user"
-                ? "bg-background text-foreground shadow-sm font-medium"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Usuario del sistema
-          </button>
-          <button
-            type="button"
-            onClick={() => setAddMode("guest")}
-            className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-              addMode === "guest"
-                ? "bg-background text-foreground shadow-sm font-medium"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Invitado externo
-          </button>
-        </div>
+      <div className="flex w-fit rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5">
+        <button
+          type="button"
+          onClick={() => setAddMode("user")}
+          className={cn(
+            "rounded-md px-3 py-1 text-xs transition-colors",
+            addMode === "user"
+              ? "bg-white/[0.08] font-medium text-slate-100"
+              : "text-slate-400 hover:text-slate-200",
+          )}
+        >
+          Usuario del sistema
+        </button>
+        <button
+          type="button"
+          onClick={() => setAddMode("guest")}
+          className={cn(
+            "rounded-md px-3 py-1 text-xs transition-colors",
+            addMode === "guest"
+              ? "bg-white/[0.08] font-medium text-slate-100"
+              : "text-slate-400 hover:text-slate-200",
+          )}
+        >
+          Invitado externo
+        </button>
       </div>
 
       <div className="flex gap-2">
         {addMode === "user" ? (
           <>
             {profilesLoading ? (
-              <div className="flex-1 h-10 bg-muted animate-pulse rounded-md" />
+              <div className="h-9 flex-1 animate-pulse rounded-lg bg-white/[0.04]" />
             ) : (
               <Select value={selectedUserId} onValueChange={setSelectedUserId}>
-                <SelectTrigger className="flex-1">
+                <SelectTrigger className={cn(GESTION_SELECT_TRIGGER, "flex-1")}>
                   <SelectValue placeholder="Seleccionar persona..." />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className={GESTION_SELECT_CONTENT}>
                   {availableProfiles.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
+                    <SelectItem key={p.id} value={p.id} className={GESTION_SELECT_ITEM}>
                       {p.full_name || "Sin nombre"}
                     </SelectItem>
                   ))}
@@ -171,63 +188,68 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
             )}
           </>
         ) : (
-          <div className="flex-1 flex gap-2">
+          <div className="flex flex-1 gap-2">
             <Input
               placeholder="Nombre del invitado *"
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
-              className="flex-1"
+              className={cn(GESTION_INPUT, "flex-1")}
             />
             <Input
               placeholder="Email (opcional)"
               value={guestEmail}
               onChange={(e) => setGuestEmail(e.target.value)}
-              className="w-48"
+              className={cn(GESTION_INPUT, "w-48")}
               type="email"
             />
           </div>
         )}
-        <Button type="button" variant="outline" onClick={addAttendee} disabled={!canAdd}>
-          <UserPlus className="h-4 w-4" />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={addAttendee}
+          disabled={!canAdd}
+          aria-label="Agregar asistente"
+          className={cn(GESTION_BUTTON_OUTLINE, "h-9")}
+        >
+          <UserPlus className="h-3.5 w-3.5" />
         </Button>
       </div>
 
       {availableSuggestions.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-medium flex items-center gap-1.5 text-muted-foreground">
-            <History className="h-4 w-4" />
+          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+            <History className="h-3.5 w-3.5" />
             Participantes recordados
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {availableSuggestions.map((s) => (
               <div
                 key={savedAttendeeKey(s)}
-                className="flex items-center gap-1 rounded-full border bg-muted/40 pl-2 pr-1 py-1 text-xs"
+                className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] py-0.5 pl-2 pr-1 text-[11px] text-slate-300"
               >
                 <button
                   type="button"
                   onClick={() => addSaved(s)}
-                  className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+                  className="flex items-center gap-1.5 transition-colors hover:text-slate-100"
                 >
                   <span className="font-medium">{s.display_name}</span>
                   {s.kind === "guest" && s.guest_email && (
-                    <span className="text-muted-foreground">{s.guest_email}</span>
+                    <span className="text-slate-500">{s.guest_email}</span>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={() => forgetSaved(s)}
                   aria-label={`Olvidar ${s.display_name}`}
-                  className="p-0.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
+                  className="rounded-full p-0.5 text-slate-500 transition-colors hover:bg-white/[0.08] hover:text-slate-200"
                 >
                   <X className="h-3 w-3" />
                 </button>
               </div>
             ))}
           </div>
-          <p className="type-meta">
-            Se guardan en este navegador al agregar asistentes. Haz clic para añadirlos de nuevo.
-          </p>
         </div>
       )}
 
@@ -252,25 +274,30 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
               : "?";
 
           return (
-            <div key={field.id} className="flex items-center gap-3 p-2 rounded-lg border">
+            <div
+              key={field.id}
+              className={cn(GESTION_PANEL, "flex items-center gap-2.5 px-3 py-2")}
+            >
               {field.user_id ? (
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+                <Avatar className="h-7 w-7">
+                  <AvatarFallback className="bg-white/[0.06] text-[10px] text-slate-300">
+                    {initials}
+                  </AvatarFallback>
                 </Avatar>
               ) : (
-                <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                  <UserRound className="h-4 w-4 text-muted-foreground" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06]">
+                  <UserRound className="h-3.5 w-3.5 text-slate-400" />
                 </div>
               )}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{displayName}</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-slate-200">{displayName}</p>
                 {!field.user_id && field.guest_email && (
-                  <p className="type-meta truncate">{field.guest_email}</p>
+                  <p className="truncate text-[10px] text-slate-500">{field.guest_email}</p>
                 )}
               </div>
               <Input
                 placeholder="Rol"
-                className="h-8 w-32 text-xs"
+                className={cn(GESTION_INPUT, "h-7 w-28 text-xs")}
                 value={field.role || ""}
                 onChange={(e) => update(index, { ...field, role: e.target.value })}
               />
@@ -278,19 +305,19 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
                 value={field.status}
                 onValueChange={(v) => update(index, { ...field, status: v as AttendanceStatus })}
               >
-                <SelectTrigger className="h-8 w-36">
+                <SelectTrigger className={cn(GESTION_SELECT_TRIGGER, "h-7 w-36 text-xs")}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="presente">
-                    <span className="flex items-center gap-1">
-                      <CheckCircle2 className="h-3 w-3 text-green-500" />
+                <SelectContent className={GESTION_SELECT_CONTENT}>
+                  <SelectItem value="presente" className={GESTION_SELECT_ITEM}>
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3 w-3 text-emerald-400" />
                       Presente
                     </span>
                   </SelectItem>
-                  <SelectItem value="ausente_justificado">
-                    <span className="flex items-center gap-1">
-                      <AlertCircle className="h-3 w-3 text-amber-500" />
+                  <SelectItem value="ausente_justificado" className={GESTION_SELECT_ITEM}>
+                    <span className="flex items-center gap-1.5">
+                      <AlertCircle className="h-3 w-3 text-slate-400" />
                       Ausente justificado
                     </span>
                   </SelectItem>
@@ -300,19 +327,20 @@ export function AttendanceStep({ profiles, profilesLoading }: AttendanceStepProp
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                aria-label={`Quitar ${displayName}`}
+                className={cn(GESTION_BUTTON_GHOST, "h-7 w-7 hover:text-rose-400")}
                 onClick={() => remove(index)}
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </Button>
             </div>
           );
         })}
         {fields.length === 0 && (
-          <p className="type-meta text-center py-4">
+          <div className="rounded-xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-xs text-slate-500">
             No hay asistentes agregados. Selecciona personas de la lista o agrega invitados
             externos.
-          </p>
+          </div>
         )}
       </div>
     </div>
