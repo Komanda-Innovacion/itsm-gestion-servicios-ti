@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -28,6 +29,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import "@/components/intelligence-dashboard/intelligence.css";
 import {
   MODELOS_EMBEDDING_SUGERIDOS,
   PROVEEDORES_EMBEDDING,
@@ -43,6 +46,18 @@ import {
 } from "@/services/ai/configService";
 
 type ModelosPorProveedor = Record<ProveedorIA, string>;
+
+const DARK_CARD = "rounded-2xl border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none";
+const DARK_INPUT =
+  "border-white/[0.08] bg-[#0B0E14] text-sm text-slate-200 placeholder:text-slate-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+const DARK_SELECT_TRIGGER =
+  "rounded-lg border-white/[0.08] bg-[#0B0E14] text-sm text-slate-100 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:ring-offset-0 data-[state=open]:border-indigo-500";
+const DARK_SELECT_CONTENT =
+  "ki-portal rounded-xl border border-white/10 bg-[#131722] text-slate-200 shadow-2xl shadow-black/60";
+const DARK_SELECT_ITEM =
+  "rounded-lg text-slate-200 focus:bg-white/[0.08] focus:text-slate-100 data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-slate-100";
+const DARK_TAB_TRIGGER =
+  "gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition-colors focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0 data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none";
 
 interface FormularioIA {
   proveedorAsistente: ProveedorIA;
@@ -208,6 +223,7 @@ function CampoModelo({ id, etiqueta, proveedor, value, onChange }: CampoModeloPr
         list={datalistId}
         autoComplete="off"
         spellCheck={false}
+        className={DARK_INPUT}
       />
       <datalist id={datalistId}>
         {catalogo.modelos.map((m) => (
@@ -314,17 +330,20 @@ export function AiProvidersSettings() {
 
   if (isLoading || !form) {
     return (
-      <div className="space-y-4" aria-label="Cargando configuración de IA">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-48 w-full" />
+      <div
+        className="ki-surface space-y-4 rounded-2xl border border-white/[0.06] bg-[#0B0E14] p-4 md:p-6"
+        aria-label="Cargando configuración de IA"
+      >
+        <Skeleton className="h-10 w-64 rounded-lg bg-white/[0.04]" />
+        <Skeleton className="h-48 w-full rounded-2xl bg-white/[0.04]" />
+        <Skeleton className="h-48 w-full rounded-2xl bg-white/[0.04]" />
       </div>
     );
   }
 
   if (error || !estado) {
     return (
-      <Card>
+      <Card className={cn("ki-surface", DARK_CARD)}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <XCircle className="h-5 w-5 text-destructive" />
@@ -435,18 +454,22 @@ export function AiProvidersSettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="ki-surface relative space-y-6 rounded-2xl border border-white/[0.06] bg-[#0B0E14] p-4 text-slate-50 antialiased md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="type-page-title flex items-center gap-2">
-            <Brain className="h-6 w-6 text-primary" />
+            <Brain className="h-6 w-6 text-indigo-400" />
             Proveedores de IA
           </h2>
           <p className="type-meta mt-1">
             OpenAI, Anthropic y OpenRouter para el asistente IA, el AI Playground y la inteligencia de experiencia
           </p>
         </div>
-        <Button onClick={handleGuardar} disabled={guardarMutation.isPending}>
+        <Button
+          onClick={handleGuardar}
+          disabled={guardarMutation.isPending}
+          className="bg-indigo-600 text-white hover:bg-indigo-500"
+        >
           {guardarMutation.isPending ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
@@ -456,21 +479,38 @@ export function AiProvidersSettings() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
-        Las claves guardadas <strong>no se vuelven a mostrar</strong> (solo verás si están
-        configuradas y sus últimos 4 caracteres). Si dejas una clave vacía, el servidor usa la
-        variable de entorno correspondiente (<code>OPENAI_API_KEY</code>,{" "}
+      <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 text-xs text-slate-400">
+        Las claves guardadas <strong className="text-slate-200">no se vuelven a mostrar</strong>{" "}
+        (solo verás si están configuradas y sus últimos 4 caracteres). Si dejas una clave vacía, el
+        servidor usa la variable de entorno correspondiente (<code>OPENAI_API_KEY</code>,{" "}
         <code>ANTHROPIC_API_KEY</code> o <code>OPENROUTER_API_KEY</code>) cuando exista. Los
         cambios aplican sin redesplegar las Edge Functions.
       </div>
 
-      {/* ── Claves API ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <KeyRound className="h-5 w-5 text-muted-foreground" />
-            API keys
-          </CardTitle>
+      <Tabs defaultValue="proveedores" className="space-y-4">
+        <TabsList className="grid h-auto w-full grid-cols-1 gap-1 rounded-xl border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400 sm:grid-cols-2 lg:grid-cols-4">
+          <TabsTrigger value="proveedores" className={DARK_TAB_TRIGGER}>
+            Proveedores y API Keys
+          </TabsTrigger>
+          <TabsTrigger value="asistente" className={DARK_TAB_TRIGGER}>
+            Asistente y Prompts
+          </TabsTrigger>
+          <TabsTrigger value="experiencia" className={DARK_TAB_TRIGGER}>
+            Experiencia del Cliente
+          </TabsTrigger>
+          <TabsTrigger value="playground" className={DARK_TAB_TRIGGER}>
+            Playground y Embeddings
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="proveedores" className="mt-0 space-y-4">
+          {/* ── Claves API ── */}
+          <Card className={DARK_CARD}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <KeyRound className="h-5 w-5 text-slate-400" />
+                API keys
+              </CardTitle>
           <CardDescription>
             Una por proveedor. Escribe solo cuando quieras crearla o reemplazarla.
           </CardDescription>
@@ -480,18 +520,26 @@ export function AiProvidersSettings() {
             const infoClave = estado.claves[proveedor.id];
             const prueba = pruebas[proveedor.id];
             return (
-              <div key={proveedor.id} className="space-y-2 rounded-lg border p-3">
+              <div
+                key={proveedor.id}
+                className="space-y-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label htmlFor={`api-key-${proveedor.id}`} className="font-medium">
+                  <Label htmlFor={`api-key-${proveedor.id}`} className="font-medium text-slate-200">
                     {proveedor.nombre}
                   </Label>
                   {infoClave.configurada ? (
-                    <Badge variant="secondary" className="gap-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    <Badge
+                      variant="secondary"
+                      className="gap-1 border border-white/[0.08] bg-white/[0.04] text-slate-300"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                       Guardada{infoClave.ultimos4 ? ` ····${infoClave.ultimos4}` : ""}
                     </Badge>
                   ) : (
-                    <Badge variant="outline">Sin clave guardada</Badge>
+                    <Badge variant="outline" className="border-white/10 text-slate-400">
+                      Sin clave guardada
+                    </Badge>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -510,13 +558,13 @@ export function AiProvidersSettings() {
                       }
                       autoComplete="off"
                       spellCheck={false}
-                      className="pr-10"
+                      className={cn(DARK_INPUT, "pr-10")}
                     />
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"
+                      className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100"
                       onClick={() =>
                         setMostrarClave((prev) => ({ ...prev, [proveedor.id]: !prev[proveedor.id] }))
                       }
@@ -530,6 +578,7 @@ export function AiProvidersSettings() {
                     variant="outline"
                     onClick={() => probarProveedor(proveedor.id)}
                     disabled={prueba?.estado === "probando"}
+                    className="border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-100"
                   >
                     {prueba?.estado === "probando" ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -553,7 +602,7 @@ export function AiProvidersSettings() {
                       <Button
                         type="button"
                         variant="ghost"
-                        className="text-destructive hover:text-destructive"
+                        className="border border-red-500/20 text-red-400 hover:bg-red-500/10 hover:text-red-300"
                         onClick={() => setConfirmandoQuitar(proveedor.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
@@ -567,7 +616,7 @@ export function AiProvidersSettings() {
                     href={proveedor.urlApiKeys}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-primary underline underline-offset-2"
+                    className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
                   >
                     Obtener clave
                   </a>
@@ -578,10 +627,10 @@ export function AiProvidersSettings() {
                   <p
                     className={`flex items-center gap-1.5 text-xs ${
                       prueba.estado === "ok"
-                        ? "text-emerald-600"
+                        ? "text-emerald-400"
                         : prueba.estado === "error"
-                          ? "text-destructive"
-                          : "text-muted-foreground"
+                          ? "text-rose-400"
+                          : "text-slate-400"
                     }`}
                     role="status"
                   >
@@ -598,404 +647,438 @@ export function AiProvidersSettings() {
               </div>
             );
           })}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
 
-      {/* ── Asistente IA ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Asistente IA y portal de colaboradores</CardTitle>
-          <CardDescription>Proveedor y modelo que responden las consultas del asistente.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="proveedor-asistente">Proveedor activo</Label>
-              <Select
-                value={form.proveedorAsistente}
-                onValueChange={(v) => actualizar({ proveedorAsistente: v as ProveedorIA })}
-              >
-                <SelectTrigger id="proveedor-asistente">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PROVEEDORES_IA.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.nombre}
-                    </SelectItem>
+          {/* ── URLs base (avanzado) ── */}
+          <Card className={DARK_CARD}>
+            <CardHeader>
+              <CardTitle className="text-lg">URL base por proveedor (avanzado)</CardTitle>
+              <CardDescription>
+                Déjala vacía para usar la URL oficial. Solo se acepta HTTPS.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {PROVEEDORES_IA.map((proveedor) => (
+                <div key={proveedor.id} className="space-y-2">
+                  <Label htmlFor={`base-url-${proveedor.id}`} className="text-slate-300">
+                    {proveedor.nombre}
+                  </Label>
+                  <Input
+                    id={`base-url-${proveedor.id}`}
+                    className={DARK_INPUT}
+                    value={form.baseUrls[proveedor.id]}
+                    onChange={(e) =>
+                      setForm((prev) =>
+                        prev
+                          ? { ...prev, baseUrls: { ...prev.baseUrls, [proveedor.id]: e.target.value } }
+                          : prev,
+                      )
+                    }
+                    placeholder={URL_OFICIAL[proveedor.id]}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="asistente" className="mt-0 space-y-4">
+          {/* ── Asistente IA ── */}
+          <Card className={DARK_CARD}>
+            <CardHeader>
+              <CardTitle className="text-lg">Asistente IA y portal de colaboradores</CardTitle>
+              <CardDescription>Proveedor y modelo que responden las consultas del asistente.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="proveedor-asistente">Proveedor activo</Label>
+                  <Select
+                    value={form.proveedorAsistente}
+                    onValueChange={(v) => actualizar({ proveedorAsistente: v as ProveedorIA })}
+                  >
+                    <SelectTrigger id="proveedor-asistente" className={DARK_SELECT_TRIGGER}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={DARK_SELECT_CONTENT}>
+                      {PROVEEDORES_IA.map((p) => (
+                        <SelectItem key={p.id} value={p.id} className={DARK_SELECT_ITEM}>
+                          {p.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <CampoModelo
+                  id="modelo-asistente"
+                  etiqueta={`Modelo de ${PROVEEDOR_POR_ID[form.proveedorAsistente].nombre}`}
+                  proveedor={form.proveedorAsistente}
+                  value={form.modelosAsistente[form.proveedorAsistente]}
+                  onChange={(v) => actualizarModelo("modelosAsistente", form.proveedorAsistente, v)}
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="temperatura">Temperatura (0-2)</Label>
+                  <Input
+                    id="temperatura"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="2"
+                    value={form.temperatura}
+                    onChange={(e) => actualizar({ temperatura: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="top-p">Top P (0-1)</Label>
+                  <Input
+                    id="top-p"
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={form.topP}
+                    onChange={(e) => actualizar({ topP: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                  <p className="type-meta">Aplica a OpenAI/OpenRouter.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="max-tokens">Máximo de tokens</Label>
+                  <Input
+                    id="max-tokens"
+                    type="number"
+                    min="100"
+                    max="32000"
+                    value={form.maxTokens}
+                    onChange={(e) => actualizar({ maxTokens: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="limite-contexto">Límite de contexto (fragmentos)</Label>
+                  <Input
+                    id="limite-contexto"
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={form.limiteContexto}
+                    onChange={(e) => actualizar({ limiteContexto: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confianza">Confianza mínima (0-1)</Label>
+                  <Input
+                    id="confianza"
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={form.confianzaMinima}
+                    onChange={(e) => actualizar({ confianzaMinima: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                  <p className="type-meta">
+                    Umbral mínimo de similitud para incluir fragmentos en el contexto.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="system-prompt">Prompt del sistema</Label>
+                <Textarea
+                  id="system-prompt"
+                  value={form.systemPrompt}
+                  onChange={(e) => actualizar({ systemPrompt: e.target.value })}
+                  rows={6}
+                  className={cn(DARK_INPUT, "font-mono text-sm")}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="experiencia" className="mt-0 space-y-4">
+          {/* ── Experiencia del cliente ── */}
+          <Card className={DARK_CARD}>
+            <CardHeader>
+              <CardTitle className="text-lg">Experiencia del cliente (Comunicación)</CardTitle>
+              <CardDescription>
+                Proveedor y modelo para el análisis asíncrono de correos, comentarios y respuestas.
+                Si dejas el proveedor en «Heredar del asistente», reutiliza esa configuración. El
+                respaldo solo se usa si está configurado explícitamente. El análisis inicia
+                desactivado; al activarlo se programa el cron de forma explícita (requiere pg_cron y
+                pg_net) y al desactivarlo se desprograma.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="experiencia-habilitado"
+                  checked={form.experienciaHabilitado}
+                  onCheckedChange={(checked) => actualizar({ experienciaHabilitado: checked })}
+                  className="data-[state=checked]:bg-indigo-600 focus-visible:ring-indigo-500/30"
+                />
+                <Label htmlFor="experiencia-habilitado" className="cursor-pointer">
+                  Análisis de experiencia habilitado
+                </Label>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="proveedor-experiencia">Proveedor de experiencia</Label>
+                  <Select
+                    value={form.proveedorExperiencia || "heredar"}
+                    onValueChange={(v) =>
+                      actualizar({
+                        proveedorExperiencia: v === "heredar" ? "" : (v as ProveedorIA),
+                      })
+                    }
+                  >
+                    <SelectTrigger id="proveedor-experiencia" className={DARK_SELECT_TRIGGER}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={DARK_SELECT_CONTENT}>
+                      <SelectItem value="heredar" className={DARK_SELECT_ITEM}>
+                        Heredar del asistente
+                      </SelectItem>
+                      {PROVEEDORES_IA.map((p) => (
+                        <SelectItem key={p.id} value={p.id} className={DARK_SELECT_ITEM}>
+                          {p.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              {form.proveedorExperiencia ? (
+                <CampoModelo
+                  id="modelo-experiencia"
+                  etiqueta={`Modelo de experiencia (${PROVEEDOR_POR_ID[form.proveedorExperiencia].nombre})`}
+                  proveedor={form.proveedorExperiencia}
+                  value={form.modelosExperiencia[form.proveedorExperiencia]}
+                  onChange={(v) =>
+                    actualizarModelo(
+                      "modelosExperiencia",
+                      form.proveedorExperiencia as ProveedorIA,
+                      v,
+                    )
+                  }
+                />
+              ) : (
+                <div className="flex items-end pb-2">
+                  <p className="type-meta">
+                    Hereda proveedor y modelo del asistente. Selecciona uno para usar un modelo
+                    independiente.
+                  </p>
+                </div>
+              )}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="experiencia-temperatura">
+                    Temperatura de experiencia (0-2)
+                  </Label>
+                  <Input
+                    id="experiencia-temperatura"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="2"
+                    value={form.experienciaTemperatura}
+                    onChange={(e) => actualizar({ experienciaTemperatura: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="experiencia-max-tokens">Máximo de tokens por análisis</Label>
+                  <Input
+                    id="experiencia-max-tokens"
+                    type="number"
+                    min="100"
+                    max="32000"
+                    value={form.experienciaMaxTokens}
+                    onChange={(e) => actualizar({ experienciaMaxTokens: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="proveedor-fallback">Proveedor de respaldo (opcional)</Label>
+                  <Select
+                    value={form.proveedorFallback || "ninguno"}
+                    onValueChange={(v) =>
+                      actualizar({
+                        proveedorFallback: v === "ninguno" ? "" : (v as ProveedorIA),
+                      })
+                    }
+                  >
+                    <SelectTrigger id="proveedor-fallback" className={DARK_SELECT_TRIGGER}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={DARK_SELECT_CONTENT}>
+                      <SelectItem value="ninguno" className={DARK_SELECT_ITEM}>
+                        Sin respaldo
+                      </SelectItem>
+                      {PROVEEDORES_IA.map((p) => (
+                        <SelectItem key={p.id} value={p.id} className={DARK_SELECT_ITEM}>
+                          {p.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {form.proveedorFallback && (
+                  <CampoModelo
+                    id="modelo-fallback"
+                    etiqueta={`Modelo de respaldo (${PROVEEDOR_POR_ID[form.proveedorFallback].nombre})`}
+                    proveedor={form.proveedorFallback}
+                    value={form.modelosFallback[form.proveedorFallback]}
+                    onChange={(v) =>
+                      actualizarModelo("modelosFallback", form.proveedorFallback as ProveedorIA, v)
+                    }
+                  />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="playground" className="mt-0 space-y-4">
+          {/* ── AI Playground ── */}
+          <Card className={DARK_CARD}>
+            <CardHeader>
+              <CardTitle className="text-lg">AI Playground</CardTitle>
+              <CardDescription>
+                Proveedor y modelo independientes, exclusivos del rol owner. El prompt de seguridad y
+                las herramientas de solo lectura no son configurables.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="proveedor-playground">Proveedor del Playground</Label>
+                  <Select
+                    value={form.proveedorPlayground}
+                    onValueChange={(v) => actualizar({ proveedorPlayground: v as ProveedorIA })}
+                  >
+                    <SelectTrigger id="proveedor-playground" className={DARK_SELECT_TRIGGER}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className={DARK_SELECT_CONTENT}>
+                      {PROVEEDORES_IA.map((p) => (
+                        <SelectItem key={p.id} value={p.id} className={DARK_SELECT_ITEM}>
+                          {p.nombre}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <CampoModelo
+                  id="modelo-playground"
+                  etiqueta={`Modelo del Playground (${PROVEEDOR_POR_ID[form.proveedorPlayground].nombre})`}
+                  proveedor={form.proveedorPlayground}
+                  value={form.modelosPlayground[form.proveedorPlayground]}
+                  onChange={(v) => actualizarModelo("modelosPlayground", form.proveedorPlayground, v)}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="playground-temperatura">Temperatura (0-2)</Label>
+                  <Input
+                    id="playground-temperatura"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="2"
+                    value={form.playgroundTemperatura}
+                    onChange={(e) => actualizar({ playgroundTemperatura: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="playground-max-tokens">Máximo de tokens por respuesta</Label>
+                  <Input
+                    id="playground-max-tokens"
+                    type="number"
+                    min="100"
+                    max="32000"
+                    value={form.playgroundMaxTokens}
+                    onChange={(e) => actualizar({ playgroundMaxTokens: e.target.value })}
+                    className={DARK_INPUT}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ── Embeddings ── */}
+          <Card className={DARK_CARD}>
+            <CardHeader>
+              <CardTitle className="text-lg">Embeddings (búsqueda semántica)</CardTitle>
+              <CardDescription>
+                Anthropic no ofrece embeddings: elige OpenAI directo u OpenRouter.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="proveedor-embedding">Proveedor de embeddings</Label>
+                <Select
+                  value={form.proveedorEmbedding}
+                  onValueChange={(v) => actualizar({ proveedorEmbedding: v as ProveedorEmbedding })}
+                >
+                  <SelectTrigger id="proveedor-embedding" className={DARK_SELECT_TRIGGER}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className={DARK_SELECT_CONTENT}>
+                    {PROVEEDORES_EMBEDDING.map((p) => (
+                      <SelectItem key={p.id} value={p.id} className={DARK_SELECT_ITEM}>
+                        {p.nombre}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="modelo-embedding">Modelo de embeddings</Label>
+                <Input
+                  id="modelo-embedding"
+                  value={form.modeloEmbedding}
+                  onChange={(e) => actualizar({ modeloEmbedding: e.target.value })}
+                  placeholder="openai/text-embedding-3-small"
+                  list="modelos-embedding"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={DARK_INPUT}
+                />
+                <datalist id="modelos-embedding">
+                  {MODELOS_EMBEDDING_SUGERIDOS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.etiqueta}
+                    </option>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <CampoModelo
-              id="modelo-asistente"
-              etiqueta={`Modelo de ${PROVEEDOR_POR_ID[form.proveedorAsistente].nombre}`}
-              proveedor={form.proveedorAsistente}
-              value={form.modelosAsistente[form.proveedorAsistente]}
-              onChange={(v) => actualizarModelo("modelosAsistente", form.proveedorAsistente, v)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="temperatura">Temperatura (0-2)</Label>
-              <Input
-                id="temperatura"
-                type="number"
-                step="0.1"
-                min="0"
-                max="2"
-                value={form.temperatura}
-                onChange={(e) => actualizar({ temperatura: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="top-p">Top P (0-1)</Label>
-              <Input
-                id="top-p"
-                type="number"
-                step="0.05"
-                min="0"
-                max="1"
-                value={form.topP}
-                onChange={(e) => actualizar({ topP: e.target.value })}
-              />
-              <p className="type-meta">Aplica a OpenAI/OpenRouter.</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="max-tokens">Máximo de tokens</Label>
-              <Input
-                id="max-tokens"
-                type="number"
-                min="100"
-                max="32000"
-                value={form.maxTokens}
-                onChange={(e) => actualizar({ maxTokens: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="limite-contexto">Límite de contexto (fragmentos)</Label>
-              <Input
-                id="limite-contexto"
-                type="number"
-                min="1"
-                max="20"
-                value={form.limiteContexto}
-                onChange={(e) => actualizar({ limiteContexto: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confianza">Confianza mínima (0-1)</Label>
-              <Input
-                id="confianza"
-                type="number"
-                step="0.05"
-                min="0"
-                max="1"
-                value={form.confianzaMinima}
-                onChange={(e) => actualizar({ confianzaMinima: e.target.value })}
-              />
-              <p className="type-meta">
-                Umbral mínimo de similitud para incluir fragmentos en el contexto.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="system-prompt">Prompt del sistema</Label>
-            <Textarea
-              id="system-prompt"
-              value={form.systemPrompt}
-              onChange={(e) => actualizar({ systemPrompt: e.target.value })}
-              rows={6}
-              className="font-mono text-sm"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Experiencia del cliente ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Experiencia del cliente (Comunicación)</CardTitle>
-          <CardDescription>
-            Proveedor y modelo para el análisis asíncrono de correos, comentarios y respuestas.
-            Si dejas el proveedor en «Heredar del asistente», reutiliza esa configuración. El
-            respaldo solo se usa si está configurado explícitamente. El análisis inicia
-            desactivado; al activarlo se programa el cron de forma explícita (requiere pg_cron y
-            pg_net) y al desactivarlo se desprograma.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Switch
-              id="experiencia-habilitado"
-              checked={form.experienciaHabilitado}
-              onCheckedChange={(checked) => actualizar({ experienciaHabilitado: checked })}
-            />
-            <Label htmlFor="experiencia-habilitado" className="cursor-pointer">
-              Análisis de experiencia habilitado
-            </Label>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="proveedor-experiencia">Proveedor de experiencia</Label>
-              <Select
-                value={form.proveedorExperiencia || "heredar"}
-                onValueChange={(v) =>
-                  actualizar({
-                    proveedorExperiencia: v === "heredar" ? "" : (v as ProveedorIA),
-                  })
-                }
-              >
-                <SelectTrigger id="proveedor-experiencia">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="heredar">Heredar del asistente</SelectItem>
-                  {PROVEEDORES_IA.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.nombre}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {form.proveedorExperiencia ? (
-              <CampoModelo
-                id="modelo-experiencia"
-                etiqueta={`Modelo de experiencia (${PROVEEDOR_POR_ID[form.proveedorExperiencia].nombre})`}
-                proveedor={form.proveedorExperiencia}
-                value={form.modelosExperiencia[form.proveedorExperiencia]}
-                onChange={(v) =>
-                  actualizarModelo("modelosExperiencia", form.proveedorExperiencia as ProveedorIA, v)
-                }
-              />
-            ) : (
-              <div className="flex items-end pb-2">
+                </datalist>
                 <p className="type-meta">
-                  Hereda proveedor y modelo del asistente. Selecciona uno para usar un modelo
-                  independiente.
+                  Debe coincidir con la dimensión de los vectores ya indexados (1536) si no reindexas
+                  la base de conocimiento.
                 </p>
               </div>
-            )}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="experiencia-temperatura">Temperatura de experiencia (0-2)</Label>
-              <Input
-                id="experiencia-temperatura"
-                type="number"
-                step="0.1"
-                min="0"
-                max="2"
-                value={form.experienciaTemperatura}
-                onChange={(e) => actualizar({ experienciaTemperatura: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="experiencia-max-tokens">Máximo de tokens por análisis</Label>
-              <Input
-                id="experiencia-max-tokens"
-                type="number"
-                min="100"
-                max="32000"
-                value={form.experienciaMaxTokens}
-                onChange={(e) => actualizar({ experienciaMaxTokens: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="proveedor-fallback">Proveedor de respaldo (opcional)</Label>
-              <Select
-                value={form.proveedorFallback || "ninguno"}
-                onValueChange={(v) =>
-                  actualizar({ proveedorFallback: v === "ninguno" ? "" : (v as ProveedorIA) })
-                }
-              >
-                <SelectTrigger id="proveedor-fallback">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ninguno">Sin respaldo</SelectItem>
-                  {PROVEEDORES_IA.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.nombre}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {form.proveedorFallback && (
-              <CampoModelo
-                id="modelo-fallback"
-                etiqueta={`Modelo de respaldo (${PROVEEDOR_POR_ID[form.proveedorFallback].nombre})`}
-                proveedor={form.proveedorFallback}
-                value={form.modelosFallback[form.proveedorFallback]}
-                onChange={(v) =>
-                  actualizarModelo("modelosFallback", form.proveedorFallback as ProveedorIA, v)
-                }
-              />
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── AI Playground ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">AI Playground</CardTitle>
-          <CardDescription>
-            Proveedor y modelo independientes, exclusivos del rol owner. El prompt de seguridad y
-            las herramientas de solo lectura no son configurables.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="proveedor-playground">Proveedor del Playground</Label>
-              <Select
-                value={form.proveedorPlayground}
-                onValueChange={(v) => actualizar({ proveedorPlayground: v as ProveedorIA })}
-              >
-                <SelectTrigger id="proveedor-playground">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PROVEEDORES_IA.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.nombre}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <CampoModelo
-              id="modelo-playground"
-              etiqueta={`Modelo del Playground (${PROVEEDOR_POR_ID[form.proveedorPlayground].nombre})`}
-              proveedor={form.proveedorPlayground}
-              value={form.modelosPlayground[form.proveedorPlayground]}
-              onChange={(v) => actualizarModelo("modelosPlayground", form.proveedorPlayground, v)}
-            />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="playground-temperatura">Temperatura (0-2)</Label>
-              <Input
-                id="playground-temperatura"
-                type="number"
-                step="0.1"
-                min="0"
-                max="2"
-                value={form.playgroundTemperatura}
-                onChange={(e) => actualizar({ playgroundTemperatura: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="playground-max-tokens">Máximo de tokens por respuesta</Label>
-              <Input
-                id="playground-max-tokens"
-                type="number"
-                min="100"
-                max="32000"
-                value={form.playgroundMaxTokens}
-                onChange={(e) => actualizar({ playgroundMaxTokens: e.target.value })}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Embeddings ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Embeddings (búsqueda semántica)</CardTitle>
-          <CardDescription>
-            Anthropic no ofrece embeddings: elige OpenAI directo u OpenRouter.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="proveedor-embedding">Proveedor de embeddings</Label>
-            <Select
-              value={form.proveedorEmbedding}
-              onValueChange={(v) => actualizar({ proveedorEmbedding: v as ProveedorEmbedding })}
-            >
-              <SelectTrigger id="proveedor-embedding">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PROVEEDORES_EMBEDDING.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.nombre}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="modelo-embedding">Modelo de embeddings</Label>
-            <Input
-              id="modelo-embedding"
-              value={form.modeloEmbedding}
-              onChange={(e) => actualizar({ modeloEmbedding: e.target.value })}
-              placeholder="openai/text-embedding-3-small"
-              list="modelos-embedding"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <datalist id="modelos-embedding">
-              {MODELOS_EMBEDDING_SUGERIDOS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.etiqueta}
-                </option>
-              ))}
-            </datalist>
-            <p className="type-meta">
-              Debe coincidir con la dimensión de los vectores ya indexados (1536) si no reindexas
-              la base de conocimiento.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── URLs base (avanzado) ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">URL base por proveedor (avanzado)</CardTitle>
-          <CardDescription>
-            Déjala vacía para usar la URL oficial. Solo se acepta HTTPS.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {PROVEEDORES_IA.map((proveedor) => (
-            <div key={proveedor.id} className="space-y-2">
-              <Label htmlFor={`base-url-${proveedor.id}`}>{proveedor.nombre}</Label>
-              <Input
-                id={`base-url-${proveedor.id}`}
-                value={form.baseUrls[proveedor.id]}
-                onChange={(e) =>
-                  setForm((prev) =>
-                    prev
-                      ? { ...prev, baseUrls: { ...prev.baseUrls, [proveedor.id]: e.target.value } }
-                      : prev,
-                  )
-                }
-                placeholder={URL_OFICIAL[proveedor.id]}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
