@@ -33,8 +33,8 @@
     --secondary: 40 8% 88%;
     --secondary-foreground: 225 20% 12%;
 
-    --accent: 36 90% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
 
     --muted: 40 8% 90%;
     /* Oscurecido desde 45%: 5.17:1 sobre --background y 4.72:1 sobre --muted (WCAG AA). */
@@ -93,8 +93,8 @@
     --secondary: 225 12% 18%;
     --secondary-foreground: 40 10% 92%;
 
-    --accent: 36 90% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
 
     --muted: 225 12% 16%;
     /* 5.93:1 sobre --background y 4.70:1 sobre --muted: cumple AA sin cambios. */
