@@ -1,3 +1,4 @@
+import "@/components/intelligence-dashboard/intelligence.css";
 import { PlaygroundChat } from "@/components/ai-playground/PlaygroundChat";
 
 /**
@@ -9,8 +10,8 @@ import { PlaygroundChat } from "@/components/ai-playground/PlaygroundChat";
  */
 const AiPlayground = () => {
   return (
-    <div className="flex h-full flex-col">
-      <PlaygroundChat />
+    <div className="ki-surface relative -m-4 flex h-[calc(100vh-7rem)] min-h-[560px] flex-col bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6">
+      <PlaygroundChat className="min-h-0 flex-1" />
     </div>
   );
 };
