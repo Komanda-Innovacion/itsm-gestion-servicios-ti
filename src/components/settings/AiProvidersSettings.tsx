@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Brain,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -454,32 +453,34 @@ export function AiProvidersSettings() {
   };
 
   return (
-    <div className="ki-surface relative space-y-6 rounded-2xl border border-white/[0.06] bg-[#0B0E14] p-4 text-slate-50 antialiased md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="ki-surface relative rounded-2xl border border-white/[0.06] bg-[#0B0E14] p-4 text-slate-50 antialiased md:p-6">
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="type-page-title flex items-center gap-2">
-            <Brain className="h-6 w-6 text-indigo-400" />
-            Proveedores de IA
-          </h2>
-          <p className="type-meta mt-1">
-            OpenAI, Anthropic y OpenRouter para el asistente IA, el AI Playground y la inteligencia de experiencia
+          <h2 className="text-xl font-semibold text-slate-50">Configuración de IA</h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Proveedores, modelos, prompts y búsqueda semántica
           </p>
         </div>
         <Button
           onClick={handleGuardar}
           disabled={guardarMutation.isPending}
-          className="bg-indigo-600 text-white hover:bg-indigo-500"
+          className="shrink-0 bg-indigo-600 text-white hover:bg-indigo-500"
         >
           {guardarMutation.isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Guardando...
+            </>
           ) : (
-            <Save className="mr-2 h-4 w-4" />
+            <>
+              <Save className="mr-2 h-4 w-4" />
+              Guardar cambios
+            </>
           )}
-          Guardar
         </Button>
       </div>
 
-      <div className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 text-xs text-slate-400">
+      <div className="mb-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 text-xs text-slate-400">
         Las claves guardadas <strong className="text-slate-200">no se vuelven a mostrar</strong>{" "}
         (solo verás si están configuradas y sus últimos 4 caracteres). Si dejas una clave vacía, el
         servidor usa la variable de entorno correspondiente (<code>OPENAI_API_KEY</code>,{" "}
