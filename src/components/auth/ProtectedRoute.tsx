@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { RouteFallback } from "@/components/common/RouteFallback";
 import { toast } from "sonner";
 
 interface ProtectedRouteProps {
@@ -86,13 +87,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     location.pathname,
   ]);
 
-  // Mostrar un spinner o indicador de carga mientras se comprueba la autenticación
+  // Mostrar una transición discreta mientras se comprueba la autenticación
   if (isLoading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <div className="h-16 w-16 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
+    return <RouteFallback variant="public" />;
   }
 
   return user &&

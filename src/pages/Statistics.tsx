@@ -651,9 +651,20 @@ const Statistics: React.FC = () => {
       </header>
 
       {cargandoModulos ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#6366F1] border-t-transparent" />
-          <p className="text-sm text-slate-400">Cargando módulos activos...</p>
+        <div
+          className="space-y-4"
+          aria-busy="true"
+          aria-label="Cargando módulos activos"
+        >
+          <div className="h-10 w-full max-w-sm animate-pulse rounded-lg bg-white/[0.04] motion-reduce:animate-none" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-28 animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none"
+              />
+            ))}
+          </div>
         </div>
       ) : pestanasHabilitadas.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.06] bg-[#131722] p-8 text-center">
@@ -785,9 +796,20 @@ const Statistics: React.FC = () => {
               </div>
 
               {isTonerAnalyticsLoading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <p className="text-muted-foreground">Cargando análisis de tóner...</p>
+                <div
+                  className="space-y-4"
+                  aria-busy="true"
+                  aria-label="Cargando análisis de tóner"
+                >
+                  <div className="h-8 w-56 animate-pulse rounded-md bg-white/[0.05] motion-reduce:animate-none" />
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {[0, 1, 2, 3, 4, 5].map((i) => (
+                      <div
+                        key={i}
+                        className="h-32 animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none"
+                      />
+                    ))}
+                  </div>
                 </div>
               ) : tonerAnalytics ? (
                 <div className="space-y-8">
@@ -1010,9 +1032,20 @@ const Statistics: React.FC = () => {
           {mostrarMantenimiento && (
             <TabsContent value="mantenimiento" className="space-y-6">
               {isMaintenanceLoading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  <div className="h-8 w-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <p className="text-muted-foreground">Cargando estadísticas de mantenimiento...</p>
+                <div
+                  className="space-y-4"
+                  aria-busy="true"
+                  aria-label="Cargando estadísticas de mantenimiento"
+                >
+                  <div className="h-8 w-64 animate-pulse rounded-md bg-white/[0.05] motion-reduce:animate-none" />
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {[0, 1, 2, 3, 4, 5].map((i) => (
+                      <div
+                        key={i}
+                        className="h-32 animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none"
+                      />
+                    ))}
+                  </div>
                 </div>
               ) : maintenanceAnalytics ? (
                 <div className={isMaintenanceFetching ? "opacity-70 transition-opacity" : ""}>

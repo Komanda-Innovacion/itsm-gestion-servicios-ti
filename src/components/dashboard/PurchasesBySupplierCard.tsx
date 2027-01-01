@@ -87,11 +87,13 @@ const PurchasesBySupplierCard: React.FC<PurchasesBySupplierProps> = ({
       </CardHeader>
       <CardContent className="h-[280px] pt-2">
         {isLoading ? (
-          <div className="flex h-full items-center justify-center">
-            <div className="flex flex-col items-center gap-2">
-              <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              <p className="type-meta">Cargando...</p>
-            </div>
+          <div
+            className="flex h-full flex-col items-center justify-center gap-3"
+            aria-busy="true"
+            aria-label="Cargando distribución por proveedor"
+          >
+            <div className="h-40 w-40 animate-pulse rounded-full border-[14px] border-muted/60 motion-reduce:animate-none" />
+            <div className="h-3 w-28 animate-pulse rounded-md bg-muted/60 motion-reduce:animate-none" />
           </div>
         ) : hasData ? (
           <ResponsiveContainer width="100%" height="100%">

@@ -107,6 +107,10 @@ export default {
           "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        "route-progress": {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(300%)" },
+        },
       },
       transitionTimingFunction: {
         "out-expo": "var(--ease-out-expo)",
@@ -120,6 +124,7 @@ export default {
         "signal-pulse": "signal-pulse 2s ease-in-out infinite",
         "trace-draw": "trace-draw 1.5s var(--ease-out-expo) forwards",
         "fade-slide-up": "fade-slide-up 0.45s var(--ease-out-expo)",
+        "route-progress": "route-progress 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite",
       },
     },
   },

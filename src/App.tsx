@@ -9,6 +9,7 @@ import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { InstallPWA } from "./components/pwa/InstallPWA";
 import UserbackProvider from "./components/feedback/UserbackProvider";
+import { RouteFallback } from "./components/common/RouteFallback";
 import useWebVitals from "./hooks/useWebVitals";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -124,14 +125,6 @@ const queryClient = new QueryClient({
   },
 });
 
-function PageLoader() {
-  return (
-    <div className="flex h-screen w-full items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-    </div>
-  );
-}
-
 const App = () => {
   useWebVitals();
 
@@ -143,7 +136,7 @@ const App = () => {
           <BrowserRouter>
             <AuthProvider>
               <UserbackProvider />
-              <Suspense fallback={<PageLoader />}>
+              <Suspense fallback={<RouteFallback variant="public" />}>
                 <Routes>
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/recovery-code" element={<RecoveryCode />} />

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import AppFooter from "@/components/common/AppFooter";
 import { toast } from "sonner";
 import { Building2, Eye, EyeOff, Lock, ArrowLeft } from "lucide-react";
+import { RouteFallback } from "@/components/common/RouteFallback";
 import { usePlatformIdentity } from "@/hooks/usePlatformIdentity";
 
 const ResetPassword = () => {
@@ -69,11 +70,7 @@ const ResetPassword = () => {
   };
 
   if (checkingSession) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-950 dark:to-blue-950">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
+    return <RouteFallback variant="public" />;
   }
 
   return (

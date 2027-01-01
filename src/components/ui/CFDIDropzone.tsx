@@ -109,7 +109,7 @@ export const CFDIDropzone: React.FC<CFDIDropzoneProps> = ({ onDataExtracted, onF
       <CardContent className="py-6">
         {isProcessing ? (
           <div className="flex flex-col items-center justify-center py-8">
-            <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+            <Loader2 className="h-10 w-10 animate-spin text-indigo-400 mb-4" />
             <p className="type-meta">Procesando archivo CFDI...</p>
           </div>
         ) : fileName ? (
