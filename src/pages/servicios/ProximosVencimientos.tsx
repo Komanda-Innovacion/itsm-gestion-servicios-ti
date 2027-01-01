@@ -22,6 +22,7 @@ import { ServiciosPage } from "@/components/servicios/ServiciosPage";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
 import { VencimientoChip, diasRestantes } from "@/components/servicios/Vencimiento";
 import { UMBRAL_CRITICO_DIAS } from "@/components/servicios/servicios-tokens";
+import { SERVICIOS_BUTTON_OUTLINE } from "@/components/servicios/serviciosStyles";
 
 const RANGOS = [
   { valor: 15, etiqueta: "15 días" },
@@ -99,7 +100,7 @@ const ProximosVencimientos: React.FC = () => {
         <div
           role="group"
           aria-label="Ventana de vencimientos"
-          className="flex flex-wrap gap-1 rounded-lg border bg-muted/40 p-1"
+          className="flex flex-wrap gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] p-1"
         >
           {RANGOS.map((r) => (
             <button
@@ -108,10 +109,10 @@ const ProximosVencimientos: React.FC = () => {
               onClick={() => setDias(r.valor)}
               aria-pressed={dias === r.valor}
               className={cn(
-                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20",
                 dias === r.valor
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-slate-400 hover:text-slate-100",
               )}
             >
               {r.etiqueta}
@@ -127,14 +128,19 @@ const ProximosVencimientos: React.FC = () => {
           ))}
         </div>
       ) : vencimientos.length === 0 ? (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]">
           <ServiciosVacio
             icon={CalendarCheck2}
             titulo="Sin vencimientos en la ventana seleccionada"
             descripcion={`No hay cargos ni renovaciones programados en los próximos ${dias} días.`}
             accion={
               dias !== 180 ? (
-                <Button variant="outline" size="sm" onClick={() => setDias(180)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={SERVICIOS_BUTTON_OUTLINE}
+                  onClick={() => setDias(180)}
+                >
                   Ampliar a 180 días
                 </Button>
               ) : undefined
@@ -143,23 +149,24 @@ const ProximosVencimientos: React.FC = () => {
         </section>
       ) : (
         <div className="space-y-4">
-          <p className="type-meta px-1">
-            <span className="font-medium text-foreground tabular-nums">
+          <p className="type-meta px-1 tabular-nums">
+            <span className="font-medium text-slate-100 tabular-nums">
               {vencimientos.length} {vencimientos.length === 1 ? "vencimiento" : "vencimientos"}
             </span>{" "}
-            · {totalComprometido} comprometidos en los próximos {dias} días
+            · <span className="tabular-nums">{totalComprometido}</span> comprometidos en los
+            próximos {dias} días
           </p>
 
           {secciones.map((seccion) => (
             <section
               key={seccion.clave}
               aria-label={seccion.titulo}
-              className="overflow-hidden rounded-xl border bg-card"
+              className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
             >
               <header
                 className={cn(
-                  "flex items-center justify-between gap-2 border-b px-4 py-2.5",
-                  seccion.critico && "bg-destructive/5",
+                  "flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-2.5",
+                  seccion.critico && "bg-rose-500/5",
                 )}
               >
                 <h2 className="type-section-title">{seccion.titulo}</h2>
@@ -172,13 +179,13 @@ const ProximosVencimientos: React.FC = () => {
                   <li key={sub.id}>
                     <Link
                       to={`/servicios/suscripciones/${sub.id}`}
-                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/30"
                     >
-                      <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border bg-muted/40">
+                      <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]">
                         <span className="text-base font-semibold leading-none tabular-nums">
                           {fecha ? format(new Date(`${fecha}T12:00:00`), "d") : "—"}
                         </span>
-                        <span className="mt-0.5 text-[10px] text-muted-foreground">
+                        <span className="mt-0.5 text-[10px] tabular-nums text-slate-400">
                           {fecha ? format(new Date(`${fecha}T12:00:00`), "MMM", { locale: es }) : ""}
                         </span>
                       </span>

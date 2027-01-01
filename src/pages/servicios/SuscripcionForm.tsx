@@ -50,6 +50,16 @@ import {
 } from "@/types/subscription";
 import { formatearMoneda, gastoMensualEquivalente } from "@/services/subscriptionLogic";
 import { ServiciosPage, ServiciosCard } from "@/components/servicios/ServiciosPage";
+import {
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_INPUT,
+  SERVICIOS_LABEL,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+  SERVICIOS_SWITCH,
+  SERVICIOS_TEXTAREA,
+} from "@/components/servicios/serviciosStyles";
 
 const Monedas = ["MXN", "USD", "EUR"] as const;
 
@@ -214,11 +224,7 @@ const SuscripcionForm: React.FC = () => {
     <ServiciosPage
       title={titulo}
       description="Datos generales, información contractual y financiera del servicio."
-      migas={[
-        { etiqueta: "Servicios", to: "/servicios" },
-        { etiqueta: "Suscripciones", to: "/servicios/suscripciones" },
-        { etiqueta: esEdicion ? "Editar" : "Nueva suscripción" },
-      ]}
+      sinNavegacion
     >
       <Form {...form}>
         <form onSubmit={guardar} className="space-y-4 pb-20">
@@ -230,7 +236,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Nombre del servicio *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ej. Dominio ejemplo.com" {...field} />
+                    <Input className={SERVICIOS_INPUT} placeholder="Ej. Dominio ejemplo.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -244,13 +250,13 @@ const SuscripcionForm: React.FC = () => {
                   <FormLabel>Categoría</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                         <SelectValue placeholder="Selecciona…" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                       {(categorias ?? []).map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
+                        <SelectItem key={c.id} value={c.id} className={SERVICIOS_SELECT_ITEM}>
                           {c.nombre}
                         </SelectItem>
                       ))}
@@ -268,13 +274,13 @@ const SuscripcionForm: React.FC = () => {
                   <FormLabel>Proveedor</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                         <SelectValue placeholder="Selecciona…" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                       {(proveedores ?? []).map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
+                        <SelectItem key={p.id} value={p.id} className={SERVICIOS_SELECT_ITEM}>
                           {p.nombre}
                         </SelectItem>
                       ))}
@@ -292,13 +298,13 @@ const SuscripcionForm: React.FC = () => {
                   <FormLabel>Responsable interno</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                         <SelectValue placeholder="Selecciona…" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                       {(responsables ?? []).map((r) => (
-                        <SelectItem key={r.id} value={r.id}>
+                        <SelectItem key={r.id} value={r.id} className={SERVICIOS_SELECT_ITEM}>
                           {r.full_name || r.username}
                         </SelectItem>
                       ))}
@@ -316,13 +322,13 @@ const SuscripcionForm: React.FC = () => {
                   <FormLabel>Unidad de negocio</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                         <SelectValue placeholder="Selecciona…" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                       {(unidades ?? []).map((u) => (
-                        <SelectItem key={u.id} value={u.id}>
+                        <SelectItem key={u.id} value={u.id} className={SERVICIOS_SELECT_ITEM}>
                           {u.name}
                         </SelectItem>
                       ))}
@@ -339,7 +345,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>URL del servicio o panel</FormLabel>
                   <FormControl>
-                    <Input placeholder="https://panel.ejemplo.com" {...field} />
+                    <Input className={SERVICIOS_INPUT} placeholder="https://panel.ejemplo.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -352,7 +358,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Cuenta o usuario asociado</FormLabel>
                   <FormControl>
-                    <Input placeholder="Sin secretos: solo identificación" {...field} />
+                    <Input className={SERVICIOS_INPUT} placeholder="Sin secretos: solo identificación" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -365,7 +371,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Referencia de contrato o factura</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input className={SERVICIOS_INPUT} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -379,7 +385,7 @@ const SuscripcionForm: React.FC = () => {
                   <FormItem>
                     <FormLabel>Descripción</FormLabel>
                     <FormControl>
-                      <Textarea rows={2} placeholder="Qué cubre el servicio y a quién sirve" {...field} />
+                      <Textarea className={SERVICIOS_TEXTAREA} rows={2} placeholder="Qué cubre el servicio y a quién sirve" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -394,19 +400,19 @@ const SuscripcionForm: React.FC = () => {
             cuerpoClassName="grid gap-3 px-4 py-4 md:grid-cols-4"
           >
             <div className="space-y-1">
-              <Label>Fecha de contratación</Label>
+              <Label className={SERVICIOS_LABEL}>Fecha de contratación</Label>
               <CampoFecha control={form.control} name="fecha_contratacion" />
             </div>
             <div className="space-y-1">
-              <Label>Fecha de inicio</Label>
+              <Label className={SERVICIOS_LABEL}>Fecha de inicio</Label>
               <CampoFecha control={form.control} name="fecha_inicio" />
             </div>
             <div className="space-y-1">
-              <Label>Fecha de vencimiento</Label>
+              <Label className={SERVICIOS_LABEL}>Fecha de vencimiento</Label>
               <CampoFecha control={form.control} name="fecha_vencimiento" />
             </div>
             <div className="space-y-1">
-              <Label>Próxima renovación</Label>
+              <Label className={SERVICIOS_LABEL}>Próxima renovación</Label>
               <CampoFecha control={form.control} name="fecha_proxima_renovacion" />
             </div>
             <FormField
@@ -417,13 +423,13 @@ const SuscripcionForm: React.FC = () => {
                   <FormLabel>Periodicidad</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                       {Object.entries(ETIQUETAS_PERIODICIDAD).map(([v, lbl]) => (
-                        <SelectItem key={v} value={v}>
+                        <SelectItem key={v} value={v} className={SERVICIOS_SELECT_ITEM}>
                           {lbl}
                         </SelectItem>
                       ))}
@@ -441,7 +447,7 @@ const SuscripcionForm: React.FC = () => {
                   <FormItem>
                     <FormLabel>Días de periodicidad *</FormLabel>
                     <FormControl>
-                      <Input type="number" min={1} {...field} />
+                      <Input className={SERVICIOS_INPUT} type="number" min={1} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -455,7 +461,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Cancelación anticipada (días)</FormLabel>
                   <FormControl>
-                    <Input type="number" min={0} {...field} />
+                    <Input className={SERVICIOS_INPUT} type="number" min={0} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -469,6 +475,7 @@ const SuscripcionForm: React.FC = () => {
                   <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
                       <Switch
+                        className={SERVICIOS_SWITCH}
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         id="renovacion-automatica"
@@ -487,7 +494,7 @@ const SuscripcionForm: React.FC = () => {
                   <FormItem>
                     <FormLabel>Observaciones</FormLabel>
                     <FormControl>
-                      <Textarea rows={2} {...field} />
+                      <Textarea className={SERVICIOS_TEXTAREA} rows={2} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -508,7 +515,7 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Importe *</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" min={0} {...field} />
+                    <Input className={SERVICIOS_INPUT} type="number" step="0.01" min={0} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -522,13 +529,13 @@ const SuscripcionForm: React.FC = () => {
                   <FormLabel>Moneda</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={SERVICIOS_SELECT_TRIGGER}>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={SERVICIOS_SELECT_CONTENT}>
                       {Monedas.map((m) => (
-                        <SelectItem key={m} value={m}>
+                        <SelectItem key={m} value={m} className={SERVICIOS_SELECT_ITEM}>
                           {m}
                         </SelectItem>
                       ))}
@@ -545,14 +552,14 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem>
                   <FormLabel>Impuestos (%)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" min={0} max={100} {...field} />
+                    <Input className={SERVICIOS_INPUT} type="number" step="0.01" min={0} max={100} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <div className="space-y-1">
-              <Label>Fecha del próximo cargo</Label>
+              <Label className={SERVICIOS_LABEL}>Fecha del próximo cargo</Label>
               <CampoFecha control={form.control} name="proximo_cargo" />
             </div>
             <FormField
@@ -562,13 +569,13 @@ const SuscripcionForm: React.FC = () => {
                 <FormItem className="md:col-span-2">
                   <FormLabel>Método de pago</FormLabel>
                   <FormControl>
-                    <Input placeholder="Tarjeta / transferencia / órden…" {...field} />
+                    <Input className={SERVICIOS_INPUT} placeholder="Tarjeta / transferencia / órden…" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="rounded-lg border bg-muted/40 px-4 py-3 md:col-span-2">
+            <div className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-4 py-3 md:col-span-2">
               <p className="text-xs font-medium text-muted-foreground">
                 Cálculo con {monedaWatch}
               </p>
@@ -585,20 +592,29 @@ const SuscripcionForm: React.FC = () => {
           </ServiciosCard>
 
           {/* Barra de acciones fija: guardar sin recorrer el formulario */}
-          <div className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+          <div className="sticky bottom-0 z-10 -mx-4 border-t border-white/[0.06] bg-[#0B0E14]/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="type-meta">
                 Los pagos se registran en el historial cuando ocurren; nunca de forma automática por
                 fecha.
               </p>
               <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={SERVICIOS_BUTTON_OUTLINE}
+                  asChild
+                >
                   <Link to={esEdicion && id ? `/servicios/suscripciones/${id}` : "/servicios/suscripciones"}>
                     <ArrowLeft className="mr-2 h-4 w-4" aria-hidden />
                     Cancelar
                   </Link>
                 </Button>
-                <Button type="submit" disabled={enviando}>
+                <Button
+                  type="submit"
+                  disabled={enviando}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+                >
                   {enviando ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
                   ) : (

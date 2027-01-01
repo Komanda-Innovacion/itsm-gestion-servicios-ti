@@ -10,6 +10,7 @@ import { ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/endpoints/endpoint-ui";
 import { cn } from "@/lib/utils";
 import { ServiciosNav } from "./ServiciosNav";
+import { SERVICIOS_CARD, SERVICIOS_SURFACE } from "./serviciosStyles";
 
 export interface MigasServicios {
   etiqueta: string;
@@ -33,35 +34,40 @@ export const ServiciosPage = ({
   /** Oculta la barra de sección (uso puntual). */
   sinNavegacion?: boolean;
 }) => (
-  <div className="container mx-auto space-y-5 p-4 md:p-6">
-    <PageHeader
-      title={title}
-      description={description}
-      actions={actions}
-      above={
-        migas && migas.length > 0 ? (
-          <nav aria-label="Ruta de navegación" className="mb-1.5">
-            <ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-              {migas.map((miga, i) => (
-                <li key={`${miga.etiqueta}-${i}`} className="flex items-center gap-1">
-                  {i > 0 && <ChevronRight className="h-3 w-3" aria-hidden />}
-                  {miga.to ? (
-                    <Link to={miga.to} className="rounded transition-colors hover:text-foreground">
-                      {miga.etiqueta}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-foreground">{miga.etiqueta}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
-        ) : null
-      }
-    />
-    {!sinNavegacion && <ServiciosNav />}
-    {children}
-  </div>
+  <section className={SERVICIOS_SURFACE}>
+    <div className="container mx-auto space-y-5">
+      <PageHeader
+        title={title}
+        description={description}
+        actions={actions}
+        above={
+          migas && migas.length > 0 ? (
+            <nav aria-label="Ruta de navegación" className="mb-1.5">
+              <ol className="flex flex-wrap items-center gap-1 text-xs text-slate-400">
+                {migas.map((miga, i) => (
+                  <li key={`${miga.etiqueta}-${i}`} className="flex items-center gap-1">
+                    {i > 0 && <ChevronRight className="h-3 w-3" aria-hidden />}
+                    {miga.to ? (
+                      <Link
+                        to={miga.to}
+                        className="rounded transition-colors hover:text-slate-100"
+                      >
+                        {miga.etiqueta}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-slate-100">{miga.etiqueta}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null
+        }
+      />
+      {!sinNavegacion && <ServiciosNav />}
+      {children}
+    </div>
+  </section>
 );
 
 /** Tarjeta de contenido con título consistente en todo el módulo. */
@@ -81,11 +87,11 @@ export const ServiciosCard = ({
   children: React.ReactNode;
 }) => (
   <section
-    className={cn("overflow-hidden rounded-xl border bg-card", className)}
+    className={cn(SERVICIOS_CARD, "overflow-hidden", className)}
     aria-label={typeof titulo === "string" ? titulo : undefined}
   >
     {(titulo || acciones) && (
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
         <div className="min-w-0">
           {titulo && <h2 className="text-base font-semibold leading-tight">{titulo}</h2>}
           {descripcion && (

@@ -16,6 +16,7 @@ import { formatearMoneda } from "@/services/subscriptionLogic";
 import type { EstadisticasSuscripciones } from "@/services/subscriptionStatsService";
 import { VencimientoChip, diasRestantes } from "@/components/servicios/Vencimiento";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
+import { SERVICIOS_BUTTON_OUTLINE } from "@/components/servicios/serviciosStyles";
 
 export const AgendaVencimientos = ({
   proximos,
@@ -38,18 +39,18 @@ export const AgendaVencimientos = ({
   return (
     <section
       aria-label="Servicios que requieren atención"
-      className="flex flex-col overflow-hidden rounded-xl border bg-card"
+      className="flex flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
         <div className="flex items-center gap-2">
           <h2 className="type-section-title">Requiere atención</h2>
           {!cargando && pendientes.length > 0 && (
-            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-destructive">
+            <span className="rounded-full border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-rose-300">
               {pendientes.length}
             </span>
           )}
         </div>
-        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+        <Button asChild variant="ghost" size="sm" className="text-slate-400 hover:bg-white/[0.06] hover:text-slate-100">
           <Link to="/servicios/vencimientos">
             Ver vencimientos
             <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
@@ -69,7 +70,7 @@ export const AgendaVencimientos = ({
           titulo="Nada vence en los próximos 30 días"
           descripcion="No hay servicios vencidos ni próximos a vencer. Revisa la agenda completa para ver los próximos 90 días."
           accion={
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className={SERVICIOS_BUTTON_OUTLINE}>
               <Link to="/servicios/vencimientos">Abrir agenda de vencimientos</Link>
             </Button>
           }
@@ -81,7 +82,7 @@ export const AgendaVencimientos = ({
             <li key={p.id}>
               <Link
                 to={`/servicios/suscripciones/${p.id}`}
-                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/30"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{p.nombre}</p>

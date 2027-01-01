@@ -48,7 +48,7 @@ export const ServiciosNav = ({ className }: { className?: string }) => {
     <nav
       aria-label="Secciones del módulo de Servicios"
       className={cn(
-        "sticky top-16 z-20 -mx-4 border-b bg-background/95 md:-mx-6",
+        "sticky top-16 z-20 -mx-4 border-b border-white/[0.06] bg-[#0B0E14]/95 backdrop-blur md:-mx-6",
         className,
       )}
     >
@@ -60,12 +60,10 @@ export const ServiciosNav = ({ className }: { className?: string }) => {
               end={item.exacto}
               className={({ isActive }) =>
                 cn(
-                  "relative flex items-center gap-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "relative flex items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/20",
                   isActive
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                  isActive &&
-                    "after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary",
+                    ? "border-indigo-500 text-slate-100"
+                    : "border-transparent text-slate-400 hover:text-slate-100",
                 )
               }
             >

@@ -29,6 +29,14 @@ import type { AdjuntoSuscripcion } from "@/types/subscription";
 import type { TipoAdjunto } from "@/types/subscription";
 import { ServiciosCard } from "./ServiciosPage";
 import { ServiciosVacio } from "./ServiciosVacio";
+import {
+  SERVICIOS_BUTTON_GHOST,
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+} from "./serviciosStyles";
+import { cn } from "@/lib/utils";
 
 const TIPOS: TipoAdjunto[] = ["contrato", "factura", "comprobante", "documento"];
 const ETIQUETAS_TIPO: Record<TipoAdjunto, string> = {
@@ -79,12 +87,12 @@ export const AdjuntosSection = ({ suscripcionId }: { suscripcionId: string }) =>
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={tipo} onValueChange={(v) => setTipo(v as TipoAdjunto)}>
-            <SelectTrigger className="w-52" aria-label="Tipo de documento">
+            <SelectTrigger className={cn(SERVICIOS_SELECT_TRIGGER, "w-52")} aria-label="Tipo de documento">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className={SERVICIOS_SELECT_CONTENT}>
               {TIPOS.map((t) => (
-                <SelectItem key={t} value={t}>
+                <SelectItem key={t} value={t} className={SERVICIOS_SELECT_ITEM}>
                   {ETIQUETAS_TIPO[t]}
                 </SelectItem>
               ))}
@@ -103,6 +111,7 @@ export const AdjuntosSection = ({ suscripcionId }: { suscripcionId: string }) =>
           <Button
             variant="outline"
             size="sm"
+            className={SERVICIOS_BUTTON_OUTLINE}
             onClick={() => inputRef.current?.click()}
             disabled={subiendo}
           >
@@ -129,7 +138,7 @@ export const AdjuntosSection = ({ suscripcionId }: { suscripcionId: string }) =>
           className="py-8"
         />
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y divide-white/[0.06]">
           {adjuntos.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-2 py-2.5">
               <div className="min-w-0">
@@ -142,7 +151,7 @@ export const AdjuntosSection = ({ suscripcionId }: { suscripcionId: string }) =>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className={cn(SERVICIOS_BUTTON_GHOST, "h-8 w-8")}
                   onClick={async () => {
                     const url = await getAdjuntoUrl(a as AdjuntoSuscripcion);
                     if (url) window.open(url, "_blank", "noopener");
@@ -155,7 +164,10 @@ export const AdjuntosSection = ({ suscripcionId }: { suscripcionId: string }) =>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    className={cn(
+                      SERVICIOS_BUTTON_GHOST,
+                      "h-8 w-8 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300",
+                    )}
                     onClick={async () => {
                       try {
                         await deleteAdjunto(a as AdjuntoSuscripcion);

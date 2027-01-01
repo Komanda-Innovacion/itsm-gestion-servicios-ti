@@ -59,6 +59,21 @@ import { ActivoBadge } from "@/components/servicios/EstadoBadge";
 import { ServiciosPage } from "@/components/servicios/ServiciosPage";
 import { ServiciosToolbar } from "@/components/servicios/ServiciosToolbar";
 import { ServiciosVacio } from "@/components/servicios/ServiciosVacio";
+import {
+  SERVICIOS_BUTTON_GHOST,
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_BUTTON_PRIMARY,
+  SERVICIOS_DIALOG_CONTENT,
+  SERVICIOS_DIALOG_DESCRIPTION,
+  SERVICIOS_DIALOG_FOOTER,
+  SERVICIOS_DIALOG_HEADER,
+  SERVICIOS_DIALOG_TITLE,
+  SERVICIOS_INPUT,
+  SERVICIOS_LABEL,
+  SERVICIOS_SWITCH,
+  SERVICIOS_TEXTAREA,
+} from "@/components/servicios/serviciosStyles";
+import { cn } from "@/lib/utils";
 
 const Proveedores: React.FC = () => {
   const queryClient = useQueryClient();
@@ -172,7 +187,11 @@ const Proveedores: React.FC = () => {
       description="Datos de contacto y paneles de los proveedores de suscripciones."
       actions={
         isAdmin && (
-          <Button size="sm" onClick={() => abrir()}>
+          <Button
+            size="sm"
+            onClick={() => abrir()}
+            className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+          >
             <PlusCircle className="mr-2 h-4 w-4" aria-hidden /> Nuevo proveedor
           </Button>
         )
@@ -201,7 +220,7 @@ const Proveedores: React.FC = () => {
           ))}
         </div>
       ) : filtrados.length === 0 ? (
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]">
           <ServiciosVacio
             icon={Building2}
             titulo={
@@ -214,12 +233,21 @@ const Proveedores: React.FC = () => {
             }
             accion={
               busqueda ? (
-                <Button variant="outline" size="sm" onClick={() => setBusqueda("")}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={SERVICIOS_BUTTON_OUTLINE}
+                  onClick={() => setBusqueda("")}
+                >
                   Limpiar búsqueda
                 </Button>
               ) : (
                 isAdmin && (
-                  <Button size="sm" onClick={() => abrir()}>
+                  <Button
+                    size="sm"
+                    onClick={() => abrir()}
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+                  >
                     Registrar proveedor
                   </Button>
                 )
@@ -232,7 +260,7 @@ const Proveedores: React.FC = () => {
           {filtrados.map((p) => (
             <li
               key={p.id}
-              className="flex flex-col overflow-hidden rounded-xl border bg-card"
+              className="flex flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]"
             >
               <div className="flex-1 space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -282,10 +310,10 @@ const Proveedores: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t bg-muted/30 px-4 py-2.5">
+              <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] bg-white/[0.02] px-4 py-2.5">
                 {p.url_panel ? (
                   <a
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
                     href={p.url_panel}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -301,7 +329,7 @@ const Proveedores: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className={cn(SERVICIOS_BUTTON_GHOST, "h-8 w-8")}
                       onClick={() => abrir(p)}
                       aria-label={`Editar ${p.nombre}`}
                     >
@@ -310,7 +338,10 @@ const Proveedores: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      className={cn(
+                        SERVICIOS_BUTTON_GHOST,
+                        "h-8 w-8 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300",
+                      )}
                       onClick={() => setAEliminar(p)}
                       aria-label={`Eliminar ${p.nombre}`}
                     >
@@ -325,10 +356,10 @@ const Proveedores: React.FC = () => {
       )}
 
       <Dialog open={dialogo.abierto} onOpenChange={(v) => setDialogo({ abierto: v })}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{dialogo.proveedor ? "Editar proveedor" : "Nuevo proveedor"}</DialogTitle>
-            <DialogDescription>
+        <DialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-lg")}>
+          <DialogHeader className={SERVICIOS_DIALOG_HEADER}>
+            <DialogTitle className={SERVICIOS_DIALOG_TITLE}>{dialogo.proveedor ? "Editar proveedor" : "Nuevo proveedor"}</DialogTitle>
+            <DialogDescription className={SERVICIOS_DIALOG_DESCRIPTION}>
               Los datos de contacto se muestran en la ficha del proveedor y en el catálogo de
               suscripciones.
             </DialogDescription>
@@ -342,7 +373,7 @@ const Proveedores: React.FC = () => {
                   <FormItem>
                     <FormLabel>Nombre *</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input className={SERVICIOS_INPUT} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -355,7 +386,7 @@ const Proveedores: React.FC = () => {
                   <FormItem>
                     <FormLabel>Razón social</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input className={SERVICIOS_INPUT} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -369,7 +400,7 @@ const Proveedores: React.FC = () => {
                     <FormItem>
                       <FormLabel>Contacto</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input className={SERVICIOS_INPUT} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -382,7 +413,7 @@ const Proveedores: React.FC = () => {
                     <FormItem>
                       <FormLabel>Teléfono</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input className={SERVICIOS_INPUT} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -396,7 +427,7 @@ const Proveedores: React.FC = () => {
                   <FormItem>
                     <FormLabel>Correo de contacto</FormLabel>
                     <FormControl>
-                      <Input placeholder="usuario@ejemplo.com" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="usuario@ejemplo.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -409,7 +440,7 @@ const Proveedores: React.FC = () => {
                   <FormItem>
                     <FormLabel>URL del panel</FormLabel>
                     <FormControl>
-                      <Input placeholder="https://…" {...field} />
+                      <Input className={SERVICIOS_INPUT} placeholder="https://…" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -422,7 +453,7 @@ const Proveedores: React.FC = () => {
                   <FormItem>
                     <FormLabel>Notas</FormLabel>
                     <FormControl>
-                      <Textarea rows={2} {...field} />
+                      <Textarea className={SERVICIOS_TEXTAREA} rows={2} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -430,21 +461,27 @@ const Proveedores: React.FC = () => {
               />
               <div className="flex items-center gap-2">
                 <Switch
+                  className={SERVICIOS_SWITCH}
                   checked={form.watch("activo")}
                   onCheckedChange={(v) => form.setValue("activo", v)}
                   id="proveedor-activo"
                 />
-                <Label htmlFor="proveedor-activo">Proveedor activo</Label>
+                <Label htmlFor="proveedor-activo" className={SERVICIOS_LABEL}>Proveedor activo</Label>
               </div>
-              <DialogFooter>
+              <DialogFooter className={SERVICIOS_DIALOG_FOOTER}>
                 <Button
                   type="button"
                   variant="outline"
+                  className={SERVICIOS_BUTTON_OUTLINE}
                   onClick={() => setDialogo({ abierto: false })}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={doGuardar.isPending}>
+                <Button
+                  type="submit"
+                  disabled={doGuardar.isPending}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+                >
                   Guardar
                 </Button>
               </DialogFooter>
@@ -454,7 +491,7 @@ const Proveedores: React.FC = () => {
       </Dialog>
 
       <AlertDialog open={Boolean(aEliminar)} onOpenChange={(v) => !v && setAEliminar(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className={cn(SERVICIOS_DIALOG_CONTENT, "max-w-lg")}>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar proveedor?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -463,8 +500,11 @@ const Proveedores: React.FC = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => aEliminar && doEliminar.mutate(aEliminar)}>
+            <AlertDialogCancel className={SERVICIOS_BUTTON_OUTLINE}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className={cn(SERVICIOS_BUTTON_PRIMARY, "bg-rose-600 hover:bg-rose-500")}
+              onClick={() => aEliminar && doEliminar.mutate(aEliminar)}
+            >
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -60,12 +60,12 @@ export const ServiciosResumen = ({
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.08] sm:grid-cols-2 lg:grid-cols-6">
         {segmentos.map((s) => (
           <Link
             key={s.etiqueta}
             to={s.to}
-            className="group bg-card px-4 py-3.5 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="group bg-[#131722] px-4 py-3.5 transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131722]"
           >
             <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", s.punto)} aria-hidden />
@@ -81,7 +81,7 @@ export const ServiciosResumen = ({
           </Link>
         ))}
 
-        <div className="bg-card px-4 py-3.5 sm:col-span-2 lg:col-span-2">
+        <div className="bg-[#131722] px-4 py-3.5 sm:col-span-2 lg:col-span-2">
           <span className="text-xs font-medium text-muted-foreground">
             Gasto mensual equivalente
           </span>
@@ -97,21 +97,21 @@ export const ServiciosResumen = ({
       <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-1 text-xs text-muted-foreground">
         <li>
           Pendientes de renovación:{" "}
-          <span className="font-medium tabular-nums text-foreground">
+          <span className="font-medium tabular-nums text-slate-100">
             {stats.pendientesRenovacion}
           </span>
         </li>
         <li>
           Suspendidos:{" "}
-          <span className="font-medium tabular-nums text-foreground">{stats.suspendidas}</span>
+          <span className="font-medium tabular-nums text-slate-100">{stats.suspendidas}</span>
         </li>
         <li>
           Cancelados:{" "}
-          <span className="font-medium tabular-nums text-foreground">{stats.canceladas}</span>
+          <span className="font-medium tabular-nums text-slate-100">{stats.canceladas}</span>
         </li>
         <li>
           Notificaciones pendientes:{" "}
-          <span className="font-medium tabular-nums text-foreground">
+          <span className="font-medium tabular-nums text-slate-100">
             {stats.notificacionesPendientes}
           </span>
         </li>
@@ -127,7 +127,7 @@ export const ServiciosResumen = ({
           <span
             className={cn(
               "font-medium tabular-nums",
-              stats.notificacionesFallidas > 0 ? "text-destructive" : "text-foreground",
+              stats.notificacionesFallidas > 0 ? "text-rose-300" : "text-slate-100",
             )}
           >
             {stats.notificacionesFallidas}
@@ -153,14 +153,14 @@ export const AvisoNotificaciones = ({
       className={cn(
         "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3",
         critico
-          ? "border-destructive/30 bg-destructive/5"
-          : "border-amber-500/30 bg-amber-500/5",
+          ? "border-rose-500/20 bg-rose-500/10"
+          : "border-amber-500/20 bg-amber-500/10",
       )}
     >
       <p className="type-body">
         {critico ? (
           <>
-            <span className="font-medium text-destructive">
+            <span className="font-medium text-rose-300">
               {fallidas} {fallidas === 1 ? "notificación fallida" : "notificaciones fallidas"}
             </span>
             {pendientes > 0 && <> y {pendientes} en cola</>} esperan atención en el centro de
@@ -168,7 +168,7 @@ export const AvisoNotificaciones = ({
           </>
         ) : (
           <>
-            <span className="font-medium text-amber-700 dark:text-amber-400">
+            <span className="font-medium text-amber-300">
               {pendientes} {pendientes === 1 ? "aviso pendiente" : "avisos pendientes"}
             </span>{" "}
             de envío.
@@ -177,7 +177,7 @@ export const AvisoNotificaciones = ({
       </p>
       <Link
         to="/servicios/notificaciones"
-        className="text-sm font-medium text-primary hover:underline"
+        className="text-sm font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
       >
         Ir al centro de notificaciones
       </Link>

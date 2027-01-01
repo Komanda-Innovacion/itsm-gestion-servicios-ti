@@ -44,6 +44,14 @@ import { usePaginationState } from "@/hooks/usePaginationState";
 import { DataPagination } from "@/components/common/DataPagination";
 import { formatearMoneda } from "@/services/subscriptionLogic";
 import { ETIQUETAS_PAGO, type EstadoPago } from "@/types/subscription";
+import {
+  SERVICIOS_BUTTON_GHOST,
+  SERVICIOS_BUTTON_OUTLINE,
+  SERVICIOS_SELECT_CONTENT,
+  SERVICIOS_SELECT_ITEM,
+  SERVICIOS_SELECT_TRIGGER,
+} from "@/components/servicios/serviciosStyles";
+import { cn } from "@/lib/utils";
 
 const ESTADOS: Array<EstadoPago | "todos"> = [
   "todos",
@@ -120,13 +128,13 @@ const HistorialPagos: React.FC = () => {
       title="Historial de pagos"
       description="Movimientos registrados manualmente; los estados automáticos sólo reflejan el paso del tiempo."
     >
-      <div className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
+      <div className="grid gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.08] sm:grid-cols-3">
         {[
           { etiqueta: "Pagado", valores: resumen.realizado, punto: "bg-emerald-500" },
           { etiqueta: "Pendiente", valores: resumen.pendiente, punto: "bg-amber-500" },
           { etiqueta: "Vencido", valores: resumen.vencido, punto: "bg-destructive" },
         ].map((celda) => (
-          <div key={celda.etiqueta} className="bg-card px-4 py-3.5">
+          <div key={celda.etiqueta} className="bg-[#131722] px-4 py-3.5">
             <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <span className={celda.punto} aria-hidden />
               {celda.etiqueta}
@@ -164,12 +172,12 @@ const HistorialPagos: React.FC = () => {
         }
       >
         <Select value={estado} onValueChange={(v) => setEstado(v as EstadoPago | "todos")}>
-          <SelectTrigger className="h-10 w-48" aria-label="Filtrar por estado del pago">
+          <SelectTrigger className={cn(SERVICIOS_SELECT_TRIGGER, "h-10 w-52")} aria-label="Filtrar por estado del pago">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={SERVICIOS_SELECT_CONTENT}>
             {ESTADOS.map((e) => (
-              <SelectItem key={e} value={e}>
+              <SelectItem key={e} value={e} className={SERVICIOS_SELECT_ITEM}>
                 {e === "todos" ? "Todos los estados" : ETIQUETAS_PAGO[e]}
               </SelectItem>
             ))}
@@ -177,7 +185,7 @@ const HistorialPagos: React.FC = () => {
         </Select>
       </ServiciosToolbar>
 
-      <section aria-label="Historial de pagos" className="overflow-hidden rounded-xl border bg-card">
+      <section aria-label="Historial de pagos" className="overflow-hidden rounded-xl border border-white/[0.06] bg-[#131722]">
         {isLoading ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -200,6 +208,7 @@ const HistorialPagos: React.FC = () => {
                 <Button
                   variant="outline"
                   size="sm"
+                  className={SERVICIOS_BUTTON_OUTLINE}
                   onClick={() => {
                     setEstado("todos");
                     setBusqueda("");
@@ -229,11 +238,11 @@ const HistorialPagos: React.FC = () => {
                   {pagos.map((p) => {
                     const sub = Array.isArray(p.subscriptions) ? p.subscriptions[0] : p.subscriptions;
                     return (
-                      <TableRow key={p.id} className="hover:bg-muted/50">
+                      <TableRow key={p.id} className="border-white/[0.06] hover:bg-white/[0.04]">
                         <TableCell>
                           <Link
                             to={`/servicios/suscripciones/${p.subscription_id}`}
-                            className="font-medium text-primary hover:underline"
+                            className="font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
                           >
                             {sub?.nombre ?? "—"}
                           </Link>
@@ -262,6 +271,7 @@ const HistorialPagos: React.FC = () => {
                             <Button
                               size="sm"
                               variant="ghost"
+                              className={SERVICIOS_BUTTON_GHOST}
                               onClick={() => void marcar(p.id, p.subscription_id)}
                               disabled={procesando === p.id}
                             >
@@ -290,7 +300,7 @@ const HistorialPagos: React.FC = () => {
                       <div className="min-w-0">
                         <Link
                           to={`/servicios/suscripciones/${p.subscription_id}`}
-                          className="truncate font-medium text-primary"
+                          className="truncate font-medium text-indigo-400 hover:text-indigo-300"
                         >
                           {sub?.nombre ?? "—"}
                         </Link>
@@ -313,6 +323,7 @@ const HistorialPagos: React.FC = () => {
                         <Button
                           size="sm"
                           variant="outline"
+                          className={SERVICIOS_BUTTON_OUTLINE}
                           onClick={() => void marcar(p.id, p.subscription_id)}
                           disabled={procesando === p.id}
                         >
