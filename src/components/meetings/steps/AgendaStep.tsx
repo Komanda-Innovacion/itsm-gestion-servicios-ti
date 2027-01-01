@@ -5,6 +5,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Plus, X, GripVertical } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { InfoTooltip } from "@/components/intelligence-dashboard/InfoTooltip";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_GHOST,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_INPUT,
+  GESTION_LABEL,
+  GESTION_PANEL,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 export function AgendaStep() {
   const form = useFormContext();
@@ -14,29 +24,36 @@ export function AgendaStep() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h3 className="type-section-title mb-2">Agenda del día</h3>
-        <p className="type-meta">
-          Temas principales que se planearon abordar en la reunión.
-        </p>
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-semibold tracking-tight text-slate-100">Agenda del día</h3>
+          <InfoTooltip label="Ayuda sobre la agenda">
+            Temas planeados para la reunión. La duración es opcional y se usa como referencia.
+          </InfoTooltip>
+        </div>
+        <p className="mt-0.5 text-xs text-slate-400">Temas principales a abordar en la reunión.</p>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {fields.map((field, index) => (
-          <div key={field.id} className="flex gap-2 items-start p-3 rounded-lg border">
-            <GripVertical className="h-5 w-5 text-muted-foreground mt-2 shrink-0" />
-            <div className="flex-1 space-y-2">
-              <div className="grid gap-2 md:grid-cols-3">
+          <div key={field.id} className={cn(GESTION_PANEL, "flex items-start gap-2 p-3")}>
+            <GripVertical className="mt-2.5 h-4 w-4 shrink-0 text-slate-600" />
+            <div className="flex-1 space-y-2.5">
+              <div className="grid gap-2.5 md:grid-cols-3">
                 <div className="md:col-span-2">
                   <FormField
                     control={form.control}
                     name={`agenda_items.${index}.title`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-xs">Tema</FormLabel>
+                        <FormLabel className={GESTION_LABEL}>Tema</FormLabel>
                         <FormControl>
-                          <Input {...field} placeholder="Título del tema" className="h-9" />
+                          <Input
+                            {...field}
+                            placeholder="Título del tema"
+                            className={cn(GESTION_INPUT, "h-8")}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -48,7 +65,7 @@ export function AgendaStep() {
                   name={`agenda_items.${index}.duration_minutes`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Duración (min)</FormLabel>
+                      <FormLabel className={GESTION_LABEL}>Duración (min)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -58,7 +75,7 @@ export function AgendaStep() {
                           onChange={(e) =>
                             field.onChange(e.target.value ? parseInt(e.target.value) : null)
                           }
-                          className="h-9"
+                          className={cn(GESTION_INPUT, "h-8 tabular-nums")}
                           placeholder="30"
                         />
                       </FormControl>
@@ -72,13 +89,13 @@ export function AgendaStep() {
                 name={`agenda_items.${index}.description`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Descripción</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Descripción</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
                         value={field.value || ""}
                         placeholder="Descripción del tema..."
-                        className="min-h-[60px]"
+                        className={cn(GESTION_TEXTAREA, "min-h-[56px] text-xs")}
                       />
                     </FormControl>
                     <FormMessage />
@@ -90,13 +107,19 @@ export function AgendaStep() {
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 mt-2"
+              aria-label={`Eliminar tema ${index + 1}`}
+              className={cn(GESTION_BUTTON_GHOST, "mt-2 h-7 w-7 hover:text-rose-400")}
               onClick={() => remove(index)}
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </Button>
           </div>
         ))}
+        {fields.length === 0 && (
+          <div className="rounded-xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-xs text-slate-500">
+            Sin temas capturados. Agrega el primero para estructurar la agenda.
+          </div>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -109,24 +132,33 @@ export function AgendaStep() {
               duration_minutes: null,
             })
           }
+          className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
         >
-          <Plus className="h-4 w-4 mr-1" /> Agregar tema
+          <Plus className="h-3.5 w-3.5" /> Agregar tema
         </Button>
       </div>
 
-      <div className="space-y-4 pt-4 border-t">
-        <h3 className="type-section-title">Resumen de la discusión</h3>
+      <div className="space-y-4 border-t border-white/[0.06] pt-4">
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-sm font-semibold tracking-tight text-slate-100">
+            Resumen de la discusión
+          </h3>
+          <InfoTooltip label="Ayuda sobre el resumen">
+            Usa la barra de herramientas para dar formato a los puntos clave y decisiones.
+          </InfoTooltip>
+        </div>
         <FormField
           control={form.control}
           name="summary"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Puntos clave discutidos</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Puntos clave discutidos</FormLabel>
               <FormControl>
                 <RichTextEditor
                   content={field.value || ""}
                   onChange={field.onChange}
                   placeholder="Describe los puntos clave discutidos en la reunión..."
+                  appearance="komanda"
                 />
               </FormControl>
               <FormMessage />
@@ -139,12 +171,13 @@ export function AgendaStep() {
           name="decisions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Decisiones tomadas</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Decisiones tomadas</FormLabel>
               <FormControl>
                 <RichTextEditor
                   content={field.value || ""}
                   onChange={field.onChange}
                   placeholder="Describe las decisiones que se tomaron..."
+                  appearance="komanda"
                 />
               </FormControl>
               <FormMessage />

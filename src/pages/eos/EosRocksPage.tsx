@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Loader2, Plus } from "lucide-react";
+import { AlertTriangle, Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -26,6 +24,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { RockCard } from "@/components/eos/RockCard";
 import { RockDialog } from "@/components/eos/RockDialog";
+import { EosTabs } from "@/components/eos/EosTabs";
 import { eosRockService } from "@/services/eosRockService";
 import { listarPerfilesEos } from "@/services/eosCommon";
 import type { RockFormValues } from "@/schemas/eosSchema";
@@ -35,6 +34,26 @@ import {
   opcionesTrimestre,
   trimestreActual,
 } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_DIALOG_BODY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_EMPTY,
+  GESTION_LABEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+  GESTION_SURFACE,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 export default function EosRocksPage() {
   const { isAdmin } = useAuth();
@@ -63,6 +82,8 @@ export default function EosRocksPage() {
     data: rocks = [],
     isLoading,
     error,
+    refetch,
+    isFetching,
   } = useQuery({
     queryKey: ["eos-rocks", trimestre],
     queryFn: () => eosRockService.fetchRocks(trimestre),
@@ -183,76 +204,95 @@ export default function EosRocksPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className={GESTION_SURFACE}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="type-page-title">Rocks</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Rocas</h1>
+          <p className="mt-0.5 text-xs text-slate-400">
             Metas trimestrales con responsable, fecha límite y avance.
           </p>
         </div>
-        {isAdmin && (
-          <Button type="button" onClick={abrirNuevo}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nuevo Rock
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+            Actualizar
           </Button>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <Select value={trimestre} onValueChange={setTrimestre}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Trimestre" />
-            </SelectTrigger>
-            <SelectContent>
-              {opciones.map((opcion) => (
-                <SelectItem key={opcion} value={opcion}>
-                  {opcion}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Badge variant="outline">
-            {rocks.length} {rocks.length === 1 ? "Rock" : "Rocks"} en {trimestre}
-          </Badge>
+          {isAdmin && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={abrirNuevo}
+              className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+            >
+              <Plus className="h-3.5 w-3.5" /> Nueva Roca
+            </Button>
+          )}
         </div>
       </div>
 
+      <EosTabs />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={trimestre} onValueChange={setTrimestre}>
+          <SelectTrigger className={cn(GESTION_SELECT_TRIGGER, "w-[170px]")}>
+            <SelectValue placeholder="Trimestre" />
+          </SelectTrigger>
+          <SelectContent className={GESTION_SELECT_CONTENT}>
+            {opciones.map((opcion) => (
+              <SelectItem key={opcion} value={opcion} className={GESTION_SELECT_ITEM}>
+                {opcion}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Badge
+          variant="outline"
+          className={cn("h-5 px-2 text-[10px] font-medium", GESTION_BADGE_NEUTRAL)}
+        >
+          <span className="tabular-nums">{rocks.length}</span>{" "}
+          {rocks.length === 1 ? "Roca" : "Rocas"} en {trimestre}
+        </Badge>
+      </div>
+
       {rocks.length > 7 && (
-        <Alert className="border-amber-500/60">
-          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-          <AlertTitle>Más de 7 Rocks en el trimestre</AlertTitle>
-          <AlertDescription>
-            Hay {rocks.length} Rocks en {trimestre}. Lo recomendable es priorizar entre 3 y 7
-            Rocks por trimestre.
-          </AlertDescription>
-        </Alert>
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div className="space-y-0.5">
+            <p className="text-xs font-medium text-amber-200">Más de 7 Rocas en el trimestre</p>
+            <p className="text-[11px] text-amber-200/70">
+              Hay <span className="tabular-nums">{rocks.length}</span> Rocas en {trimestre}. Lo
+              recomendable es priorizar entre 3 y 7 por trimestre.
+            </p>
+          </div>
+        </div>
       )}
 
       {error && (
-        <Card className="border-destructive">
-          <CardContent className="p-4 text-sm text-destructive">
-            No se pudieron cargar los Rocks: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          No se pudieron cargar las Rocas: {(error as Error).message}
+        </div>
       )}
 
       {isLoading ? (
-        <Card>
-          <CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Cargando Rocks...
-          </CardContent>
-        </Card>
+        <div className={cn(GESTION_CARD, "flex items-center gap-2 p-6 text-xs text-slate-400")}>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Cargando Rocas...
+        </div>
       ) : rocks.length === 0 ? (
-        <Card>
-          <CardContent className="p-6 text-sm text-muted-foreground">
-            No hay Rocks registrados en {trimestre}.
-          </CardContent>
-        </Card>
+        <div className={GESTION_EMPTY}>
+          <p className="text-sm font-medium text-slate-200">
+            No hay Rocas registradas en {trimestre}
+          </p>
+          <p className="text-xs text-slate-400">Crea la primera Roca para arrancar el trimestre.</p>
+        </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {rocks.map((rock) => (
             <RockCard
               key={rock.id}
@@ -297,13 +337,15 @@ export default function EosRocksPage() {
           if (!abierto) setRockHecho(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Marcar Rock como hecho</DialogTitle>
-            <DialogDescription>{rockHecho?.titulo}</DialogDescription>
+        <DialogContent className={GESTION_DIALOG_CONTENT}>
+          <DialogHeader className={GESTION_DIALOG_HEADER}>
+            <DialogTitle className={GESTION_DIALOG_TITLE}>Marcar Roca como hecha</DialogTitle>
+            <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+              {rockHecho?.titulo}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-md border p-3">
+          <div className={GESTION_DIALOG_BODY}>
+            <div className="flex items-start gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
               <Checkbox
                 id="rock-cumplido-fecha"
                 checked={cumplidoEnFecha}
@@ -313,20 +355,24 @@ export default function EosRocksPage() {
                     setErrorMotivo("");
                   }
                 }}
+                className="mt-0.5 border-white/20 data-[state=checked]:border-indigo-500 data-[state=checked]:bg-indigo-600"
               />
-              <div className="space-y-1">
-                <label htmlFor="rock-cumplido-fecha" className="text-sm font-medium leading-none">
+              <div className="space-y-0.5">
+                <label
+                  htmlFor="rock-cumplido-fecha"
+                  className="cursor-pointer text-xs font-medium text-slate-200"
+                >
                   Se cumplió en la fecha comprometida
                 </label>
-                <p className="text-xs text-muted-foreground">
-                  Si no se cumplió en la fecha, se pedirá el motivo.
+                <p className="text-[11px] text-slate-500">
+                  Si no se cumplió en fecha, se pedirá el motivo.
                 </p>
               </div>
             </div>
 
             {!cumplidoEnFecha && (
-              <div className="space-y-2">
-                <label htmlFor="rock-motivo-incumplimiento" className="text-sm font-medium">
+              <div className="space-y-1.5">
+                <label htmlFor="rock-motivo-incumplimiento" className={GESTION_LABEL}>
                   Motivo por el que no se cumplió *
                 </label>
                 <Textarea
@@ -338,28 +384,31 @@ export default function EosRocksPage() {
                   }}
                   rows={3}
                   placeholder="Describe qué impidió cumplir en la fecha"
+                  className={cn(GESTION_TEXTAREA, "min-h-[72px]")}
                 />
-                {errorMotivo && <p className="text-sm text-destructive">{errorMotivo}</p>}
+                {errorMotivo && <p className="text-[11px] text-rose-400">{errorMotivo}</p>}
               </div>
             )}
           </div>
-          <DialogFooter>
+          <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setRockHecho(null)}
               disabled={marcarHechoMutation.isPending}
+              className={GESTION_BUTTON_OUTLINE}
             >
               Cancelar
             </Button>
             <Button
               type="button"
+              size="sm"
               onClick={() => void confirmarMarcarHecho()}
               disabled={marcarHechoMutation.isPending}
+              className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
             >
-              {marcarHechoMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
+              {marcarHechoMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Marcar hecho
             </Button>
           </DialogFooter>
@@ -372,42 +421,49 @@ export default function EosRocksPage() {
           if (!abierto) setRockCancelar(null);
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Cancelar Rock</DialogTitle>
-            <DialogDescription>{rockCancelar?.titulo}</DialogDescription>
+        <DialogContent className={GESTION_DIALOG_CONTENT}>
+          <DialogHeader className={GESTION_DIALOG_HEADER}>
+            <DialogTitle className={GESTION_DIALOG_TITLE}>Cancelar Roca</DialogTitle>
+            <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+              {rockCancelar?.titulo}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <label htmlFor="rock-motivo-cancelacion" className="text-sm font-medium">
-              Motivo de cancelación (opcional)
-            </label>
-            <Textarea
-              id="rock-motivo-cancelacion"
-              value={motivoCancelacion}
-              onChange={(e) => setMotivoCancelacion(e.target.value)}
-              rows={3}
-              placeholder="Describe por qué se cancela este Rock"
-            />
+          <div className={GESTION_DIALOG_BODY}>
+            <div className="space-y-1.5">
+              <label htmlFor="rock-motivo-cancelacion" className={GESTION_LABEL}>
+                Motivo de cancelación (opcional)
+              </label>
+              <Textarea
+                id="rock-motivo-cancelacion"
+                value={motivoCancelacion}
+                onChange={(e) => setMotivoCancelacion(e.target.value)}
+                rows={3}
+                placeholder="Describe por qué se cancela esta Roca"
+                className={cn(GESTION_TEXTAREA, "min-h-[72px]")}
+              />
+            </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setRockCancelar(null)}
               disabled={cancelarMutation.isPending}
+              className={GESTION_BUTTON_OUTLINE}
             >
               Volver
             </Button>
             <Button
               type="button"
+              size="sm"
               variant="destructive"
               onClick={() => void confirmarCancelacion()}
               disabled={cancelarMutation.isPending}
+              className="gap-1.5 bg-rose-600 text-white hover:bg-rose-500"
             >
-              {cancelarMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Cancelar Rock
+              {cancelarMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Cancelar Roca
             </Button>
           </DialogFooter>
         </DialogContent>

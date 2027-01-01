@@ -3,8 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AcuerdoForm } from "@/components/acuerdos/AcuerdoForm";
 import { acuerdoService } from "@/services/acuerdoService";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_EMPTY,
+  GESTION_SURFACE,
+} from "@/components/gestion/gestionStyles";
 
 export default function AcuerdosEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -24,27 +28,29 @@ export default function AcuerdosEditPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-48" />
-        <Card>
-          <CardContent className="p-6">
-            <Skeleton className="h-64 w-full" />
-          </CardContent>
-        </Card>
+      <div className={cn(GESTION_SURFACE, "space-y-4")}>
+        <Skeleton className="h-8 w-48 bg-white/[0.04]" />
+        <Skeleton className="h-64 rounded-2xl bg-white/[0.04]" />
       </div>
     );
   }
 
   if (!acuerdo) {
-    return <div className="text-center py-12 text-muted-foreground">Acuerdo no encontrado</div>;
+    return (
+      <div className={GESTION_SURFACE}>
+        <div className={GESTION_EMPTY}>
+          <p className="text-sm font-medium text-slate-200">Acuerdo no encontrado</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
+    <div className={GESTION_SURFACE}>
       <div>
-        <h1 className="type-page-title">Editar Acuerdo</h1>
-        <p className="text-muted-foreground">
-          {acuerdo.folio} — {acuerdo.titulo}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Editar Acuerdo</h1>
+        <p className="mt-0.5 text-xs text-slate-400">
+          <span className="tabular-nums">{acuerdo.folio}</span> · {acuerdo.titulo}
         </p>
       </div>
       <AcuerdoForm

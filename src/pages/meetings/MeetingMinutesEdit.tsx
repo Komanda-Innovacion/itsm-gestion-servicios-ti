@@ -3,9 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { meetingMinutesService } from "@/services/meetingMinutesService";
 import { MeetingWizard } from "@/components/meetings/MeetingWizard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_EMPTY,
+  GESTION_SURFACE,
+} from "@/components/gestion/gestionStyles";
 
 export default function MeetingMinutesEdit() {
   const { id } = useParams<{ id: string }>();
@@ -23,30 +28,30 @@ export default function MeetingMinutesEdit() {
 
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-96" />
+      <div className={cn(GESTION_SURFACE, "space-y-4")}>
+        <Skeleton className="h-8 w-64 bg-white/[0.04]" />
+        <Skeleton className="h-96 rounded-2xl bg-white/[0.04]" />
       </div>
     );
   }
 
   if (error || !meeting) {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-2 py-12">
-          <AlertCircle className="h-12 w-12 text-destructive" />
-          <p className="text-lg font-medium">Minuta no encontrada</p>
-          <Button variant="outline" onClick={() => navigate("/gestion/minutas")}>
+      <div className={GESTION_SURFACE}>
+        <div className={GESTION_EMPTY}>
+          <AlertCircle className="h-8 w-8 text-rose-400" />
+          <p className="text-sm font-medium text-slate-200">Minuta no encontrada</p>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/gestion/minutas")}
+            className={cn(GESTION_BUTTON_OUTLINE, "mt-2")}
+          >
             Volver
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
-  return (
-    <div className="max-w-4xl mx-auto">
-      <MeetingWizard editData={meeting} />
-    </div>
-  );
+  return <MeetingWizard editData={meeting} />;
 }

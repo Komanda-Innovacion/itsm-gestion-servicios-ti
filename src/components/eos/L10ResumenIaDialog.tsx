@@ -10,6 +10,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { eosIaService } from "@/services/eosIaService";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+} from "@/components/gestion/gestionStyles";
 
 interface L10ResumenIaDialogProps {
   open: boolean;
@@ -29,113 +39,133 @@ export function L10ResumenIaDialog({ open, onOpenChange, minutaId }: L10ResumenI
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
+      <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-3xl")}>
+        <DialogHeader className={GESTION_DIALOG_HEADER}>
+          <DialogTitle className={cn(GESTION_DIALOG_TITLE, "flex items-center gap-2")}>
+            <Sparkles className="h-4 w-4 text-indigo-400" />
             Resumen de la L10 con IA
           </DialogTitle>
-          <DialogDescription>
-            Resumen de la minuta con acuerdos, issues y to-dos detectados. El contenido es una
-            propuesta de la IA; revisa antes de usarlo.
+          <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+            Propuesta de la IA con acuerdos, issues y to-dos detectados. Revisa antes de usarlo.
           </DialogDescription>
         </DialogHeader>
 
-        {consulta.isLoading ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Analizando la minuta…
-          </div>
-        ) : consulta.error ? (
-          <div className="flex items-start gap-2 rounded-md border border-destructive p-3 text-sm text-destructive">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>No se pudo generar el resumen: {(consulta.error as Error).message}</span>
-          </div>
-        ) : resultado ? (
-          <div className="space-y-4 text-sm">
-            <section className="space-y-1">
-              <h3 className="font-semibold">Resumen</h3>
-              <p className="whitespace-pre-line text-muted-foreground">
-                {resultado.resumen || "Sin resumen disponible."}
-              </p>
-            </section>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
+          {consulta.isLoading ? (
+            <div className="flex items-center gap-2 py-6 text-slate-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Analizando la minuta…
+            </div>
+          ) : consulta.error ? (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-rose-200">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>No se pudo generar el resumen: {(consulta.error as Error).message}</span>
+            </div>
+          ) : resultado ? (
+            <>
+              <section className="space-y-1">
+                <h3 className="font-semibold text-slate-200">Resumen</h3>
+                <p className="whitespace-pre-line leading-relaxed text-slate-400">
+                  {resultado.resumen || "Sin resumen disponible."}
+                </p>
+              </section>
 
-            <section className="space-y-2">
-              <h3 className="font-semibold">Acuerdos ({resultado.acuerdos.length})</h3>
-              {resultado.acuerdos.length === 0 ? (
-                <p className="text-muted-foreground">Sin acuerdos detectados.</p>
-              ) : (
-                <ul className="list-disc space-y-1 pl-5">
-                  {resultado.acuerdos.map((acuerdo, indice) => (
-                    <li key={`${acuerdo.titulo}-${indice}`}>
-                      <span className="font-medium">{acuerdo.titulo}</span>
-                      {acuerdo.responsable ? ` · ${acuerdo.responsable}` : ""}
-                      {acuerdo.estado ? ` · ${acuerdo.estado}` : ""}
-                    </li>
-                  ))}
-                </ul>
+              <section className="space-y-1.5">
+                <h3 className="font-semibold text-slate-200">
+                  Acuerdos <span className="tabular-nums text-slate-500">
+                    ({resultado.acuerdos.length})
+                  </span>
+                </h3>
+                {resultado.acuerdos.length === 0 ? (
+                  <p className="text-slate-500">Sin acuerdos detectados.</p>
+                ) : (
+                  <ul className="list-disc space-y-1 pl-4 text-slate-400">
+                    {resultado.acuerdos.map((acuerdo, indice) => (
+                      <li key={`${acuerdo.titulo}-${indice}`}>
+                        <span className="font-medium text-slate-300">{acuerdo.titulo}</span>
+                        {acuerdo.responsable ? ` · ${acuerdo.responsable}` : ""}
+                        {acuerdo.estado ? ` · ${acuerdo.estado}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-semibold text-slate-200">
+                  Issues <span className="tabular-nums text-slate-500">
+                    ({resultado.issues.length})
+                  </span>
+                </h3>
+                {resultado.issues.length === 0 ? (
+                  <p className="text-slate-500">Sin issues detectados.</p>
+                ) : (
+                  <ul className="list-disc space-y-2 pl-4 text-slate-400">
+                    {resultado.issues.map((issue, indice) => (
+                      <li key={`${issue.titulo}-${indice}`}>
+                        <span className="font-medium text-slate-300">{issue.titulo}</span>
+                        {issue.prioridad ? ` · Prioridad ${issue.prioridad}` : ""}
+                        {issue.estado ? ` · ${issue.estado}` : ""}
+                        {issue.descripcion && (
+                          <p className="text-slate-500">{issue.descripcion}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="space-y-1.5">
+                <h3 className="font-semibold text-slate-200">
+                  To-Dos <span className="tabular-nums text-slate-500">
+                    ({resultado.to_dos.length})
+                  </span>
+                </h3>
+                {resultado.to_dos.length === 0 ? (
+                  <p className="text-slate-500">Sin to-dos detectados.</p>
+                ) : (
+                  <ul className="list-disc space-y-1 pl-4 text-slate-400">
+                    {resultado.to_dos.map((todo, indice) => (
+                      <li key={`${todo.descripcion}-${indice}`}>
+                        <span className="font-medium text-slate-300">{todo.descripcion}</span>
+                        {todo.responsable ? ` · ${todo.responsable}` : ""}
+                        {todo.fecha_limite ? ` · ${todo.fecha_limite}` : ""}
+                        {todo.estado ? ` · ${todo.estado}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {resultado.modelo && (
+                <p className="text-[10px] text-slate-500">Modelo: {resultado.modelo}</p>
               )}
-            </section>
+            </>
+          ) : null}
+        </div>
 
-            <section className="space-y-2">
-              <h3 className="font-semibold">Issues ({resultado.issues.length})</h3>
-              {resultado.issues.length === 0 ? (
-                <p className="text-muted-foreground">Sin issues detectados.</p>
-              ) : (
-                <ul className="list-disc space-y-2 pl-5">
-                  {resultado.issues.map((issue, indice) => (
-                    <li key={`${issue.titulo}-${indice}`}>
-                      <span className="font-medium">{issue.titulo}</span>
-                      {issue.prioridad ? ` · Prioridad ${issue.prioridad}` : ""}
-                      {issue.estado ? ` · ${issue.estado}` : ""}
-                      {issue.descripcion && (
-                        <p className="text-muted-foreground">{issue.descripcion}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="font-semibold">To-Dos ({resultado.to_dos.length})</h3>
-              {resultado.to_dos.length === 0 ? (
-                <p className="text-muted-foreground">Sin to-dos detectados.</p>
-              ) : (
-                <ul className="list-disc space-y-1 pl-5">
-                  {resultado.to_dos.map((todo, indice) => (
-                    <li key={`${todo.descripcion}-${indice}`}>
-                      <span className="font-medium">{todo.descripcion}</span>
-                      {todo.responsable ? ` · ${todo.responsable}` : ""}
-                      {todo.fecha_limite ? ` · ${todo.fecha_limite}` : ""}
-                      {todo.estado ? ` · ${todo.estado}` : ""}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {resultado.modelo && (
-              <p className="text-xs text-muted-foreground">Modelo: {resultado.modelo}</p>
-            )}
-          </div>
-        ) : null}
-
-        <DialogFooter>
+        <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={() => void consulta.refetch()}
             disabled={consulta.isFetching || !minutaId}
+            className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
           >
             {consulta.isFetching ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="h-3.5 w-3.5" />
             )}
             Regenerar
           </Button>
-          <Button type="button" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className={GESTION_BUTTON_PRIMARY}
+          >
             Cerrar
           </Button>
         </DialogFooter>

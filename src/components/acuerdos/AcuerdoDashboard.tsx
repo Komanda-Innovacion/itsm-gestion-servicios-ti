@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AcuerdoKPICards } from "./AcuerdoKPICards";
 import { acuerdoService } from "@/services/acuerdoService";
@@ -14,8 +13,9 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
 } from "recharts";
+import { cn } from "@/lib/utils";
+import { GESTION_CARD, GESTION_EMPTY } from "@/components/gestion/gestionStyles";
 
 const ESTADO_COLORS: Record<string, string> = {
   pendiente: "#f59e0b",
@@ -23,17 +23,28 @@ const ESTADO_COLORS: Record<string, string> = {
   completado: "#22c55e",
   vencido: "#ef4444",
   en_espera: "#8b5cf6",
-  cancelado: "#6b7280",
+  cancelado: "#64748b",
 };
 
 const PRIORIDAD_COLORS: Record<string, string> = {
   baja: "#22c55e",
-  media: "#f59e0b",
-  alta: "#ef4444",
-  critica: "#dc2626",
+  media: "#6366f1",
+  alta: "#f59e0b",
+  critica: "#ef4444",
 };
 
-const CHART_COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
+const CHART_AXIS = { fontSize: 11, fill: "#94a3b8" };
+const CHART_GRID = "rgba(255,255,255,0.06)";
+const TOOLTIP_STYLE = {
+  backgroundColor: "#171C2A",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: 12,
+  color: "#f1f5f9",
+  fontSize: 12,
+};
+
+const CARD_HEADER = "border-b border-white/[0.06] px-4 py-3";
+const CARD_TITLE = "text-xs font-medium text-slate-300";
 
 export function AcuerdoDashboard() {
   const { data, isLoading, error } = useQuery({
@@ -45,47 +56,43 @@ export function AcuerdoDashboard() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i}>
-              <CardContent className="p-4">
-                <Skeleton className="h-20 w-full" />
-              </CardContent>
-            </Card>
+            <div key={i} className={cn(GESTION_CARD, "p-4")}>
+              <Skeleton className="h-14 w-full bg-white/[0.04]" />
+            </div>
           ))}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardContent className="p-4">
-              <Skeleton className="h-[300px] w-full" />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <Skeleton className="h-[300px] w-full" />
-            </CardContent>
-          </Card>
+          {[0, 1].map((i) => (
+            <div key={i} className={cn(GESTION_CARD, "p-4")}>
+              <Skeleton className="h-[280px] w-full bg-white/[0.04]" />
+            </div>
+          ))}
         </div>
       </div>
     );
   }
 
   if (error || !data) {
-    return <div className="text-center py-12 text-muted-foreground">Error al cargar dashboard</div>;
+    return (
+      <div className={GESTION_EMPTY}>
+        <p className="text-sm text-slate-400">Error al cargar dashboard</p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <AcuerdoKPICards data={data} />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {/* Acuerdos por Estado */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Acuerdos por Estado</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Acuerdos por estado</h2>
+          </div>
+          <div className="p-3">
+            <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie
                   data={data.por_estado.filter((e) => e.count > 0)}
@@ -93,28 +100,30 @@ export function AcuerdoDashboard() {
                   nameKey="estado"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
+                  innerRadius={52}
+                  outerRadius={78}
+                  paddingAngle={2}
+                  stroke="none"
                   label={({ estado, count }) => `${estado}: ${count}`}
                 >
                   {data.por_estado
                     .filter((e) => e.count > 0)
                     .map((entry) => (
-                      <Cell key={entry.estado} fill={ESTADO_COLORS[entry.estado] || "#6b7280"} />
+                      <Cell key={entry.estado} fill={ESTADO_COLORS[entry.estado] || "#64748b"} />
                     ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
               </PieChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Acuerdos por Prioridad */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Acuerdos por Prioridad</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Acuerdos por prioridad</h2>
+          </div>
+          <div className="p-3">
+            <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie
                   data={data.por_prioridad.filter((e) => e.count > 0)}
@@ -122,7 +131,10 @@ export function AcuerdoDashboard() {
                   nameKey="prioridad"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
+                  innerRadius={52}
+                  outerRadius={78}
+                  paddingAngle={2}
+                  stroke="none"
                   label={({ prioridad, count }) => `${prioridad}: ${count}`}
                 >
                   {data.por_prioridad
@@ -130,87 +142,96 @@ export function AcuerdoDashboard() {
                     .map((entry) => (
                       <Cell
                         key={entry.prioridad}
-                        fill={PRIORIDAD_COLORS[entry.prioridad] || "#6b7280"}
+                        fill={PRIORIDAD_COLORS[entry.prioridad] || "#64748b"}
                       />
                     ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
               </PieChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Acuerdos por Área */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Acuerdos por Área</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Acuerdos por área</h2>
+          </div>
+          <div className="p-3">
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart data={data.por_area}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="area" tick={{ fontSize: 11 }} />
-                <YAxis />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
+                <XAxis dataKey="area" tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <YAxis tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                />
                 <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Cumplimiento Mensual */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm">Cumplimiento Mensual</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
+        <div className={cn(GESTION_CARD, "lg:col-span-2")}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Cumplimiento mensual</h2>
+          </div>
+          <div className="p-3">
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart data={data.cumplimiento_mensual}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="total" fill="#e5e7eb" name="Total" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
+                <XAxis dataKey="mes" tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <YAxis tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                />
+                <Bar dataKey="total" fill="#334155" name="Total" radius={[4, 4, 0, 0]} />
                 <Bar
                   dataKey="completados"
-                  fill="#22c55e"
+                  fill="#6366f1"
                   name="Completados"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Top Responsables */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Top Responsables</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {data.top_responsables.slice(0, 5).map((r, idx) => (
-                <div key={r.user_id} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground w-5">{idx + 1}.</span>
-                    <span className="text-sm truncate max-w-[120px]">{r.nombre}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-green-500">{r.completados}</span>
-                    <span className="text-muted-foreground">/</span>
-                    <span>{r.total}</span>
-                    <span className="text-muted-foreground">
-                      ({r.total > 0 ? Math.round((r.completados / r.total) * 100) : 0}%)
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Top responsables</h2>
+          </div>
+          <div className="space-y-3 p-4">
+            {data.top_responsables.slice(0, 5).map((r, idx) => {
+              const pct = r.total > 0 ? Math.round((r.completados / r.total) * 100) : 0;
+              return (
+                <div key={r.user_id}>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="w-4 text-[11px] text-slate-500 tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      <span className="truncate text-xs text-slate-300">{r.nombre}</span>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+                      {r.completados}/{r.total} ({pct}%)
                     </span>
                   </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-emerald-500"
+                      style={{ width: `${Math.min(pct, 100)}%` }}
+                    />
+                  </div>
                 </div>
-              ))}
-              {data.top_responsables.length === 0 && (
-                <p className="type-meta text-center py-4">Sin datos</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+              );
+            })}
+            {data.top_responsables.length === 0 && (
+              <p className="py-4 text-center text-xs text-slate-500">Sin datos</p>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

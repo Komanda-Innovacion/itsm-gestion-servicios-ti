@@ -9,6 +9,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { MeetingSeries, MeetingTemplate } from "@/types/meetings";
+import { InfoTooltip } from "@/components/intelligence-dashboard/InfoTooltip";
+import {
+  GESTION_INPUT,
+  GESTION_LABEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+} from "@/components/gestion/gestionStyles";
 
 interface BasicInfoStepProps {
   series: MeetingSeries[];
@@ -20,16 +28,26 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
 
   return (
     <div className="space-y-4">
-      <h3 className="type-section-title">Datos básicos</h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-sm font-semibold tracking-tight text-slate-100">Datos básicos</h3>
+        <InfoTooltip label="Ayuda sobre datos básicos">
+          Define el título, la fecha y el contexto de la reunión. Los campos marcados con * son
+          obligatorios.
+        </InfoTooltip>
+      </div>
 
       <FormField
         control={form.control}
         name="title"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Título del encuentro *</FormLabel>
+            <FormLabel className={GESTION_LABEL}>Título del encuentro *</FormLabel>
             <FormControl>
-              <Input {...field} placeholder="Ej: Reunión Mensual de Marketing" />
+              <Input
+                {...field}
+                placeholder="Ej: Reunión mensual de marketing"
+                className={GESTION_INPUT}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -42,9 +60,9 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
           name="date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Fecha y hora *</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Fecha y hora *</FormLabel>
               <FormControl>
-                <Input {...field} type="datetime-local" />
+                <Input {...field} type="datetime-local" className={GESTION_INPUT} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -55,13 +73,14 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
           name="end_time"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Hora de fin</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Hora de fin</FormLabel>
               <FormControl>
                 <Input
                   {...field}
                   value={field.value || ""}
                   type="datetime-local"
                   onChange={(e) => field.onChange(e.target.value || null)}
+                  className={GESTION_INPUT}
                 />
               </FormControl>
               <FormMessage />
@@ -76,12 +95,13 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
           name="location"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Lugar / Medio</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Lugar / Medio</FormLabel>
               <FormControl>
                 <Input
                   {...field}
                   value={field.value || ""}
-                  placeholder="Ej: Sala de Juntas / Zoom"
+                  placeholder="Ej: Sala de juntas / Zoom"
+                  className={GESTION_INPUT}
                 />
               </FormControl>
               <FormMessage />
@@ -93,12 +113,13 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
           name="meeting_url"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Enlace (Zoom/Meet)</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Enlace (Zoom / Meet)</FormLabel>
               <FormControl>
                 <Input
                   {...field}
                   value={field.value || ""}
                   placeholder="https://meet.google.com/..."
+                  className={GESTION_INPUT}
                 />
               </FormControl>
               <FormMessage />
@@ -113,16 +134,16 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
           name="series_id"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Serie de reuniones</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Serie de reuniones</FormLabel>
               <Select value={field.value || ""} onValueChange={(v) => field.onChange(v || null)}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                     <SelectValue placeholder="Sin serie" />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent>
+                <SelectContent className={GESTION_SELECT_CONTENT}>
                   {series.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
+                    <SelectItem key={s.id} value={s.id} className={GESTION_SELECT_ITEM}>
                       {s.name}
                     </SelectItem>
                   ))}
@@ -137,16 +158,16 @@ export function BasicInfoStep({ series, templates }: BasicInfoStepProps) {
           name="template_id"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Plantilla</FormLabel>
+              <FormLabel className={GESTION_LABEL}>Plantilla</FormLabel>
               <Select value={field.value || ""} onValueChange={(v) => field.onChange(v || null)}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                     <SelectValue placeholder="Sin plantilla" />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent>
+                <SelectContent className={GESTION_SELECT_CONTENT}>
                   {templates.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
+                    <SelectItem key={t.id} value={t.id} className={GESTION_SELECT_ITEM}>
                       {t.name}
                     </SelectItem>
                   ))}

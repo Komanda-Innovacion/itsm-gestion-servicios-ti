@@ -25,26 +25,39 @@ export function AttendeesList({ attendees }: AttendeesListProps) {
       .slice(0, 2);
   }
 
-  function renderAttendee(attendee: MeetingAttendee) {
+  function renderAttendee(attendee: MeetingAttendee, muted = false) {
     return (
-      <div key={attendee.id} className="flex items-center gap-2 text-sm">
+      <div
+        key={attendee.id}
+        className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5 text-sm"
+      >
         {attendee.user_id ? (
           <Avatar className="h-6 w-6">
-            <AvatarFallback className="text-xs">{getInitials(attendee)}</AvatarFallback>
+            <AvatarFallback className="bg-white/[0.06] text-[10px] text-slate-300">
+              {getInitials(attendee)}
+            </AvatarFallback>
           </Avatar>
         ) : (
-          <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center">
-            <UserRound className="h-3 w-3 text-muted-foreground" />
+          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.06]">
+            <UserRound className="h-3 w-3 text-slate-400" />
           </div>
         )}
-        <span>{getDisplayName(attendee)}</span>
+        <span className={muted ? "text-slate-400" : "text-slate-200"}>
+          {getDisplayName(attendee)}
+        </span>
         {!attendee.user_id && (
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
+          <Badge
+            variant="outline"
+            className="h-4 border-white/10 bg-white/[0.06] px-1.5 py-0 text-[10px] text-slate-400"
+          >
             Invitado
           </Badge>
         )}
         {attendee.role && (
-          <Badge variant="secondary" className="text-xs">
+          <Badge
+            variant="outline"
+            className="h-4 border-white/10 bg-white/[0.06] px-1.5 py-0 text-[10px] text-slate-300"
+          >
             {attendee.role}
           </Badge>
         )}
@@ -55,53 +68,26 @@ export function AttendeesList({ attendees }: AttendeesListProps) {
   return (
     <div className="space-y-4">
       <div>
-        <h4 className="type-section-title mb-2 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-green-500" />
-          Asistentes ({present.length})
+        <h4 className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-300">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+          Asistentes <span className="text-slate-500 tabular-nums">({present.length})</span>
         </h4>
-        <div className="space-y-2">
-          {present.map(renderAttendee)}
+        <div className="space-y-1.5">
+          {present.map((a) => renderAttendee(a))}
           {present.length === 0 && (
-            <p className="type-meta">Sin asistentes registrados</p>
+            <p className="text-xs text-slate-500">Sin asistentes registrados</p>
           )}
         </div>
       </div>
 
       {absent.length > 0 && (
         <div>
-          <h4 className="type-section-title mb-2 flex items-center gap-2">
-            <XCircle className="h-4 w-4 text-amber-500" />
-            Ausencias justificadas ({absent.length})
+          <h4 className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-300">
+            <XCircle className="h-3.5 w-3.5 text-slate-400" />
+            Ausencias justificadas{" "}
+            <span className="text-slate-500 tabular-nums">({absent.length})</span>
           </h4>
-          <div className="space-y-2">
-            {absent.map((attendee) => (
-              <div
-                key={attendee.id}
-                className="flex items-center gap-2 text-sm text-muted-foreground"
-              >
-                {attendee.user_id ? (
-                  <Avatar className="h-6 w-6">
-                    <AvatarFallback className="text-xs">{getInitials(attendee)}</AvatarFallback>
-                  </Avatar>
-                ) : (
-                  <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center">
-                    <UserRound className="h-3 w-3 text-muted-foreground" />
-                  </div>
-                )}
-                <span>{getDisplayName(attendee)}</span>
-                {!attendee.user_id && (
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
-                    Invitado
-                  </Badge>
-                )}
-                {attendee.role && (
-                  <Badge variant="secondary" className="text-xs">
-                    {attendee.role}
-                  </Badge>
-                )}
-              </div>
-            ))}
-          </div>
+          <div className="space-y-1.5">{absent.map((a) => renderAttendee(a, true))}</div>
         </div>
       )}
     </div>

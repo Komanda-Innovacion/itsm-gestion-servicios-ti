@@ -29,9 +29,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InfoTooltip } from "@/components/intelligence-dashboard/InfoTooltip";
 import { metricaSchema, type MetricaFormValues } from "@/schemas/eosSchema";
 import type { EosMetrica, EosPerfil } from "@/types/eos";
 import { DIRECCIONES_METRICA, ETIQUETAS_DIRECCION } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_DIALOG_BODY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_INPUT,
+  GESTION_LABEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 interface MetricaDialogProps {
   open: boolean;
@@ -101,62 +119,66 @@ export function MetricaDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{metrica ? "Editar métrica" : "Nueva métrica"}</DialogTitle>
-          <DialogDescription>
+      <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-2xl")}>
+        <DialogHeader className={GESTION_DIALOG_HEADER}>
+          <DialogTitle className={GESTION_DIALOG_TITLE}>
+            {metrica ? "Editar métrica" : "Nueva métrica"}
+          </DialogTitle>
+          <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
             Define una métrica semanal activa para el Scorecard.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={manejarEnvio} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="nombre"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nombre *</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      disabled={guardando}
-                      placeholder="Nombre de la métrica"
-                      maxLength={200}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <form onSubmit={manejarEnvio} className="flex min-h-0 flex-1 flex-col">
+            <div className={cn(GESTION_DIALOG_BODY, "grid gap-3 sm:grid-cols-2")}>
+              <FormField
+                control={form.control}
+                name="nombre"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Nombre *</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        disabled={guardando}
+                        placeholder="Nombre de la métrica"
+                        maxLength={200}
+                        className={GESTION_INPUT}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="descripcion"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Descripción</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      value={field.value ?? ""}
-                      disabled={guardando}
-                      rows={2}
-                      placeholder="Qué mide y cómo se calcula"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="descripcion"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Descripción</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value ?? ""}
+                        disabled={guardando}
+                        rows={2}
+                        placeholder="Qué mide y cómo se calcula"
+                        className={cn(GESTION_TEXTAREA, "min-h-[60px]")}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <div className="grid gap-4 sm:grid-cols-3">
               <FormField
                 control={form.control}
                 name="meta"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Meta</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Meta</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -166,6 +188,7 @@ export function MetricaDialog({
                         onChange={(e) =>
                           field.onChange(e.target.value === "" ? null : Number(e.target.value))
                         }
+                        className={cn(GESTION_INPUT, "tabular-nums")}
                       />
                     </FormControl>
                     <FormMessage />
@@ -178,7 +201,7 @@ export function MetricaDialog({
                 name="unidad"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Unidad</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Unidad</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
@@ -186,6 +209,7 @@ export function MetricaDialog({
                         disabled={guardando}
                         placeholder="%, tickets, horas..."
                         maxLength={40}
+                        className={GESTION_INPUT}
                       />
                     </FormControl>
                     <FormMessage />
@@ -198,7 +222,7 @@ export function MetricaDialog({
                 name="orden"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Orden</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Orden</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -209,34 +233,43 @@ export function MetricaDialog({
                         onChange={(e) =>
                           field.onChange(e.target.value === "" ? 0 : Number(e.target.value))
                         }
+                        className={cn(GESTION_INPUT, "tabular-nums")}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="direccion"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Dirección</FormLabel>
+                    <div className="flex items-center gap-1">
+                      <FormLabel className={GESTION_LABEL}>Dirección</FormLabel>
+                      <InfoTooltip label="Qué significa la dirección de la métrica">
+                        Indica si un valor mayor es mejor (por ejemplo ingresos) o si un valor menor
+                        es mejor (por ejemplo tiempo de respuesta).
+                      </InfoTooltip>
+                    </div>
                     <Select
                       value={field.value}
                       onValueChange={field.onChange}
                       disabled={guardando}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
                         {DIRECCIONES_METRICA.map((direccion) => (
-                          <SelectItem key={direccion} value={direccion}>
+                          <SelectItem
+                            key={direccion}
+                            value={direccion}
+                            className={GESTION_SELECT_ITEM}
+                          >
                             {ETIQUETAS_DIRECCION[direccion]}
                           </SelectItem>
                         ))}
@@ -252,7 +285,7 @@ export function MetricaDialog({
                 name="owner_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Dueño</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Dueño</FormLabel>
                     <Select
                       value={field.value || "__sin_asignar__"}
                       onValueChange={(valor) =>
@@ -261,14 +294,20 @@ export function MetricaDialog({
                       disabled={guardando}
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue placeholder="Sin asignar" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="__sin_asignar__">Sin asignar</SelectItem>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
+                        <SelectItem value="__sin_asignar__" className={GESTION_SELECT_ITEM}>
+                          Sin asignar
+                        </SelectItem>
                         {perfiles.map((perfil) => (
-                          <SelectItem key={perfil.id} value={perfil.id}>
+                          <SelectItem
+                            key={perfil.id}
+                            value={perfil.id}
+                            className={GESTION_SELECT_ITEM}
+                          >
                             {perfil.full_name || perfil.username}
                           </SelectItem>
                         ))}
@@ -278,36 +317,46 @@ export function MetricaDialog({
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={form.control}
+                name="activo"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center gap-2.5 space-y-0 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:col-span-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={(valor) => field.onChange(valor === true)}
+                        disabled={guardando}
+                        className="border-white/20 data-[state=checked]:border-indigo-500 data-[state=checked]:bg-indigo-600"
+                      />
+                    </FormControl>
+                    <FormLabel className="cursor-pointer text-xs font-normal text-slate-300">
+                      Métrica activa en el Scorecard
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
             </div>
 
-            <FormField
-              control={form.control}
-              name="activo"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center gap-3 space-y-0 rounded-md border p-3">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={(valor) => field.onChange(valor === true)}
-                      disabled={guardando}
-                    />
-                  </FormControl>
-                  <FormLabel className="font-normal">Métrica activa en el Scorecard</FormLabel>
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter>
+            <DialogFooter className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 onClick={() => onOpenChange(false)}
                 disabled={guardando}
+                className={GESTION_BUTTON_OUTLINE}
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={guardando}>
-                {guardando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={guardando}
+                className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+              >
+                {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {metrica ? "Guardar cambios" : "Crear métrica"}
               </Button>
             </DialogFooter>

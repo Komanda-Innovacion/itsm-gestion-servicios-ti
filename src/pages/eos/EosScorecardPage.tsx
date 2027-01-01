@@ -4,7 +4,6 @@ import { ClipboardList, Download, Loader2, Plus, RefreshCw } from "lucide-react"
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -20,6 +19,7 @@ import {
 } from "@/components/eos/ScorecardCaptureDialog";
 import { MetricaDialog } from "@/components/eos/MetricaDialog";
 import { IssueDialog } from "@/components/eos/IssueDialog";
+import { EosTabs } from "@/components/eos/EosTabs";
 import { eosScorecardService, upsertValoresSemana } from "@/services/eosScorecardService";
 import { eosAlertsService } from "@/services/eosAlertsService";
 import { listarPerfilesEos } from "@/services/eosCommon";
@@ -36,6 +36,18 @@ import {
   lunesDeSemana,
   sumarDias,
 } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_INPUT,
+  GESTION_LABEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+  GESTION_SURFACE,
+} from "@/components/gestion/gestionStyles";
 
 function etiquetaEstadoCsv(estado: "verde" | "rojo" | "sin_datos"): string {
   if (estado === "verde") return "En meta";
@@ -73,6 +85,8 @@ export default function EosScorecardPage() {
     data: metricas = [],
     isLoading: cargandoMetricas,
     error: errorMetricas,
+    refetch: refetchMetricas,
+    isFetching: fetchingMetricas,
   } = useQuery({
     queryKey: ["eos-scorecard-metricas", "activas"],
     queryFn: () => eosScorecardService.fetchMetricas(true),
@@ -82,6 +96,8 @@ export default function EosScorecardPage() {
     data: valoresSemanas = [],
     isLoading: cargandoValores,
     error: errorValores,
+    refetch: refetchValores,
+    isFetching: fetchingValores,
   } = useQuery({
     queryKey: ["eos-scorecard-semanas", semana],
     queryFn: () => eosScorecardService.fetchSemanas([semana, semanaAnterior]),
@@ -254,20 +270,40 @@ export default function EosScorecardPage() {
   };
 
   const cargando = cargandoMetricas || cargandoValores;
+  const actualizando = fetchingMetricas || fetchingValores;
   const error = errorMetricas || errorValores;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className={GESTION_SURFACE}>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="type-page-title">Scorecard</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Scorecard</h1>
+          <p className="mt-0.5 text-xs text-slate-400">
             Métricas semanales con meta, valor real, semáforo y tendencia.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" onClick={exportarCsv}>
-            <Download className="mr-2 h-4 w-4" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void refetchMetricas();
+              void refetchValores();
+            }}
+            disabled={actualizando}
+            className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", actualizando && "animate-spin")} />
+            Actualizar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={exportarCsv}
+            className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+          >
+            <Download className="h-3.5 w-3.5" />
             Exportar CSV
           </Button>
           {isAdmin && (
@@ -275,29 +311,38 @@ export default function EosScorecardPage() {
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 disabled={recalcularMutation.isPending}
                 onClick={() => recalcularMutation.mutate()}
+                className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
               >
                 {recalcularMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <RefreshCw className="mr-2 h-4 w-4" />
+                  <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                Recalcular ahora
+                Recalcular
               </Button>
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
                 onClick={() => {
                   setMetricaEditando(null);
                   setMetricaDialogAbierto(true);
                 }}
+                className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
               >
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 Nueva métrica
               </Button>
-              <Button type="button" onClick={() => setCapturaAbierta(true)}>
-                <ClipboardList className="mr-2 h-4 w-4" />
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setCapturaAbierta(true)}
+                className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
                 Capturar semana
               </Button>
             </>
@@ -305,63 +350,60 @@ export default function EosScorecardPage() {
         </div>
       </div>
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="space-y-1.5">
-              <label htmlFor="scorecard-semana" className="text-sm font-medium">
-                Semana
-              </label>
-              <Input
-                id="scorecard-semana"
-                type="date"
-                className="w-[190px]"
-                value={semana}
-                onChange={(e) => manejarCambioSemana(e.target.value)}
-              />
-            </div>
-            <p className="text-sm text-muted-foreground sm:pb-2">
-              Semana del lunes {formatearFechaCorta(semana)} al domingo{" "}
-              {formatearFechaCorta(domingoDeSemana(semana))}
-            </p>
-          </div>
+      <EosTabs />
 
-          <div className="space-y-1.5">
-            <label htmlFor="scorecard-owner" className="text-sm font-medium">
-              Filtrar por dueño
+      <div className={cn(GESTION_CARD, "flex flex-col gap-3 p-3.5 md:flex-row md:items-end md:justify-between")}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="space-y-1">
+            <label htmlFor="scorecard-semana" className={GESTION_LABEL}>
+              Semana
             </label>
-            <Select value={ownerFiltro} onValueChange={setOwnerFiltro}>
-              <SelectTrigger id="scorecard-owner" className="w-[240px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos los dueños</SelectItem>
-                {perfiles.map((perfil) => (
-                  <SelectItem key={perfil.id} value={perfil.id}>
-                    {perfil.full_name || perfil.username}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              id="scorecard-semana"
+              type="date"
+              className={cn(GESTION_INPUT, "w-[180px] tabular-nums")}
+              value={semana}
+              onChange={(e) => manejarCambioSemana(e.target.value)}
+            />
           </div>
-        </CardContent>
-      </Card>
+          <p className="text-[11px] text-slate-400 sm:pb-2 tabular-nums">
+            Lunes {formatearFechaCorta(semana)} al domingo {formatearFechaCorta(domingoDeSemana(semana))}
+          </p>
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="scorecard-owner" className={GESTION_LABEL}>
+            Filtrar por dueño
+          </label>
+          <Select value={ownerFiltro} onValueChange={setOwnerFiltro}>
+            <SelectTrigger id="scorecard-owner" className={cn(GESTION_SELECT_TRIGGER, "w-[220px]")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className={GESTION_SELECT_CONTENT}>
+              <SelectItem value="todos" className={GESTION_SELECT_ITEM}>
+                Todos los dueños
+              </SelectItem>
+              {perfiles.map((perfil) => (
+                <SelectItem key={perfil.id} value={perfil.id} className={GESTION_SELECT_ITEM}>
+                  {perfil.full_name || perfil.username}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
       {error && (
-        <Card className="border-destructive">
-          <CardContent className="p-4 text-sm text-destructive">
-            No se pudo cargar el Scorecard: {(error as Error).message}
-          </CardContent>
-        </Card>
+        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          No se pudo cargar el Scorecard: {(error as Error).message}
+        </div>
       )}
 
       {cargando ? (
-        <Card>
-          <CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Cargando Scorecard...
-          </CardContent>
-        </Card>
+        <div className={cn(GESTION_CARD, "flex items-center gap-2 p-6 text-xs text-slate-400")}>
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Cargando Scorecard...
+        </div>
       ) : (
         <ScorecardTable
           metricas={metricasFiltradas}

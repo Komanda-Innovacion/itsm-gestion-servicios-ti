@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { meetingMinuteSchema } from "@/schemas/meetingMinuteSchema";
 import { meetingMinutesService } from "@/services/meetingMinutesService";
@@ -27,7 +26,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { CreateMeetingMinuteInput, MeetingMinute } from "@/types/meetings";
+import type { CreateMeetingMinuteInput, MeetingMinute, MeetingStatus } from "@/types/meetings";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_SURFACE,
+} from "@/components/gestion/gestionStyles";
 
 const AUTO_SAVE_INTERVAL = 300000;
 const LOCAL_STORAGE_KEY = "meeting-wizard-draft";
@@ -151,7 +157,7 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
     return !!v.title && !!v.date;
   };
 
-  const buildInput = useCallback((values: any, status: string): CreateMeetingMinuteInput => {
+  const buildInput = useCallback((values: any, status: MeetingStatus): CreateMeetingMinuteInput => {
     return {
       title: values.title,
       date: parseAsTimezone(values.date).toISOString(),
@@ -315,7 +321,7 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
 
   const mutation = useMutation({
     mutationFn: async (values: any) => {
-      const input = buildInput(values, values.status);
+      const input = buildInput(values, values.status as MeetingStatus);
 
       const meetingId = draftId || editData?.id;
       if (meetingId) {
@@ -395,142 +401,166 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
 
   const handleSubmit = async () => {
     const values = form.getValues();
-    console.log("🔍 Action items before submit:", values.action_items);
     const isValid = await form.trigger();
     if (isValid) {
       mutation.mutate(values);
-    } else {
-      console.log("❌ Validation failed");
     }
   };
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={(e) => e.preventDefault()}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xl">
-              {editData ? "Editar Minuta" : "Nueva Minuta / Acta de Reunión"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {/* Steps indicator */}
-            <div className="flex items-center justify-between mb-8">
-              {STEPS.map((step, index) => (
-                <div key={step.id} className="flex items-center">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium ${
-                        index < currentStep
-                          ? "bg-primary text-primary-foreground"
-                          : index === currentStep
-                            ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2"
-                            : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {index < currentStep ? <Check className="h-4 w-4" /> : index + 1}
-                    </div>
-                    <span
-                      className={`text-sm hidden md:inline ${
-                        index === currentStep
-                          ? "font-medium text-foreground"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </div>
-                  {index < STEPS.length - 1 && (
-                    <div
-                      className={`h-px w-8 md:w-16 mx-2 ${
-                        index < currentStep ? "bg-primary" : "bg-muted"
-                      }`}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="min-h-[300px]">
-              {currentStep === 0 && <BasicInfoStep series={series} templates={templates} />}
-              {currentStep === 1 && (
-                <AttendanceStep profiles={profiles} profilesLoading={profilesLoading} />
-              )}
-              {currentStep === 2 && <AgendaStep />}
-              {currentStep === 3 && <ActionPlanStep profiles={profiles} />}
-              {currentStep === 4 && <ClosingStep profiles={profiles} />}
-            </div>
-          </CardContent>
-          <CardFooter className="flex justify-between border-t pt-6">
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={currentStep === 0 ? handleCancel : handleBack}
-              >
-                {currentStep === 0 ? (
-                  "Cancelar"
-                ) : (
-                  <>
-                    <ChevronLeft className="h-4 w-4 mr-1" />
-                    {STEPS[currentStep - 1].label}
-                  </>
-                )}
-              </Button>
-
-              {draftId && !editData && currentStep > 0 && (
-                <span className="text-xs text-muted-foreground hidden sm:inline">
-                  {isAutoSaving ? (
-                    <span className="flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" /> Guardando...
-                    </span>
-                  ) : lastSaved ? (
-                    <span className="flex items-center gap-1">
-                      <CloudOff className="h-3 w-3" /> Guardado{" "}
-                      {formatDistanceToNow(lastSaved, { addSuffix: true, locale: es })}
-                    </span>
-                  ) : null}
+      <form onSubmit={(e) => e.preventDefault()} className={cn(GESTION_SURFACE, "mx-auto max-w-5xl")}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
+              {editData ? "Editar minuta" : "Nueva minuta"}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-400">
+              {editData
+                ? "Actualiza el acta y su plan de acción."
+                : "Captura el acta de la reunión paso a paso."}
+            </p>
+          </div>
+          {draftId && !editData && (
+            <span className="text-[11px] text-slate-500">
+              {isAutoSaving ? (
+                <span className="flex items-center gap-1.5">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Guardando...
                 </span>
+              ) : lastSaved ? (
+                <span className="flex items-center gap-1.5">
+                  <CloudOff className="h-3 w-3" /> Guardado{" "}
+                  {formatDistanceToNow(lastSaved, { addSuffix: true, locale: es })}
+                </span>
+              ) : null}
+            </span>
+          )}
+        </div>
+
+        <div className={cn(GESTION_CARD, "overflow-hidden")}>
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-white/[0.06] px-4 py-3">
+            {STEPS.map((step, index) => (
+              <div key={step.id} className="flex min-w-0 items-center">
+                <div className="flex items-center gap-2">
+                  <div
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums transition-colors",
+                      index < currentStep
+                        ? "bg-indigo-500/20 text-indigo-300"
+                        : index === currentStep
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white/[0.06] text-slate-500",
+                    )}
+                  >
+                    {index < currentStep ? <Check className="h-3.5 w-3.5" /> : index + 1}
+                  </div>
+                  <span
+                    className={cn(
+                      "hidden whitespace-nowrap text-xs md:inline",
+                      index === currentStep
+                        ? "font-medium text-slate-100"
+                        : "text-slate-500",
+                    )}
+                  >
+                    {step.label}
+                  </span>
+                </div>
+                {index < STEPS.length - 1 && (
+                  <div
+                    className={cn(
+                      "mx-2 h-px w-6 md:w-10",
+                      index < currentStep ? "bg-indigo-500/50" : "bg-white/[0.08]",
+                    )}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="min-h-[320px] p-4 sm:p-5">
+            {currentStep === 0 && <BasicInfoStep series={series} templates={templates} />}
+            {currentStep === 1 && (
+              <AttendanceStep profiles={profiles} profilesLoading={profilesLoading} />
+            )}
+            {currentStep === 2 && <AgendaStep />}
+            {currentStep === 3 && <ActionPlanStep profiles={profiles} />}
+            {currentStep === 4 && <ClosingStep profiles={profiles} />}
+          </div>
+
+          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#131722]/95 px-4 py-3 backdrop-blur sm:px-5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={currentStep === 0 ? handleCancel : handleBack}
+              className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+            >
+              {currentStep === 0 ? (
+                "Cancelar"
+              ) : (
+                <>
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  {STEPS[currentStep - 1].label}
+                </>
               )}
-            </div>
+            </Button>
 
             {currentStep < STEPS.length - 1 ? (
-              <Button type="button" onClick={handleNext}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleNext}
+                className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+              >
                 {STEPS[currentStep + 1].label}
-                <ChevronRight className="h-4 w-4 ml-1" />
+                <ChevronRight className="h-3.5 w-3.5" />
               </Button>
             ) : (
-              <Button type="button" onClick={handleSubmit} disabled={mutation.isPending}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSubmit}
+                disabled={mutation.isPending}
+                className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+              >
                 {mutation.isPending ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Guardando...
                   </>
                 ) : (
                   <>
-                    <Check className="h-4 w-4 mr-1" />
-                    {editData ? "Actualizar Minuta" : "Guardar Minuta"}
+                    <Check className="h-3.5 w-3.5" />
+                    {editData ? "Actualizar minuta" : "Guardar minuta"}
                   </>
                 )}
               </Button>
             )}
-          </CardFooter>
-        </Card>
+          </div>
+        </div>
       </form>
 
       <AlertDialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="border border-white/[0.08] bg-[#131722] text-slate-100 sm:rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Restaurar borrador?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se encontró un borrador sin finalizar guardado en este navegador. ¿Deseas restaurarlo
-              para continuar donde lo dejaste?
+            <AlertDialogTitle className="text-slate-100">¿Restaurar borrador?</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-400">
+              Hay un borrador sin finalizar guardado en este navegador. ¿Deseas continuar donde lo
+              dejaste?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleDiscardDraft}>Descartar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRestoreDraft}>
-              <RefreshCw className="h-4 w-4 mr-1" /> Restaurar
+            <AlertDialogCancel
+              onClick={handleDiscardDraft}
+              className={cn(GESTION_BUTTON_OUTLINE, "sm:mt-0")}
+            >
+              Descartar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleRestoreDraft}
+              className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Restaurar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

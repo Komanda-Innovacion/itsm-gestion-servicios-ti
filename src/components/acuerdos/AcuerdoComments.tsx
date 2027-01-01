@@ -11,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Send, MessageSquare, AlertTriangle, Eye, TrendingUp } from "lucide-react";
@@ -19,6 +18,17 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { acuerdoService } from "@/services/acuerdoService";
 import type { AcuerdoComentario } from "@/types/acuerdos";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_INFO,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 interface AcuerdoCommentsProps {
   acuerdoId: string;
@@ -26,10 +36,10 @@ interface AcuerdoCommentsProps {
 }
 
 const tipoConfig = {
-  seguimiento: { label: "Seguimiento", icon: MessageSquare, variant: "default" as const },
-  observacion: { label: "Observación", icon: Eye, variant: "secondary" as const },
-  bloqueo: { label: "Bloqueo", icon: AlertTriangle, variant: "destructive" as const },
-  avance: { label: "Avance", icon: TrendingUp, variant: "outline" as const },
+  seguimiento: { label: "Seguimiento", icon: MessageSquare, className: GESTION_BADGE_INFO },
+  observacion: { label: "Observación", icon: Eye, className: GESTION_BADGE_NEUTRAL },
+  bloqueo: { label: "Bloqueo", icon: AlertTriangle, className: GESTION_BADGE_DANGER },
+  avance: { label: "Avance", icon: TrendingUp, className: GESTION_BADGE_INFO },
 };
 
 function getInitials(name?: string | null) {
@@ -66,67 +76,78 @@ export function AcuerdoComments({ acuerdoId, comentarios }: AcuerdoCommentsProps
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        <Textarea
-          placeholder="Agregar un comentario..."
-          value={comentario}
-          onChange={(e) => setComentario(e.target.value)}
-          className="min-h-[80px]"
-        />
-      </div>
-      <div className="flex items-center gap-2">
+    <div className="space-y-3">
+      <Textarea
+        placeholder="Agregar un comentario..."
+        value={comentario}
+        onChange={(e) => setComentario(e.target.value)}
+        className={cn(GESTION_TEXTAREA, "min-h-[72px]")}
+      />
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={tipo} onValueChange={setTipo}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className={cn(GESTION_SELECT_TRIGGER, "w-[170px]")}>
             <SelectValue placeholder="Tipo" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={GESTION_SELECT_CONTENT}>
             {Object.entries(tipoConfig).map(([key, cfg]) => (
-              <SelectItem key={key} value={key}>
+              <SelectItem key={key} value={key} className={GESTION_SELECT_ITEM}>
                 {cfg.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Button onClick={handleSubmit} disabled={!comentario.trim() || mutation.isPending}>
-          <Send className="h-4 w-4 mr-1" /> {mutation.isPending ? "Enviando..." : "Enviar"}
+        <Button
+          size="sm"
+          onClick={handleSubmit}
+          disabled={!comentario.trim() || mutation.isPending}
+          className={cn(GESTION_BUTTON_PRIMARY, "ml-auto gap-1.5")}
+        >
+          <Send className="h-3.5 w-3.5" /> {mutation.isPending ? "Enviando..." : "Enviar"}
         </Button>
       </div>
 
-      <ScrollArea className="h-[300px]">
-        <div className="space-y-3">
+      <ScrollArea className="h-[300px] pr-2">
+        <div className="space-y-2">
           {(!comentarios || comentarios.length === 0) && (
-            <p className="text-center text-muted-foreground py-4">Sin comentarios</p>
+            <div className="rounded-xl border border-dashed border-white/[0.08] py-8 text-center text-xs text-slate-500">
+              Sin comentarios
+            </div>
           )}
           {comentarios?.map((c) => {
             const cfg = tipoConfig[c.tipo as keyof typeof tipoConfig] || tipoConfig.seguimiento;
             const Icon = cfg.icon;
             return (
-              <Card key={c.id}>
-                <CardContent className="p-3">
-                  <div className="flex items-start gap-3">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="text-xs">
-                        {getInitials(c.user?.full_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium">
-                          {c.user?.full_name || "Usuario"}
-                        </span>
-                        <Badge variant={cfg.variant} className="text-[10px] px-1.5 py-0">
-                          <Icon className="h-3 w-3 mr-0.5 inline" /> {cfg.label}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground ml-auto">
-                          {format(new Date(c.created_at), "d MMM yyyy, HH:mm", { locale: es })}
-                        </span>
-                      </div>
-                      <p className="type-body mt-1 whitespace-pre-wrap">{c.comentario}</p>
+              <div
+                key={c.id}
+                className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3"
+              >
+                <div className="flex items-start gap-2.5">
+                  <Avatar className="h-7 w-7">
+                    <AvatarFallback className="bg-white/[0.06] text-[10px] text-slate-300">
+                      {getInitials(c.user?.full_name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-slate-200">
+                        {c.user?.full_name || "Usuario"}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={cn("h-5 px-1.5 text-[10px] font-medium", cfg.className)}
+                      >
+                        <Icon className="mr-1 h-2.5 w-2.5" /> {cfg.label}
+                      </Badge>
+                      <span className="ml-auto text-[10px] text-slate-500 tabular-nums">
+                        {format(new Date(c.created_at), "d MMM yyyy, HH:mm", { locale: es })}
+                      </span>
                     </div>
+                    <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-slate-300">
+                      {c.comentario}
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })}
         </div>

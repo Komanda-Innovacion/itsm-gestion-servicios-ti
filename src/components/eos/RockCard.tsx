@@ -2,10 +2,20 @@ import { Link } from "react-router-dom";
 import { CalendarDays, CheckCircle2, FilePlus2, Pencil, User, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import type { EosRock, EosRockEstado } from "@/types/eos";
 import { ETIQUETAS_ESTADO_ROCK, formatearFechaCorta, formatearNumero } from "@/lib/eos";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_INFO,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BADGE_SUCCESS,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_CARD,
+  GESTION_PROGRESS_BAR,
+  GESTION_PROGRESS_TRACK,
+} from "@/components/gestion/gestionStyles";
 
 interface RockCardProps {
   rock: EosRock;
@@ -20,15 +30,15 @@ interface RockCardProps {
 function clasesEstado(estado: EosRockEstado): string {
   switch (estado) {
     case "completado":
-      return "border-transparent bg-emerald-600 text-white hover:bg-emerald-600";
+      return GESTION_BADGE_SUCCESS;
     case "en_riesgo":
-      return "border-transparent bg-red-600 text-white hover:bg-red-600";
+      return GESTION_BADGE_DANGER;
     case "en_proceso":
-      return "border-transparent bg-primary text-primary-foreground hover:bg-primary";
+      return GESTION_BADGE_INFO;
     case "cancelado":
-      return "border-transparent bg-muted text-muted-foreground hover:bg-muted";
+      return GESTION_BADGE_NEUTRAL;
     default:
-      return "border-border bg-background text-foreground";
+      return GESTION_BADGE_NEUTRAL;
   }
 }
 
@@ -45,83 +55,116 @@ export function RockCard({
   const cerrado = rock.estado === "completado" || rock.estado === "cancelado";
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <CardTitle className="text-base leading-snug">{rock.titulo}</CardTitle>
-          <Badge className={clasesEstado(rock.estado)}>{ETIQUETAS_ESTADO_ROCK[rock.estado]}</Badge>
+    <div className={cn(GESTION_CARD, "flex h-full flex-col")}>
+      <div className="space-y-2 border-b border-white/[0.06] p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-medium leading-snug text-slate-100">{rock.titulo}</h3>
+          <Badge
+            variant="outline"
+            className={cn(
+              "h-5 shrink-0 px-2 text-[10px] font-medium",
+              clasesEstado(rock.estado),
+            )}
+          >
+            {ETIQUETAS_ESTADO_ROCK[rock.estado]}
+          </Badge>
         </div>
         {rock.descripcion && (
-          <p className="whitespace-pre-line text-sm text-muted-foreground">{rock.descripcion}</p>
+          <p className="whitespace-pre-line text-xs leading-relaxed text-slate-400">
+            {rock.descripcion}
+          </p>
         )}
-      </CardHeader>
+      </div>
 
-      <CardContent className="flex-1 space-y-4">
-        <div className="grid gap-2 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <User className="h-4 w-4 shrink-0" />
+      <div className="flex-1 space-y-3 p-4">
+        <div className="grid gap-1.5 text-xs text-slate-400">
+          <div className="flex items-center gap-2">
+            <User className="h-3.5 w-3.5 shrink-0 text-slate-500" />
             <span>{rock.owner?.full_name || rock.owner?.username || "Sin responsable"}</span>
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <CalendarDays className="h-4 w-4 shrink-0" />
-            <span>
-              Fecha límite: {rock.fecha_limite ? formatearFechaCorta(rock.fecha_limite) : "Sin fecha"}
+          <div className="flex items-center gap-2">
+            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+            <span className="tabular-nums">
+              Límite: {rock.fecha_limite ? formatearFechaCorta(rock.fecha_limite) : "Sin fecha"}
             </span>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Avance del Rock</span>
-            <span className="font-medium">{avance}%</span>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-slate-400">Avance de la Roca</span>
+            <span className="font-medium text-slate-200 tabular-nums">{avance}%</span>
           </div>
-          <Progress value={avance} />
+          <div className={GESTION_PROGRESS_TRACK}>
+            <div
+              className={cn(
+                GESTION_PROGRESS_BAR,
+                rock.estado === "en_riesgo"
+                  ? "bg-rose-500"
+                  : avance === 100
+                    ? "bg-emerald-500"
+                    : "bg-indigo-500",
+              )}
+              style={{ width: `${avance}%` }}
+            />
+          </div>
         </div>
 
         {rock.acuerdo && (
-          <div className="rounded-md border bg-muted/40 p-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="text-muted-foreground">Acuerdo vinculado: </span>
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-slate-400">
+                Acuerdo:{" "}
                 <Link
                   to={`/gestion/acuerdos/${rock.acuerdo.id}`}
-                  className="font-medium text-primary hover:underline"
+                  className="font-medium text-indigo-400 hover:text-indigo-300 hover:underline"
                 >
                   {rock.acuerdo.folio || rock.acuerdo.titulo}
                 </Link>
-              </div>
-              <Badge variant="outline">
-                Avance del acuerdo: {formatearNumero(rock.acuerdo.porcentaje_avance ?? 0)}%
-              </Badge>
+              </span>
+              <span className="text-slate-400 tabular-nums">
+                {formatearNumero(rock.acuerdo.porcentaje_avance ?? 0)}% de avance
+              </span>
             </div>
           </div>
         )}
 
         {rock.motivo_incumplimiento && (
-          <div className="rounded-md border border-destructive/40 p-3 text-sm">
+          <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-2.5 text-[11px] text-rose-200">
             <span className="font-medium">Motivo de incumplimiento: </span>
             {rock.motivo_incumplimiento}
           </div>
         )}
 
         {rock.motivo_cancelacion && (
-          <div className="rounded-md border bg-muted/40 p-3 text-sm">
-            <span className="font-medium">Motivo de cancelación: </span>
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[11px] text-slate-400">
+            <span className="font-medium text-slate-300">Motivo de cancelación: </span>
             {rock.motivo_cancelacion}
           </div>
         )}
-      </CardContent>
+      </div>
 
       {puedeEditar && (
-        <CardFooter className="flex flex-wrap gap-2 border-t pt-4">
+        <div className="flex flex-wrap gap-1.5 border-t border-white/[0.06] p-3">
           {!cerrado && (
             <>
-              <Button type="button" variant="outline" size="sm" onClick={() => onEditar(rock)}>
-                <Pencil className="mr-2 h-4 w-4" />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onEditar(rock)}
+                className={cn(GESTION_BUTTON_OUTLINE, "h-7 gap-1.5 px-2.5 text-[11px]")}
+              >
+                <Pencil className="h-3 w-3" />
                 Editar
               </Button>
-              <Button type="button" size="sm" onClick={() => onMarcarHecho(rock)}>
-                <CheckCircle2 className="mr-2 h-4 w-4" />
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => onMarcarHecho(rock)}
+                className={cn(GESTION_BUTTON_PRIMARY, "h-7 gap-1.5 px-2.5 text-[11px]")}
+              >
+                <CheckCircle2 className="h-3 w-3" />
                 Marcar hecho
               </Button>
               <Button
@@ -129,8 +172,12 @@ export function RockCard({
                 variant="outline"
                 size="sm"
                 onClick={() => onCancelar(rock)}
+                className={cn(
+                  GESTION_BUTTON_OUTLINE,
+                  "h-7 gap-1.5 px-2.5 text-[11px] hover:text-rose-300",
+                )}
               >
-                <XCircle className="mr-2 h-4 w-4" />
+                <XCircle className="h-3 w-3" />
                 Cancelar
               </Button>
             </>
@@ -142,13 +189,14 @@ export function RockCard({
               size="sm"
               disabled={creandoAcuerdo}
               onClick={() => onCrearAcuerdo(rock)}
+              className={cn(GESTION_BUTTON_OUTLINE, "h-7 gap-1.5 px-2.5 text-[11px]")}
             >
-              <FilePlus2 className="mr-2 h-4 w-4" />
+              <FilePlus2 className="h-3 w-3" />
               {creandoAcuerdo ? "Creando acuerdo..." : "Crear acuerdo"}
             </Button>
           )}
-        </CardFooter>
+        </div>
       )}
-    </Card>
+    </div>
   );
 }

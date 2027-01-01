@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -17,6 +16,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_INFO,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BADGE_SUCCESS,
+  GESTION_BADGE_WARNING,
+  GESTION_BUTTON_GHOST,
+  GESTION_SELECT_CONTENT,
+} from "@/components/gestion/gestionStyles";
 
 interface ActionItemsTableProps {
   items: MeetingActionItem[];
@@ -25,19 +34,25 @@ interface ActionItemsTableProps {
   isAdmin?: boolean;
 }
 
-const statusConfig = {
-  pendiente: { icon: Clock, label: "Pendiente", variant: "secondary" as const },
-  en_progreso: { icon: ArrowUpCircle, label: "En Progreso", variant: "default" as const },
-  completada: { icon: CheckCircle2, label: "Completada", variant: "outline" as const },
-  cancelada: { icon: XCircle, label: "Cancelada", variant: "destructive" as const },
+const statusConfig: Record<
+  ActionItemStatus,
+  { icon: typeof Clock; label: string; className: string }
+> = {
+  pendiente: { icon: Clock, label: "Pendiente", className: GESTION_BADGE_NEUTRAL },
+  en_progreso: { icon: ArrowUpCircle, label: "En progreso", className: GESTION_BADGE_INFO },
+  completada: { icon: CheckCircle2, label: "Completada", className: GESTION_BADGE_SUCCESS },
+  cancelada: { icon: XCircle, label: "Cancelada", className: GESTION_BADGE_DANGER },
 };
 
-const priorityColors = {
-  baja: "bg-gray-100 text-gray-700",
-  media: "bg-blue-100 text-blue-700",
-  alta: "bg-amber-100 text-amber-700",
-  urgente: "bg-red-100 text-red-700",
+const priorityColors: Record<string, string> = {
+  baja: GESTION_BADGE_NEUTRAL,
+  media: GESTION_BADGE_INFO,
+  alta: GESTION_BADGE_WARNING,
+  urgente: GESTION_BADGE_DANGER,
 };
+
+const DROPDOWN_ITEM =
+  "cursor-pointer rounded-lg text-slate-200 focus:bg-white/[0.08] focus:text-slate-100";
 
 export function ActionItemsTable({
   items,
@@ -47,92 +62,127 @@ export function ActionItemsTable({
 }: ActionItemsTableProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
-        <AlertCircle className="h-8 w-8" />
-        <p className="type-body">No hay acciones pendientes</p>
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-white/[0.08] py-8 text-slate-400">
+        <AlertCircle className="h-6 w-6 text-slate-500" />
+        <p className="text-xs">No hay acciones pendientes</p>
       </div>
     );
   }
 
-  const handleStatusClick = (item: MeetingActionItem) => {
-    if (!onStatusChange || !isAdmin) return;
-    const statuses: ActionItemStatus[] = ["pendiente", "en_progreso", "completada", "cancelada"];
-    const currentIndex = statuses.indexOf(item.status);
-    const nextStatus = statuses[(currentIndex + 1) % statuses.length];
-    onStatusChange(item.id, nextStatus);
-  };
-
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b">
-            <th className="text-left font-medium py-2 px-3">Tarea / Acción</th>
-            <th className="text-left font-medium py-2 px-3">Responsable</th>
-            <th className="text-left font-medium py-2 px-3">Prioridad</th>
-            <th className="text-left font-medium py-2 px-3">Fecha Límite</th>
-            {showStatusBadge && <th className="text-left font-medium py-2 px-3">Estado</th>}
+          <tr className="border-b border-white/[0.06] bg-white/[0.02]">
+            <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Tarea / Acción
+            </th>
+            <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Responsable
+            </th>
+            <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Prioridad
+            </th>
+            <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Fecha límite
+            </th>
+            {showStatusBadge && (
+              <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                Estado
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
           {items.map((item) => {
-            const status = statusConfig[item.status];
+            const status = statusConfig[item.status] || statusConfig.pendiente;
             const StatusIcon = status.icon;
             return (
-              <tr key={item.id} className="border-b last:border-0 hover:bg-muted/50">
-                <td className="py-2 px-3">{item.description}</td>
-                <td className="py-2 px-3">
+              <tr
+                key={item.id}
+                className="border-b border-white/[0.06] last:border-0 hover:bg-white/[0.02]"
+              >
+                <td className="px-3 py-2.5 text-xs text-slate-200">{item.description}</td>
+                <td className="px-3 py-2.5 text-xs text-slate-300">
                   {item.assignee?.full_name || item.guest_assigned_to || "—"}
                 </td>
-                <td className="py-2 px-3">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${priorityColors[item.priority]}`}
+                <td className="px-3 py-2.5">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "h-5 px-2 text-[10px] font-medium capitalize",
+                      priorityColors[item.priority] || GESTION_BADGE_NEUTRAL,
+                    )}
                   >
-                    {item.priority.charAt(0).toUpperCase() + item.priority.slice(1)}
-                  </span>
+                    {item.priority}
+                  </Badge>
                 </td>
-                <td className="py-2 px-3">
+                <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-400 tabular-nums">
                   {item.deadline
                     ? formatInTimezone(item.deadline, {
                         day: "2-digit",
                         month: "short",
-                        year: "numeric",
+                        year: "2-digit",
                       })
                     : "—"}
                 </td>
                 {showStatusBadge && (
-                  <td className="py-2 px-3">
+                  <td className="px-3 py-2.5">
                     {isAdmin && onStatusChange ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-auto p-1">
-                            <Badge
-                              variant={status.variant}
-                              className="gap-1 cursor-pointer hover:opacity-80"
-                            >
-                              <StatusIcon className="h-3 w-3" />
-                              {status.label}
-                              <ChevronDown className="h-3 w-3 ml-1" />
-                            </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={cn(
+                              GESTION_BUTTON_GHOST,
+                              "h-6 gap-1 rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0 text-[10px] text-slate-300",
+                              status.className,
+                            )}
+                          >
+                            <StatusIcon className="h-3 w-3" />
+                            {status.label}
+                            <ChevronDown className="h-3 w-3" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                          <DropdownMenuItem onClick={() => onStatusChange(item.id, "pendiente")}>
-                            <Clock className="h-4 w-4 mr-2" /> Pendiente
+                        <DropdownMenuContent
+                          align="start"
+                          className={cn(GESTION_SELECT_CONTENT, "w-44 p-1")}
+                        >
+                          <DropdownMenuItem
+                            onClick={() => onStatusChange(item.id, "pendiente")}
+                            className={DROPDOWN_ITEM}
+                          >
+                            <Clock className="mr-2 h-3.5 w-3.5" /> Pendiente
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onStatusChange(item.id, "en_progreso")}>
-                            <ArrowUpCircle className="h-4 w-4 mr-2" /> En Progreso
+                          <DropdownMenuItem
+                            onClick={() => onStatusChange(item.id, "en_progreso")}
+                            className={DROPDOWN_ITEM}
+                          >
+                            <ArrowUpCircle className="mr-2 h-3.5 w-3.5" /> En progreso
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onStatusChange(item.id, "completada")}>
-                            <CheckCircle2 className="h-4 w-4 mr-2" /> Completada
+                          <DropdownMenuItem
+                            onClick={() => onStatusChange(item.id, "completada")}
+                            className={DROPDOWN_ITEM}
+                          >
+                            <CheckCircle2 className="mr-2 h-3.5 w-3.5" /> Completada
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onStatusChange(item.id, "cancelada")}>
-                            <XCircle className="h-4 w-4 mr-2" /> Cancelada
+                          <DropdownMenuItem
+                            onClick={() => onStatusChange(item.id, "cancelada")}
+                            className={DROPDOWN_ITEM}
+                          >
+                            <XCircle className="mr-2 h-3.5 w-3.5" /> Cancelada
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     ) : (
-                      <Badge variant={status.variant} className="gap-1">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 gap-1 px-2 text-[10px] font-medium",
+                          status.className,
+                        )}
+                      >
                         <StatusIcon className="h-3 w-3" />
                         {status.label}
                       </Badge>
