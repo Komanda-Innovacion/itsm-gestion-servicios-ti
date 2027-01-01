@@ -104,6 +104,8 @@ export default function MeetingMinutes() {
     search: debouncedSearch || undefined,
     status: statusFilter === "todas" ? undefined : (statusFilter as any),
     series_id: seriesFilter === "all" ? undefined : seriesFilter,
+    meeting_type: "external",
+    meeting_scope: "external",
   };
 
   const { data: meetingsPage, isLoading, refetch, isFetching } = useQuery({
@@ -143,7 +145,7 @@ export default function MeetingMinutes() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Minutas</h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Registro y seguimiento de actas de reuniones
+            Reuniones y minutas con clientes y proveedores
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

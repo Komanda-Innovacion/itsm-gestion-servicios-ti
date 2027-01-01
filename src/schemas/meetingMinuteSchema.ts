@@ -14,6 +14,8 @@ export const meetingMinuteSchema = z.object({
   next_meeting_date: z.string().nullable().optional(),
   next_meeting_notes: z.string().nullable().optional(),
   status: z.enum(["borrador", "publicada", "firmada"]).default("borrador"),
+  meeting_type: z.enum(["external", "l10"]).optional(),
+  meeting_scope: z.enum(["external", "internal"]).optional(),
   signed_by: z.string().nullable().optional(),
 });
 

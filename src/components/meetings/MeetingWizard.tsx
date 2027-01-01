@@ -87,6 +87,10 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
         next_meeting_date: editData.next_meeting_date?.slice(0, 16) || null,
         next_meeting_notes: editData.next_meeting_notes || "",
         status: editData.status || "borrador",
+        meeting_type: editData.meeting_type ?? "external",
+        meeting_scope:
+          editData.meeting_scope ??
+          (editData.meeting_type === "l10" ? "internal" : "external"),
         signed_by: editData.signed_by || null,
         attendees:
           editData.attendees?.map((a) => ({
@@ -130,6 +134,8 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
       next_meeting_date: null,
       next_meeting_notes: "",
       status: "borrador" as const,
+      meeting_type: "external" as const,
+      meeting_scope: "external" as const,
       signed_by: null,
       attendees: [],
       agenda_items: [],
@@ -158,6 +164,7 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
   };
 
   const buildInput = useCallback((values: any, status: MeetingStatus): CreateMeetingMinuteInput => {
+    const meetingType = values.meeting_type === "l10" ? "l10" : "external";
     return {
       title: values.title,
       date: parseAsTimezone(values.date).toISOString(),
@@ -174,6 +181,8 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
         : null,
       next_meeting_notes: values.next_meeting_notes || null,
       status,
+      meeting_type: meetingType,
+      meeting_scope: meetingType === "l10" ? "internal" : "external",
       signed_by: values.signed_by || null,
       attendees: values.attendees || [],
       agenda_items: (values.agenda_items || []).map((item: any, i: number) => ({
@@ -201,6 +210,8 @@ export function MeetingWizard({ editData, onSuccess }: MeetingWizardProps) {
           next_meeting_date: values.next_meeting_date,
           next_meeting_notes: values.next_meeting_notes,
           status: values.status,
+          meeting_type: values.meeting_type,
+          meeting_scope: values.meeting_scope,
           signed_by: values.signed_by,
           attendees: values.attendees,
           agenda_items: values.agenda_items,

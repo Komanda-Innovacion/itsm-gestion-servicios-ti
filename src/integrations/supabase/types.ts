@@ -3797,6 +3797,8 @@ export type Database = {
           end_time: string | null
           id: string
           location: string | null
+          meeting_scope: string
+          meeting_type: string
           meeting_url: string | null
           next_meeting_date: string | null
           next_meeting_notes: string | null
@@ -3818,6 +3820,8 @@ export type Database = {
           end_time?: string | null
           id?: string
           location?: string | null
+          meeting_scope?: string
+          meeting_type?: string
           meeting_url?: string | null
           next_meeting_date?: string | null
           next_meeting_notes?: string | null
@@ -3838,6 +3842,8 @@ export type Database = {
           end_time?: string | null
           id?: string
           location?: string | null
+          meeting_scope?: string
+          meeting_type?: string
           meeting_url?: string | null
           next_meeting_date?: string | null
           next_meeting_notes?: string | null

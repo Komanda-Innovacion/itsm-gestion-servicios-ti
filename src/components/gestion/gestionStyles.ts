@@ -49,7 +49,7 @@ export const GESTION_BADGE_DANGER = "border border-rose-500/20 bg-rose-500/10 te
 export const GESTION_BADGE_INFO = "border border-indigo-500/20 bg-indigo-500/10 text-indigo-300";
 
 export const GESTION_TABS_LIST =
-  "inline-flex h-9 w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400";
+  "inline-flex h-9 w-fit max-w-full items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-lg border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400";
 
 export const GESTION_TAB_TRIGGER =
   "gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white/[0.08] data-[state=active]:text-slate-50 data-[state=active]:shadow-none";

@@ -18,7 +18,7 @@ export function EosTabs() {
   return (
     <nav
       aria-label="Secciones de EOS"
-      className="inline-flex h-9 max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400"
+      className="inline-flex h-9 w-fit max-w-full items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-lg border border-white/[0.06] bg-white/[0.03] p-1 text-slate-400"
     >
       {SECCIONES.map((seccion) => {
         const active = seccion.exact

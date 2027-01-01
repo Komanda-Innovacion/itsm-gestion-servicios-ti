@@ -255,8 +255,9 @@ export default function EosRocksPage() {
           variant="outline"
           className={cn("h-5 px-2 text-[10px] font-medium", GESTION_BADGE_NEUTRAL)}
         >
-          <span className="tabular-nums">{rocks.length}</span>{" "}
-          {rocks.length === 1 ? "Roca" : "Rocas"} en {trimestre}
+          <span className="tabular-nums">
+            {rocks.length} {rocks.length === 1 ? "Roca" : "Rocas"} en {trimestre}
+          </span>
         </Badge>
       </div>
 

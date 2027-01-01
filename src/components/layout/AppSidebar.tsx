@@ -41,8 +41,6 @@ import {
   Activity,
   Sparkles,
   CreditCard,
-  AlertCircle,
-  Users,
   LifeBuoy,
   MessageSquare,
   HelpCircle,
@@ -312,7 +310,6 @@ const AppSidebar: React.FC = () => {
   const [acuerdosOpen, setAcuerdosOpen] = useState(
     location.pathname.startsWith("/gestion/acuerdos"),
   );
-  const [eosOpen, setEosOpen] = useState(location.pathname.startsWith("/gestion/eos"));
   const [reportesOpen, setReportesOpen] = useState(location.pathname.startsWith("/reportes"));
 
   const dentroDe = (prefijo: string) => {
@@ -345,7 +342,6 @@ const AppSidebar: React.FC = () => {
       setMinutasOpen(true);
     }
     if (enRuta("/gestion/acuerdos")) setAcuerdosOpen(true);
-    if (enRuta("/gestion/eos")) setEosOpen(true);
     if (enRuta("/reportes")) setReportesOpen(true);
   }, [location.pathname]);
 
@@ -640,7 +636,7 @@ const AppSidebar: React.FC = () => {
               <span className="truncate text-sm font-semibold tracking-tight text-slate-100">
                 Komanda
               </span>
-              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.98</span>
+              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V3.99</span>
             </div>
             <span className="truncate text-[11px] leading-tight text-slate-500">
               {subtituloMarca}
@@ -1072,93 +1068,19 @@ const AppSidebar: React.FC = () => {
                       </Collapsible>
                     )}
 
-                    {/* EOS group */}
+                    {/* EOS: enlace directo; la navegación interna vive en EosTabs. */}
                     {estaHabilitado("eos") && (
-                      <Collapsible open={eosOpen} onOpenChange={setEosOpen}>
-                        <SidebarMenuSub className={SUB_MENU_CLASS}>
-                          <SubGroupTrigger
-                            item={{
-                              title: "EOS",
-                              path: "/gestion/eos",
-                              icon: Target,
-                              end: true,
-                            }}
-                            open={eosOpen}
-                            onNavigate={handleNavClick}
-                            activo={grupoActivo("/gestion/eos")}
-                          />
-                        </SidebarMenuSub>
-                        <CollapsibleContent>
-                          <div className="ml-3.5">
-                            <SidebarMenuSub className={SUB_MENU_CLASS}>
-                              <SubNavItem
-                                item={{
-                                  title: "Dashboard",
-                                  path: "/gestion/eos",
-                                  icon: LayoutDashboard,
-                                  end: true,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "Scorecard",
-                                  path: "/gestion/eos/scorecard",
-                                  icon: BarChart3,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "Rocks",
-                                  path: "/gestion/eos/rocks",
-                                  icon: ClipboardList,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "Issues",
-                                  path: "/gestion/eos/issues",
-                                  icon: AlertCircle,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "L10",
-                                  path: "/gestion/eos/l10",
-                                  icon: Calendar,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "Asientos",
-                                  path: "/gestion/eos/asientos",
-                                  icon: Users,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                              <SubNavItem
-                                item={{
-                                  title: "V/TO",
-                                  path: "/gestion/eos/vto",
-                                  icon: FileText,
-                                }}
-                                pathname={location.pathname}
-                                onNavigate={handleNavClick}
-                              />
-                            </SidebarMenuSub>
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
+                      <SidebarMenuSub className={SUB_MENU_CLASS}>
+                        <SubNavItem
+                          item={{
+                            title: "EOS (Interno)",
+                            path: "/gestion/eos",
+                            icon: Target,
+                          }}
+                          pathname={location.pathname}
+                          onNavigate={handleNavClick}
+                        />
+                      </SidebarMenuSub>
                     )}
 
                     {/* Reportes de Actividad group */}

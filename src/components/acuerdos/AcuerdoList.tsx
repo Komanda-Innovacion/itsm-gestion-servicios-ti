@@ -202,7 +202,7 @@ export function AcuerdoList() {
             Acuerdos y Seguimiento
           </h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Administración y monitoreo de compromisos
+            Seguimiento de compromisos con clientes y proveedores
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

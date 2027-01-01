@@ -6,8 +6,6 @@ import type {
   MeetingMinute,
   MeetingSeries,
   MeetingTemplate,
-  MeetingAttendee,
-  MeetingAgendaItem,
   MeetingActionItem,
   MeetingMinutesFilters,
   CreateMeetingMinuteInput,
@@ -34,7 +32,7 @@ async function fetchProfiles() {
   return data || [];
 }
 
-async function fetchMinutesBaseQuery() {
+function fetchMinutesBaseQuery() {
   return supabase
     .from("meeting_minutes")
     .select(`
@@ -80,6 +78,12 @@ export const meetingMinutesService = {
     if (filters?.date_to) {
       query = query.lte("date", filters.date_to);
     }
+    if (filters?.meeting_type) {
+      query = query.eq("meeting_type", filters.meeting_type as string);
+    }
+    if (filters?.meeting_scope) {
+      query = query.eq("meeting_scope", filters.meeting_scope as string);
+    }
 
     const { data, error, count } = await query
       .order("date", { ascending: false })
@@ -108,10 +112,37 @@ export const meetingMinutesService = {
     if (filters?.date_to) {
       query = query.lte("date", filters.date_to);
     }
+    if (filters?.meeting_type) {
+      query = query.eq("meeting_type", filters.meeting_type as string);
+    }
+    if (filters?.meeting_scope) {
+      query = query.eq("meeting_scope", filters.meeting_scope as string);
+    }
 
     const { data, error } = await query;
     if (error) throw error;
     return data || [];
+  },
+
+  /** Reuniones internas L10 de Komanda exclusivamente (dominio EOS). */
+  async fetchInternalL10(): Promise<MeetingMinute[]> {
+    const { data, error } = await supabase
+      .from("meeting_minutes")
+      .select(`
+        *,
+        creator:profiles!meeting_minutes_created_by_fkey(id, full_name),
+        signer:profiles!meeting_minutes_signed_by_fkey(id, full_name),
+        series:meeting_series(*),
+        template:meeting_templates(*)
+      `)
+      .eq("meeting_type", "l10")
+      .eq("meeting_scope", "internal")
+      .order("date", { ascending: false });
+
+    if (error) throw error;
+    return ((data ?? []) as MeetingMinute[]).filter(
+      (minuta) => minuta.meeting_type === "l10" && minuta.meeting_scope === "internal",
+    );
   },
 
   async fetchById(id: string): Promise<MeetingMinute | null> {
@@ -183,11 +214,15 @@ export const meetingMinutesService = {
     if (!user) throw new Error("Usuario no autenticado");
 
     const { attendees, agenda_items, action_items, ...minuteData } = input;
+    const meetingType = minuteData.meeting_type === "l10" ? "l10" : "external";
+    const meetingScope = meetingType === "l10" ? "internal" : "external";
 
     const { data: minute, error: minuteError } = await supabase
       .from("meeting_minutes")
       .insert({
         ...minuteData,
+        meeting_type: meetingType,
+        meeting_scope: meetingScope,
         status: minuteData.status || "borrador",
         created_by: user.id,
       })
@@ -269,6 +304,11 @@ export const meetingMinutesService = {
   async update(id: string, input: UpdateMeetingMinuteInput): Promise<void> {
     console.log("📝 Update meeting - action_items received:", input.action_items);
     const { attendees, agenda_items, action_items, ...minuteData } = input;
+    if (minuteData.meeting_type !== undefined || minuteData.meeting_scope !== undefined) {
+      const meetingType = minuteData.meeting_type === "l10" ? "l10" : "external";
+      minuteData.meeting_type = meetingType;
+      minuteData.meeting_scope = meetingType === "l10" ? "internal" : "external";
+    }
 
     // 1. Update meeting_minutes and delete existing attendees/agenda_items in parallel (independent)
     const tasks: Promise<unknown>[] = [];
