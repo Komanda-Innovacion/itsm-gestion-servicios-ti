@@ -65,8 +65,8 @@ export const PLAYGROUND_SUGGESTED_QUESTIONS: PlaygroundSuggestedQuestion[] = [
     habilitada: true,
   },
   {
-    texto: "¿Cuántos tickets están vencidos según su antigüedad?",
-    descripcion: "Tickets sin cerrar por prioridad y días",
+    texto: "¿Cuál es el tiempo promedio y mediana de resolución en los últimos 30 días?",
+    descripcion: "Métricas de cierre y desempeño",
     habilitada: true,
   },
   {
