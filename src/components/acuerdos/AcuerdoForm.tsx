@@ -32,6 +32,7 @@ import { acuerdoService } from "@/services/acuerdoService";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import type { Acuerdo } from "@/types/acuerdos";
+import { cn } from "@/lib/utils";
 import {
   prepareOptimistic,
   prependListItem,
@@ -40,6 +41,22 @@ import {
   updateItemQuery,
   updateListItem,
 } from "@/lib/optimisticUpdate";
+import {
+  GESTION_BUTTON_OUTLINE,
+  GESTION_BUTTON_PRIMARY,
+  GESTION_DIALOG_BODY,
+  GESTION_DIALOG_CONTENT,
+  GESTION_DIALOG_DESCRIPTION,
+  GESTION_DIALOG_FOOTER,
+  GESTION_DIALOG_HEADER,
+  GESTION_DIALOG_TITLE,
+  GESTION_INPUT,
+  GESTION_LABEL,
+  GESTION_SELECT_CONTENT,
+  GESTION_SELECT_ITEM,
+  GESTION_SELECT_TRIGGER,
+  GESTION_TEXTAREA,
+} from "@/components/gestion/gestionStyles";
 
 const ACUERDOS_QUERY_KEY = ["acuerdos"];
 
@@ -189,55 +206,64 @@ export function AcuerdoForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{editId ? "Editar Acuerdo" : "Nuevo Acuerdo"}</DialogTitle>
-          <DialogDescription>
-            Complete los campos para {editId ? "actualizar el" : "crear un nuevo"} acuerdo
+      <DialogContent className={cn(GESTION_DIALOG_CONTENT, "sm:max-w-2xl")}>
+        <DialogHeader className={GESTION_DIALOG_HEADER}>
+          <DialogTitle className={GESTION_DIALOG_TITLE}>
+            {editId ? "Editar acuerdo" : "Nuevo acuerdo"}
+          </DialogTitle>
+          <DialogDescription className={GESTION_DIALOG_DESCRIPTION}>
+            {editId
+              ? "Actualiza los datos y el seguimiento del compromiso."
+              : "Registra el compromiso, responsable y fecha límite."}
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="titulo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Título *</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Título del acuerdo" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+            <div className={cn(GESTION_DIALOG_BODY, "grid gap-3 sm:grid-cols-2")}>
+              <FormField
+                control={form.control}
+                name="titulo"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Título *</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Título del acuerdo"
+                        className={GESTION_INPUT}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="descripcion"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Descripción</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      value={field.value || ""}
-                      placeholder="Descripción del acuerdo"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="descripcion"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Descripción</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value || ""}
+                        placeholder="Descripción del acuerdo"
+                        className={cn(GESTION_TEXTAREA, "min-h-[72px]")}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="responsable_principal"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Responsable</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Responsable</FormLabel>
                     <Select
                       onValueChange={(v) => {
                         field.onChange(v === "__guest__" ? null : v);
@@ -250,17 +276,19 @@ export function AcuerdoForm({
                       }
                     >
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue placeholder="Seleccionar" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
                         {profiles.map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
+                          <SelectItem key={p.id} value={p.id} className={GESTION_SELECT_ITEM}>
                             {p.full_name || "Sin nombre"}
                           </SelectItem>
                         ))}
-                        <SelectItem value="__guest__">+ Invitado (sin cuenta)</SelectItem>
+                        <SelectItem value="__guest__" className={GESTION_SELECT_ITEM}>
+                          + Invitado (sin cuenta)
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     {form.watch("guest_responsable") || field.value === "__guest__" ? (
@@ -275,6 +303,7 @@ export function AcuerdoForm({
                                 value={gf.value || ""}
                                 onChange={(e) => gf.onChange(e.target.value || null)}
                                 placeholder="Nombre del invitado"
+                                className={GESTION_INPUT}
                               />
                             </FormControl>
                             <FormMessage />
@@ -292,38 +321,45 @@ export function AcuerdoForm({
                 name="area"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Área</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Área</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         value={field.value || ""}
                         placeholder="Ej: Sistemas, RH, etc."
+                        className={GESTION_INPUT}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="prioridad"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prioridad</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Prioridad</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="baja">Baja</SelectItem>
-                        <SelectItem value="media">Media</SelectItem>
-                        <SelectItem value="alta">Alta</SelectItem>
-                        <SelectItem value="critica">Crítica</SelectItem>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
+                        <SelectItem value="baja" className={GESTION_SELECT_ITEM}>
+                          Baja
+                        </SelectItem>
+                        <SelectItem value="media" className={GESTION_SELECT_ITEM}>
+                          Media
+                        </SelectItem>
+                        <SelectItem value="alta" className={GESTION_SELECT_ITEM}>
+                          Alta
+                        </SelectItem>
+                        <SelectItem value="critica" className={GESTION_SELECT_ITEM}>
+                          Crítica
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -336,38 +372,55 @@ export function AcuerdoForm({
                 name="origen"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Origen</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Origen</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className={GESTION_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="minuta">Minuta</SelectItem>
-                        <SelectItem value="proyecto">Proyecto</SelectItem>
-                        <SelectItem value="direccion">Dirección</SelectItem>
-                        <SelectItem value="proveedor">Proveedor</SelectItem>
-                        <SelectItem value="help_desk">Help Desk</SelectItem>
-                        <SelectItem value="compra">Compra</SelectItem>
-                        <SelectItem value="otro">Otro</SelectItem>
+                      <SelectContent className={GESTION_SELECT_CONTENT}>
+                        <SelectItem value="minuta" className={GESTION_SELECT_ITEM}>
+                          Minuta
+                        </SelectItem>
+                        <SelectItem value="proyecto" className={GESTION_SELECT_ITEM}>
+                          Proyecto
+                        </SelectItem>
+                        <SelectItem value="direccion" className={GESTION_SELECT_ITEM}>
+                          Dirección
+                        </SelectItem>
+                        <SelectItem value="proveedor" className={GESTION_SELECT_ITEM}>
+                          Proveedor
+                        </SelectItem>
+                        <SelectItem value="help_desk" className={GESTION_SELECT_ITEM}>
+                          Help Desk
+                        </SelectItem>
+                        <SelectItem value="compra" className={GESTION_SELECT_ITEM}>
+                          Compra
+                        </SelectItem>
+                        <SelectItem value="otro" className={GESTION_SELECT_ITEM}>
+                          Otro
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="fecha_compromiso"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Fecha Compromiso</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Fecha compromiso</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} value={field.value || ""} />
+                      <Input
+                        type="date"
+                        {...field}
+                        value={field.value || ""}
+                        className={cn(GESTION_INPUT, "tabular-nums")}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -379,12 +432,32 @@ export function AcuerdoForm({
                 name="proyecto"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Proyecto</FormLabel>
+                    <FormLabel className={GESTION_LABEL}>Proyecto</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         value={field.value || ""}
                         placeholder="Nombre del proyecto"
+                        className={GESTION_INPUT}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="observaciones"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={GESTION_LABEL}>Observaciones</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        value={field.value || ""}
+                        placeholder="Observaciones adicionales"
+                        className={cn(GESTION_TEXTAREA, "min-h-[64px]")}
                       />
                     </FormControl>
                     <FormMessage />
@@ -393,30 +466,23 @@ export function AcuerdoForm({
               />
             </div>
 
-            <FormField
-              control={form.control}
-              name="observaciones"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Observaciones</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      value={field.value || ""}
-                      placeholder="Observaciones adicionales"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <div className={cn(GESTION_DIALOG_FOOTER, "flex gap-2")}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+                className={GESTION_BUTTON_OUTLINE}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isPending}
+                className={cn(GESTION_BUTTON_PRIMARY, "gap-1.5")}
+              >
+                {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {editId ? "Actualizar" : "Crear Acuerdo"}
               </Button>
             </div>

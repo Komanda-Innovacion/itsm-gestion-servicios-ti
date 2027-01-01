@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { AcuerdoForm } from "@/components/acuerdos/AcuerdoForm";
 import { useState } from "react";
+import { GESTION_SURFACE } from "@/components/gestion/gestionStyles";
 
 interface LocationState {
   origen?: string;
@@ -28,12 +29,12 @@ export default function AcuerdosNewPage() {
     : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className={GESTION_SURFACE}>
       <div>
-        <h1 className="type-page-title">Nuevo Acuerdo</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-50">Nuevo Acuerdo</h1>
+        <p className="mt-0.5 text-xs text-slate-400">
           {state?.origen === "minuta"
-            ? "Generar acuerdo desde minuta — el origen se registrará automáticamente"
+            ? "Acuerdo vinculado a una minuta de origen"
             : "Registrar un nuevo compromiso"}
         </p>
       </div>

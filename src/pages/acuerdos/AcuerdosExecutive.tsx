@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
 import { acuerdoService } from "@/services/acuerdoService";
-import { ACUERDO_PRIORIDAD_CONFIG, ACUERDO_ESTADO_CONFIG } from "@/types/acuerdos";
+import { ACUERDO_PRIORIDAD_CONFIG } from "@/types/acuerdos";
 import {
   BarChart,
   Bar,
@@ -16,18 +17,47 @@ import {
   Line,
   Legend,
 } from "recharts";
+import { cn } from "@/lib/utils";
+import {
+  GESTION_BADGE_DANGER,
+  GESTION_BADGE_INFO,
+  GESTION_BADGE_NEUTRAL,
+  GESTION_BADGE_SUCCESS,
+  GESTION_BADGE_WARNING,
+  GESTION_BUTTON_OUTLINE,
+  GESTION_CARD,
+  GESTION_EMPTY,
+  GESTION_SURFACE,
+} from "@/components/gestion/gestionStyles";
 
 const PRIORIDAD_COLORS: Record<string, string> = {
   baja: "#22c55e",
-  media: "#f59e0b",
-  alta: "#ef4444",
-  critica: "#dc2626",
+  media: "#6366f1",
+  alta: "#f59e0b",
+  critica: "#ef4444",
 };
 
-const CHART_COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
+const PRIORIDAD_CLASS: Record<string, string> = {
+  baja: GESTION_BADGE_NEUTRAL,
+  media: GESTION_BADGE_INFO,
+  alta: GESTION_BADGE_WARNING,
+  critica: GESTION_BADGE_DANGER,
+};
+
+const CHART_AXIS = { fontSize: 11, fill: "#94a3b8" };
+const CHART_GRID = "rgba(255,255,255,0.06)";
+const TOOLTIP_STYLE = {
+  backgroundColor: "#171C2A",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: 12,
+  color: "#f1f5f9",
+  fontSize: 12,
+};
+const CARD_HEADER = "border-b border-white/[0.06] px-4 py-3";
+const CARD_TITLE = "text-xs font-medium text-slate-300";
 
 export default function AcuerdosExecutivePage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["acuerdos-dashboard"],
     queryFn: () => acuerdoService.getDashboardData(),
     refetchInterval: 30000,
@@ -35,176 +65,206 @@ export default function AcuerdosExecutivePage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-64" />
+      <div className={cn(GESTION_SURFACE, "space-y-4")}>
+        <Skeleton className="h-8 w-64 bg-white/[0.04]" />
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24 rounded-2xl bg-white/[0.04]" />
+          ))}
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardContent className="p-4">
-              <Skeleton className="h-[300px] w-full" />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <Skeleton className="h-[300px] w-full" />
-            </CardContent>
-          </Card>
+          {[1, 2].map((i) => (
+            <Skeleton key={i} className="h-[300px] rounded-2xl bg-white/[0.04]" />
+          ))}
         </div>
       </div>
     );
   }
 
   if (!data) {
-    return <div className="text-center py-12 text-muted-foreground">Error al cargar datos</div>;
+    return (
+      <div className={GESTION_SURFACE}>
+        <div className={GESTION_EMPTY}>
+          <p className="text-sm text-slate-400">Error al cargar datos</p>
+        </div>
+      </div>
+    );
   }
 
+  const kpis = [
+    {
+      label: "Vencidos",
+      value: data.vencidos,
+      dot: "bg-rose-400",
+      text: "text-rose-300",
+    },
+    {
+      label: "Próximos a vencer",
+      value: data.proximos_vencer,
+      dot: "bg-amber-400",
+      text: "text-amber-300",
+    },
+    {
+      label: "Pendientes",
+      value: data.pendientes,
+      dot: "bg-slate-400",
+      text: "text-slate-200",
+    },
+    {
+      label: "Completados",
+      value: data.completados,
+      dot: "bg-emerald-400",
+      text: "text-emerald-300",
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="type-page-title">Seguimiento Ejecutivo</h1>
-        <p className="text-muted-foreground">
-          Vista global para dirección - indicadores de cumplimiento
-        </p>
+    <div className={GESTION_SURFACE}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">
+            Seguimiento Ejecutivo
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-400">
+            Vista global para dirección · indicadores de cumplimiento
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          disabled={isFetching}
+          className={cn(GESTION_BUTTON_OUTLINE, "gap-1.5")}
+        >
+          <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+          Actualizar
+        </Button>
       </div>
 
-      {/* Resumen ejecutivo */}
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
-        <Card className="border-l-4 border-l-red-500">
-          <CardContent className="p-4">
-            <p className="type-meta">Vencidos</p>
-            <p className="text-3xl font-bold text-red-500 tabular-nums">{data.vencidos}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-l-4 border-l-orange-500">
-          <CardContent className="p-4">
-            <p className="type-meta">Próximos a vencer</p>
-            <p className="text-3xl font-bold text-orange-500 tabular-nums">{data.proximos_vencer}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-l-4 border-l-yellow-500">
-          <CardContent className="p-4">
-            <p className="type-meta">Pendientes</p>
-            <p className="text-3xl font-bold text-yellow-500 tabular-nums">{data.pendientes}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-l-4 border-l-green-500">
-          <CardContent className="p-4">
-            <p className="type-meta">Completados</p>
-            <p className="text-3xl font-bold text-green-500 tabular-nums">{data.completados}</p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {kpis.map((kpi) => (
+          <div key={kpi.label} className={cn(GESTION_CARD, "p-4")}>
+            <div className="flex items-center gap-1.5">
+              <span className={cn("h-1.5 w-1.5 rounded-full", kpi.dot)} />
+              <p className="text-[11px] font-medium text-slate-400">{kpi.label}</p>
+            </div>
+            <p className={cn("mt-2 text-3xl font-semibold tracking-tight tabular-nums", kpi.text)}>
+              {kpi.value}
+            </p>
+          </div>
+        ))}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Pendientes por área */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Pendientes por Área</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Pendientes por área</h2>
+          </div>
+          <div className="p-3">
+            <ResponsiveContainer width="100%" height={290}>
               <BarChart data={data.por_area}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="area" tick={{ fontSize: 11 }} />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="count" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
+                <XAxis dataKey="area" tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <YAxis tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                />
+                <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Cumplimiento mensual */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Cumplimiento Mensual</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Cumplimiento mensual</h2>
+          </div>
+          <div className="p-3">
+            <ResponsiveContainer width="100%" height={290}>
               <LineChart data={data.cumplimiento_mensual}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
+                <XAxis dataKey="mes" tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <YAxis tick={CHART_AXIS} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend wrapperStyle={{ fontSize: 11, color: "#94a3b8" }} />
                 <Line
                   type="monotone"
                   dataKey="total"
-                  stroke="#e5e7eb"
+                  stroke="#64748b"
                   name="Total"
                   strokeWidth={2}
+                  dot={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="completados"
-                  stroke="#22c55e"
+                  stroke="#818cf8"
                   name="Completados"
                   strokeWidth={2}
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Top responsables */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Top Responsables</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {data.top_responsables.map((r, idx) => {
-                const pct = r.total > 0 ? Math.round((r.completados / r.total) * 100) : 0;
-                return (
-                  <div key={r.user_id}>
-                    <div className="flex items-center justify-between text-sm mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground w-5">{idx + 1}</span>
-                        <span className="font-medium">{r.nombre}</span>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {r.completados}/{r.total} ({pct}%)
-                      </span>
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Top responsables</h2>
+          </div>
+          <div className="space-y-3.5 p-4">
+            {data.top_responsables.map((r, idx) => {
+              const pct = r.total > 0 ? Math.round((r.completados / r.total) * 100) : 0;
+              return (
+                <div key={r.user_id}>
+                  <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="w-4 text-slate-500 tabular-nums">{idx + 1}.</span>
+                      <span className="truncate text-slate-200">{r.nombre}</span>
                     </div>
-                    <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-green-500 rounded-full"
-                        style={{ width: `${Math.min(pct, 100)}%` }}
-                      />
-                    </div>
+                    <span className="shrink-0 text-slate-400 tabular-nums">
+                      {r.completados}/{r.total} ({pct}%)
+                    </span>
                   </div>
-                );
-              })}
-              {data.top_responsables.length === 0 && (
-                <p className="type-meta text-center py-4">Sin datos</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-indigo-500"
+                      style={{ width: `${Math.min(pct, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            {data.top_responsables.length === 0 && (
+              <p className="py-4 text-center text-xs text-slate-500">Sin datos</p>
+            )}
+          </div>
+        </div>
 
-        {/* Acuerdos por prioridad */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Acuerdos por Prioridad</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {data.por_prioridad
-                .filter((e) => e.count > 0)
-                .map((entry) => (
-                  <div key={entry.prioridad} className="flex items-center justify-between">
+        <div className={GESTION_CARD}>
+          <div className={CARD_HEADER}>
+            <h2 className={CARD_TITLE}>Acuerdos por prioridad</h2>
+          </div>
+          <div className="space-y-3 p-4">
+            {data.por_prioridad
+              .filter((e) => e.count > 0)
+              .map((entry) => {
+                const cfg =
+                  ACUERDO_PRIORIDAD_CONFIG[entry.prioridad as keyof typeof ACUERDO_PRIORIDAD_CONFIG];
+                return (
+                  <div key={entry.prioridad} className="flex items-center justify-between gap-3">
                     <Badge
-                      variant={
-                        ACUERDO_PRIORIDAD_CONFIG[
-                          entry.prioridad as keyof typeof ACUERDO_PRIORIDAD_CONFIG
-                        ]?.variant as any
-                      }
+                      variant="outline"
+                      className={cn(
+                        "h-5 px-2 text-[10px] font-medium",
+                        PRIORIDAD_CLASS[entry.prioridad] || GESTION_BADGE_NEUTRAL,
+                      )}
                     >
-                      {ACUERDO_PRIORIDAD_CONFIG[
-                        entry.prioridad as keyof typeof ACUERDO_PRIORIDAD_CONFIG
-                      ]?.label || entry.prioridad}
+                      {cfg?.label || entry.prioridad}
                     </Badge>
                     <div className="flex items-center gap-2">
-                      <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
+                      <div className="h-1.5 w-32 overflow-hidden rounded-full bg-white/[0.06]">
                         <div
                           className="h-full rounded-full"
                           style={{
@@ -213,34 +273,46 @@ export default function AcuerdosExecutivePage() {
                           }}
                         />
                       </div>
-                      <span className="text-sm font-medium w-8 text-right">{entry.count}</span>
+                      <span className="w-7 text-right text-xs font-medium text-slate-200 tabular-nums">
+                        {entry.count}
+                      </span>
                     </div>
                   </div>
-                ))}
-            </div>
-          </CardContent>
-        </Card>
+                );
+              })}
+            {data.por_prioridad.filter((e) => e.count > 0).length === 0 && (
+              <p className="py-4 text-center text-xs text-slate-500">Sin datos</p>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Tendencia de acuerdos */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Tendencia de Acuerdos</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={250}>
+      <div className={GESTION_CARD}>
+        <div className={CARD_HEADER}>
+          <h2 className={CARD_TITLE}>Tendencia de acuerdos</h2>
+        </div>
+        <div className="p-3">
+          <ResponsiveContainer width="100%" height={240}>
             <BarChart data={data.cumplimiento_mensual}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="mes" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="total" fill="#e5e7eb" name="Creados" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="completados" fill="#22c55e" name="Completados" radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
+              <XAxis dataKey="mes" tick={CHART_AXIS} axisLine={false} tickLine={false} />
+              <YAxis tick={CHART_AXIS} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                cursor={{ fill: "rgba(255,255,255,0.04)" }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11, color: "#94a3b8" }} />
+              <Bar dataKey="total" fill="#334155" name="Creados" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="completados"
+                fill="#6366f1"
+                name="Completados"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
