@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Building, Globe, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { Plus, Pencil, Trash2, Building, Search, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,6 +69,7 @@ export function BranchesManagement() {
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
   const [deletingBranch, setDeletingBranch] = useState<Branch | null>(null);
   const [filterAccountId, setFilterAccountId] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState({
     account_id: "",
     name: "",
@@ -91,9 +92,14 @@ export function BranchesManagement() {
     staleTime: 3600000,
   });
 
-  const filteredBranches = filterAccountId === "all"
-    ? branches
-    : branches?.filter((b) => b.account_id === filterAccountId);
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const filteredBranches = (branches ?? []).filter((branch) => {
+    if (filterAccountId !== "all" && branch.account_id !== filterAccountId) return false;
+    if (!normalizedSearch) return true;
+    return [branch.name, branch.address, branch.timezone, branch.phone, branch.email, branch.notes]
+      .filter(Boolean)
+      .some((value) => value!.toLowerCase().includes(normalizedSearch));
+  });
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -189,9 +195,19 @@ export function BranchesManagement() {
           <Building className="h-5 w-5 text-indigo-400" />
           <h3 className="type-section-title">Sucursales / unidades de negocio</h3>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-[220px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Buscar sucursal..."
+              className="h-9 rounded-lg border-white/[0.08] bg-white/[0.03] pl-9 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
+              aria-label="Buscar sucursal"
+            />
+          </div>
           <Select value={filterAccountId} onValueChange={setFilterAccountId}>
-            <SelectTrigger className="w-full sm:w-[200px]">
+            <SelectTrigger className="h-9 w-full sm:w-[200px]">
               <SelectValue placeholder="Filtrar por cuenta..." />
             </SelectTrigger>
             <SelectContent className="ki-portal rounded-xl border border-white/10 bg-[#171C2A] text-slate-100 shadow-2xl shadow-black/60">
@@ -213,44 +229,64 @@ export function BranchesManagement() {
         </div>
       </div>
 
-      <div className="rounded-md border overflow-x-auto">
-        <Table>
+      <div className="rounded-md border overflow-hidden">
+        <Table className="w-full table-fixed text-xs">
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[150px]">Sucursal</TableHead>
-              <TableHead className="hidden md:table-cell min-w-[150px]">Cuenta</TableHead>
-              <TableHead className="hidden lg:table-cell min-w-[130px]">Zona Horaria</TableHead>
-              <TableHead className="min-w-[140px]">Estado Operativo</TableHead>
-              <TableHead className="hidden xl:table-cell">Dirección</TableHead>
-              <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
+              <TableHead className="w-[17%] whitespace-nowrap px-2 py-2">Sucursal</TableHead>
+              <TableHead className="hidden w-[15%] whitespace-nowrap px-2 py-2 md:table-cell">Cuenta</TableHead>
+              <TableHead className="hidden w-[21%] whitespace-nowrap px-2 py-2 lg:table-cell">Zona Horaria</TableHead>
+              <TableHead className="w-[18%] whitespace-nowrap px-2 py-2">Estado Operativo</TableHead>
+              <TableHead className="hidden w-[15%] px-2 py-2 xl:table-cell">Dirección</TableHead>
+              <TableHead className="w-[14%] whitespace-nowrap px-2 py-2 text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredBranches?.map((branch) => {
+            {filteredBranches.map((branch) => {
               const statusConfig = OPERATIONAL_STATUS_CONFIG[branch.operational_status] || OPERATIONAL_STATUS_CONFIG.implementation;
               return (
                 <TableRow key={branch.id}>
-                  <TableCell className="font-medium">{branch.name}</TableCell>
-                  <TableCell className="hidden md:table-cell text-muted-foreground">
+                  <TableCell className="truncate px-2 py-2 font-medium" title={branch.name}>
+                    {branch.name}
+                  </TableCell>
+                  <TableCell
+                    className="hidden truncate px-2 py-2 text-muted-foreground md:table-cell"
+                    title={getAccountName(branch.account_id)}
+                  >
                     {getAccountName(branch.account_id)}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell font-mono text-sm">
+                  <TableCell className="hidden whitespace-nowrap px-2 py-2 font-mono text-[11px] lg:table-cell">
                     {branch.timezone}
                   </TableCell>
-                  <TableCell>
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bgColor} ${statusConfig.color}`}>
+                  <TableCell className="whitespace-nowrap px-2 py-2">
+                    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium ${statusConfig.bgColor} ${statusConfig.color}`}>
                       {statusConfig.icon}
                       {statusConfig.label}
                     </span>
                   </TableCell>
-                  <TableCell className="hidden xl:table-cell text-muted-foreground text-sm">
+                  <TableCell
+                    className="hidden max-w-[220px] truncate px-2 py-2 text-muted-foreground xl:table-cell"
+                    title={branch.address || undefined}
+                  >
                     {branch.address || "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => handleOpenDialog(branch)}>
+                  <TableCell className="whitespace-nowrap px-2 py-2 text-right">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 px-0"
+                      onClick={() => handleOpenDialog(branch)}
+                      aria-label={`Editar sucursal ${branch.name}`}
+                    >
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(branch)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 px-0"
+                      onClick={() => handleDelete(branch)}
+                      aria-label={`Eliminar sucursal ${branch.name}`}
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
@@ -261,14 +297,18 @@ export function BranchesManagement() {
         </Table>
       </div>
 
-      {filteredBranches?.length === 0 && (
+      {filteredBranches.length === 0 && (
         <div className="p-12 text-center">
           <Building className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h4 className="mt-3 font-medium">No hay sucursales registradas</h4>
+          <h4 className="mt-3 font-medium">
+            {normalizedSearch ? "Sin resultados para tu búsqueda" : "No hay sucursales registradas"}
+          </h4>
           <p className="type-meta mt-1">
-            {filterAccountId === "all"
-              ? "Crea la primera sucursal para empezar a gestionar pólizas"
-              : "Esta cuenta no tiene sucursales aún"}
+            {normalizedSearch
+              ? `No se encontraron sucursales que coincidan con “${searchTerm.trim()}”.`
+              : filterAccountId === "all"
+                ? "Crea la primera sucursal para empezar a gestionar pólizas"
+                : "Esta cuenta no tiene sucursales aún"}
           </p>
         </div>
       )}
