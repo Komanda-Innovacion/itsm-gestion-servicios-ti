@@ -132,8 +132,9 @@ async function manejarAiChat(req: Request): Promise<Response> {
     });
 
     if (searchErr) {
+      // El detalle técnico solo queda en los logs del servidor.
       console.error("Search RPC error:", searchErr);
-      throw new Error(`Search error: ${searchErr.message}`);
+      throw new Error("No se pudo consultar la base de conocimiento.");
     }
 
     // 3b. Buscar tickets relacionados (búsqueda full-text)
@@ -375,11 +376,12 @@ async function manejarAiChat(req: Request): Promise<Response> {
       },
     });
   } catch (error) {
+    // El detalle técnico (permisos, proveedor, SQL, etc.) solo se registra en
+    // el servidor; el cliente recibe un mensaje amigable.
     console.error("Error:", error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(
       JSON.stringify({
-        error: errorMessage,
+        error: "No se pudo procesar la consulta del asistente en este momento.",
         respuesta:
           "No encontré suficiente información en la Base de Conocimiento ni en los tickets de soporte.",
         hay_contexto: false,

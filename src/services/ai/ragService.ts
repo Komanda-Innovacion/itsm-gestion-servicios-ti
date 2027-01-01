@@ -11,6 +11,9 @@ interface PayloadChat {
   }>;
 }
 
+const MENSAJE_ERROR_ASISTENTE =
+  "No se pudo consultar la base de conocimiento en este momento. Intenta nuevamente en unos minutos.";
+
 function extraerTexto(payload: PayloadChat): string {
   if (typeof payload.respuesta === "string") return payload.respuesta;
 
@@ -28,9 +31,9 @@ function manejarPayload(
 
   const datos = payload as PayloadChat;
   if (typeof datos.error === "string" && datos.error.trim()) {
-    const mensaje = datos.error.trim();
-    console.error("ai-chat:", mensaje);
-    avisar(mensaje);
+    // El detalle técnico solo va a consola; la UI recibe un mensaje amigable.
+    console.error("ai-chat:", datos.error.trim());
+    avisar(MENSAJE_ERROR_ASISTENTE);
   }
 
   const texto = extraerTexto(datos);
@@ -69,19 +72,20 @@ export const ragService = {
 
     if (!response.ok) {
       const texto = await response.text();
-      let mensaje = `No se pudo contactar con el asistente (HTTP ${response.status}).`;
+      let detalleTecnico = `HTTP ${response.status}`;
       try {
         const data = JSON.parse(texto) as PayloadChat;
-        if (typeof data.error === "string" && data.error.trim()) mensaje = data.error.trim();
-        else if (typeof data.respuesta === "string" && data.respuesta.trim()) {
-          mensaje = data.respuesta.trim();
+        if (typeof data.error === "string" && data.error.trim()) {
+          detalleTecnico = data.error.trim();
+        } else if (typeof data.respuesta === "string" && data.respuesta.trim()) {
+          detalleTecnico = data.respuesta.trim();
         }
       } catch {
-        // Respuesta no JSON: no se muestra el cuerpo crudo al usuario.
+        // Respuesta no JSON: el cuerpo crudo no se muestra al usuario.
       }
-      console.error("ai-chat HTTP error:", response.status, mensaje);
-      avisar(mensaje);
-      throw new Error(mensaje);
+      console.error("ai-chat HTTP error:", response.status, detalleTecnico);
+      avisar(MENSAJE_ERROR_ASISTENTE);
+      throw new Error(MENSAJE_ERROR_ASISTENTE);
     }
 
     if (!response.body) return null;
