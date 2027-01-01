@@ -342,9 +342,6 @@ export function obtenerUbicacionRuta(
   if (ruta === "/gestion/acuerdos/dashboard") {
     return construirUbicacion(crear(GESTION, ACUERDOS, "Dashboard"));
   }
-  if (ruta === "/gestion/acuerdos/ejecutivo") {
-    return construirUbicacion(crear(GESTION, ACUERDOS, "Seguimiento Ejecutivo"));
-  }
   if (ruta === "/gestion/acuerdos/cumplimiento-minutas") {
     return construirUbicacion(crear(GESTION, ACUERDOS, "Cumplimiento x Minuta"));
   }

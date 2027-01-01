@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -65,7 +65,6 @@ const AcuerdosList = lazy(() => import("./pages/acuerdos/AcuerdosList"));
 const AcuerdosDetail = lazy(() => import("./pages/acuerdos/AcuerdosDetail"));
 const AcuerdosNew = lazy(() => import("./pages/acuerdos/AcuerdosNew"));
 const AcuerdosEdit = lazy(() => import("./pages/acuerdos/AcuerdosEdit"));
-const AcuerdosExecutive = lazy(() => import("./pages/acuerdos/AcuerdosExecutive"));
 const AcuerdosCumplimientoMinutas = lazy(
   () => import("./pages/acuerdos/AcuerdosCumplimientoMinutas"),
 );
@@ -199,7 +198,10 @@ const App = () => {
                       <Route path="/gestion/acuerdos/:id" element={<AcuerdosDetail />} />
                       <Route path="/gestion/acuerdos/:id/editar" element={<AcuerdosEdit />} />
                       <Route path="/gestion/acuerdos/dashboard" element={<AcuerdosDashboard />} />
-                      <Route path="/gestion/acuerdos/ejecutivo" element={<AcuerdosExecutive />} />
+                      <Route
+                        path="/gestion/acuerdos/ejecutivo"
+                        element={<Navigate to="/gestion/acuerdos/dashboard" replace />}
+                      />
                       <Route
                         path="/gestion/acuerdos/cumplimiento-minutas"
                         element={<AcuerdosCumplimientoMinutas />}
