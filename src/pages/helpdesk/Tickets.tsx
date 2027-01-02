@@ -206,29 +206,29 @@ export default function Tickets() {
       label: "Total",
       value: stats.total,
       icon: Ticket,
-      color: "text-primary",
-      bgColor: "bg-primary/10",
+      color: "text-indigo-400",
+      bgColor: "bg-indigo-500/10",
     },
     {
       label: "Nuevos",
       value: stats.nuevos,
       icon: Clock,
-      color: "text-blue-500",
+      color: "text-blue-400",
       bgColor: "bg-blue-500/10",
     },
     {
       label: "En Proceso",
       value: stats.abiertos,
       icon: AlertCircle,
-      color: "text-amber-500",
+      color: "text-amber-400",
       bgColor: "bg-amber-500/10",
     },
     {
       label: "Cerrados",
       value: stats.cerrados,
       icon: CheckCircle2,
-      color: "text-green-500",
-      bgColor: "bg-green-500/10",
+      color: "text-emerald-400",
+      bgColor: "bg-emerald-500/10",
     },
   ];
 
@@ -237,24 +237,19 @@ export default function Tickets() {
       className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-3 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:space-y-4 md:p-6"
       aria-label="Tickets de soporte"
     >
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="type-page-title">Tickets de soporte</h1>
-          <p className="type-meta mt-1">
-            Gestiona y da seguimiento a las solicitudes de soporte
-          </p>
-        </div>
-
-        {/* Móvil: primario + menú compacto de acciones secundarias */}
-        <div className="flex items-center gap-2 sm:hidden">
+      {/* Móvil: cabecera compacta en una sola fila */}
+      <div className="flex items-center justify-between gap-3 md:hidden">
+        <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-slate-50">
+          Tickets
+        </h1>
+        <div className="flex shrink-0 items-center gap-2">
           {canEdit && (
             <Button
               onClick={() => setIsCreateDialogOpen(true)}
-              className="min-w-0 flex-1 gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
+              className="h-9 gap-1.5 bg-indigo-600 px-3 text-xs text-white hover:bg-indigo-500"
             >
-              <Plus className="h-4 w-4" />
-              Nuevo Ticket
+              <Plus className="h-3.5 w-3.5" />
+              Nuevo
             </Button>
           )}
           <DropdownMenu>
@@ -264,21 +259,21 @@ export default function Tickets() {
                 variant="outline"
                 size="icon"
                 aria-label="Más acciones de tickets"
-                className="shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
+                className="h-9 w-9 shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="ki-portal w-52 rounded-xl border border-white/10 bg-[#131722] p-1.5 text-slate-100 shadow-2xl shadow-black/80"
+              className="ki-portal w-52 rounded-xl border border-white/10 bg-[#131722] p-1.5 text-slate-200 shadow-2xl shadow-black/80"
             >
               {canEdit && (
                 <DropdownMenuItem
                   onSelect={() => setIsPhoneAttentionDialogOpen(true)}
                   className="gap-2 text-sm text-slate-200 focus:bg-white/[0.08] focus:text-slate-100 data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-slate-100"
                 >
-                  <Phone className="h-4 w-4" />
+                  <Phone className="h-4 w-4 text-slate-400" />
                   Registrar llamada
                 </DropdownMenuItem>
               )}
@@ -287,21 +282,30 @@ export default function Tickets() {
                 onSelect={() => setIsMassCreateDialogOpen(true)}
                 className="gap-2 text-sm text-slate-200 focus:bg-white/[0.08] focus:text-slate-100 data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-slate-100"
               >
-                <Users className="h-4 w-4" />
+                <Users className="h-4 w-4 text-slate-400" />
                 Creación Masiva
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
 
-        {/* Escritorio / tablet: todas las acciones visibles */}
-        <div className="hidden flex-wrap gap-2 sm:flex">
+      {/* Escritorio / tablet: título y todas las acciones visibles */}
+      <div className="hidden flex-col gap-4 md:flex md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0">
+          <h1 className="type-page-title">Tickets de soporte</h1>
+          <p className="type-meta mt-1">
+            Gestiona y da seguimiento a las solicitudes de soporte
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
           {canEdit && (
             <>
               <Button
                 onClick={() => setIsCreateDialogOpen(true)}
                 size="lg"
-                className="gap-2 shrink-0 bg-indigo-600 text-white hover:bg-indigo-500"
+                className="shrink-0 gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
               >
                 <Plus className="h-4 w-4" />
                 Nuevo Ticket
@@ -309,7 +313,7 @@ export default function Tickets() {
               <Button
                 onClick={() => setIsPhoneAttentionDialogOpen(true)}
                 size="lg"
-                className="gap-2 shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
+                className="shrink-0 gap-2 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
                 variant="outline"
               >
                 <Phone className="h-4 w-4" />
@@ -321,7 +325,7 @@ export default function Tickets() {
             onClick={() => setIsMassCreateDialogOpen(true)}
             size="lg"
             variant="outline"
-            className="gap-2 shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
+            className="shrink-0 gap-2 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
             disabled={!isAdmin}
           >
             <Users className="h-4 w-4" />
@@ -330,18 +334,25 @@ export default function Tickets() {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+      {/* KPIs: carrusel horizontal deslizable en móvil, grid en escritorio */}
+      <div className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
         {statCards.map((stat) => (
-          <Card key={stat.label} className="min-w-0 border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                <div className={`shrink-0 rounded-lg p-1.5 sm:p-2 ${stat.bgColor}`}>
-                  <stat.icon className={`h-4 w-4 sm:h-5 sm:w-5 ${stat.color}`} />
+          <Card
+            key={stat.label}
+            className="min-w-[136px] flex-shrink-0 snap-start border-white/[0.06] bg-[#131722] text-slate-100 shadow-none md:min-w-0"
+          >
+            <CardContent className="p-3 md:p-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className={`shrink-0 rounded-lg p-1.5 ${stat.bgColor}`}>
+                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">{stat.value}</p>
-                  <p className="type-meta">{stat.label}</p>
+                  <p className="truncate text-lg font-semibold tabular-nums leading-tight text-slate-50 md:text-2xl">
+                    {stat.value}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    {stat.label}
+                  </p>
                 </div>
               </div>
             </CardContent>

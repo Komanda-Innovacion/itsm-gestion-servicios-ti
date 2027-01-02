@@ -23,7 +23,7 @@ import { ticketService } from "@/services/ticketService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { supabase } from "@/integrations/supabase/client";
 import { formatShortRelativeTime } from "@/utils/formatters";
-import { normalizeTicketTitle } from "@/lib/portalScope";
+import { getPortalTicketTitle, normalizeTicketTitle } from "@/lib/portalScope";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { AlertCircle, ChevronRight, User, UserPlus, Shield } from "lucide-react";
@@ -167,11 +167,13 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
               key={ticket.id}
               type="button"
               onClick={() => navigate(`/helpdesk/tickets/${ticket.id}`)}
-              className="block w-full rounded-xl border border-white/[0.06] bg-[#131722] p-3 text-left transition-colors active:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+              className="block w-full rounded-xl border border-white/[0.06] bg-[#131722] p-3.5 text-left transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="font-mono text-xs text-slate-400">#{ticket.ticket_number}</span>
+                  <span className="font-mono text-xs text-slate-400">
+                    #{ticket.ticket_number}
+                  </span>
                   <span className="shrink-0 text-[11px] tabular-nums text-slate-500">
                     · {formatShortRelativeTime(ticket.created_at)}
                   </span>
@@ -187,12 +189,14 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
                 </span>
               </div>
 
-              <p className="mt-2 line-clamp-2 text-sm font-medium text-slate-100">
-                {normalizeTicketTitle(ticket.title)}
+              <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug text-slate-100">
+                {getPortalTicketTitle(ticket)}
               </p>
 
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                <span className="max-w-[55%] truncate">{contactName}</span>
+                <span className="max-w-[55%] truncate font-medium text-slate-300">
+                  {contactName}
+                </span>
                 <span className="min-w-0 truncate text-slate-500">
                   {categoryName || "Sin categoría"}
                 </span>

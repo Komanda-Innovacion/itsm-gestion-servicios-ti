@@ -96,7 +96,7 @@ export const InstallPWA = () => {
   }
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 z-50 animate-in slide-in-from-bottom-4 md:left-auto md:right-4 md:max-w-sm">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 animate-in slide-in-from-bottom-4 md:bottom-4 md:left-auto md:right-4 md:max-w-sm">
       <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#131722]/95 px-3 py-2 text-slate-100 shadow-2xl shadow-black/80 backdrop-blur">
         <Smartphone className="h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
         <p className="min-w-0 flex-1 truncate text-xs text-slate-300">

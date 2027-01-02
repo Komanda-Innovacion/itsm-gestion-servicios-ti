@@ -4,6 +4,7 @@ import { RouteFallback } from "@/components/common/RouteFallback";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "./AppSidebar";
 import Header from "./Header";
+import MobileBottomNav from "./MobileBottomNav";
 import AppFooter from "@/components/common/AppFooter";
 import ModuleAccessGuard from "@/components/auth/ModuleAccessGuard";
 import { LocationProvider } from "@/contexts/LocationContext";
@@ -16,7 +17,7 @@ const AppLayout: React.FC = () => {
           <AppSidebar />
           <div className="flex-1 flex flex-col min-w-0">
             <Header />
-            <main className="flex-1 overflow-y-auto p-4 md:p-6">
+            <main className="flex-1 overflow-y-auto px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-6">
               <ModuleAccessGuard>
                 <Suspense
                   fallback={
@@ -27,8 +28,9 @@ const AppLayout: React.FC = () => {
                 </Suspense>
               </ModuleAccessGuard>
             </main>
-            <AppFooter variant="app" />
+            <AppFooter variant="app" className="hidden md:block" />
           </div>
+          <MobileBottomNav />
         </div>
       </LocationProvider>
     </SidebarProvider>
