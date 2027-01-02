@@ -740,7 +740,7 @@ const MaintenanceExecution: React.FC = () => {
       </Card>
 
       {/* Sticky Save Button (mobile) */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur border-t md:hidden z-50">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 border-t bg-background/95 p-4 backdrop-blur md:hidden">
         <Button
           onClick={handleSave}
           disabled={saveMutation.isPending}
