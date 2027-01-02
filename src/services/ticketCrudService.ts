@@ -6,6 +6,7 @@ import { auditLog } from "@/utils/auditHelper";
 import { ticketHistoryService } from "./ticketHistoryService";
 import { ticketPriorityService } from "./ticketPriorityService";
 import { esCanalOficial, type CanalOficial } from "@/types/channels";
+import { DEFAULT_TICKET_SORT, type TicketSort } from "@/utils/ticketSorting";
 
 export interface TicketFilters {
   status?: string;
@@ -21,6 +22,8 @@ export interface TicketFilters {
   slaStatus?: string;
   /** Canal oficial: email, phone, manual, in_person o whatsapp. */
   channel?: CanalOficial | "";
+  /** Orden de la lista. Por defecto: más recientes primero. */
+  sort?: TicketSort;
 }
 
 export interface PaginatedTickets {
@@ -184,11 +187,39 @@ export const ticketCrudService = {
       query = query.in("status", ["abierto", "nuevo"]);
     }
 
-    // Order by calculated priority first, then SLA due, then created_at
-    query = query
-      .order("calculated_priority", { ascending: true, nullsLast: true })
-      .order("sla_due_at", { ascending: true, nullsLast: true })
-      .order("created_at", { ascending: false });
+    // Orden por defecto: más reciente a más antiguo (created_at descendente,
+    // desempatando por ticket_number e id descendente).
+    const sort = filters?.sort ?? DEFAULT_TICKET_SORT;
+    switch (sort) {
+      case "antiguos":
+        query = query
+          .order("created_at", { ascending: true })
+          .order("ticket_number", { ascending: true })
+          .order("id", { ascending: true });
+        break;
+      case "actividad":
+        query = query
+          .order("updated_at", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .order("ticket_number", { ascending: false })
+          .order("id", { ascending: false });
+        break;
+      case "sla":
+        // Vencidos o próximos a vencer primero; sin SLA al final.
+        query = query
+          .order("sla_due_at", { ascending: true, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .order("ticket_number", { ascending: false })
+          .order("id", { ascending: false });
+        break;
+      case "recientes":
+      default:
+        query = query
+          .order("created_at", { ascending: false })
+          .order("ticket_number", { ascending: false })
+          .order("id", { ascending: false });
+        break;
+    }
 
     const { data, count, error } = await query.range(from, to);
 

@@ -22,7 +22,8 @@ import { cn } from "@/lib/utils";
 import { ticketService } from "@/services/ticketService";
 import { ticketCategoryService } from "@/services/ticketCategoryService";
 import { supabase } from "@/integrations/supabase/client";
-import { formatSentenceCase, formatShortRelativeTime } from "@/utils/formatters";
+import { formatShortRelativeTime } from "@/utils/formatters";
+import { normalizeTicketTitle } from "@/lib/portalScope";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { AlertCircle, ChevronRight, User, UserPlus, Shield } from "lucide-react";
@@ -200,7 +201,7 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
               <TableCell className="py-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="line-clamp-2 font-medium text-slate-100 transition-colors group-hover:text-indigo-300">
-                    {formatSentenceCase(ticket.title)}
+                    {normalizeTicketTitle(ticket.title)}
                   </span>
                   <span className="font-mono text-[11px] text-slate-500">
                     #{ticket.ticket_number}
