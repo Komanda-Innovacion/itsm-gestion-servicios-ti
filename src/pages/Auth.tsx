@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useTheme } from "next-themes";
+
 import { ArrowRight, Building2, Boxes, Check, Headset, Laptop, LoaderCircle, Mail, Monitor, Server, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRateLimit } from "@/hooks/useRateLimit";
@@ -93,7 +93,6 @@ function VisualizacionOperativa() {
 const Auth: React.FC = () => {
   const { user, requestAccessCode, signInWithCode } = useAuth();
   const navigate = useNavigate();
-  const { resolvedTheme, setTheme } = useTheme();
   const { data: identidad } = useQuery({
     queryKey: ["identidad-plataforma"],
     queryFn: () => platformIdentityService.obtener(),
@@ -118,11 +117,6 @@ const Auth: React.FC = () => {
     const timer = window.setInterval(() => setResendIn((anterior) => Math.max(anterior - 1, 0)), 1000);
     return () => window.clearInterval(timer);
   }, [resendIn]);
-
-  useEffect(() => {
-    if (!identidad || localStorage.getItem("theme")) return;
-    setTheme(identidad.tema_predeterminado);
-  }, [identidad, setTheme]);
 
   const enviarCodigo = async () => {
     const limite = loginRateLimit.checkRateLimit();
@@ -170,7 +164,7 @@ const Auth: React.FC = () => {
 
   const organizacion = identidad?.nombre_organizacion?.trim();
   const frase = identidad?.frase_institucional?.trim() || FRASE_PRINCIPAL;
-  const logoRuta = resolvedTheme === "dark" ? identidad?.logo_oscuro || identidad?.logo_claro : identidad?.logo_oscuro || identidad?.logo_claro;
+  const logoRuta = identidad?.logo_oscuro || identidad?.logo_claro;
   const logoOrganizacion = platformIdentityService.urlLogotipo(logoRuta, identidad?.actualizado_en);
 
   return (
