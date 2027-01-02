@@ -28,10 +28,10 @@ import {
   panel,
   barRow,
   sentenceCaseTicketTitle,
-  attentionBox,
-  ctaButton,
-  reportHeader,
-  emailDocument,
+  executiveSummaryBlock,
+  buildPulseCells,
+  overdueSection,
+  renderExecutiveReport,
 } from "../_shared/report-email.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
@@ -476,19 +476,6 @@ const handler = async (req: Request): Promise<Response> => {
       if (weeks[wi]) weeks[wi].resolved += 1;
     }
 
-    // Matriz de actividad: semanas × 7 días (solo días dentro del mes)
-    const grid: number[][] = weeks.map(() => Array(7).fill(0));
-    for (const t of created) {
-      if (!t.created_at) continue;
-      const d = dayOfMonth(t.created_at as string);
-      if (d < 0 || d >= daysInMonth) continue;
-      const wi = Math.floor((d - firstMondayOffset) / 7);
-      const di = d - firstMondayOffset - wi * 7; // 0=lunes
-      if (wi >= 0 && wi < grid.length && di >= 0 && di < 7) grid[wi][di] += 1;
-    }
-    const gridMax = Math.max(1, ...grid.flat());
-    const gridWeekLabels = weeks.map((w) => w.label);
-
     const ticketRows = created as unknown as TicketLike[];
     const [firstResponseByTicket, slaContext, clientLookup] = await Promise.all([
       fetchFirstResponseByTicket(supabase, ticketRows.map((t) => t.id)),
@@ -553,9 +540,6 @@ const handler = async (req: Request): Promise<Response> => {
         purchCount: prevPurchRows.length,
         purchTotal: Math.round(prevPurchTotal * 100) / 100,
       },
-      activityGrid: grid,
-      activityGridMax: gridMax,
-      activityGridWeeks: gridWeekLabels,
     };
 
     const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
@@ -599,31 +583,6 @@ const handler = async (req: Request): Promise<Response> => {
     const priorityLabel = (key: string) => priorityOrder.find(([k]) => k === key)?.[1] ?? key;
     const priorityColor = (key: string) => priorityOrder.find(([k]) => k === key)?.[2] ?? THEME.SECOND;
 
-    const varianceHtml = (d: number, goodWhenUp: boolean, label = "vs mes pasado") => {
-      if (d === 0) return `<span style="color:${THEME.FAINT};">Sin cambios ${label}</span>`;
-      const good = d > 0 === goodWhenUp;
-      return `<span style="color:${good ? THEME.GREEN : THEME.RED};font-weight:700;">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span> <span style="color:${THEME.SECOND};">${label}</span>`;
-    };
-
-    // ---------- Bloque 1: Resumen ejecutivo + Requiere atención ----------
-    const summaryBlock = sections.executive_summary !== false
-      ? `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
-    <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:20px 22px;">
-      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${THEME.INDIGO_SOFT};">Resumen ejecutivo</div>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr>
-        <td width="34%" valign="top">
-          <div style="font-size:44px;font-weight:700;line-height:1.05;color:${THEME.WHITE};">${resolvedRate}%</div>
-          <div style="font-size:12px;color:${THEME.SECOND};margin-top:4px;">Tasa de resolución</div>
-        </td>
-        <td valign="middle" style="padding-left:18px;font-size:13px;line-height:1.6;color:${THEME.TEXT};">
-          ${stats.ticketsResolved} de ${stats.ticketsCreated} tickets creados se resolvieron en ${esc(stats.monthLabel)}.
-          ${avgRating !== null ? `<div style="font-size:12px;color:${THEME.SECOND};margin-top:6px;">Satisfacción: ${avgRating}/5 · ${stats.surveyCount} encuesta${stats.surveyCount === 1 ? "" : "s"}</div>` : ""}
-        </td>
-      </tr></table>
-    </td></tr>
-  </table>` : "";
-
     const attention: string[] = [];
     if (sections.overdue !== false && stats.overdue.count > 0)
       attention.push(
@@ -640,73 +599,36 @@ const handler = async (req: Request): Promise<Response> => {
     if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
       attention.push("Encuestas de satisfacción pendientes: no se registraron respuestas este mes.");
 
-    // ---------- Bloque 2: Pulso operativo (grid 2x2) ----------
-    const pulseCell = (label: string, value: string, meta: string) => `
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${THEME.CARD_ALT}" style="background-color:${THEME.CARD_ALT};border:1px solid ${THEME.CARDBORDER};border-radius:10px;">
-          <tr><td style="padding:12px 14px;">
-            <div style="font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:${THEME.FAINT};">${esc(label)}</div>
-            <div style="font-size:18px;font-weight:700;line-height:1.25;color:${THEME.WHITE};margin-top:4px;">${value}</div>
-            <div style="font-size:11px;line-height:1.45;color:${THEME.SECOND};margin-top:4px;">${meta}</div>
-          </td></tr>
-        </table>`;
+    const summaryHtml =
+      sections.executive_summary !== false
+        ? executiveSummaryBlock(
+            `${resolvedRate}%`,
+            `${stats.ticketsResolved} de ${stats.ticketsCreated} tickets creados se resolvieron en ${esc(stats.monthLabel)}.`,
+            avgRating !== null
+              ? `Satisfacción: ${avgRating}/5 · ${stats.surveyCount} encuesta${stats.surveyCount === 1 ? "" : "s"}`
+              : "",
+          )
+        : "";
 
-    const pulseCells: string[] = [];
-    if (sections.tickets !== false) {
-      pulseCells.push(
-        pulseCell(
-          "Creados vs Resueltos",
-          `${stats.ticketsCreated} / ${stats.ticketsResolved}`,
-          `${varianceHtml(stats.ticketsCreated - stats.prev.ticketsCreated, false)} · ${stats.ticketsResolved} cerrados`,
-        ),
-      );
-    }
-    if (sections.backlog !== false) {
-      pulseCells.push(
-        pulseCell(
-          "Backlog actual",
-          String(stats.backlog),
-          `${varianceHtml(backlogDelta, false, "vs inicio")} · inicio ${stats.backlogStart}`,
-        ),
-      );
-    }
-    if (sections.sla !== false) {
-      pulseCells.push(
-        pulseCell(
-          "Cumplimiento SLA",
-          `${slaRespRate} resp · ${slaResRate} res`,
-          `Respuesta ${stats.sla.response.cumplidos}/${stats.sla.response.medibles} · resolución ${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles}`,
-        ),
-      );
-    }
-    if (sections.response_times !== false) {
-      pulseCells.push(
-        pulseCell(
-          "Tiempos promedio",
-          `MTTA ${firstResponseLabel} · MTTR ${mttrLabel}`,
-          `${stats.firstResponseCount} ticket${stats.firstResponseCount === 1 ? "" : "s"} con primera respuesta`,
-        ),
-      );
-    }
+    const pulseBlock = buildPulseCells({
+      ticketsCreated: stats.ticketsCreated,
+      ticketsResolved: stats.ticketsResolved,
+      prevTicketsCreated: stats.prev.ticketsCreated,
+      prevTicketsResolved: stats.prev.ticketsResolved,
+      backlog: stats.backlog,
+      backlogDelta,
+      slaResp: slaRespRate,
+      slaRes: slaResRate,
+      slaRespDetail: `Respuesta ${stats.sla.response.cumplidos}/${stats.sla.response.medibles}`,
+      slaResDetail: `Resolución ${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles}`,
+      mtta: firstResponseLabel,
+      mttr: mttrLabel,
+      firstResponseCount: stats.firstResponseCount,
+      sections,
+      periodLabel: "vs periodo anterior",
+    });
 
-    const pulseRows: string[] = [];
-    for (let i = 0; i < pulseCells.length; i += 2) {
-      pulseRows.push(`
-      <tr>
-        <td width="50%" valign="top" style="padding:0 6px 12px 0;">${pulseCells[i]}</td>
-        <td width="50%" valign="top" style="padding:0 0 12px 6px;">${pulseCells[i + 1] ?? "&nbsp;"}</td>
-      </tr>`);
-    }
-    const pulseBlock = pulseCells.length
-      ? `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
-    <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:18px 20px 8px 20px;">
-      <div style="font-size:15px;font-weight:700;color:${THEME.WHITE};"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background-color:${THEME.INDIGO};margin-right:9px;"></span>Pulso operativo</div>
-      <div style="font-size:12px;color:${THEME.FAINT};margin:3px 0 12px 18px;">Indicadores clave del mes</div>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pulseRows.join("")}</table>
-    </td></tr>
-  </table>` : "";
-
-    // ---------- Bloque 3: Demanda por categoría y Top 5 clientes ----------
+    // ---------- Demanda por categoría y Top 5 clientes ----------
     const catMax = Math.max(1, ...topCategories.map((c) => c.count));
     const catShown = topCategories.reduce((acc, c) => acc + c.count, 0);
     const catBars = topCategories.length
@@ -741,7 +663,7 @@ const handler = async (req: Request): Promise<Response> => {
         )
       : "";
 
-    // ---------- Bloque 4: Tickets vencidos por SLA + Mantenimiento/Inventario ----------
+    // ---------- Tickets vencidos por SLA + Mantenimiento/Inventario ----------
     const overdueRows = stats.overdue.oldest.slice(0, 5).map((t, idx, arr) => {
       const last = idx === arr.length - 1;
       const border = last ? "" : `border-bottom:1px solid ${THEME.CARDBORDER};`;
@@ -758,14 +680,9 @@ const handler = async (req: Request): Promise<Response> => {
     }).join("");
     const overdueInner = stats.overdue.oldest.length
       ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${overdueRows}</table>`
-      : `<p style="font-size:13px;color:${THEME.FAINT};margin:0;">Sin tickets vencidos por SLA.</p>`;
+      : "";
     const overduePanel = sections.overdue !== false
-      ? panel(
-          "Tickets vencidos por SLA",
-          String(stats.overdue.count),
-          stats.overdue.count > 0 ? "Top 5 más urgentes" : "Sin tickets vencidos",
-          overdueInner,
-        )
+      ? overdueSection(stats.overdue.count, overdueInner)
       : "";
 
     const opsCellHtml = (title: string, big: string, meta: string) => `
@@ -819,7 +736,7 @@ const handler = async (req: Request): Promise<Response> => {
     </tr>
   </table>` : "";
 
-    // ---------- Bloque 5: Tendencia últimos 6 meses ----------
+    // ---------- Tendencia últimos 6 meses ----------
     const trendCurrent = trendRows[trendRows.length - 1] ?? {
       ym: range.monthStart.slice(0, 7),
       created: 0,
@@ -845,22 +762,24 @@ const handler = async (req: Request): Promise<Response> => {
         )
       : "";
 
-    const bodyInner = `
-${reportHeader("KOMANDA · ITSM", `Reporte mensual · ${stats.monthLabel}`, verdict)}
-<tr><td>
-  ${summaryBlock}
-  ${attentionBox(attention)}
-  ${pulseBlock}
-  ${categoryPanel}
-  ${clientsPanel}
-  ${overduePanel}
-  ${opsBlock}
-  ${trendPanel}
-  ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas", THEME.INDIGO)}
-  <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.</p>
-</td></tr>`;
+    const sectionsHtml = [categoryPanel, clientsPanel, overduePanel, opsBlock, trendPanel]
+      .filter(Boolean)
+      .join("\n");
 
-    const html = emailDocument(preheader, bodyInner);
+    const html = renderExecutiveReport({
+      title: `Reporte mensual · ${stats.monthLabel}`,
+      verdict,
+      preheader,
+      summaryHtml,
+      attention,
+      pulse: pulseBlock,
+      pulseSubtitle: "Indicadores clave del mes",
+      sectionsHtml,
+      ctaHref: `${siteUrl}/estadisticas`,
+      ctaLabel: "Ver estadísticas",
+      footer:
+        "Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.",
+    });
 
     const stripHtml = (s: string) => s.replace(/<[^>]+>/g, "");
     const text = [
@@ -877,13 +796,13 @@ ${reportHeader("KOMANDA · ITSM", `Reporte mensual · ${stats.monthLabel}`, verd
       ``,
       `PULSO OPERATIVO:`,
       ...(sections.tickets !== false
-        ? [`  - Creados vs resueltos: ${stats.ticketsCreated} / ${stats.ticketsResolved} (mes pasado: ${stats.prev.ticketsCreated})`]
+        ? [`  - Tickets: ${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos (periodo anterior: ${stats.prev.ticketsCreated} creados · ${stats.prev.ticketsResolved} resueltos)`]
         : []),
       ...(sections.backlog !== false
-        ? [`  - Backlog actual: ${stats.backlog} (inicio ${stats.backlogStart}, variación ${backlogDelta > 0 ? "+" : ""}${backlogDelta})`]
+        ? [`  - Backlog al cierre: ${stats.backlog} (${backlogDelta > 0 ? "+" : ""}${backlogDelta} vs periodo anterior)`]
         : []),
       ...(sections.sla !== false
-        ? [`  - Cumplimiento SLA: respuesta ${slaRespRate} · resolución ${slaResRate}`]
+        ? [`  - Cumplimiento SLA: ${slaRespRate} resp · ${slaResRate} res`]
         : []),
       ...(sections.response_times !== false
         ? [`  - Tiempos promedio: MTTA ${firstResponseLabel} · MTTR ${mttrLabel}`]
@@ -898,9 +817,11 @@ ${reportHeader("KOMANDA · ITSM", `Reporte mensual · ${stats.monthLabel}`, verd
         ? [
             ``,
             `TICKETS VENCIDOS POR SLA: ${stats.overdue.count}`,
-            ...stats.overdue.oldest.map(
-              (t) => `  - ${t.ticketNumber} · ${sentenceCaseTicketTitle(t.title)} · ${t.daysOverdue} d vencido`,
-            ),
+            ...(stats.overdue.count > 0
+              ? stats.overdue.oldest.map(
+                  (t) => `  - ${t.ticketNumber} · ${sentenceCaseTicketTitle(t.title)} · ${t.daysOverdue} d vencido`,
+                )
+              : ["  - 0 tickets vencidos por SLA"]),
           ]
         : []),
       ...(sections.maintenance !== false || sections.toner !== false || sections.purchases !== false

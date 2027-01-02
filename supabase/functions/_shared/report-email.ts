@@ -1,7 +1,7 @@
 // Kernel compartido de correos-reportes ITSM (semanal/mensual).
 // Tema oscuro analítico con acento Índigo Komanda (#4F46E5) + constructores
 // de plantilla compatibles con Gmail / Outlook / Apple Mail (tablas + estilos inline).
-// Extraído de send-weekly-summary; solo el mensual lo consume por ahora.
+// Plantilla ejecutiva única para el Reporte Semanal y el Reporte Mensual.
 
 export const THEME = {
   BG: "#101216",
@@ -259,36 +259,6 @@ export function cmpBars(
         </tr></table>`;
 }
 
-/** Matriz de actividad: filas (semanas) × 7 días, tamaño del punto = volumen. */
-export function dotMatrix(
-  weeks: number[][],
-  max: number,
-  weekLabels: string[],
-  accent = THEME.INDIGO,
-): string {
-  const dayHeads = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
-  const dot = (c: number) =>
-    c === 0
-      ? `<span style="color:#3a3f47;font-size:11px;">·</span>`
-      : `<span style="color:${accent};font-size:${8 + Math.round((12 * c) / max)}px;line-height:1;">●</span>`;
-  return `
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 2px 0;">
-        <tr>
-          <td width="46"></td>
-          ${dayHeads.map((d) => `<td align="center" style="font-size:10px;color:${THEME.FAINT};padding-bottom:4px;">${d}</td>`).join("")}
-        </tr>
-        ${weeks
-          .map(
-            (week, i) => `
-        <tr>
-          <td style="font-size:11px;color:${THEME.FAINT};padding:6px 6px 6px 0;white-space:nowrap;">${esc(weekLabels[i])}</td>
-          ${week.map((c) => `<td align="center" style="padding:6px 0;">${dot(c)}</td>`).join("")}
-        </tr>`,
-          )
-          .join("")}
-      </table>`;
-}
-
 /** Caja "Requiere atención" (ámbar, solo si hay items). */
 export function attentionBox(items: string[]): string {
   if (!items.length) return "";
@@ -323,6 +293,218 @@ export function reportHeader(kicker: string, title: string, verdictText: string)
   <h1 class="h1" style="margin:6px 0 4px 0;font-size:24px;line-height:1.25;color:${THEME.WHITE};font-weight:700;">${esc(title)}</h1>
   <p style="margin:8px 0 0 0;font-size:14px;line-height:1.55;color:${THEME.SECOND};">${esc(verdictText)}</p>
 </td></tr>`;
+}
+
+/** Sello de variación vs periodo anterior. */
+export function deltaBadge(
+  delta: number,
+  goodWhenUp: boolean,
+  label = "vs periodo anterior",
+): string {
+  if (delta === 0) {
+    return `<span style="color:${THEME.FAINT};">Sin cambios ${esc(label)}</span>`;
+  }
+  const up = delta > 0;
+  const good = up === goodWhenUp;
+  const color = good ? THEME.GREEN : THEME.RED;
+  return `<span style="color:${color};font-weight:700;">${up ? "▲" : "▼"} ${Math.abs(delta)}</span> <span style="color:${THEME.SECOND};">${esc(label)}</span>`;
+}
+
+/** Tarjeta principal del Resumen ejecutivo: tasa de resolución + contexto. */
+export function executiveSummaryBlock(rate: string, text: string, meta = ""): string {
+  return `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
+    <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:20px 22px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${THEME.INDIGO_SOFT};">Resumen ejecutivo</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr>
+        <td width="34%" valign="top">
+          <div style="font-size:44px;font-weight:700;line-height:1.05;color:${THEME.WHITE};">${esc(rate)}</div>
+          <div style="font-size:12px;color:${THEME.SECOND};margin-top:4px;">Tasa de resolución</div>
+        </td>
+        <td valign="middle" style="padding-left:18px;font-size:13px;line-height:1.6;color:${THEME.TEXT};">
+          ${text}
+          ${meta ? `<div style="font-size:12px;color:${THEME.SECOND};margin-top:6px;">${meta}</div>` : ""}
+        </td>
+      </tr></table>
+    </td></tr>
+  </table>`;
+}
+
+export interface PulseCell {
+  label: string;
+  value: string;
+  meta?: string;
+}
+
+export interface PulseMetrics {
+  ticketsCreated: number;
+  ticketsResolved: number;
+  prevTicketsCreated?: number;
+  prevTicketsResolved?: number;
+  backlog: number;
+  backlogDelta: number;
+  slaResp: string;
+  slaRes: string;
+  slaRespDetail?: string;
+  slaResDetail?: string;
+  mtta: string;
+  mttr: string;
+  firstResponseCount?: number;
+  sections?: Record<string, boolean>;
+  periodLabel?: string;
+}
+
+/** Arma las 4 celdas del grid Pulso operativo con el mismo criterio en ambos reportes. */
+export function buildPulseCells(metrics: PulseMetrics): PulseCell[] {
+  const on = (key: string) => !metrics.sections || metrics.sections[key] !== false;
+  const periodLabel = metrics.periodLabel ?? "vs periodo anterior";
+  const cells: PulseCell[] = [];
+
+  if (on("tickets")) {
+    const prev =
+      metrics.prevTicketsCreated !== undefined && metrics.prevTicketsResolved !== undefined
+        ? `${metrics.prevTicketsCreated} creados · ${metrics.prevTicketsResolved} resueltos en el periodo anterior`
+        : "";
+    cells.push({
+      label: "Tickets",
+      value: `${metrics.ticketsCreated} creados · ${metrics.ticketsResolved} resueltos`,
+      meta: prev,
+    });
+  }
+  if (on("backlog")) {
+    cells.push({
+      label: "Backlog al cierre",
+      value: String(metrics.backlog),
+      meta: deltaBadge(metrics.backlogDelta, false, periodLabel),
+    });
+  }
+  if (on("sla")) {
+    cells.push({
+      label: "Cumplimiento SLA",
+      value: `${metrics.slaResp} resp · ${metrics.slaRes} res`,
+      meta: [metrics.slaRespDetail, metrics.slaResDetail].filter(Boolean).join(" · "),
+    });
+  }
+  if (on("response_times")) {
+    cells.push({
+      label: "Tiempos promedio",
+      value: `MTTA ${metrics.mtta} · MTTR ${metrics.mttr}`,
+      meta:
+        metrics.firstResponseCount !== undefined
+          ? `${metrics.firstResponseCount} ticket${metrics.firstResponseCount === 1 ? "" : "s"} con primera respuesta`
+          : "",
+    });
+  }
+  return cells;
+}
+
+/** Grid compacto 2x2 del Pulso operativo. */
+export function pulseGrid(cells: PulseCell[], subtitle = "Indicadores clave del periodo"): string {
+  if (!cells.length) return "";
+  const cellHtml = (cell: PulseCell) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${THEME.CARD_ALT}" style="background-color:${THEME.CARD_ALT};border:1px solid ${THEME.CARDBORDER};border-radius:10px;">
+          <tr><td style="padding:12px 14px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:${THEME.FAINT};">${esc(cell.label)}</div>
+            <div style="font-size:17px;font-weight:700;line-height:1.25;color:${THEME.WHITE};margin-top:4px;">${cell.value}</div>
+            ${cell.meta ? `<div style="font-size:11px;line-height:1.45;color:${THEME.SECOND};margin-top:4px;">${cell.meta}</div>` : ""}
+          </td></tr>
+        </table>`;
+
+  const rows: string[] = [];
+  for (let i = 0; i < cells.length; i += 2) {
+    rows.push(`
+      <tr>
+        <td width="50%" valign="top" style="padding:0 6px 12px 0;">${cellHtml(cells[i])}</td>
+        <td width="50%" valign="top" style="padding:0 0 12px 6px;">${cells[i + 1] ? cellHtml(cells[i + 1]) : "&nbsp;"}</td>
+      </tr>`);
+  }
+
+  return `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
+    <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:18px 20px 8px 20px;">
+      <div style="font-size:15px;font-weight:700;color:${THEME.WHITE};"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background-color:${THEME.INDIGO};margin-right:9px;"></span>Pulso operativo</div>
+      <div style="font-size:12px;color:${THEME.FAINT};margin:3px 0 12px 18px;">${esc(subtitle)}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.join("")}</table>
+    </td></tr>
+  </table>`;
+}
+
+/** Panel de tickets vencidos: en cero se muestra una línea compacta, sin tarjeta extendida. */
+export function overdueSection(count: number, inner = "", subtitle = "Top 5 más urgentes"): string {
+  if (count <= 0) {
+    return `
+  <p style="font-size:13px;line-height:1.5;color:${THEME.SECOND};margin:0 0 14px 0;">0 tickets vencidos por SLA</p>`;
+  }
+  return panel("Tickets vencidos por SLA", String(count), subtitle, inner);
+}
+
+/** Panel de antigüedad de pendientes: si no hay backlog muestra una sola línea limpia. */
+export function agingSection(backlog: number, averageLabel: string, inner = ""): string {
+  if (backlog <= 0) {
+    return `
+  <p style="font-size:13px;line-height:1.5;color:${THEME.GREEN};margin:0 0 14px 0;font-weight:700;">Operación al corriente: 0 tickets pendientes ✓</p>`;
+  }
+  return panel(
+    "Antigüedad de pendientes",
+    averageLabel,
+    "Antigüedad promedio de tickets abiertos",
+    inner,
+  );
+}
+
+/** Comparativa explícita periodo actual vs anterior por concepto. */
+export function periodComparisonPanel(
+  title: string,
+  subtitle: string,
+  rows: Array<{ label: string; current: number; previous: number; unit: string }>,
+  previousLabel = "Periodo anterior",
+  currentLabel = "Periodo actual",
+): string {
+  if (!rows.length) return "";
+  const inner = rows
+    .map(
+      (row) => `
+    <div style="margin:4px 0 12px 0;">
+      <div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:0 0 2px 0;">${esc(row.label)}</div>
+      <div style="font-size:13px;color:${THEME.WHITE};font-weight:700;">${row.current} ${esc(row.unit)} vs ${row.previous} periodo anterior</div>
+      ${cmpBars(row.previous, row.current, THEME.INDIGO, (n) => String(n), previousLabel, currentLabel)}
+    </div>`,
+    )
+    .join("");
+  return panel(title, String(rows[0]?.current ?? 0), subtitle, inner);
+}
+
+export interface ExecutiveReportInput {
+  kicker?: string;
+  title: string;
+  verdict: string;
+  preheader: string;
+  summaryHtml?: string;
+  attention: string[];
+  pulse: PulseCell[];
+  pulseSubtitle?: string;
+  sectionsHtml?: string;
+  ctaHref: string;
+  ctaLabel?: string;
+  footer: string;
+}
+
+/**
+ * Plantilla ejecutiva única para Reporte Semanal y Reporte Mensual:
+ * Encabezado + Resumen ejecutivo + Requiere atención + Pulso operativo 2x2 + secciones + CTA índigo.
+ */
+export function renderExecutiveReport(input: ExecutiveReportInput): string {
+  const bodyInner = `
+${reportHeader(input.kicker ?? "KOMANDA · ITSM", input.title, input.verdict)}
+<tr><td>
+  ${input.summaryHtml ?? ""}
+  ${attentionBox(input.attention)}
+  ${pulseGrid(input.pulse, input.pulseSubtitle)}
+  ${input.sectionsHtml ?? ""}
+  ${ctaButton(input.ctaHref, input.ctaLabel ?? "Ver estadísticas", THEME.INDIGO)}
+  <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">${esc(input.footer)}</p>
+</td></tr>`;
+  return emailDocument(input.preheader, bodyInner);
 }
 
 /** Documento HTML completo con preheader oculto y media query móvil. */

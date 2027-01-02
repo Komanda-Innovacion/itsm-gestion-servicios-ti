@@ -233,7 +233,7 @@ export const MonthlyReportSettings: React.FC = () => {
       <ReportSectionSelector
         sections={settings?.sections ?? {}}
         disabled={loadingSettings || sectionsMutation.isPending}
-        hiddenKeys={["aging", "recurring_incidents", "daily_activity"]}
+        hiddenKeys={["aging", "recurring_incidents"]}
         overrides={{
           kpis: {
             label: "Tendencia · últimos 6 meses",
