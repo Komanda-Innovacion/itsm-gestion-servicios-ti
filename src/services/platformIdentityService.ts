@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export { validarLogotipo } from "./logoValidation";
 
 export const IDENTIDAD_PRODUCTO = {
-  nombre: "ITSM",
+  nombre: "Komanda",
   nombreComercial: "Gestión de Servicios de TI",
 } as const;
 
@@ -36,7 +36,8 @@ export const platformIdentityService = {
 
   urlLogotipo(ruta: string | null | undefined, version?: string | null): string | null {
     if (!ruta) return null;
-    const url = supabase.storage.from(BUCKET_IDENTIDAD).getPublicUrl(ruta).data.publicUrl;
+    const rutaLimpia = ruta.replace(/^\/+/, "");
+    const url = supabase.storage.from(BUCKET_IDENTIDAD).getPublicUrl(rutaLimpia).data.publicUrl;
     return version ? `${url}?v=${encodeURIComponent(version)}` : url;
   },
 

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
-import { ArrowRight, Boxes, Check, ClipboardList, Headset, LayoutDashboard, LoaderCircle, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Boxes, Check, ClipboardList, Headset, LoaderCircle, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { KomandaLogo } from "@/components/branding/KomandaLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRateLimit } from "@/hooks/useRateLimit";
 import { Button } from "@/components/ui/button";
@@ -33,12 +34,7 @@ const CLASE_INPUT =
 function MarcaKomanda() {
   return (
     <div className="flex shrink-0 items-center gap-3" aria-label={`${MARCA}, ${IDENTIDAD_PRODUCTO.nombreComercial}`}>
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-950/50"
-        aria-hidden="true"
-      >
-        <LayoutDashboard className="h-5 w-5" />
-      </div>
+      <KomandaLogo variant="auth" />
       <div className="leading-tight">
         <div className="text-xl font-semibold tracking-tight text-slate-50">{MARCA}</div>
         <div className="mt-0.5 text-xs text-slate-400">{IDENTIDAD_PRODUCTO.nombreComercial}</div>
@@ -110,9 +106,7 @@ function VisualizacionOperativa() {
           aria-hidden="true"
           className="col-start-2 row-start-2 flex aspect-square w-full max-w-[108px] items-center justify-center rounded-[1.75rem] border border-indigo-500/30 bg-[#131722] shadow-[0_24px_70px_-30px_rgba(79,70,229,0.75)]"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-950/50">
-            <LayoutDashboard className="h-5 w-5" />
-          </div>
+          <KomandaLogo variant="hub" />
         </div>
       </div>
     </div>

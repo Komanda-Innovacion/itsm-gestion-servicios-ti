@@ -74,6 +74,7 @@ import { useMyQuizzes } from "@/hooks/useQuizQueries";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { usePlatformIdentity } from "@/hooks/usePlatformIdentity";
 import { useModules } from "@/hooks/useModules";
+import { KomandaLogo } from "@/components/branding/KomandaLogo";
 import { useUbicacionApp } from "@/contexts/LocationContext";
 import {
   filterSettingsTabs,
@@ -797,15 +798,13 @@ const AppSidebar: React.FC = () => {
           onClick={handleNavClick}
           className="flex min-w-0 items-center gap-2.5 group-data-[collapsible=icon]:hidden"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-950/50">
-            <LayoutDashboard className="h-4 w-4" />
-          </div>
+          <KomandaLogo />
           <div className="flex min-w-0 flex-col">
             <div className="flex min-w-0 items-center gap-1.5">
               <span className="truncate text-sm font-semibold tracking-tight text-slate-100">
                 Komanda
               </span>
-              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V4.23</span>
+              <span className="shrink-0 rounded-md border border-indigo-400/20 bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-indigo-300">V4.24</span>
             </div>
             <span className="truncate text-[11px] leading-tight text-slate-500">
               {subtituloMarca}
