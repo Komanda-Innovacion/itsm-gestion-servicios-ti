@@ -1,9 +1,24 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Ticket, Clock, AlertCircle, CheckCircle2, Users, Phone } from "lucide-react";
+import {
+  Plus,
+  Ticket,
+  Clock,
+  AlertCircle,
+  CheckCircle2,
+  Users,
+  Phone,
+  MoreHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ticketService, TicketFilters, TicketStats } from "@/services/ticketService";
 import "@/components/intelligence-dashboard/intelligence.css";
 import { TicketsTable } from "@/components/helpdesk/TicketsTable";
@@ -219,18 +234,68 @@ export default function Tickets() {
 
   return (
     <section
-      className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-4 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:p-6"
+      className="ki-surface relative -m-4 min-h-[calc(100vh-4rem)] space-y-3 bg-[#0B0E14] p-4 text-slate-50 antialiased md:-m-6 md:space-y-4 md:p-6"
       aria-label="Tickets de soporte"
     >
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <h1 className="type-page-title">Tickets de soporte</h1>
           <p className="type-meta mt-1">
             Gestiona y da seguimiento a las solicitudes de soporte
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+
+        {/* Móvil: primario + menú compacto de acciones secundarias */}
+        <div className="flex items-center gap-2 sm:hidden">
+          {canEdit && (
+            <Button
+              onClick={() => setIsCreateDialogOpen(true)}
+              className="min-w-0 flex-1 gap-2 bg-indigo-600 text-white hover:bg-indigo-500"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo Ticket
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Más acciones de tickets"
+                className="shrink-0 border-white/[0.08] bg-white/[0.03] text-slate-200 hover:bg-white/[0.06] hover:text-slate-50"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="ki-portal w-52 rounded-xl border border-white/10 bg-[#131722] p-1.5 text-slate-100 shadow-2xl shadow-black/80"
+            >
+              {canEdit && (
+                <DropdownMenuItem
+                  onSelect={() => setIsPhoneAttentionDialogOpen(true)}
+                  className="gap-2 text-sm text-slate-200 focus:bg-white/[0.08] focus:text-slate-100 data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-slate-100"
+                >
+                  <Phone className="h-4 w-4" />
+                  Registrar llamada
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                disabled={!isAdmin}
+                onSelect={() => setIsMassCreateDialogOpen(true)}
+                className="gap-2 text-sm text-slate-200 focus:bg-white/[0.08] focus:text-slate-100 data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-slate-100"
+              >
+                <Users className="h-4 w-4" />
+                Creación Masiva
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Escritorio / tablet: todas las acciones visibles */}
+        <div className="hidden flex-wrap gap-2 sm:flex">
           {canEdit && (
             <>
               <Button
@@ -266,13 +331,13 @@ export default function Tickets() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
         {statCards.map((stat) => (
           <Card key={stat.label} className="min-w-0 border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
             <CardContent className="p-3 sm:p-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className={`p-2 rounded-lg shrink-0 ${stat.bgColor}`}>
-                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <div className={`shrink-0 rounded-lg p-1.5 sm:p-2 ${stat.bgColor}`}>
+                  <stat.icon className={`h-4 w-4 sm:h-5 sm:w-5 ${stat.color}`} />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-xl font-semibold tabular-nums text-slate-50 sm:text-2xl">{stat.value}</p>
@@ -296,13 +361,13 @@ export default function Tickets() {
         </CardContent>
       </Card>
 
-      {/* Table */}
-      <Card className="overflow-hidden border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
+      {/* Tabla en escritorio / tarjetas táctiles en móvil */}
+      <Card className="overflow-hidden border-0 bg-transparent text-slate-100 shadow-none md:border md:border-white/[0.06] md:bg-[#131722]">
         <TicketsTable tickets={tickets} isLoading={isLoading} onTicketUpdated={scheduleRefetch} />
 
         {/* Pagination */}
         {!isLoading && totalCount > 0 && (
-          <div className="border-t border-white/[0.06] p-3">
+          <div className="mt-3 border-t border-white/[0.06] p-3 md:mt-0">
             <TicketsPagination
               currentPage={currentPage}
               totalPages={totalPages}
