@@ -4,6 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Badge } from "@/components/ui/badge";
 
+const PRIMARY_BUTTON_CLASS =
+  "bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+
+const INDIGO_BADGE_CLASS =
+  "border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/15";
+
 export function PushNotificationSection() {
   const {
     isSupported,
@@ -43,7 +49,7 @@ export function PushNotificationSection() {
           <Bell className="h-5 w-5" />
           Notificaciones Push
           {isSubscribed ? (
-            <Badge variant="default" className="ml-2">
+            <Badge variant="default" className={`ml-2 ${INDIGO_BADGE_CLASS}`}>
               Activo
             </Badge>
           ) : (
@@ -70,6 +76,13 @@ export function PushNotificationSection() {
                     ? "destructive"
                     : "secondary"
               }
+              className={
+                permission === "granted"
+                  ? INDIGO_BADGE_CLASS
+                  : permission === "denied"
+                    ? undefined
+                    : "border-white/10 bg-white/[0.04] text-slate-300"
+              }
             >
               {permission === "granted"
                 ? "Permitido"
@@ -83,17 +96,29 @@ export function PushNotificationSection() {
         <div className="flex flex-wrap gap-2">
           {isSubscribed ? (
             <>
-              <Button variant="outline" onClick={unsubscribe} disabled={isLoading}>
+              <Button
+                onClick={unsubscribe}
+                disabled={isLoading}
+                className={PRIMARY_BUTTON_CLASS}
+              >
                 <BellOff className="h-4 w-4 mr-2" />
                 Desactivar notificaciones
               </Button>
-              <Button variant="secondary" onClick={testNotification} disabled={isLoading}>
+              <Button
+                onClick={testNotification}
+                disabled={isLoading}
+                className={PRIMARY_BUTTON_CLASS}
+              >
                 <Send className="h-4 w-4 mr-2" />
                 Enviar prueba
               </Button>
             </>
           ) : (
-            <Button onClick={subscribe} disabled={isLoading || permission === "denied"}>
+            <Button
+              onClick={subscribe}
+              disabled={isLoading || permission === "denied"}
+              className={PRIMARY_BUTTON_CLASS}
+            >
               <Bell className="h-4 w-4 mr-2" />
               Activar notificaciones
             </Button>

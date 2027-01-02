@@ -45,8 +45,12 @@ const ThemeSection: React.FC = () => {
           return (
             <Button
               key={themeOption.name}
-              variant={isSelected ? "default" : "outline"}
-              className="h-24 p-4 flex flex-col items-center text-center space-y-2"
+              variant="outline"
+              className={`h-24 p-4 flex flex-col items-center justify-center text-center space-y-2 transition-colors focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 ${
+                isSelected
+                  ? "bg-indigo-500/10 border-indigo-500 text-slate-100 ring-1 ring-indigo-500/30 hover:bg-indigo-500/15 hover:text-slate-100"
+                  : "border-white/10 bg-white/[0.02] text-slate-300 hover:border-white/20 hover:bg-white/[0.05] hover:text-slate-100"
+              }`}
               onClick={() => setTheme(themeOption.name)}
             >
               <Icon className="h-6 w-6 flex-shrink-0" />

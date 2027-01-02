@@ -142,9 +142,11 @@ const AvatarSection: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center space-x-6">
-        <Avatar className="h-24 w-24">
+        <Avatar className="h-24 w-24 ring-2 ring-white/15">
           <AvatarImage src={profile?.avatar_url} />
-          <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
+          <AvatarFallback className="bg-white/[0.06] text-2xl text-slate-200">
+            {initials}
+          </AvatarFallback>
         </Avatar>
 
         <div className="space-y-2">
@@ -159,7 +161,7 @@ const AvatarSection: React.FC = () => {
         <Button
           onClick={handleFileSelect}
           disabled={isUploading}
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0"
         >
           <Upload className="h-4 w-4" />
           {isUploading ? "Subiendo..." : "Subir Nueva Foto"}
@@ -170,7 +172,7 @@ const AvatarSection: React.FC = () => {
             variant="outline"
             onClick={handleRemoveAvatar}
             disabled={isRemoving}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.06] hover:text-slate-100 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0"
           >
             <Trash2 className="h-4 w-4" />
             {isRemoving ? "Eliminando..." : "Eliminar Foto"}
