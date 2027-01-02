@@ -3,6 +3,8 @@
 > **REGLA OBLIGATORIA:** **TODAS las respuestas, mensajes, comentarios de código, commits y textos de UI deben ser EN ESPAÑOL.**
 > **Esta regla es inmutable.**
 
+> **REGLA OBLIGATORIA DE UI/UX:** Antes de crear o modificar cualquier componente de interfaz se debe leer y respetar [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). Sus tokens, paleta, tipografía y reglas de arquitectura UI son de cumplimiento obligatorio en toda la plataforma.
+
 ## Contexto y Stack
 - **Stack**: React 18 + TypeScript + Vite+ (Rolldown) + Supabase.
 - **UI**: Tailwind CSS + shadcn/ui.
