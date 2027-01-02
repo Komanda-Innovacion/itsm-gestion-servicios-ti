@@ -27,6 +27,7 @@ describe("política de envío de correos de tickets", () => {
     expect(categoriaDeTipoCorreo("comment_added")).toBe("respuesta");
     expect(categoriaDeTipoCorreo("status_changed")).toBe("respuesta");
     expect(categoriaDeTipoCorreo("ticket_assigned")).toBe("asignacion");
+    expect(categoriaDeTipoCorreo("agent_ticket_assigned")).toBe("asignacion_agente");
     expect(categoriaDeTipoCorreo("ticket_closed")).toBe("cierre");
   });
 
@@ -34,7 +35,18 @@ describe("política de envío de correos de tickets", () => {
     expect(categoriaDeTipoCorreo("transfer_notification")).toBeNull();
     expect(categoriaDeTipoCorreo(undefined)).toBeNull();
     expect(categoriaDeTipoCorreo(null)).toBeNull();
-    expect(permiteEnvioCorreo({ envio_recepcion: false, envio_respuesta: false, envio_asignacion: false, envio_cierre: false }, "transfer_notification")).toBe(true);
+    expect(
+      permiteEnvioCorreo(
+        {
+          envio_recepcion: false,
+          envio_respuesta: false,
+          envio_asignacion: false,
+          envio_asignacion_agente: false,
+          envio_cierre: false,
+        },
+        "transfer_notification",
+      ),
+    ).toBe(true);
   });
 
   it("permite todo con la configuración por defecto", () => {
@@ -43,11 +55,13 @@ describe("política de envío de correos de tickets", () => {
       envio_recepcion: true,
       envio_respuesta: true,
       envio_asignacion: true,
+      envio_asignacion_agente: true,
       envio_cierre: true,
     });
     expect(permiteEnvioCorreo(config, "ticket_created")).toBe(true);
     expect(permiteEnvioCorreo(config, "comment_added")).toBe(true);
     expect(permiteEnvioCorreo(config, "ticket_assigned")).toBe(true);
+    expect(permiteEnvioCorreo(config, "agent_ticket_assigned")).toBe(true);
     expect(permiteEnvioCorreo(config, "ticket_closed")).toBe(true);
   });
 
@@ -56,12 +70,14 @@ describe("política de envío de correos de tickets", () => {
       envio_recepcion: true,
       envio_respuesta: false,
       envio_asignacion: false,
+      envio_asignacion_agente: false,
       envio_cierre: false,
     };
     expect(permiteEnvioCorreo(soloRecepcion, "ticket_created")).toBe(true);
     expect(permiteEnvioCorreo(soloRecepcion, "comment_added")).toBe(false);
     expect(permiteEnvioCorreo(soloRecepcion, "status_changed")).toBe(false);
     expect(permiteEnvioCorreo(soloRecepcion, "ticket_assigned")).toBe(false);
+    expect(permiteEnvioCorreo(soloRecepcion, "agent_ticket_assigned")).toBe(false);
     expect(permiteEnvioCorreo(soloRecepcion, "ticket_closed")).toBe(false);
   });
 
@@ -70,11 +86,13 @@ describe("política de envío de correos de tickets", () => {
       envio_recepcion: true,
       envio_respuesta: true,
       envio_asignacion: true,
+      envio_asignacion_agente: true,
       envio_cierre: false,
     };
     expect(permiteEnvioCorreo(sinCierre, "ticket_created")).toBe(true);
     expect(permiteEnvioCorreo(sinCierre, "comment_added")).toBe(true);
     expect(permiteEnvioCorreo(sinCierre, "ticket_assigned")).toBe(true);
+    expect(permiteEnvioCorreo(sinCierre, "agent_ticket_assigned")).toBe(true);
     expect(permiteEnvioCorreo(sinCierre, "ticket_closed")).toBe(false);
   });
 
@@ -83,13 +101,29 @@ describe("política de envío de correos de tickets", () => {
       envio_recepcion: true,
       envio_respuesta: true,
       envio_asignacion: false,
+      envio_asignacion_agente: true,
       envio_cierre: true,
     };
     expect(permiteEnvioCorreo(sinAsignacion, "ticket_created")).toBe(true);
     expect(permiteEnvioCorreo(sinAsignacion, "comment_added")).toBe(true);
     expect(permiteEnvioCorreo(sinAsignacion, "status_changed")).toBe(true);
     expect(permiteEnvioCorreo(sinAsignacion, "ticket_assigned")).toBe(false);
+    expect(permiteEnvioCorreo(sinAsignacion, "agent_ticket_assigned")).toBe(true);
     expect(permiteEnvioCorreo(sinAsignacion, "ticket_closed")).toBe(true);
+  });
+
+  it("desactiva solo el correo al agente sin afectar los demás", () => {
+    const sinAsignacionAgente = {
+      envio_recepcion: true,
+      envio_respuesta: true,
+      envio_asignacion: true,
+      envio_asignacion_agente: false,
+      envio_cierre: true,
+    };
+    expect(permiteEnvioCorreo(sinAsignacionAgente, "ticket_created")).toBe(true);
+    expect(permiteEnvioCorreo(sinAsignacionAgente, "ticket_assigned")).toBe(true);
+    expect(permiteEnvioCorreo(sinAsignacionAgente, "ticket_closed")).toBe(true);
+    expect(permiteEnvioCorreo(sinAsignacionAgente, "agent_ticket_assigned")).toBe(false);
   });
 
   it("desactiva solo las respuestas sin afectar la asignación", () => {
@@ -97,11 +131,13 @@ describe("política de envío de correos de tickets", () => {
       envio_recepcion: true,
       envio_respuesta: false,
       envio_asignacion: true,
+      envio_asignacion_agente: true,
       envio_cierre: true,
     };
     expect(permiteEnvioCorreo(sinRespuesta, "comment_added")).toBe(false);
     expect(permiteEnvioCorreo(sinRespuesta, "status_changed")).toBe(false);
     expect(permiteEnvioCorreo(sinRespuesta, "ticket_assigned")).toBe(true);
+    expect(permiteEnvioCorreo(sinRespuesta, "agent_ticket_assigned")).toBe(true);
   });
 
   it("fail-open: sin configuración legible se permite el envío", () => {
@@ -115,20 +151,23 @@ describe("política de envío de correos de tickets", () => {
       envio_recepcion: boolean;
       envio_respuesta: boolean;
       envio_asignacion: boolean;
+      envio_asignacion_agente: boolean;
       envio_cierre: boolean;
     }[] = [
-      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_cierre: true },
-      { envio_recepcion: false, envio_respuesta: true, envio_asignacion: true, envio_cierre: true },
-      { envio_recepcion: true, envio_respuesta: false, envio_asignacion: true, envio_cierre: true },
-      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: false, envio_cierre: true },
-      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_cierre: false },
-      { envio_recepcion: false, envio_respuesta: false, envio_asignacion: false, envio_cierre: false },
+      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_asignacion_agente: true, envio_cierre: true },
+      { envio_recepcion: false, envio_respuesta: true, envio_asignacion: true, envio_asignacion_agente: true, envio_cierre: true },
+      { envio_recepcion: true, envio_respuesta: false, envio_asignacion: true, envio_asignacion_agente: true, envio_cierre: true },
+      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: false, envio_asignacion_agente: true, envio_cierre: true },
+      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_asignacion_agente: false, envio_cierre: true },
+      { envio_recepcion: true, envio_respuesta: true, envio_asignacion: true, envio_asignacion_agente: true, envio_cierre: false },
+      { envio_recepcion: false, envio_respuesta: false, envio_asignacion: false, envio_asignacion_agente: false, envio_cierre: false },
     ];
     const tipos = [
       "ticket_created",
       "comment_added",
       "status_changed",
       "ticket_assigned",
+      "agent_ticket_assigned",
       "ticket_closed",
     ];
 

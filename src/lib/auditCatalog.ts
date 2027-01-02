@@ -152,6 +152,8 @@ export const FIELD_LABELS: Record<string, string> = {
   frase_institucional: "Frase institucional",
   envio_recepcion: "Correo de recepción",
   envio_respuesta: "Correo de respuesta",
+  envio_asignacion: "Correo de asignación",
+  envio_asignacion_agente: "Correo de asignación al agente",
   envio_cierre: "Correo de cierre",
   color: "Color",
   keywords: "Palabras clave",

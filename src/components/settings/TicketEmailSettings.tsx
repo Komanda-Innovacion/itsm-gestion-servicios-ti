@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Send,
   ShieldAlert,
+  UserCheck,
   UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -62,6 +63,14 @@ const DEFINICIONES: readonly DefinicionEnvio[] = [
     icono: UserPlus,
   },
   {
+    clave: "asignacion_agente",
+    titulo: "Correo de asignación al agente",
+    descripcion:
+      "Aviso interno al agente que recibe el ticket cuando se le asigna o reasigna.",
+    alcance: "Correo al agente asignado (folio, cliente/sucursal, prioridad/SLA y quién lo asignó)",
+    icono: UserCheck,
+  },
+  {
     clave: "cierre",
     titulo: "Correo de cierre",
     descripcion:
@@ -73,11 +82,16 @@ const DEFINICIONES: readonly DefinicionEnvio[] = [
 
 const CLAVE_A_BANDERA: Record<
   CategoriaCorreoTicket,
-  "envio_recepcion" | "envio_respuesta" | "envio_asignacion" | "envio_cierre"
+  | "envio_recepcion"
+  | "envio_respuesta"
+  | "envio_asignacion"
+  | "envio_asignacion_agente"
+  | "envio_cierre"
 > = {
   recepcion: "envio_recepcion",
   respuesta: "envio_respuesta",
   asignacion: "envio_asignacion",
+  asignacion_agente: "envio_asignacion_agente",
   cierre: "envio_cierre",
 };
 
@@ -88,9 +102,9 @@ const CLAVE_A_BANDERA: Record<
  * protegida por RLS con public.is_admin()).
  *
  * Permite activar o desactivar por separado el correo de recepción, el de
- * respuesta, el de asignación y el de cierre. Desactivar una categoría no afecta al ticket:
- * solo deja de salir ese correo hacia el cliente. Las notificaciones
- * internas (push y campana) siguen funcionando siempre.
+ * respuesta, el de asignación al cliente, el de asignación al agente y el de
+ * cierre. Desactivar una categoría no afecta al ticket: solo deja de salir ese
+ * correo. Las notificaciones en la app (push y campana) siguen funcionando siempre.
  */
 export function TicketEmailSettings() {
   const queryClient = useQueryClient();
@@ -111,6 +125,8 @@ export function TicketEmailSettings() {
         cambios.envio_respuesta ?? configuracion.envio_respuesta,
       envio_asignacion:
         cambios.envio_asignacion ?? configuracion.envio_asignacion,
+      envio_asignacion_agente:
+        cambios.envio_asignacion_agente ?? configuracion.envio_asignacion_agente,
       envio_cierre: cambios.envio_cierre ?? configuracion.envio_cierre,
     }),
     [cambios, configuracion],
@@ -121,6 +137,7 @@ export function TicketEmailSettings() {
       borrador.envio_recepcion !== configuracion.envio_recepcion ||
       borrador.envio_respuesta !== configuracion.envio_respuesta ||
       borrador.envio_asignacion !== configuracion.envio_asignacion ||
+      borrador.envio_asignacion_agente !== configuracion.envio_asignacion_agente ||
       borrador.envio_cierre !== configuracion.envio_cierre,
     [borrador, configuracion],
   );
@@ -187,9 +204,10 @@ export function TicketEmailSettings() {
                 Correos de tickets
               </CardTitle>
               <CardDescription>
-                Decide si el cliente recibe los correos del ticket. Puedes activar y desactivar
-                cada tipo por separado; los que dejes apagados simplemente no se envían. Las
-                notificaciones internas (push y campana) no cambian.
+                Decide qué correos del ticket se envían: avisos al cliente y el aviso interno al
+                agente cuando se le asigna o reasigna un ticket. Puedes activar y desactivar cada
+                tipo por separado; los que dejes apagados simplemente no se envían. Las
+                notificaciones en la app (push y campana) no cambian.
               </CardDescription>
             </div>
             <Badge variant="secondary" className="tabular-nums">
@@ -254,7 +272,7 @@ export function TicketEmailSettings() {
             historial y las notificaciones internas no dependen de que se envíe el correo.
           </p>
           <p>
-            Si necesitas volver al comportamiento inicial, activa los cuatro tipos y guarda.
+            Si necesitas volver al comportamiento inicial, activa todos los tipos y guarda.
           </p>
         </CardContent>
       </Card>

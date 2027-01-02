@@ -61,6 +61,29 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
  * existe. Fail-open: si la tabla/registro no existe se permite el envío
  * siempre que SLACK_WEBHOOK_URL esté configurado.
  */
+/**
+ * Respeta la bandera Configuración → Correos de tickets →
+ * "Correo de asignación al agente". Fail-open si la columna/tabla aún no
+ * existe para no dejar sin aviso al agente durante un despliegue parcial.
+ */
+async function agentAssignmentEmailEnabled(supabase: SupabaseClient): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from("ticket_email_settings")
+      .select("envio_asignacion_agente")
+      .eq("id", 1)
+      .maybeSingle();
+    if (error || !data) return true;
+    return (data as { envio_asignacion_agente?: boolean | null }).envio_asignacion_agente !== false;
+  } catch (error) {
+    console.warn(
+      "[notify-ticket-assignment] No se pudo leer la configuración de correos:",
+      error,
+    );
+    return true;
+  }
+}
+
 async function slackPreferenceEnabled(supabase: SupabaseClient): Promise<boolean> {
   try {
     const { data, error } = await supabase
@@ -240,6 +263,14 @@ serve(async (req: Request) => {
 
     // ── Canal 2: correo al Agente Y (Resend + layout unificado) ────────────
     const sendAgentEmail = async () => {
+      if (!(await agentAssignmentEmailEnabled(supabase))) {
+        return {
+          channel: "email",
+          ok: false,
+          skipped: true,
+          reason: "preferencia_desactivada",
+        };
+      }
       const apiKey = Deno.env.get("RESEND_API_KEY");
       if (!apiKey) {
         console.warn("[notify-ticket-assignment] RESEND_API_KEY no configurada; se omite correo");

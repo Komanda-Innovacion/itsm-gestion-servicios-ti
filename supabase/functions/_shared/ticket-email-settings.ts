@@ -10,12 +10,18 @@
  * de la base de datos se hace en la Edge Function, no aquí.
  */
 
-export type CategoriaCorreoTicket = "recepcion" | "respuesta" | "asignacion" | "cierre";
+export type CategoriaCorreoTicket =
+  | "recepcion"
+  | "respuesta"
+  | "asignacion"
+  | "asignacion_agente"
+  | "cierre";
 
 export const CATEGORIAS_CORREO_TICKET: readonly CategoriaCorreoTicket[] = [
   "recepcion",
   "respuesta",
   "asignacion",
+  "asignacion_agente",
   "cierre",
 ];
 
@@ -23,6 +29,7 @@ export interface ConfiguracionCorreosTicket {
   envio_recepcion: boolean;
   envio_respuesta: boolean;
   envio_asignacion: boolean;
+  envio_asignacion_agente: boolean;
   envio_cierre: boolean;
 }
 
@@ -31,6 +38,7 @@ export const CONFIGURACION_CORREOS_TICKET_POR_DEFECTO: ConfiguracionCorreosTicke
   envio_recepcion: true,
   envio_respuesta: true,
   envio_asignacion: true,
+  envio_asignacion_agente: true,
   envio_cierre: true,
 };
 
@@ -39,8 +47,10 @@ export const CONFIGURACION_CORREOS_TICKET_POR_DEFECTO: ConfiguracionCorreosTicke
  *
  * - `ticket_created` → recepción (acuse de creación).
  * - `comment_added`, `status_changed` → respuesta (avance del ticket).
- * - `ticket_assigned` → asignación (aviso cuando un agente asigna o
- *   reasigna el ticket).
+ * - `ticket_assigned` → asignación (aviso al cliente cuando un agente asigna
+ *   o reasigna el ticket).
+ * - `agent_ticket_assigned` → asignación al agente (aviso interno al agente
+ *   que recibe el ticket).
  * - `ticket_closed` → cierre (incluye la encuesta de satisfacción).
  *
  * Un tipo desconocido (p. ej. `transfer_notification`) no corresponde a
@@ -57,6 +67,8 @@ export function categoriaDeTipoCorreo(
       return "respuesta";
     case "ticket_assigned":
       return "asignacion";
+    case "agent_ticket_assigned":
+      return "asignacion_agente";
     case "ticket_closed":
       return "cierre";
     default:
@@ -76,6 +88,9 @@ export function estaHabilitadoEnvioCorreo(
   if (categoria === "recepcion") return configuracion.envio_recepcion !== false;
   if (categoria === "respuesta") return configuracion.envio_respuesta !== false;
   if (categoria === "asignacion") return configuracion.envio_asignacion !== false;
+  if (categoria === "asignacion_agente") {
+    return configuracion.envio_asignacion_agente !== false;
+  }
   return configuracion.envio_cierre !== false;
 }
 

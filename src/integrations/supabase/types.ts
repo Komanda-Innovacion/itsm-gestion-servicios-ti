@@ -6143,6 +6143,7 @@ export type Database = {
           actualizado_en: string
           actualizado_por: string | null
           envio_asignacion: boolean
+          envio_asignacion_agente: boolean
           envio_cierre: boolean
           envio_recepcion: boolean
           envio_respuesta: boolean
@@ -6153,6 +6154,7 @@ export type Database = {
           actualizado_en?: string
           actualizado_por?: string | null
           envio_asignacion?: boolean
+          envio_asignacion_agente?: boolean
           envio_cierre?: boolean
           envio_recepcion?: boolean
           envio_respuesta?: boolean
@@ -6162,6 +6164,7 @@ export type Database = {
           actualizado_en?: string
           actualizado_por?: string | null
           envio_asignacion?: boolean
+          envio_asignacion_agente?: boolean
           envio_cierre?: boolean
           envio_recepcion?: boolean
           envio_respuesta?: boolean
