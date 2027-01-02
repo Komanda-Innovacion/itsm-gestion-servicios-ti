@@ -137,6 +137,35 @@ describe("plantillas de correo de tickets", () => {
     }
   });
 
+  it("moderniza el ticket creado con encabezado limpio, CTA único y sin duplicados", () => {
+    const html = renderTicketCreatedEmail({ ...base });
+
+    // Encabezado blanco con identificador y título en índigo/oscuro.
+    expect(html).toContain("Tu solicitud ha sido registrada");
+    expect(html).toContain('color:#4F46E5;">');
+    expect(html).toContain("background-color:#ffffff");
+    expect(html).toContain("font-size:22px");
+    expect(html).toContain("font-weight:600");
+    expect(html).toContain("color:#0F172A");
+
+    // Número de ticket y badge Nuevo una sola vez, en la tarjeta.
+    expect(html).toContain(`#${base.ticketNumber}`);
+    expect(html).toContain("ui-monospace");
+    expect(html.match(/>Nuevo</g)).toHaveLength(1);
+    expect(html).toContain("background-color:#EEF2FF");
+    expect(html).toContain("border:1px solid #C7D2FE");
+    // El asunto/título solo aparece en la fila de la tarjeta.
+    expect(html.split(esc(base.ticketTitle)).length - 1).toBe(1);
+
+    // Un único CTA al Portal, sin enlace redundante.
+    expect(html.match(/Ver mi ticket en el Portal/g)).toHaveLength(1);
+    expect(html).not.toContain("Ir al Portal de Sistemas");
+
+    // Separador de respuesta y pie con indicación de adjuntos.
+    expect(html).toContain("-- Por favor responda sobre esta línea --");
+    expect(html).toContain("adjuntos a tu ticket");
+  });
+
   it("incluye la encuesta de satisfacción solo en el cierre", () => {
     const { cerrado, estado } = documents();
     // El href se escapa en el atributo: & → &amp;

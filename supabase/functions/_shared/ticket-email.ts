@@ -128,7 +128,7 @@ export interface ChipTone {
 }
 
 export const TONES: Record<"blue" | "emerald" | "amber" | "red" | "slate" | "cyan", ChipTone> = {
-  blue: { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+  blue: { bg: "#EEF2FF", color: "#4F46E5", border: "#C7D2FE" },
   emerald: { bg: "#ecfdf5", color: "#047857", border: "#a7f3d0" },
   amber: { bg: "#fffbeb", color: "#b45309", border: "#fde68a" },
   red: { bg: "#fef2f2", color: "#b91c1c", border: "#fecaca" },
@@ -137,7 +137,7 @@ export const TONES: Record<"blue" | "emerald" | "amber" | "red" | "slate" | "cya
 };
 
 export const ACCENT = {
-  blue: "#2563eb",
+  blue: "#4F46E5",
   emerald: "#059669",
 } as const;
 
@@ -282,9 +282,9 @@ export function calloutBlock(html: string, options: CalloutOptions = {}): string
   const safe = sanitizeCommentHtml(html);
   if (!safe) return "";
   const emerald = options.tone === "emerald";
-  const bg = emerald ? "#ecfdf5" : "#eff6ff";
-  const border = emerald ? "#059669" : "#2563eb";
-  const titleColor = emerald ? "#047857" : "#1d4ed8";
+  const bg = emerald ? "#ecfdf5" : "#EEF2FF";
+  const border = emerald ? "#059669" : "#4F46E5";
+  const titleColor = emerald ? "#047857" : "#4F46E5";
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
     <tr>
@@ -311,7 +311,7 @@ export function attachmentsBlock(attachments?: EmailAttachment[]): string {
   const items = list
     .map(
       (att) =>
-        `<tr><td style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.4;"><a href="${esc(att.url)}" style="color:#1d4ed8;text-decoration:none;font-weight:600;">📎 ${esc(att.filename)}</a></td></tr>`,
+        `<tr><td style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:1.4;"><a href="${esc(att.url)}" style="color:#4F46E5;text-decoration:none;font-weight:600;">📎 ${esc(att.filename)}</a></td></tr>`,
     )
     .join("");
   return `
@@ -336,7 +336,7 @@ export function nextSteps(): string {
     .map(
       (step, index) => `<tr>
         <td width="34" valign="top" style="padding:0 0 12px 0;">
-          <div style="width:24px;height:24px;line-height:24px;border-radius:12px;background-color:#eff6ff;color:#1d4ed8;font-family:${FONT};font-size:12px;font-weight:700;text-align:center;">${index + 1}</div>
+          <div style="width:24px;height:24px;line-height:24px;border-radius:12px;background-color:#EEF2FF;color:#4F46E5;font-family:${FONT};font-size:12px;font-weight:700;text-align:center;">${index + 1}</div>
         </td>
         <td valign="top" style="padding:0 0 12px 4px;font-family:${FONT};font-size:14px;line-height:1.55;color:#334155;">
           <strong style="color:#0f172a;">${esc(step.title)}</strong> — ${esc(step.desc)}
@@ -356,7 +356,7 @@ export function ctaButton(href: string, label: string, bg: string = ACCENT.blue)
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
           <tr>
             <td align="center" bgcolor="${bg}" style="background-color:${bg};border-radius:8px;">
-              <a href="${esc(href)}" style="display:inline-block;padding:13px 30px;font-family:${FONT};font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:8px;">${esc(label)}</a>
+              <a href="${esc(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:8px;">${esc(label)}</a>
             </td>
           </tr>
         </table>
@@ -367,15 +367,15 @@ export function ctaButton(href: string, label: string, bg: string = ACCENT.blue)
 
 /** Enlace secundario al Portal (sin competir con el botón primario). */
 export function portalLink(label: string = "Ir al Portal de Sistemas"): string {
-  return `<div style="text-align:center;margin:14px 0 0 0;font-family:${FONT};font-size:13px;line-height:1.5;"><a href="${esc(portalUrl())}" style="color:#1d4ed8;text-decoration:underline;">${esc(label)}</a></div>`;
+  return `<div style="text-align:center;margin:14px 0 0 0;font-family:${FONT};font-size:13px;line-height:1.5;"><a href="${esc(portalUrl())}" style="color:#4F46E5;text-decoration:underline;">${esc(label)}</a></div>`;
 }
 
-/** CTA primario + enlace discreto al Portal de Sistemas. */
+/** CTA primario único al detalle del ticket en el Portal. */
 export function portalCtas(
   ticketId: string,
   primaryLabel: string = "Ver mi ticket en el Portal",
 ): string {
-  return `<div style="margin:24px 0 6px 0;">${ctaButton(portalTicketUrl(ticketId), primaryLabel)}${portalLink()}</div>`;
+  return `<div style="margin:24px 0 6px 0;">${ctaButton(portalTicketUrl(ticketId), primaryLabel)}</div>`;
 }
 
 export function surveyBlock(surveyUrl: string): string {
@@ -400,8 +400,8 @@ export function footer(organizacion?: string | null): string {
   <tr>
     <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;border-radius:0 0 12px 12px;padding:20px 32px;text-align:center;font-family:${FONT};">
       <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;"><strong style="color:#475569;">${esc(marca)}</strong> · Sistema de Soporte</p>
-      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;">¿Dudas? Escríbenos a <a href="mailto:${esc(contact)}" style="color:#1d4ed8;text-decoration:none;">${esc(contact)}</a></p>
-      <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">Puedes responder este correo para agregar información a tu ticket.</p>
+      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;">¿Dudas? Escríbenos a <a href="mailto:${esc(contact)}" style="color:#4F46E5;text-decoration:none;">${esc(contact)}</a></p>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">Puedes responder este correo directamente para agregar información o adjuntos a tu ticket.</p>
     </td>
   </tr>`;
 }
@@ -420,7 +420,6 @@ export interface TicketEmailOptions {
 }
 
 export function ticketEmailDocument(options: TicketEmailOptions): string {
-  const accent = options.accent ?? ACCENT.blue;
   const marca = nombreOrganizacion(options.organizacion);
   return `<!DOCTYPE html>
 <html lang="es">
@@ -446,13 +445,14 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;">
         <tr>
-          <td bgcolor="${accent}" style="background-color:${accent};border-radius:12px 12px 0 0;padding:26px 32px;">
-            <div style="font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#dbeafe;">${esc(marca)} · Soporte</div>
-            <h1 class="ticket-title" style="margin:8px 0 0 0;font-family:${FONT};font-size:26px;line-height:1.25;font-weight:700;color:#ffffff;">${esc(options.title)}</h1>
+          <td bgcolor="#ffffff" style="background-color:#ffffff;border-bottom:1px solid #e2e8f0;border-radius:12px 12px 0 0;padding:28px 32px 22px 32px;">
+            <div style="font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#4F46E5;">${esc(marca)} · Soporte</div>
+            <h1 class="ticket-title" style="margin:8px 0 0 0;font-family:${FONT};font-size:22px;line-height:1.3;font-weight:600;color:#0F172A;">${esc(options.title)}</h1>
           </td>
         </tr>
         <tr>
           <td class="ticket-content" style="background-color:#ffffff;padding:32px;font-family:${FONT};font-size:15px;line-height:1.6;color:#334155;">
+            <div style="margin:0 0 18px 0;font-family:${FONT};font-size:11px;line-height:1.4;color:#94a3b8;text-align:center;">-- Por favor responda sobre esta línea --</div>
             ${options.body}
           </td>
         </tr>
@@ -513,7 +513,7 @@ export function renderTicketReceivedEmail(input: TicketReceivedInput): string {
 
   return ticketEmailDocument({
     preheader: `Recibimos tu solicitud · Ticket ${input.ticketNumber}`,
-    title: `Ticket ${input.ticketNumber} recibido | ${esc(input.subject)}`,
+    title: `Ticket ${input.ticketNumber} recibido | ${input.subject}`,
     body,
     accent: ACCENT.blue,
     organizacion: input.organizacion,
@@ -531,13 +531,14 @@ export interface TicketCreatedInput {
 
 /** Confirmación de ticket creado desde el Portal de Sistemas. */
 export function renderTicketCreatedEmail(input: TicketCreatedInput): string {
+  const ticketNumberHtml =
+    `<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:15px;font-weight:600;letter-spacing:0.3px;color:#0F172A;">#${esc(input.ticketNumber)}</span>`;
   const body = [
     greeting(input.clientName),
     paragraph("Tu ticket fue creado exitosamente en el Sistema de Soporte."),
-    heroTicket(input.ticketNumber, statusChip("nuevo")),
     infoCard([
-      { label: "Título", value: esc(input.ticketTitle) },
-      { label: "Estado", value: statusChip("nuevo") },
+      { label: "Ticket", value: `${ticketNumberHtml} ${statusChip("nuevo")}` },
+      { label: "Asunto", value: esc(input.ticketTitle) },
     ]),
     sectionTitle("¿Qué sigue?"),
     nextSteps(),
@@ -549,7 +550,7 @@ export function renderTicketCreatedEmail(input: TicketCreatedInput): string {
 
   return ticketEmailDocument({
     preheader: `Tu ticket ${input.ticketNumber} fue creado`,
-    title: `Ticket creado | ${esc(input.ticketTitle)}`,
+    title: "Tu solicitud ha sido registrada",
     body,
     accent: ACCENT.blue,
     organizacion: input.organizacion,
@@ -583,7 +584,7 @@ export function renderCommentAddedEmail(input: CommentAddedInput): string {
       title: commenter ? `Comentario de ${commenter}` : "Comentario",
     }),
     attachmentsBlock(input.attachments),
-    `<div style="margin:24px 0 6px 0;">${ctaButton(portalTicketUrl(input.ticketId), "Ver ticket completo")}${portalLink()}</div>`,
+    portalCtas(input.ticketId, "Ver ticket completo"),
   ]
     .filter(Boolean)
     .join("\n");
