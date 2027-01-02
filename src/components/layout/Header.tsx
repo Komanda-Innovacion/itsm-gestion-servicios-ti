@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { ArrowLeft, Copy } from "lucide-react";
+import { ArrowLeft, Copy, Menu } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import UserProfile from "./UserProfile";
@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation } from "react-router-dom";
 import { NotificationBell } from "./NotificationBell";
 import { useUbicacionApp } from "@/contexts/LocationContext";
+import { useSidebar } from "@/components/ui/sidebar";
 
 async function copiarAlPortapapeles(texto: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
@@ -39,6 +40,7 @@ const Header: React.FC = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const ubicacion = useUbicacionApp();
+  const { setOpenMobile } = useSidebar();
   const { migas, esDetalle } = ubicacion;
 
   const migaActual = migas[migas.length - 1];
@@ -60,7 +62,19 @@ const Header: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-border/70 bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 md:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border/70 bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:gap-4 md:px-6">
+      {/* Móvil: botón hamburguesa para abrir el Sidebar en Sheet */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => setOpenMobile(true)}
+        aria-label="Abrir menú de navegación"
+        className="shrink-0 text-slate-200 hover:bg-white/[0.06] hover:text-slate-50 md:hidden"
+      >
+        <Menu className="h-5 w-5" aria-hidden="true" />
+      </Button>
+
       {/* Desktop: ruta completa, padres navegables y acción de copiar ID */}
       <nav aria-label="Ruta de navegación" className="hidden min-w-0 flex-1 items-center md:flex">
         <ol className="flex min-w-0 items-center gap-1.5 text-[13px]">

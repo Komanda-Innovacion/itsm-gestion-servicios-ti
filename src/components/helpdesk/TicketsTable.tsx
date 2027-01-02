@@ -147,7 +147,76 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
   }
 
   return (
-    <Table>
+    <>
+      {/* Móvil: tarjetas táctiles */}
+      <div className="space-y-2.5 md:hidden">
+        {tickets.map((ticket) => {
+          const status = statusDarkConfig[ticket.status] || statusDarkConfig.nuevo;
+          const sla = ticket.sla_due_at ? formatCompactSLADueAt(ticket.sla_due_at) : null;
+          const slaFull = ticket.sla_due_at ? formatSLADueAt(ticket.sla_due_at) : null;
+          const contactName =
+            ticket.contacts?.full_name ||
+            ticket.helpdesk_clients?.full_name ||
+            ticket.sender_name ||
+            ticket.sender_email ||
+            "Sin contacto";
+          const categoryName = ticket.ticket_categories?.name;
+
+          return (
+            <button
+              key={ticket.id}
+              type="button"
+              onClick={() => navigate(`/helpdesk/tickets/${ticket.id}`)}
+              className="block w-full rounded-xl border border-white/[0.06] bg-[#131722] p-3 text-left transition-colors active:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="font-mono text-xs text-slate-400">#{ticket.ticket_number}</span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-slate-500">
+                    · {formatShortRelativeTime(ticket.created_at)}
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                    status.badgeClass,
+                  )}
+                >
+                  <span className={cn("h-1.5 w-1.5 rounded-full", status.dotClass)} />
+                  {status.label}
+                </span>
+              </div>
+
+              <p className="mt-2 line-clamp-2 text-sm font-medium text-slate-100">
+                {normalizeTicketTitle(ticket.title)}
+              </p>
+
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                <span className="max-w-[55%] truncate">{contactName}</span>
+                <span className="min-w-0 truncate text-slate-500">
+                  {categoryName || "Sin categoría"}
+                </span>
+                {sla?.isOverdue && (
+                  <span
+                    title={slaFull?.text}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
+                      DARK_OVERDUE_PILL,
+                    )}
+                  >
+                    <AlertCircle className="h-3 w-3" />
+                    {sla.text}
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Escritorio: tabla completa */}
+      <div className="hidden md:block">
+      <Table>
       <TableHeader>
         <TableRow className="border-white/[0.06] bg-white/[0.02] hover:bg-transparent">
           <TableHead className="h-10 min-w-[220px] px-4 text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:w-[300px]">
@@ -517,6 +586,8 @@ export function TicketsTable({ tickets, isLoading, onTicketUpdated }: TicketsTab
           );
         })}
       </TableBody>
-    </Table>
+      </Table>
+      </div>
+    </>
   );
 }
