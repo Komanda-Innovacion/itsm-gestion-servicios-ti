@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { CanalOficial } from "@/types/channels";
+import { DEFAULT_TICKET_SORT, sortTickets, type TicketSort } from "@/utils/ticketSorting";
 
 const TICKETS_PAGE_SIZE_KEY = "tickets_page_size";
 
@@ -42,6 +43,7 @@ export default function Tickets() {
   const [isPhoneAttentionDialogOpen, setIsPhoneAttentionDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(getStoredPageSize);
+  const [sort, setSort] = useState<TicketSort>(DEFAULT_TICKET_SORT);
   const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filters = {
@@ -85,6 +87,7 @@ export default function Tickets() {
       policyTier: filters.policyTier || undefined,
       slaStatus: filters.slaStatus || undefined,
       channel: filters.channel || undefined,
+      sort,
     }),
     [
       filters.status,
@@ -100,6 +103,7 @@ export default function Tickets() {
       filters.policyTier,
       filters.slaStatus,
       filters.channel,
+      sort,
     ],
   );
 
@@ -127,7 +131,7 @@ export default function Tickets() {
     staleTime: 30000, // Cache for 30 seconds
   });
 
-  const tickets = data?.tickets || [];
+  const tickets = useMemo(() => sortTickets(data?.tickets || [], sort), [data?.tickets, sort]);
   const totalCount = data?.totalCount || 0;
   const totalPages = data?.totalPages || 1;
 
@@ -174,6 +178,11 @@ export default function Tickets() {
 
   const handlePageSizeChange = (size: number) => {
     setPageSize(size);
+    setCurrentPage(1);
+  };
+
+  const handleSortChange = (newSort: TicketSort) => {
+    setSort(newSort);
     setCurrentPage(1);
   };
 
@@ -278,7 +287,12 @@ export default function Tickets() {
       {/* Filters */}
       <Card className="border border-white/[0.06] bg-[#131722] text-slate-100 shadow-none">
         <CardContent className="p-3">
-          <TicketsFilters filters={filters} onFiltersChange={setFilters} />
+          <TicketsFilters
+            filters={filters}
+            onFiltersChange={setFilters}
+            sort={sort}
+            onSortChange={handleSortChange}
+          />
         </CardContent>
       </Card>
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDown, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import { SearchInput } from "@/components/ui/search-input";
 import {
@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { CANAL_OPTIONS, type CanalOficial } from "@/types/channels";
 import { cn } from "@/lib/utils";
+import { TICKET_SORT_OPTIONS, type TicketSort } from "@/utils/ticketSorting";
 import {
   TICKET_POPOVER,
   TICKET_SELECT_ITEM,
@@ -45,6 +46,8 @@ interface TicketsFiltersProps {
     channel?: string;
   };
   onFiltersChange: (filters: any) => void;
+  sort: TicketSort;
+  onSortChange: (sort: TicketSort) => void;
 }
 
 type QuickTab = "todos" | "abiertos" | "vencidos" | "cerrados";
@@ -56,7 +59,12 @@ const QUICK_TABS: { value: QuickTab; label: string }[] = [
   { value: "cerrados", label: "Cerrados" },
 ];
 
-export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps) {
+export function TicketsFilters({
+  filters,
+  onFiltersChange,
+  sort,
+  onSortChange,
+}: TicketsFiltersProps) {
   const { isAdmin } = useAuth();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -436,6 +444,25 @@ export function TicketsFilters({ filters, onFiltersChange }: TicketsFiltersProps
           </div>
         </PopoverContent>
       </Popover>
+
+      {/* Sort selector */}
+      <Select value={sort} onValueChange={(value) => onSortChange(value as TicketSort)}>
+        <SelectTrigger
+          aria-label="Ordenar tickets"
+          className="h-9 w-auto shrink-0 gap-1.5 rounded-lg border-white/[0.08] bg-[#131722] px-3 text-xs text-slate-200 hover:border-white/[0.14] hover:bg-white/[0.04] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:ring-offset-0"
+        >
+          <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+          <span className="text-slate-400">Ordenar:</span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className={TICKET_POPOVER}>
+          {TICKET_SORT_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value} className={TICKET_SELECT_ITEM}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

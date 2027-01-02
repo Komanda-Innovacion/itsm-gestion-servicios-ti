@@ -94,6 +94,19 @@ function applySentenceCase(text: string): string {
 }
 
 /**
+ * Limpia el título de un ticket:
+ * - quita prefijos Re: / Fwd: (incluso repetidos),
+ * - normaliza títulos en mayúsculas sostenidas a formato oración.
+ */
+export function normalizeTicketTitle(title: string | null | undefined): string {
+  const withoutPrefix = (title ?? "")
+    .replace(TITLE_PREFIX_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return applySentenceCase(withoutPrefix);
+}
+
+/**
  * Título limpio para la vista de cliente:
  * - quita prefijos Re: / Fwd: (incluso repetidos),
  * - normaliza títulos en mayúsculas a formato oración,
@@ -125,7 +138,7 @@ export function getPortalTicketTitle(
     return applySentenceCase(excerpt);
   }
 
-  return applySentenceCase(rawTitle);
+  return normalizeTicketTitle(rawTitle);
 }
 
 export function getTicketRequesterName(ticket: PortalTicketItem): string {
