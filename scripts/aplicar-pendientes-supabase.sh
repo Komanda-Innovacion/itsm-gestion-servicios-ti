@@ -56,7 +56,7 @@ FUNCIONES=(
   admin-create-user admin-change-password admin-update-user-email
   create-portal-ticket recovery-request recovery-verify
   send-ticket-email send-newsletter send-push-notification
-  send-factura-notification confirm-factura-reception notify-ticket-slack
+  send-factura-notification confirm-factura-reception notify-ticket-slack notify-ticket-assignment
   receive-ticket-email classify-ticket cleanup-anomalous-tickets
   send-audit-alert send-meeting-email send-quiz-invitation
   endpoint-enroll endpoint-report endpoint-config evaluate-endpoint-rules

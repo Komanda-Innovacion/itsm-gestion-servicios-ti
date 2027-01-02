@@ -6263,6 +6263,7 @@ export type Database = {
           metadata: Json | null
           read: boolean | null
           ticket_id: string
+          title: string | null
           type: string
           user_id: string | null
         }
@@ -6274,6 +6275,7 @@ export type Database = {
           metadata?: Json | null
           read?: boolean | null
           ticket_id: string
+          title?: string | null
           type: string
           user_id?: string | null
         }
@@ -6284,6 +6286,7 @@ export type Database = {
           metadata?: Json | null
           read?: boolean | null
           ticket_id?: string
+          title?: string | null
           type?: string
           user_id?: string | null
         }

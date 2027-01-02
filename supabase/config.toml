@@ -88,6 +88,11 @@ verify_jwt = true
 [functions.notify-ticket-slack]
 verify_jwt = false
 
+[functions.notify-ticket-assignment]
+# Aviso multicanal al asignar/reasignar un ticket (in-app + correo + Slack).
+# Invocada por el trigger de `tickets` con service_role; requiere JWT válido.
+verify_jwt = true
+
 [functions.send-factura-notification]
 verify_jwt = false
 
