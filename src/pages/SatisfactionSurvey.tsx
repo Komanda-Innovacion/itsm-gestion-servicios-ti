@@ -13,8 +13,10 @@ export default function SatisfactionSurvey() {
   const navigate = useNavigate();
   const ticketId = searchParams.get("ticket");
   const ticketNumber = searchParams.get("number");
+  const ratingParam = searchParams.get("rating");
+  const requestedRating = /^[1-5]$/.test(ratingParam ?? "") ? Number(ratingParam) : 0;
 
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(requestedRating);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,8 +24,8 @@ export default function SatisfactionSurvey() {
   const [alreadySubmitted, setAlreadySubmitted] = useState(false);
 
   useEffect(() => {
-    // Check if survey was already submitted
-    const checkExistingSurvey = async () => {
+    // Verifica si ya existe encuesta; si llega ?rating=1..5, califica en 1 clic.
+    const initializeSurvey = async () => {
       if (!ticketId) return;
 
       const { data } = await supabase
@@ -34,11 +36,41 @@ export default function SatisfactionSurvey() {
 
       if (data) {
         setAlreadySubmitted(true);
+        return;
+      }
+
+      if (requestedRating === 0) return;
+
+      setIsSubmitting(true);
+      try {
+        const { error } = await supabase.from("ticket_satisfaction_surveys").insert({
+          ticket_id: ticketId,
+          rating: requestedRating,
+          feedback: null,
+        });
+
+        if (error) {
+          if (error.code === "23505") {
+            toast.error("Ya has enviado una encuesta para este ticket");
+            setAlreadySubmitted(true);
+          } else {
+            throw error;
+          }
+        } else {
+          setRating(requestedRating);
+          setIsSubmitted(true);
+          toast.success("¡Gracias por tu retroalimentación!");
+        }
+      } catch (error) {
+        console.error("Error submitting survey:", error);
+        toast.error("Error al enviar la encuesta");
+      } finally {
+        setIsSubmitting(false);
       }
     };
 
-    checkExistingSurvey();
-  }, [ticketId]);
+    initializeSurvey();
+  }, [ticketId, requestedRating]);
 
   const handleSubmit = async () => {
     if (rating === 0) {

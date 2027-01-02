@@ -230,7 +230,7 @@ describe("plantillas de correo de tickets", () => {
     expect(html).not.toContain("Ir al Portal de Sistemas");
   });
 
-  it("aplica layout base, badge Resuelto y encuesta CSAT en Ticket Cerrado", () => {
+  it("aplica layout base, badge Cerrado y encuesta CSAT en Ticket Cerrado", () => {
     const html = renderTicketClosedEmail({
       ...base,
       ticketTitle: "FORMA DE PAGO",
@@ -239,18 +239,30 @@ describe("plantillas de correo de tickets", () => {
       closedAt: "2026-10-23T15:05:00Z",
     });
 
-    expect(html).toContain("Tu solicitud fue resuelta");
+    expect(html).toContain("Tu solicitud ha sido resuelta");
     expect(html).toContain("KOMANDA · SOPORTE");
-    expect(html).toContain(">Resuelto<");
+    expect(html).toContain(`#${base.ticketNumber}`);
+    expect(html).toContain(">Cerrado<");
     expect(html).toContain("background-color:#ECFDF5");
     expect(html).toContain("color:#059669");
     expect(html).toContain("border:1px solid #A7F3D0");
     expect(html).toContain("Forma de pago");
     expect(html).not.toContain("FORMA DE PAGO");
+    // Solución aplicada con borde esmeralda de 3px.
+    expect(html).toContain("Solución aplicada");
+    expect(html).toContain("border-left:3px solid #10B981");
+    // Encuesta CSAT limpia con botón índigo y estrellas enlazadas por rating.
+    expect(html).toContain("background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:20px;text-align:center");
+    expect(html).not.toContain("#fffbeb");
+    expect(html).not.toContain("#d97706");
     expect(html).toContain("Calificar atención");
     expect(html).toContain(esc(surveyUrl));
+    for (const score of [1, 2, 3, 4, 5]) {
+      expect(html).toContain(`rating=${score}`);
+    }
     expect(html).toContain("bgcolor=\"#4F46E5\"");
     expect(html).not.toContain("Ir al Portal de Sistemas");
+    expect(html).toContain("Si el problema continúa, puedes responder directamente a este correo");
   });
 
   it("incluye la encuesta de satisfacción solo en el cierre", () => {

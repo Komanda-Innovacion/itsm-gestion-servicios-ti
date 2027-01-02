@@ -351,13 +351,14 @@ export function calloutBlock(html: string, options: CalloutOptions = {}): string
   const safe = sanitizeCommentHtml(html);
   if (!safe) return "";
   const emerald = options.tone === "emerald";
-  const bg = emerald ? "#ecfdf5" : "#F8FAFC";
-  const border = emerald ? "#059669" : "#4F46E5";
-  const titleColor = emerald ? "#047857" : "#4F46E5";
+  const bg = "#F8FAFC";
+  const border = emerald ? "#10B981" : "#4F46E5";
+  const borderWidth = emerald ? "3px" : "4px";
+  const titleColor = emerald ? "#059669" : "#4F46E5";
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
     <tr>
-      <td style="background-color:${bg};border-left:4px solid ${border};border-radius:0 10px 10px 0;padding:16px 20px;">
+      <td style="background-color:${bg};border-left:${borderWidth} solid ${border};border-radius:0 10px 10px 0;padding:16px 20px;">
         ${
           options.title
             ? `<div style="font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:${titleColor};margin:0 0 8px 0;">${esc(options.title)}</div>`
@@ -447,15 +448,29 @@ export function portalCtas(
   return `<div style="margin:24px 0 6px 0;">${ctaButton(portalTicketUrl(ticketId), primaryLabel)}</div>`;
 }
 
+function addQueryParam(url: string, key: string, value: string): string {
+  const hashIndex = url.indexOf("#");
+  const base = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+  const hash = hashIndex >= 0 ? url.slice(hashIndex) : "";
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}${encodeURIComponent(key)}=${encodeURIComponent(value)}${hash}`;
+}
+
 export function surveyBlock(surveyUrl: string): string {
+  const stars = [1, 2, 3, 4, 5]
+    .map((score) => {
+      const href = addQueryParam(surveyUrl, "rating", String(score));
+      return `<a href="${esc(href)}" aria-label="Calificar con ${score} estrella${score > 1 ? "s" : ""}" title="Calificar con ${score} estrella${score > 1 ? "s" : ""}" style="display:inline-block;margin:0 3px;font-family:${FONT};font-size:24px;line-height:1;color:#F59E0B;text-decoration:none;">★</a>`;
+    })
+    .join("");
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
     <tr>
-      <td align="center" style="background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:22px 20px;">
-        <div style="font-family:${FONT};font-size:16px;font-weight:700;color:#92400e;margin:0 0 4px 0;">¿Cómo fue tu experiencia?</div>
-        <div style="font-size:18px;letter-spacing:2px;color:#f59e0b;margin:0 0 6px 0;">★★★★★</div>
-        <p style="margin:0 0 14px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:#92400e;">Tu opinión nos ayuda a mejorar el servicio.</p>
-        ${ctaButton(surveyUrl, "Calificar atención", "#d97706")}
+      <td align="center" style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:20px;text-align:center;">
+        <div style="font-family:${FONT};font-size:16px;font-weight:700;color:#0F172A;margin:0 0 8px 0;">¿Cómo fue tu experiencia?</div>
+        <div style="margin:0 0 10px 0;">${stars}</div>
+        <p style="margin:0 0 14px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:#64748B;">Tu opinión nos ayuda a mejorar el servicio.</p>
+        ${ctaButton(surveyUrl, "Calificar atención", ACCENT.blue)}
       </td>
     </tr>
   </table>`;
@@ -786,13 +801,13 @@ export function renderTicketClosedEmail(input: TicketClosedInput): string {
   const closed = shortDate(input.closedAt);
   return renderTicketEmailBase({
     preheader: `Tu ticket ${input.ticketNumber} fue cerrado`,
-    title: "Tu solicitud fue resuelta",
+    title: "Tu solicitud ha sido resuelta",
     clientName: input.clientName,
     ticketNumber: input.ticketNumber,
-    badge: chip("Resuelto", GREEN_BADGE),
+    badge: chip("Cerrado", GREEN_BADGE),
     rows: [
       { label: "Título", value: esc(normalizeTicketTitle(input.ticketTitle)) },
-      { label: "Cerrado", value: esc(closed) },
+      { label: "Fecha de cierre", value: esc(closed) },
     ],
     blocks: [
       // Mostrar el comentario de cierre como resumen de la solución aplicada
@@ -803,7 +818,7 @@ export function renderTicketClosedEmail(input: TicketClosedInput): string {
       attachmentsBlock(input.attachments),
       // Instrucción visible para informar si el problema persiste
       paragraph(
-        "Si el problema continúa, puedes responder a este correo para agregar información al ticket o crear una nueva solicitud desde el Portal.",
+        "Si el problema continúa, puedes responder directamente a este correo para agregar información o adjuntos al ticket.",
         true,
       ),
       // Encuesta de satisfacción del cierre
