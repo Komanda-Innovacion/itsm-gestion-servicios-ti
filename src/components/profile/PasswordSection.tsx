@@ -6,6 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 
+const INPUT_FOCUS_CLASS =
+  "focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+
+const PRIMARY_BUTTON_CLASS =
+  "bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+
 const PasswordSection: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -63,12 +69,13 @@ const PasswordSection: React.FC = () => {
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Ingresa tu contraseña actual"
+            className={INPUT_FOCUS_CLASS}
           />
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            className="absolute right-0 top-0 h-full px-3 py-2 text-slate-400 hover:bg-transparent hover:text-slate-200 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0"
             onClick={() => setShowCurrentPassword(!showCurrentPassword)}
           >
             {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -85,12 +92,13 @@ const PasswordSection: React.FC = () => {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="Ingresa tu nueva contraseña"
+            className={INPUT_FOCUS_CLASS}
           />
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            className="absolute right-0 top-0 h-full px-3 py-2 text-slate-400 hover:bg-transparent hover:text-slate-200 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0"
             onClick={() => setShowNewPassword(!showNewPassword)}
           >
             {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -107,12 +115,13 @@ const PasswordSection: React.FC = () => {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirma tu nueva contraseña"
+            className={INPUT_FOCUS_CLASS}
           />
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+            className="absolute right-0 top-0 h-full px-3 py-2 text-slate-400 hover:bg-transparent hover:text-slate-200 focus-visible:ring-indigo-500/30 focus-visible:ring-offset-0"
             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
           >
             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -121,7 +130,11 @@ const PasswordSection: React.FC = () => {
       </div>
 
       <div className="pt-2">
-        <Button onClick={handleChangePassword} disabled={isLoading} className="w-full">
+        <Button
+          onClick={handleChangePassword}
+          disabled={isLoading}
+          className={PRIMARY_BUTTON_CLASS}
+        >
           {isLoading ? "Cambiando..." : "Cambiar Contraseña"}
         </Button>
       </div>

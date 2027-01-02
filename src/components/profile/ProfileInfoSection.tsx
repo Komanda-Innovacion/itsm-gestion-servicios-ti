@@ -7,14 +7,31 @@ import { ProfileService } from "@/services/profileService";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+const INPUT_FOCUS_CLASS =
+  "focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+
+const PRIMARY_BUTTON_CLASS =
+  "bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0";
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Administrador",
+  owner: "Propietario",
+  tecnico: "Técnico",
+  auditor: "Auditor",
+  read_only: "Usuario",
+};
+
+const getRoleLabel = (role: string | null | undefined) => {
+  if (!role) return "Usuario";
+  return ROLE_LABELS[role] ?? role;
+};
+
 const ProfileInfoSection: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, role, isAdmin } = useAuth();
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
-  const isAdmin = profile?.role === "admin";
 
   useEffect(() => {
     if (profile) {
@@ -106,6 +123,7 @@ const ProfileInfoSection: React.FC = () => {
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Ingresa tu nombre completo"
             maxLength={100}
+            className={INPUT_FOCUS_CLASS}
           />
         </div>
 
@@ -117,6 +135,7 @@ const ProfileInfoSection: React.FC = () => {
             onChange={(e) => setUsername(e.target.value)}
             placeholder="Ingresa tu nombre de usuario"
             maxLength={50}
+            className={INPUT_FOCUS_CLASS}
           />
         </div>
       </div>
@@ -129,7 +148,7 @@ const ProfileInfoSection: React.FC = () => {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Ingresa tu correo electrónico"
           disabled={!isAdmin}
-          className={isAdmin ? "" : "bg-muted"}
+          className={`${INPUT_FOCUS_CLASS}${isAdmin ? "" : " bg-muted"}`}
           maxLength={100}
         />
         <p className="type-meta">
@@ -143,22 +162,20 @@ const ProfileInfoSection: React.FC = () => {
         <Label htmlFor="role">Rol de Usuario</Label>
         <Input
           id="role"
-          value={
-            profile?.role === "admin"
-              ? "Administrador"
-              : profile?.role === "tecnico"
-                ? "Técnico"
-                : "Usuario"
-          }
+          value={getRoleLabel(role ?? profile?.role)}
           disabled
-          className="bg-muted"
+          className={`${INPUT_FOCUS_CLASS} bg-muted`}
         />
         <p className="type-meta">
           El rol es asignado por el administrador del sistema
         </p>
       </div>
 
-      <Button onClick={handleSave} disabled={isLoading} className="w-full md:w-auto">
+      <Button
+        onClick={handleSave}
+        disabled={isLoading}
+        className={`${PRIMARY_BUTTON_CLASS} w-full md:w-auto`}
+      >
         {isLoading ? "Guardando..." : "Guardar Cambios"}
       </Button>
     </div>
