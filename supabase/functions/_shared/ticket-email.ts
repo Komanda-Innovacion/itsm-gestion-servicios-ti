@@ -67,6 +67,22 @@ export function esc(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * Normaliza la capitalización de títulos de ticket: si llegan en MAYÚSCULAS
+ * completas (p. ej. "FORMA DE PAGO"), los deja en formato de oración
+ * ("Forma de pago") sin tocar títulos que ya vienen capitalizados.
+ */
+export function normalizeTicketTitle(value?: string | null): string {
+  const clean = String(value ?? "").trim();
+  if (!clean) return "";
+  const hasLowercase = /[a-záéíóúñü]/.test(clean);
+  const hasUppercase = /[A-ZÁÉÍÓÚÑÜ]/.test(clean);
+  if (hasUppercase && !hasLowercase) {
+    return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+  }
+  return clean;
+}
+
 export function shortDate(value?: string | null, timezone?: string): string {
   if (!value) return "";
   const date = new Date(value);
@@ -142,6 +158,13 @@ export const ACCENT = {
   blue: "#4F46E5",
   emerald: "#059669",
 } as const;
+
+/** Badge semántico verde suave (Asignado / Resuelto). */
+const GREEN_BADGE: ChipTone = {
+  bg: "#ECFDF5",
+  color: "#059669",
+  border: "#A7F3D0",
+};
 
 // ---------------------------------------------------------------------------
 // Chips de prioridad y estado
@@ -328,7 +351,7 @@ export function calloutBlock(html: string, options: CalloutOptions = {}): string
   const safe = sanitizeCommentHtml(html);
   if (!safe) return "";
   const emerald = options.tone === "emerald";
-  const bg = emerald ? "#ecfdf5" : "#EEF2FF";
+  const bg = emerald ? "#ecfdf5" : "#F8FAFC";
   const border = emerald ? "#059669" : "#4F46E5";
   const titleColor = emerald ? "#047857" : "#4F46E5";
   return `
@@ -626,7 +649,7 @@ export function renderTicketCreatedEmail(input: TicketCreatedInput): string {
     introHtml: "Tu ticket fue creado exitosamente en el Sistema de Soporte.",
     ticketNumber: input.ticketNumber,
     badge: statusChip("nuevo"),
-    rows: [{ label: "Asunto", value: esc(input.ticketTitle) }],
+    rows: [{ label: "Asunto", value: esc(normalizeTicketTitle(input.ticketTitle)) }],
     blocks: [
       sectionTitle("¿Qué sigue?"),
       nextSteps(),
@@ -653,14 +676,16 @@ export function renderCommentAddedEmail(input: CommentAddedInput): string {
   const commenter = String(input.commenterName ?? "").trim();
   return renderTicketEmailBase({
     preheader: `${commenter || "El equipo"} comentó tu ticket ${input.ticketNumber}`,
-    title: "Nuevo comentario",
+    title: "Nueva actualización en tu ticket",
     clientName: input.clientName,
-    introHtml: `${commenter ? `<strong style="color:#0f172a;">${esc(commenter)}</strong> añadió` : "Se añadió"} un comentario a tu ticket:`,
+    introHtml: "Se añadió un comentario a tu ticket:",
     ticketNumber: input.ticketNumber,
     badge: chip("Comentario", TONES.blue),
-    rows: [{ label: "Título", value: esc(input.ticketTitle) }],
+    rows: [{ label: "Título", value: esc(normalizeTicketTitle(input.ticketTitle)) }],
     blocks: [
-      calloutBlock(input.message ?? "", { title: "Comentario" }),
+      calloutBlock(input.message ?? "", {
+        title: commenter ? `Comentario de ${commenter}` : "Comentario",
+      }),
       attachmentsBlock(input.attachments),
     ],
     ctaLabel: "Ver ticket completo",
@@ -695,7 +720,7 @@ export function renderStatusChangedEmail(input: StatusChangedInput): string {
     introHtml: "El estado de tu ticket fue actualizado.",
     ticketNumber: input.ticketNumber,
     badge: statusChip(input.newStatus),
-    rows: [{ label: "Título", value: esc(input.ticketTitle) }],
+    rows: [{ label: "Título", value: esc(normalizeTicketTitle(input.ticketTitle)) }],
     blocks: [
       paragraph(
         isClosed
@@ -721,20 +746,15 @@ export interface TicketAssignedInput {
 
 export function renderTicketAssignedEmail(input: TicketAssignedInput): string {
   const assignedName = String(input.assignedTo ?? "").trim();
-  const assignedTone: ChipTone = {
-    bg: "#ECFDF5",
-    color: "#059669",
-    border: "#A7F3D0",
-  };
   return renderTicketEmailBase({
     preheader: `Tu ticket ${input.ticketNumber} fue asignado`,
     title: "Tu ticket fue asignado",
     clientName: input.clientName,
     introHtml: "Tu ticket fue asignado a un técnico de soporte.",
     ticketNumber: input.ticketNumber,
-    badge: chip("Asignado", assignedTone),
+    badge: chip("Asignado", GREEN_BADGE),
     rows: [
-      { label: "Título", value: esc(input.ticketTitle) },
+      { label: "Título", value: esc(normalizeTicketTitle(input.ticketTitle)) },
       { label: "Especialista asignado", value: esc(assignedName || "Un técnico especialista") },
     ],
     blocks: [
@@ -766,12 +786,12 @@ export function renderTicketClosedEmail(input: TicketClosedInput): string {
   const closed = shortDate(input.closedAt);
   return renderTicketEmailBase({
     preheader: `Tu ticket ${input.ticketNumber} fue cerrado`,
-    title: "Tu ticket fue cerrado",
+    title: "Tu solicitud fue resuelta",
     clientName: input.clientName,
     ticketNumber: input.ticketNumber,
-    badge: statusChip("cerrado"),
+    badge: chip("Resuelto", GREEN_BADGE),
     rows: [
-      { label: "Título", value: esc(input.ticketTitle) },
+      { label: "Título", value: esc(normalizeTicketTitle(input.ticketTitle)) },
       { label: "Cerrado", value: esc(closed) },
     ],
     blocks: [

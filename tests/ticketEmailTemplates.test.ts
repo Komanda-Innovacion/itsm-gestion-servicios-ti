@@ -207,6 +207,52 @@ describe("plantillas de correo de tickets", () => {
     }
   });
 
+  it("estiliza Nuevo Comentario con el layout base, cita índigo y título normalizado", () => {
+    const html = renderCommentAddedEmail({
+      ...base,
+      ticketTitle: "FORMA DE PAGO",
+      commenterName: "Luis Pérez",
+      message: "<p>Ya revisé el acceso.</p>",
+    });
+
+    expect(html).toContain("Nueva actualización en tu ticket");
+    expect(html).toContain("KOMANDA · SOPORTE");
+    expect(html).toContain("-- Por favor responda sobre esta línea --");
+    // Cita del agente sobre fondo claro con borde y encabezado índigo.
+    expect(html).toContain("background-color:#F8FAFC;border-left:4px solid #4F46E5");
+    expect(html).toContain("Comentario de Luis Pérez");
+    // Título normalizado (no todo en mayúsculas).
+    expect(html).toContain("Forma de pago");
+    expect(html).not.toContain("FORMA DE PAGO");
+    // CTA único índigo sin enlace redundante.
+    expect(html).toContain("Ver ticket completo");
+    expect(html).toContain("bgcolor=\"#4F46E5\"");
+    expect(html).not.toContain("Ir al Portal de Sistemas");
+  });
+
+  it("aplica layout base, badge Resuelto y encuesta CSAT en Ticket Cerrado", () => {
+    const html = renderTicketClosedEmail({
+      ...base,
+      ticketTitle: "FORMA DE PAGO",
+      closingComment: "<p>Se restableció el acceso.</p>",
+      surveyUrl,
+      closedAt: "2026-10-23T15:05:00Z",
+    });
+
+    expect(html).toContain("Tu solicitud fue resuelta");
+    expect(html).toContain("KOMANDA · SOPORTE");
+    expect(html).toContain(">Resuelto<");
+    expect(html).toContain("background-color:#ECFDF5");
+    expect(html).toContain("color:#059669");
+    expect(html).toContain("border:1px solid #A7F3D0");
+    expect(html).toContain("Forma de pago");
+    expect(html).not.toContain("FORMA DE PAGO");
+    expect(html).toContain("Calificar atención");
+    expect(html).toContain(esc(surveyUrl));
+    expect(html).toContain("bgcolor=\"#4F46E5\"");
+    expect(html).not.toContain("Ir al Portal de Sistemas");
+  });
+
   it("incluye la encuesta de satisfacción solo en el cierre", () => {
     const { cerrado, estado } = documents();
     // El href se escapa en el atributo: & → &amp;
