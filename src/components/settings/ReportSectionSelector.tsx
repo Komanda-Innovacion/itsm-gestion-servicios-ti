@@ -15,7 +15,6 @@ const SECTION_OPTIONS: Array<{ key: string; label: string; description: string }
   { key: "overdue", label: "Tickets vencidos", description: "Tickets abiertos con SLA vencido." },
   { key: "aging", label: "Antigüedad de pendientes", description: "Distribución por antigüedad y tickets más antiguos." },
   { key: "recurring_incidents", label: "Incidencias recurrentes", description: "Equipos o títulos que se repiten en el periodo." },
-  { key: "daily_activity", label: "Actividad diaria", description: "Mapa de tickets creados por día." },
   { key: "maintenance", label: "Mantenimiento", description: "Mantenimientos ejecutados y programados." },
   { key: "toner", label: "Tóner", description: "Cambios y costos registrados." },
   { key: "purchases", label: "Compras e inventario", description: "Compras y altas de activos." },
