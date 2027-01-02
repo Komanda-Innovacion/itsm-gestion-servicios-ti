@@ -1,74 +1,47 @@
 import React from "react";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useTheme } from "next-themes";
-import { Moon, Sun, Monitor } from "lucide-react";
+import { Moon } from "lucide-react";
 
 const ThemeSection: React.FC = () => {
-  const { theme, setTheme } = useTheme();
-
-  const themes = [
-    {
-      name: "light",
-      label: "Claro",
-      icon: Sun,
-      description: "Mejor visibilidad durante el día",
-    },
-    {
-      name: "dark",
-      label: "Oscuro",
-      icon: Moon,
-      description: "Reduce la fatiga visual",
-    },
-    {
-      name: "system",
-      label: "Sistema",
-      icon: Monitor,
-      description: "Configuración del sistema operativo",
-    },
-  ];
-
   return (
     <div className="space-y-6">
       <div>
         <Label className="text-base">Apariencia</Label>
         <p className="type-meta mt-1">
-          Selecciona el tema de la aplicación según tu preferencia
+          Komanda utiliza un tema oscuro oficial para toda la aplicación
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {themes.map((themeOption) => {
-          const Icon = themeOption.icon;
-          const isSelected = theme === themeOption.name;
-
-          return (
-            <Button
-              key={themeOption.name}
-              variant="outline"
-              className={`h-24 p-4 flex flex-col items-center justify-center text-center space-y-2 transition-colors focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 focus-visible:ring-offset-0 ${
-                isSelected
-                  ? "bg-indigo-500/10 border-indigo-500 text-slate-100 ring-1 ring-indigo-500/30 hover:bg-indigo-500/15 hover:text-slate-100"
-                  : "border-white/10 bg-white/[0.02] text-slate-300 hover:border-white/20 hover:bg-white/[0.05] hover:text-slate-100"
-              }`}
-              onClick={() => setTheme(themeOption.name)}
-            >
-              <Icon className="h-6 w-6 flex-shrink-0" />
-              <div className="flex flex-col items-center space-y-1">
-                <div className="font-medium text-sm">{themeOption.label}</div>
-                <div className="text-xs opacity-80 leading-tight">{themeOption.description}</div>
-              </div>
-            </Button>
-          );
-        })}
+      <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/[0.06] p-4">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/10 p-2.5 text-indigo-400">
+            <Moon className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-medium text-slate-100">
+                Modo Oscuro{" "}
+                <span className="font-normal text-slate-400">(Tema Oficial Komanda)</span>
+              </p>
+              <span className="inline-flex items-center rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-400">
+                Activo
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-slate-400">
+              Activo de forma permanente para optimizar la lectura prolongada y el contraste de
+              datos.
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="text-sm text-muted-foreground">
         <p>
-          <strong>Tema actual:</strong>{" "}
-          {theme === "light" ? "Claro" : theme === "dark" ? "Oscuro" : "Sistema"}
+          <strong>Tema actual:</strong> Oscuro (Tema Oficial Komanda)
         </p>
-        <p className="mt-1">Los cambios se aplicarán inmediatamente en toda la aplicación.</p>
+        <p className="mt-1">
+          El modo oscuro permanece activo en toda la aplicación para evitar problemas de contraste.
+        </p>
       </div>
     </div>
   );
