@@ -18,9 +18,13 @@ export function NotificationBell() {
 
   const handleNotificationClick = (notification: TicketNotification) => {
     markAsRead(notification.id);
-    if (notification.ticket_id) {
-      navigate(`/helpdesk/tickets/${notification.ticket_id}`);
-    }
+    const link =
+      typeof notification.metadata?.link === "string" && notification.metadata.link
+        ? notification.metadata.link
+        : notification.ticket_id
+          ? `/helpdesk/tickets/${notification.ticket_id}`
+          : null;
+    if (link) navigate(link);
   };
 
   return (
@@ -77,10 +81,19 @@ export function NotificationBell() {
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium leading-snug text-slate-200">
+                      {notification.title && (
+                        <p className="text-sm font-semibold leading-snug text-slate-100">
+                          {notification.title}
+                        </p>
+                      )}
+                      <p
+                        className={`text-sm leading-snug text-slate-200 ${
+                          notification.title ? "mt-0.5 text-slate-400" : "font-medium"
+                        }`}
+                      >
                         {notification.message}
                       </p>
-                      {notification.metadata?.ticket_number && (
+                      {!notification.title && notification.metadata?.ticket_number && (
                         <p className="mt-1 text-xs text-slate-500">
                           Ticket #{notification.metadata.ticket_number}
                         </p>

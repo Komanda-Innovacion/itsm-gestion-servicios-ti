@@ -8,6 +8,7 @@ export interface TicketNotification {
   ticket_id: string;
   user_id: string;
   type: "status_change" | "comment_added" | "assigned" | "created";
+  title?: string | null;
   message: string;
   read: boolean;
   created_at: string;
@@ -60,12 +61,16 @@ export function useTicketNotifications() {
           setUnreadCount((prev) => prev + 1);
 
           // Show toast notification
-          toast(newNotification.message, {
-            description: `Ticket #${newNotification.metadata?.ticket_number || ""}`,
+          toast(newNotification.title || newNotification.message, {
+            description: newNotification.title
+              ? newNotification.message
+              : `Ticket #${newNotification.metadata?.ticket_number || ""}`,
             action: {
               label: "Ver",
               onClick: () =>
-                (window.location.href = `/helpdesk/tickets/${newNotification.ticket_id}`),
+                (window.location.href =
+                  newNotification.metadata?.link ||
+                  `/helpdesk/tickets/${newNotification.ticket_id}`),
             },
           });
         },
