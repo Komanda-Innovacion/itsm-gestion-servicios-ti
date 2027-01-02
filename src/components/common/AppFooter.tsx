@@ -5,11 +5,11 @@ interface AppFooterProps {
   className?: string;
 }
 
-const AppFooter = ({ variant = "app", className }: AppFooterProps) => {
-  const year = new Date().getFullYear();
+const TEXTO_PIE = "Komanda · Gestión de Servicios de TI";
 
+const AppFooter = ({ variant = "app", className }: AppFooterProps) => {
   if (variant === "public") {
-    return <footer className={cn("login-sitefoot", className)}>ITSM - Gestión de Servicios de TI | 2018 - {year}</footer>;
+    return <footer className={cn("login-sitefoot", className)}>{TEXTO_PIE}</footer>;
   }
 
   return (
@@ -19,7 +19,7 @@ const AppFooter = ({ variant = "app", className }: AppFooterProps) => {
         className,
       )}
     >
-      ITSM - Gestión de Servicios de TI | 2018 - {year}
+      {TEXTO_PIE}
     </footer>
   );
 };
