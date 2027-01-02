@@ -1,23 +1,25 @@
 // Kernel compartido de correos-reportes ITSM (semanal/mensual).
-// Tema oscuro analítico + constructores de plantilla compatibles con
-// Gmail / Outlook / Apple Mail (tablas + estilos inline).
+// Tema oscuro analítico con acento Índigo Komanda (#4F46E5) + constructores
+// de plantilla compatibles con Gmail / Outlook / Apple Mail (tablas + estilos inline).
 // Extraído de send-weekly-summary; solo el mensual lo consume por ahora.
 
 export const THEME = {
   BG: "#101216",
   CARD: "#1c1f24",
-  CARDBORDER: "#2e333b",
+  CARD_ALT: "#22262d",
+  CARDBORDER: "#343b47",
   TRACK: "#2e333b",
   WHITE: "#ffffff",
+  TEXT: "#d7dbe3",
   SECOND: "#a7abb3",
-  FAINT: "#6d727b",
-  VIOLET: "#b589d6",
-  CYAN: "#36c5f0",
-  MAGENTA: "#a161c2",
-  TEAL: "#2eb886",
-  GREEN: "#2bac76",
-  RED: "#e01e5a",
-  AMBER: "#f5c542",
+  FAINT: "#8f96a3",
+  INDIGO: "#4F46E5",
+  INDIGO_SOFT: "#818CF8",
+  INDIGO_BORDER: "#4338CA",
+  INDIGO_BG: "#1e1b4b",
+  GREEN: "#34d399",
+  RED: "#f87171",
+  AMBER: "#fbbf24",
   PAST: "#4a4f57",
 } as const;
 
@@ -99,7 +101,35 @@ export function deltaLine(
   return `<span style="color:${color};font-weight:700;">${up ? "▲" : "▼"}</span> <span style="color:${THEME.SECOND};">${Math.abs(d)} ${unit} ${up ? "más" : "menos"} en comparación con ${periodLabel}</span>`;
 }
 
-/** Card con número grande + delta + contenido interno. */
+/**
+ * Normaliza el título de un ticket a formato oración:
+ * elimina prefijos "Re:" / "Fwd:" y convierte mayúsculas sostenidas
+ * ("Re: FORMA DE PAGO CON TECLADO" → "Forma de pago con teclado").
+ */
+export function sentenceCaseTicketTitle(raw: unknown): string {
+  let title = String(raw ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  let prev = "";
+  const prefix = /^\s*(?:(?:re|fwd|fw)\s*:\s*)+/i;
+  while (title !== prev) {
+    prev = title;
+    title = title.replace(prefix, "").trim();
+  }
+  if (!title) return "Sin título";
+
+  const letters = title.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) ?? [];
+  const upper = letters.filter((ch) => ch === ch.toUpperCase() && ch !== ch.toLowerCase()).length;
+  const lower = letters.length - upper;
+  const isShouting = letters.length > 0 && (lower === 0 || upper / letters.length > 0.75);
+  if (isShouting) {
+    const lowered = title.toLocaleLowerCase("es-MX");
+    return lowered.charAt(0).toLocaleUpperCase("es-MX") + lowered.slice(1);
+  }
+  return title.charAt(0).toLocaleUpperCase("es-MX") + title.slice(1);
+}
+
+/** Card compacta con título + cifra principal + subtítulo + contenido interno. */
 export function card(
   accent: string,
   title: string,
@@ -109,11 +139,39 @@ export function card(
 ): string {
   return `
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
-        <tr><td style="background:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:20px 22px 18px 22px;">
-          <div style="font-size:16px;font-weight:700;color:${THEME.WHITE};"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${accent};margin-right:9px;"></span>${title}</div>
-          <div style="font-size:46px;font-weight:700;color:${THEME.WHITE};line-height:1.15;margin:10px 0 2px 0;">${big}</div>
-          <div style="font-size:13px;margin:0 0 8px 0;">${delta}</div>
+        <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:18px 20px 16px 20px;">
+          <div style="font-size:15px;font-weight:700;color:${THEME.WHITE};"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background-color:${accent};margin-right:9px;"></span>${title}</div>
+          <div style="font-size:40px;font-weight:700;color:${THEME.WHITE};line-height:1.15;margin:8px 0 2px 0;">${big}</div>
+          <div style="font-size:12px;color:${THEME.SECOND};margin:0 0 8px 0;">${delta}</div>
           ${inner}
+        </td></tr>
+      </table>`;
+}
+
+/**
+ * Panel ejecutivo compacto: título a la izquierda y cifra principal opcional
+ * a la derecha. La cifra debe corresponder a la métrica que se muestra dentro.
+ */
+export function panel(
+  title: string,
+  big: string,
+  subtitle: string,
+  inner: string,
+  accent = THEME.INDIGO,
+): string {
+  return `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
+        <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:18px 20px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+            <tr>
+              <td valign="top">
+                <div style="font-size:15px;font-weight:700;color:${THEME.WHITE};line-height:1.3;"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background-color:${accent};margin-right:9px;"></span>${esc(title)}</div>
+                ${subtitle ? `<div style="font-size:12px;color:${THEME.FAINT};margin:3px 0 0 18px;">${subtitle}</div>` : ""}
+              </td>
+              ${big ? `<td align="right" valign="top" style="padding-left:12px;font-size:20px;font-weight:700;color:${THEME.WHITE};white-space:nowrap;">${big}</td>` : ""}
+            </tr>
+          </table>
+          ${inner ? `<div style="margin-top:12px;">${inner}</div>` : ""}
         </td></tr>
       </table>`;
 }
@@ -128,12 +186,38 @@ export function legendRow(
 ): string {
   return `
       <tr>
-        <td style="padding:9px 0;font-size:13px;color:#c9ccd1;${last ? "" : `border-bottom:1px solid ${THEME.CARDBORDER};`}">
-          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dot};margin-right:9px;"></span>${label}
+        <td style="padding:9px 0;font-size:13px;color:${THEME.TEXT};${last ? "" : `border-bottom:1px solid ${THEME.CARDBORDER};`}">
+          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background-color:${dot};margin-right:9px;"></span>${label}
           ${desc ? `<div style="font-size:11px;color:${THEME.FAINT};margin:2px 0 0 18px;">${desc}</div>` : ""}
         </td>
         <td align="right" valign="top" style="font-size:13px;color:${THEME.WHITE};font-weight:700;padding:9px 0;white-space:nowrap;${last ? "" : `border-bottom:1px solid ${THEME.CARDBORDER};`}">${right}</td>
       </tr>`;
+}
+
+/** Barra horizontal limpia con etiqueta, pista y conteo alineado a la derecha. */
+export function barRow(
+  label: string,
+  value: number,
+  max: number,
+  color: string,
+  displayValue = String(value),
+): string {
+  const width = Math.max(4, pct(value, max));
+  return `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0;">
+        <tr>
+          <td width="42%" style="font-size:12px;line-height:1.35;color:${THEME.SECOND};padding-right:10px;">${esc(label)}</td>
+          <td style="vertical-align:middle;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${THEME.TRACK}" style="background-color:${THEME.TRACK};border-radius:4px;">
+              <tr>
+                <td width="${width}%" bgcolor="${color}" style="height:8px;line-height:8px;font-size:0;border-radius:4px;">&nbsp;</td>
+                <td style="height:8px;line-height:8px;font-size:0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+          <td width="52" align="right" style="font-size:12px;font-weight:700;color:${THEME.WHITE};padding-left:8px;white-space:nowrap;">${displayValue}</td>
+        </tr>
+      </table>`;
 }
 
 /** Barra segmentada apilada (partes en % que suman ≤100). */
@@ -180,7 +264,7 @@ export function dotMatrix(
   weeks: number[][],
   max: number,
   weekLabels: string[],
-  accent = THEME.CYAN,
+  accent = THEME.INDIGO,
 ): string {
   const dayHeads = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
   const dot = (c: number) =>
@@ -210,20 +294,20 @@ export function attentionBox(items: string[]): string {
   if (!items.length) return "";
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
-    <tr><td style="background:#241d08;border:1px solid #6b5518;border-radius:12px;padding:14px 18px;font-size:13px;color:#e8d9a8;">
+    <tr><td bgcolor="#2a220d" style="background-color:#2a220d;border:1px solid #785a16;border-radius:12px;padding:14px 18px;font-size:13px;line-height:1.55;color:#f3e3b6;">
       <b style="color:${THEME.AMBER};">Requiere atención</b>
-      <ul style="margin:6px 0 0 0;padding-left:18px;">${items.map((a) => `<li style="margin:2px 0;">${a}</li>`).join("")}</ul>
+      <ul style="margin:6px 0 0 0;padding-left:18px;">${items.map((a) => `<li style="margin:3px 0;">${a}</li>`).join("")}</ul>
     </td></tr>
   </table>`;
 }
 
 /** Botón CTA centrado a prueba de Outlook. */
-export function ctaButton(href: string, label: string, bg = "#3b82f6"): string {
+export function ctaButton(href: string, label: string, bg = THEME.INDIGO): string {
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px 0;">
     <tr><td align="center">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td align="center" bgcolor="${bg}" style="border-radius:8px;">
+        <td align="center" bgcolor="${bg}" style="background-color:${bg};border-radius:8px;">
           <a href="${href}" style="display:inline-block;padding:11px 26px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">${label}</a>
         </td>
       </tr></table>
@@ -235,7 +319,7 @@ export function ctaButton(href: string, label: string, bg = "#3b82f6"): string {
 export function reportHeader(kicker: string, title: string, verdictText: string): string {
   return `
 <tr><td style="padding:6px 6px 16px 6px;">
-  <div style="font-size:14px;color:${THEME.VIOLET};letter-spacing:1.4px;text-transform:uppercase;font-weight:700;">${esc(kicker)}</div>
+  <div style="font-size:13px;color:${THEME.INDIGO};letter-spacing:1.6px;text-transform:uppercase;font-weight:700;">${esc(kicker)}</div>
   <h1 class="h1" style="margin:6px 0 4px 0;font-size:24px;line-height:1.25;color:${THEME.WHITE};font-weight:700;">${esc(title)}</h1>
   <p style="margin:8px 0 0 0;font-size:14px;line-height:1.55;color:${THEME.SECOND};">${esc(verdictText)}</p>
 </td></tr>`;
@@ -248,7 +332,8 @@ export function emailDocument(preheader: string, bodyInner: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<meta name="supported-color-schemes" content="dark light">
 <style>
 @media only screen and (max-width:480px){
   .content{padding:20px 14px 24px 14px !important;}
@@ -257,9 +342,9 @@ export function emailDocument(preheader: string, bodyInner: string): string {
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${THEME.BG};font-family:Arial,Helvetica,sans-serif;color:#c9ccd1;">
+<body style="margin:0;padding:0;background-color:${THEME.BG};font-family:Arial,Helvetica,sans-serif;color:${THEME.TEXT};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${THEME.BG};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${THEME.BG}" style="background-color:${THEME.BG};">
 <tr><td align="center" style="padding:24px 12px;">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;">

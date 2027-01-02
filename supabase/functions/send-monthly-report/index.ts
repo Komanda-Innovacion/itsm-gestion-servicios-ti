@@ -1,7 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 import {
   calcularActividadClientes,
   calcularIncidenciasRecurrentes,
@@ -26,10 +25,9 @@ import {
   toISODate,
   plural,
   pct,
-  deltaLine,
-  card,
-  legendRow,
-  dotMatrix,
+  panel,
+  barRow,
+  sentenceCaseTicketTitle,
   attentionBox,
   ctaButton,
   reportHeader,
@@ -445,7 +443,7 @@ const handler = async (req: Request): Promise<Response> => {
     );
     const trendMax = Math.max(1, ...trendRows.map((r) => r.created));
 
-    // ---------- Desglose semanal del mes + matriz de actividad ----------
+    // ---------- Datos semanales de apoyo (se conservan en el snapshot; no se renderizan en el correo) ----------
     const monthBase = new Date(range.monthStart + "T12:00:00Z").getTime();
     const dayOfMonth = (iso: string) =>
       Math.round((new Date(iso.slice(0, 10) + "T12:00:00Z").getTime() - monthBase) / 86_400_000);
@@ -561,7 +559,6 @@ const handler = async (req: Request): Promise<Response> => {
     };
 
     const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://ejemplo.com";
-    const organizacion = await leerNombreOrganizacion();
 
     // ---------- Contenido ----------
     const verdict = sections.tickets === false ? "Reporte mensual de operación ITSM." : (() => {
@@ -574,399 +571,362 @@ const handler = async (req: Request): Promise<Response> => {
       return `Se ${c === 1 ? "creó" : "crearon"} ${plural(c, "ticket", "tickets")} y se ${r === 1 ? "resolvió" : "resolvieron"} ${plural(r, "ticket", "tickets")} — ${estado} con un backlog de ${stats.backlog}.`;
     })();
 
-    const preheader = [
-      ...(sections.tickets !== false ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos`] : []),
-      ...(sections.backlog !== false ? [`backlog ${stats.backlog}`] : []),
-      ...(sections.overdue !== false && stats.overdue.count > 0 ? [`${stats.overdue.count} tickets vencidos`] : []),
-      ...(sections.maintenance !== false && stats.maintenance.overdue > 0 ? [`${stats.maintenance.overdue} mantenimientos vencidos`] : []),
-      ...(sections.toner !== false ? [`${stats.toner.changes} cambios de tóner`] : []),
-      ...(sections.purchases !== false ? [`${stats.purchases.count} compras`] : []),
-    ].join(" · ") || "Reporte mensual ITSM";
-
     const resolvedRate = pct(stats.ticketsResolved, stats.ticketsCreated);
     const backlogDelta = stats.backlog - stats.backlogStart;
-    const backlogDeltaHtml =
-      backlogDelta === 0
-        ? `<span style="color:${THEME.FAINT};">=</span>`
-        : `<span style="color:${backlogDelta > 0 ? THEME.RED : THEME.GREEN};font-weight:700;">${backlogDelta > 0 ? "▲" : "▼"} ${Math.abs(backlogDelta)}</span>`;
-    const MOMLBL = "el mes pasado";
+    const mttrLabel = mttrHours === null ? "—" : `${mttrHours} h`;
 
-    const catMax = Math.max(1, ...topCategories.map((c) => c.count));
-    const catBars = topCategories.length
-      ? topCategories
-          .map(
-            (c) => `
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0;"><tr>
-          <td width="38%" style="font-size:12px;color:${THEME.SECOND};padding-right:8px;">${esc(c.name)}</td>
-          <td>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-              <td width="${pct(c.count, catMax)}%" bgcolor="${THEME.VIOLET}" style="font-size:0;line-height:8px;border-radius:4px;">&nbsp;</td>
-              <td style="font-size:0;line-height:0;">&nbsp;</td>
-            </tr></table>
-          </td>
-          <td width="30" align="right" style="font-size:12px;font-weight:700;color:${THEME.WHITE};padding-left:8px;">${c.count}</td>
-        </tr></table>`,
-          )
-          .join("")
-      : `<p style="font-size:13px;color:${THEME.FAINT};">Sin tickets este mes.</p>`;
-
-    const priorityOrder: Array<[string, string, string]> = [
-      ["critica", "Crítica", "#e01e5a"],
-      ["alta", "Alta", "#eb6f2e"],
-      ["media", "Media", "#f5c542"],
-      ["baja", "Baja", "#2bac76"],
-    ];
-    const priorityChips = priorityOrder
-      .filter(([key]) => (stats.byPriority[key] ?? 0) > 0)
-      .map(
-        ([key, label, color]) =>
-          `<span style="display:inline-block;font-size:12px;color:#c9ccd1;background:#24282e;border:1px solid ${THEME.CARDBORDER};border-radius:20px;padding:3px 10px;margin:0 6px 6px 0;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px;"></span>${label} · <b style="color:${THEME.WHITE};">${stats.byPriority[key]}</b></span>`,
-      )
-      .join("");
-    const otherPriorities = Object.entries(stats.byPriority)
-      .filter(([key]) => !priorityOrder.some(([k]) => k === key))
-      .map(
-        ([key, n]) =>
-          `<span style="display:inline-block;font-size:12px;color:#c9ccd1;background:#24282e;border:1px solid ${THEME.CARDBORDER};border-radius:20px;padding:3px 10px;margin:0 6px 6px 0;">${esc(key)} · <b style="color:${THEME.WHITE};">${n}</b></span>`,
-      )
-      .join("");
-    const priorityLine =
-      priorityChips || otherPriorities
-        ? `${priorityChips}${otherPriorities}`
-        : `<span style="font-size:13px;color:${THEME.FAINT};">Sin tickets este mes.</span>`;
+    const preheader = [
+      ...(sections.tickets !== false
+        ? [`${stats.ticketsCreated} creados · ${stats.ticketsResolved} resueltos (${resolvedRate}%)`]
+        : []),
+      ...(sections.backlog !== false ? [`backlog ${stats.backlog}`] : []),
+      ...(sections.overdue !== false && stats.overdue.count > 0
+        ? [`${stats.overdue.count} vencidos por SLA`]
+        : []),
+    ].join(" · ") || "Reporte mensual ITSM";
 
     const schedRate = pct(stats.maintenance.completed, stats.maintenance.scheduled);
-
     const fmtRate = (rate: number | null) => (rate === null ? "—" : `${rate}%`);
     const slaRespRate = fmtRate(stats.sla.response.rate);
     const slaResRate = fmtRate(stats.sla.resolution.rate);
     const firstResponseLabel = fmtHoras(stats.firstResponseHours);
+    const priorityOrder: Array<[string, string, string]> = [
+      ["critica", "Crítica", THEME.RED],
+      ["alta", "Alta", "#f97316"],
+      ["media", "Media", THEME.AMBER],
+      ["baja", "Baja", THEME.GREEN],
+    ];
     const priorityLabel = (key: string) => priorityOrder.find(([k]) => k === key)?.[1] ?? key;
     const priorityColor = (key: string) => priorityOrder.find(([k]) => k === key)?.[2] ?? THEME.SECOND;
 
-    const clientBars = stats.clients.top.length
-      ? (() => {
-          const max = Math.max(1, ...stats.clients.top.map((c) => c.count));
-          return stats.clients.top
-            .map(
-              (c) => `
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0;"><tr>
-          <td width="42%" style="font-size:12px;color:${THEME.SECOND};padding-right:8px;">${esc(c.name)}</td>
-          <td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-            <td width="${pct(c.count, max)}%" bgcolor="${THEME.CYAN}" style="font-size:0;line-height:8px;border-radius:4px;">&nbsp;</td>
-            <td style="font-size:0;line-height:0;">&nbsp;</td>
-          </tr></table></td>
-          <td width="30" align="right" style="font-size:12px;font-weight:700;color:${THEME.WHITE};padding-left:8px;">${c.count}</td>
-        </tr></table>`,
-            )
-            .join("");
-        })()
-      : `<p style="font-size:13px;color:${THEME.FAINT};">Sin actividad de clientes este mes.</p>`;
+    const varianceHtml = (d: number, goodWhenUp: boolean, label = "vs mes pasado") => {
+      if (d === 0) return `<span style="color:${THEME.FAINT};">Sin cambios ${label}</span>`;
+      const good = d > 0 === goodWhenUp;
+      return `<span style="color:${good ? THEME.GREEN : THEME.RED};font-weight:700;">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span> <span style="color:${THEME.SECOND};">${label}</span>`;
+    };
 
-    const overdueByPriorityRows = Object.entries(stats.overdue.byPriority)
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count], idx, arr) =>
-        legendRow(priorityColor(key), esc(priorityLabel(key)), String(count), idx === arr.length - 1),
-      )
-      .join("") || `<tr><td style="font-size:13px;color:${THEME.FAINT};padding:6px 0;">Sin tickets vencidos por SLA.</td></tr>`;
-    const overdueOldestRows = stats.overdue.oldest
-      .map((t, idx) =>
-        legendRow(
-          THEME.RED,
-          `${esc(t.ticketNumber)} · ${esc(t.title)}`,
-          `${t.daysOverdue} d`,
-          idx === stats.overdue.oldest.length - 1,
-          `Prioridad ${esc(priorityLabel(t.priority))}`,
-        ),
-      )
-      .join("");
-    const agingRows = stats.aging.buckets
-      .map((b, idx) =>
-        legendRow(
-          idx >= 4 ? THEME.RED : THEME.CYAN,
-          b.label,
-          String(b.count),
-          idx === stats.aging.buckets.length - 1,
-        ),
-      )
-      .join("");
-    const agingOldestRows = stats.aging.oldest
-      .map((t, idx) =>
-        legendRow(
-          THEME.AMBER,
-          `${esc(t.ticketNumber)} · ${esc(t.title)}`,
-          `${t.daysOpen} d`,
-          idx === stats.aging.oldest.length - 1,
-          `Prioridad ${esc(priorityLabel(t.priority))}`,
-        ),
-      )
-      .join("");
-    const recurringRows = stats.recurring.groups.slice(0, 5).length
-      ? stats.recurring.groups
-          .slice(0, 5)
-          .map((g, idx, arr) =>
-            legendRow(
-              g.kind === "asset" ? THEME.AMBER : THEME.VIOLET,
-              `${g.kind === "asset" ? "Equipo" : "Título"}: ${esc(g.label)}`,
-              `${g.count}${g.open > 0 ? ` · ${g.open} abierto${g.open === 1 ? "" : "s"}` : ""}`,
-              idx === arr.length - 1,
-            ),
-          )
-          .join("")
-      : `<tr><td style="font-size:13px;color:${THEME.FAINT};padding:6px 0;">Sin incidencias recurrentes en el mes.</td></tr>`;
-
-    const execBullets: string[] = [];
-    if (sections.tickets !== false || sections.backlog !== false)
-      execBullets.push(
-        `<li>Tickets: <b>${stats.ticketsCreated}</b> creados · <b>${stats.ticketsResolved}</b> resueltos (${resolvedRate}%).</li>`,
-      );
-    if (sections.backlog !== false)
-      execBullets.push(
-        `<li>Backlog: <b>${stats.backlog}</b> (${backlogDelta > 0 ? `+${backlogDelta}` : backlogDelta} vs inicio).</li>`,
-      );
-    if (sections.sla !== false)
-      execBullets.push(
-        `<li>SLA: respuesta <b>${slaRespRate}</b> · resolución <b>${slaResRate}</b>.</li>`,
-      );
-    if (sections.response_times !== false)
-      execBullets.push(
-        `<li>Primera respuesta: <b>${firstResponseLabel}</b> · MTTR: <b>${mttrHours === null ? "—" : `${mttrHours} h`}</b>.</li>`,
-      );
-    if (sections.overdue !== false)
-      execBullets.push(`<li>Tickets vencidos: <b>${stats.overdue.count}</b>.</li>`);
-    if (sections.aging !== false)
-      execBullets.push(
-        `<li>Antigüedad promedio de pendientes: <b>${stats.aging.averageDays === null ? "—" : `${stats.aging.averageDays} días`}</b>.</li>`,
-      );
-    if (sections.recurring_incidents !== false)
-      execBullets.push(
-        `<li>Incidencias recurrentes: <b>${stats.recurring.totalGroups}</b> grupo${stats.recurring.totalGroups === 1 ? "" : "s"}.</li>`,
-      );
-    if (sections.client_activity !== false && stats.clients.top[0])
-      execBullets.push(
-        `<li>Cliente con más actividad: <b>${esc(stats.clients.top[0].name)}</b> (${stats.clients.top[0].count}).</li>`,
-      );
-    if (sections.maintenance !== false)
-      execBullets.push(
-        `<li>Mantenimiento: <b>${maintCount}</b> ejecutados · <b>${stats.maintenance.overdue}</b> vencidos.</li>`,
-      );
-    if (sections.toner !== false || sections.purchases !== false)
-      execBullets.push(
-        `<li>Inversión (tóner + compras): <b>${fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0))}</b>.</li>`,
-      );
-
-    const kpiRows = [
-      legendRow(THEME.VIOLET, "Tasa de resolución", `${resolvedRate}%`),
-      legendRow(THEME.CYAN, "SLA primera respuesta", slaRespRate),
-      legendRow(THEME.TEAL, "SLA resolución", slaResRate),
-      legendRow(THEME.AMBER, "Primera respuesta (MTTA)", firstResponseLabel),
-      legendRow(THEME.MAGENTA, "Tiempo de resolución (MTTR)", mttrHours === null ? "—" : `${mttrHours} h`),
-      legendRow(
-        THEME.GREEN,
-        "Satisfacción",
-        avgRating === null ? "sin encuestas" : `${avgRating}/5 · ${ratings.length}`,
-        true,
-      ),
-    ].join("");
+    // ---------- Bloque 1: Resumen ejecutivo + Requiere atención ----------
+    const summaryBlock = sections.executive_summary !== false
+      ? `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
+    <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:20px 22px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${THEME.INDIGO_SOFT};">Resumen ejecutivo</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr>
+        <td width="34%" valign="top">
+          <div style="font-size:44px;font-weight:700;line-height:1.05;color:${THEME.WHITE};">${resolvedRate}%</div>
+          <div style="font-size:12px;color:${THEME.SECOND};margin-top:4px;">Tasa de resolución</div>
+        </td>
+        <td valign="middle" style="padding-left:18px;font-size:13px;line-height:1.6;color:${THEME.TEXT};">
+          ${stats.ticketsResolved} de ${stats.ticketsCreated} tickets creados se resolvieron en ${esc(stats.monthLabel)}.
+          ${avgRating !== null ? `<div style="font-size:12px;color:${THEME.SECOND};margin-top:6px;">Satisfacción: ${avgRating}/5 · ${stats.surveyCount} encuesta${stats.surveyCount === 1 ? "" : "s"}</div>` : ""}
+        </td>
+      </tr></table>
+    </td></tr>
+  </table>` : "";
 
     const attention: string[] = [];
     if (sections.overdue !== false && stats.overdue.count > 0)
       attention.push(
-        `<b>${stats.overdue.count} ticket${stats.overdue.count === 1 ? "" : "s"} vencido${stats.overdue.count === 1 ? "" : "s"}</b> por SLA requieren atención.`,
+        `<b>${stats.overdue.count} ticket${stats.overdue.count === 1 ? "" : "s"} vencido${stats.overdue.count === 1 ? "" : "s"} por SLA</b> requieren atención.`,
       );
     if (sections.maintenance !== false && stats.maintenance.overdue > 0)
       attention.push(
-        `<b>${stats.maintenance.overdue} mantenimientos vencidos</b> requieren reprogramación.`,
+        `<b>${stats.maintenance.overdue} mantenimiento${stats.maintenance.overdue === 1 ? "" : "s"} vencido${stats.maintenance.overdue === 1 ? "" : "s"}</b> requieren reprogramación.`,
       );
-    if (sections.tickets !== false && stats.ticketsCreated > 0 && stats.ticketsResolved < stats.ticketsCreated) {
+    if (sections.backlog !== false && backlogDelta > 0)
       attention.push(
-        `Los resueltos (${stats.ticketsResolved}) quedaron por debajo de los creados (${stats.ticketsCreated}).`,
+        `El backlog creció <b>${backlogDelta}</b> caso${backlogDelta === 1 ? "" : "s"} durante el mes (${stats.backlogStart} → ${stats.backlog}).`,
+      );
+    if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
+      attention.push("Encuestas de satisfacción pendientes: no se registraron respuestas este mes.");
+
+    // ---------- Bloque 2: Pulso operativo (grid 2x2) ----------
+    const pulseCell = (label: string, value: string, meta: string) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${THEME.CARD_ALT}" style="background-color:${THEME.CARD_ALT};border:1px solid ${THEME.CARDBORDER};border-radius:10px;">
+          <tr><td style="padding:12px 14px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:${THEME.FAINT};">${esc(label)}</div>
+            <div style="font-size:18px;font-weight:700;line-height:1.25;color:${THEME.WHITE};margin-top:4px;">${value}</div>
+            <div style="font-size:11px;line-height:1.45;color:${THEME.SECOND};margin-top:4px;">${meta}</div>
+          </td></tr>
+        </table>`;
+
+    const pulseCells: string[] = [];
+    if (sections.tickets !== false) {
+      pulseCells.push(
+        pulseCell(
+          "Creados vs Resueltos",
+          `${stats.ticketsCreated} / ${stats.ticketsResolved}`,
+          `${varianceHtml(stats.ticketsCreated - stats.prev.ticketsCreated, false)} · ${stats.ticketsResolved} cerrados`,
+        ),
       );
     }
-    if (sections.backlog !== false && backlogDelta > 0) attention.push(`El backlog creció ${backlogDelta} casos durante el mes.`);
-    if (sections.tickets !== false && stats.ticketsResolved > 0 && stats.surveyCount === 0)
-      attention.push("No hubo encuestas de satisfacción este mes.");
+    if (sections.backlog !== false) {
+      pulseCells.push(
+        pulseCell(
+          "Backlog actual",
+          String(stats.backlog),
+          `${varianceHtml(backlogDelta, false, "vs inicio")} · inicio ${stats.backlogStart}`,
+        ),
+      );
+    }
+    if (sections.sla !== false) {
+      pulseCells.push(
+        pulseCell(
+          "Cumplimiento SLA",
+          `${slaRespRate} resp · ${slaResRate} res`,
+          `Respuesta ${stats.sla.response.cumplidos}/${stats.sla.response.medibles} · resolución ${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles}`,
+        ),
+      );
+    }
+    if (sections.response_times !== false) {
+      pulseCells.push(
+        pulseCell(
+          "Tiempos promedio",
+          `MTTA ${firstResponseLabel} · MTTR ${mttrLabel}`,
+          `${stats.firstResponseCount} ticket${stats.firstResponseCount === 1 ? "" : "s"} con primera respuesta`,
+        ),
+      );
+    }
 
-    const weeksInner = `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${weeks
-        .map((w, i) =>
-          legendRow(
-            THEME.MAGENTA,
-            `Semana del ${w.label}`,
-            `${w.created} · ${w.resolved}`,
-            i === weeks.length - 1,
-            "tickets creados · tickets resueltos",
-          ),
+    const pulseRows: string[] = [];
+    for (let i = 0; i < pulseCells.length; i += 2) {
+      pulseRows.push(`
+      <tr>
+        <td width="50%" valign="top" style="padding:0 6px 12px 0;">${pulseCells[i]}</td>
+        <td width="50%" valign="top" style="padding:0 0 12px 6px;">${pulseCells[i + 1] ?? "&nbsp;"}</td>
+      </tr>`);
+    }
+    const pulseBlock = pulseCells.length
+      ? `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
+    <tr><td bgcolor="${THEME.CARD}" style="background-color:${THEME.CARD};border:1px solid ${THEME.CARDBORDER};border-radius:12px;padding:18px 20px 8px 20px;">
+      <div style="font-size:15px;font-weight:700;color:${THEME.WHITE};"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background-color:${THEME.INDIGO};margin-right:9px;"></span>Pulso operativo</div>
+      <div style="font-size:12px;color:${THEME.FAINT};margin:3px 0 12px 18px;">Indicadores clave del mes</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${pulseRows.join("")}</table>
+    </td></tr>
+  </table>` : "";
+
+    // ---------- Bloque 3: Demanda por categoría y Top 5 clientes ----------
+    const catMax = Math.max(1, ...topCategories.map((c) => c.count));
+    const catShown = topCategories.reduce((acc, c) => acc + c.count, 0);
+    const catBars = topCategories.length
+      ? topCategories
+          .map((c) => barRow(c.name, c.count, catMax, THEME.INDIGO))
+          .join("")
+      : `<p style="font-size:13px;color:${THEME.FAINT};margin:0;">Sin tickets este mes.</p>`;
+    const categoryPanel = sections.priority_distribution !== false
+      ? panel(
+          "Demanda por categoría",
+          String(catShown),
+          catShown === stats.ticketsCreated
+            ? `${stats.ticketsCreated} tickets creados · por categoría`
+            : `${catShown} de ${stats.ticketsCreated} tickets creados · principales categorías`,
+          catBars,
+        )
+      : "";
+
+    const clientMax = Math.max(1, ...stats.clients.top.map((c) => c.count));
+    const clientShown = stats.clients.top.reduce((acc, c) => acc + c.count, 0);
+    const clientBars = stats.clients.top.length
+      ? stats.clients.top
+          .map((c) => barRow(c.name, c.count, clientMax, THEME.INDIGO))
+          .join("")
+      : `<p style="font-size:13px;color:${THEME.FAINT};margin:0;">Sin actividad de clientes este mes.</p>`;
+    const clientsPanel = sections.client_activity !== false
+      ? panel(
+          "Top 5 clientes",
+          String(clientShown),
+          `${stats.clients.totalClients} cliente${stats.clients.totalClients === 1 ? "" : "s"} con actividad · tickets de los ${stats.clients.top.length} principales`,
+          clientBars,
+        )
+      : "";
+
+    // ---------- Bloque 4: Tickets vencidos por SLA + Mantenimiento/Inventario ----------
+    const overdueRows = stats.overdue.oldest.slice(0, 5).map((t, idx, arr) => {
+      const last = idx === arr.length - 1;
+      const border = last ? "" : `border-bottom:1px solid ${THEME.CARDBORDER};`;
+      return `
+      <tr>
+        <td style="padding:9px 0;font-size:13px;line-height:1.4;color:${THEME.TEXT};${border}">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:${priorityColor(t.priority)};margin-right:8px;"></span>
+          <span style="color:${THEME.WHITE};font-weight:700;">${esc(t.ticketNumber)}</span>
+          <span style="color:${THEME.SECOND};"> · ${esc(sentenceCaseTicketTitle(t.title))}</span>
+          <div style="font-size:11px;color:${THEME.FAINT};margin:2px 0 0 16px;">Prioridad ${esc(priorityLabel(t.priority))}</div>
+        </td>
+        <td align="right" valign="top" style="padding:9px 0 9px 10px;font-size:13px;font-weight:700;color:${THEME.RED};white-space:nowrap;${border}">${t.daysOverdue} d</td>
+      </tr>`;
+    }).join("");
+    const overdueInner = stats.overdue.oldest.length
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${overdueRows}</table>`
+      : `<p style="font-size:13px;color:${THEME.FAINT};margin:0;">Sin tickets vencidos por SLA.</p>`;
+    const overduePanel = sections.overdue !== false
+      ? panel(
+          "Tickets vencidos por SLA",
+          String(stats.overdue.count),
+          stats.overdue.count > 0 ? "Top 5 más urgentes" : "Sin tickets vencidos",
+          overdueInner,
+        )
+      : "";
+
+    const opsCellHtml = (title: string, big: string, meta: string) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${THEME.CARD_ALT}" style="background-color:${THEME.CARD_ALT};border:1px solid ${THEME.CARDBORDER};border-radius:10px;">
+          <tr><td style="padding:12px 14px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:${THEME.FAINT};">${esc(title)}</div>
+            <div style="font-size:17px;font-weight:700;color:${THEME.WHITE};margin-top:3px;">${big}</div>
+            <div style="font-size:11px;line-height:1.45;color:${THEME.SECOND};margin-top:3px;">${meta}</div>
+          </td></tr>
+        </table>`;
+
+    const opsCells: Array<{ title: string; big: string; meta: string }> = [];
+    if (sections.maintenance !== false) {
+      opsCells.push({
+        title: "Mantenimiento",
+        big: `${maintCount} ejecutados`,
+        meta: `${schedRate}% de programados (${stats.maintenance.completed}/${stats.maintenance.scheduled}) · ${stats.maintenance.overdue} vencidos${avgMaintDuration !== null ? ` · ${avgMaintDuration} min prom.` : ""}`,
+      });
+    }
+    if (sections.toner !== false || sections.purchases !== false) {
+      const investTotal =
+        (sections.purchases !== false ? stats.purchases.total : 0) +
+        (sections.toner !== false ? stats.toner.cost : 0);
+      const investParts = [
+        ...(sections.toner !== false
+          ? [`${stats.toner.changes} cambio${stats.toner.changes === 1 ? "" : "s"} de tóner (${fmtMoney(stats.toner.cost)})`]
+          : []),
+        ...(sections.purchases !== false
+          ? [`${stats.purchases.count} compra${stats.purchases.count === 1 ? "" : "s"} (${fmtMoney(stats.purchases.total)})`]
+          : []),
+        ...(sections.purchases !== false
+          ? [`${stats.assetsNew} alta${stats.assetsNew === 1 ? "" : "s"} de inventario`]
+          : []),
+      ];
+      opsCells.push({
+        title: "Inversión / Tóner",
+        big: fmtMoney(investTotal),
+        meta: investParts.join(" · "),
+      });
+    }
+    const opsBlock = opsCells.length
+      ? `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px 0;">
+    <tr>
+      ${opsCells
+        .map(
+          (cell, idx) =>
+            `<td width="${opsCells.length === 1 ? "100%" : "50%"}" valign="top" style="padding:${opsCells.length === 1 ? "0" : idx === 0 ? "0 6px 0 0" : "0 0 0 6px"};">${opsCellHtml(cell.title, cell.big, cell.meta)}</td>`,
         )
         .join("")}
-    </table>`;
+    </tr>
+  </table>` : "";
 
+    // ---------- Bloque 5: Tendencia últimos 6 meses ----------
+    const trendCurrent = trendRows[trendRows.length - 1] ?? {
+      ym: range.monthStart.slice(0, 7),
+      created: 0,
+      resolved: 0,
+    };
     const trendInner = `
-    <div style="font-size:11px;color:${THEME.FAINT};margin:8px 0 2px 0;">Tickets creados y resueltos por mes</div>
+    <div style="font-size:11px;color:${THEME.FAINT};margin:0 0 2px 0;">Tickets creados y resueltos por mes</div>
     ${trendRows
       .map((r, i) => {
         const isCurrent = i === trendRows.length - 1;
-        const color = isCurrent ? THEME.CYAN : THEME.PAST;
-        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0;"><tr>
-        <td width="26%" style="font-size:12px;color:${isCurrent ? THEME.WHITE : THEME.SECOND};font-weight:${isCurrent ? "700" : "400"};padding-right:8px;">${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}</td>
-        <td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td width="${pct(r.created, trendMax)}%" bgcolor="${color}" style="font-size:0;line-height:8px;border-radius:4px;">&nbsp;</td>
-          <td style="font-size:0;line-height:0;">&nbsp;</td>
-        </tr></table></td>
-        <td width="56" align="right" style="font-size:12px;font-weight:700;color:${THEME.WHITE};padding-left:8px;">${r.created} · ${r.resolved}</td>
-      </tr></table>`;
+        const color = isCurrent ? THEME.INDIGO : THEME.PAST;
+        const label = `${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}`;
+        return barRow(label, r.created, trendMax, color, `${r.created} · ${r.resolved}`);
       })
       .join("")}
-    <p style="font-size:11px;color:${THEME.FAINT};margin:6px 0 0 0;">Barra = tickets creados · a la derecha: creados · resueltos. El mes en cian es el reportado.</p>`;
+    <p style="font-size:11px;color:${THEME.FAINT};margin:6px 0 0 0;">Barra = tickets creados · a la derecha: creados · resueltos. El mes en índigo es el reportado.</p>`;
+    const trendPanel = sections.kpis !== false
+      ? panel(
+          "Tendencia · últimos 6 meses",
+          `${trendCurrent.created} · ${trendCurrent.resolved}`,
+          "Creados y resueltos por mes",
+          trendInner,
+        )
+      : "";
 
     const bodyInner = `
-${reportHeader(`${esc(organizacion)} · ITSM`, `Reporte mensual · ${stats.monthLabel}`, verdict)}
+${reportHeader("KOMANDA · ITSM", `Reporte mensual · ${stats.monthLabel}`, verdict)}
 <tr><td>
-  ${sections.executive_summary !== false ? card(THEME.VIOLET,
-    "Resumen ejecutivo",
-    `${resolvedRate}%`,
-    `<span style="color:${THEME.SECOND};">Tasa de resolución del mes · vista rápida de la operación</span>`,
-    `<ul style="margin:6px 0 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:#c9ccd1;">${execBullets.map((b) => b.replace("<li>", '<li style="margin:2px 0;">')).join("")}</ul>`,
-  ) : ""}${sections.kpis !== false ? card(THEME.CYAN,
-    "KPI principales",
-    `${resolvedRate}%`,
-    `<span style="color:${THEME.SECOND};">Tasa de resolución · indicadores de desempeño</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${kpiRows}</table>`,
-  ) : ""}${sections.tickets !== false ? card(    THEME.VIOLET,
-    "Tickets creados y resueltos",
-    String(stats.ticketsCreated),
-    deltaLine(stats.ticketsCreated, stats.prev.ticketsCreated, "tickets", false, MOMLBL),
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.VIOLET, "Resueltos", `${stats.ticketsResolved} · ${resolvedRate}%`, false, "Casos cerrados durante el mes")}
-      ${legendRow(THEME.PAST, "Creados vs mes pasado", `${stats.ticketsCreated} vs ${stats.prev.ticketsCreated}`, true)}
-    </table>`,
-  ) : ""}${sections.backlog !== false ? card(THEME.PAST,
-    "Movimiento del backlog",
-    String(stats.backlog),
-    backlogDelta === 0
-      ? `<span style="color:${THEME.FAINT};">Sin cambios vs inicio del mes</span>`
-      : `<span style="color:${backlogDelta > 0 ? THEME.RED : THEME.GREEN};font-weight:700;">${backlogDelta > 0 ? "▲" : "▼"} ${Math.abs(backlogDelta)}</span> <span style="color:${THEME.SECOND};">vs inicio del mes</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.PAST, "Backlog al inicio", String(stats.backlogStart))}
-      ${legendRow(THEME.VIOLET, "Tickets creados", String(stats.ticketsCreated))}
-      ${legendRow(THEME.CYAN, "Tickets resueltos", String(stats.ticketsResolved))}
-      ${legendRow(backlogDelta > 0 ? THEME.RED : THEME.GREEN, "Variación neta", `${backlogDelta > 0 ? "+" : ""}${backlogDelta}`, true)}
-    </table>`,
-  ) : ""}${sections.sla !== false ? card(THEME.TEAL,
-    "Cumplimiento de SLA",
-    slaRespRate,
-    `<span style="color:${THEME.SECOND};">Primera respuesta · resolución ${slaResRate}</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.TEAL, "Respuesta", `${stats.sla.response.cumplidos}/${stats.sla.response.medibles} · ${slaRespRate}`, false, "Tickets con primera respuesta dentro de su SLA")}
-      ${legendRow(THEME.CYAN, "Resolución", `${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles} · ${slaResRate}`, false, "Tickets cerrados dentro de su SLA")}
-      ${legendRow(THEME.PAST, "Tickets sin póliza", String(stats.sla.sinPoliza), true, "No medibles contra SLA")}
-    </table>`,
-  ) : ""}${sections.response_times !== false ? card(THEME.AMBER,
-    "Primera respuesta y MTTR",
-    firstResponseLabel,
-    `<span style="color:${THEME.SECOND};">Primera respuesta promedio · ${stats.firstResponseCount} ticket${stats.firstResponseCount === 1 ? "" : "s"} con respuesta</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.AMBER, "Primera respuesta (MTTA)", firstResponseLabel)}
-      ${legendRow(THEME.MAGENTA, "Tiempo de resolución (MTTR)", mttrHours === null ? "—" : `${mttrHours} h`)}
-      ${legendRow(THEME.PAST, "Tickets resueltos", String(stats.ticketsResolved), true)}
-    </table>`,
-  ) : ""}${sections.priority_distribution !== false ? card(THEME.VIOLET,
-    "Prioridad y categoría",
-    String(topCategories[0]?.count ?? 0),
-    `<span style="color:${THEME.SECOND};">Categoría principal: ${esc(topCategories[0]?.name ?? "—")}</span>`,
-    `<div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:14px 0 2px 0;">Por categoría</div>
-    ${catBars}
-    <div style="font-size:11px;color:${THEME.FAINT};text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px 0;">Por prioridad</div>
-    <div>${priorityLine}</div>`,
-  ) : ""}${sections.client_activity !== false ? card(THEME.CYAN,
-    "Actividad por cliente",
-    String(stats.clients.totalClients),
-    `<span style="color:${THEME.SECOND};">Clientes con tickets en el mes · top 5 por demanda</span>`,
-    clientBars,
-  ) : ""}${sections.overdue !== false ? card(THEME.RED,
-    "Tickets vencidos",
-    String(stats.overdue.count),
-    `<span style="color:${THEME.SECOND};">Tickets abiertos con SLA vencido</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${overdueByPriorityRows}${overdueOldestRows}</table>`,
-  ) : ""}${sections.aging !== false ? card(THEME.AMBER,
-    "Antigüedad de pendientes",
-    stats.aging.averageDays === null ? "—" : `${stats.aging.averageDays} d`,
-    `<span style="color:${THEME.SECOND};">Antigüedad promedio de tickets abiertos</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${agingRows}${agingOldestRows}</table>`,
-  ) : ""}${sections.recurring_incidents !== false ? card(THEME.VIOLET,
-    "Incidencias recurrentes",
-    String(stats.recurring.totalGroups),
-    `<span style="color:${THEME.SECOND};">Grupos con 2 o más incidencias en el mes</span>`,
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">${recurringRows}</table>`,
-  ) : ""}${sections.daily_activity !== false ? card(    THEME.CYAN,
-    "Actividad diaria · " + stats.monthLabel.split(" ")[0],
-    String(stats.ticketsCreated),
-    `<span style="color:${THEME.SECOND};">Tickets creados por día durante el mes</span>`,
-    dotMatrix(grid, gridMax, gridWeekLabels),
-  ) : ""}${sections.tickets !== false ? card(    THEME.MAGENTA,
-    "Desglose semanal",
-    `${stats.ticketsCreated} · ${stats.ticketsResolved}`,
-    `<span style="color:${THEME.SECOND};">Creados y resueltos por semana del mes</span>`,
-    weeksInner,
-  ) : ""}${sections.kpis !== false ? card(    THEME.CYAN,
-    "Tendencia · últimos 6 meses",
-    `${trendRows[trendRows.length - 1].created} · ${trendRows[trendRows.length - 1].resolved}`,
-    `<span style="color:${THEME.SECOND};">Creados y resueltos por mes</span>`,
-    trendInner,
-  ) : ""}${sections.maintenance !== false ? card(    THEME.TEAL,
-    "Mantenimiento",
-    String(maintCount),
-    deltaLine(maintCount, stats.prev.maintenance, "mantenimientos", true, MOMLBL),
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${legendRow(THEME.TEAL, "Cumplimiento de programados", `${schedRate}% · ${stats.maintenance.completed}/${stats.maintenance.scheduled}`)}
-      ${legendRow(THEME.RED, "Vencidos", String(stats.maintenance.overdue))}
-      ${legendRow(THEME.CYAN, "Duración promedio", avgMaintDuration !== null ? `${avgMaintDuration} min` : "—", true)}
-    </table>`,
-  ) : ""}${(sections.toner !== false || sections.purchases !== false) ? card(    THEME.GREEN,
-    "Tóner, compras e inventario",
-    fmtMoney((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
-    deltaLine(
-      Math.round((sections.purchases !== false ? stats.purchases.total : 0) + (sections.toner !== false ? stats.toner.cost : 0)),
-      Math.round((sections.purchases !== false ? stats.prev.purchTotal : 0) + (sections.toner !== false ? stats.prev.tonerCost : 0)),
-      "$ de inversión",
-      false,
-      MOMLBL,
-    ),
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
-      ${sections.toner !== false ? legendRow(THEME.AMBER, "Costo de tóner", `${fmtMoney(stats.toner.cost)} · ${stats.toner.changes} cambios`) : ""}
-      ${sections.purchases !== false ? legendRow(THEME.GREEN, "Inversión en compras", `${fmtMoney(stats.purchases.total)} · ${stats.purchases.count} compras`) : ""}
-      ${sections.purchases !== false ? legendRow(THEME.VIOLET, "Altas de inventario", String(stats.assetsNew), true) : ""}
-    </table>`,
-  ) : ""}  ${attentionBox(attention)}
-  ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas")}
+  ${summaryBlock}
+  ${attentionBox(attention)}
+  ${pulseBlock}
+  ${categoryPanel}
+  ${clientsPanel}
+  ${overduePanel}
+  ${opsBlock}
+  ${trendPanel}
+  ${ctaButton(`${siteUrl}/estadisticas`, "Ver estadísticas", THEME.INDIGO)}
   <p style="font-size:11px;line-height:1.6;color:${THEME.FAINT};margin:14px 6px 0 6px;">Correo automático enviado el día 1 de cada mes a las 07:00 (CDMX). Destinatarios: administradores + lista configurada en Configuración → Resumen ITSM email.</p>
 </td></tr>`;
 
     const html = emailDocument(preheader, bodyInner);
 
+    const stripHtml = (s: string) => s.replace(/<[^>]+>/g, "");
     const text = [
-      `REPORTE MENSUAL ITSM · ${stats.monthLabel}`,
+      `KOMANDA · ITSM`,
+      `REPORTE MENSUAL · ${stats.monthLabel}`,
       verdict,
       ``,
-      ...(sections.executive_summary !== false ? [`RESUMEN:`, ...execBullets.map((b) => `  - ${b.replace(/<[^>]+>/g, "").replace(/^\s*/, "")}`)] : []),
-      ...(sections.kpis !== false ? [`KPI PRINCIPALES:`, `  - Tasa de resolución: ${resolvedRate}% · SLA respuesta: ${slaRespRate} · SLA resolución: ${slaResRate} · MTTA: ${firstResponseLabel} · MTTR: ${mttrHours === null ? "—" : `${mttrHours} h`}`] : []),
-      ...(sections.tickets !== false ? [`TICKETS: ${stats.ticketsCreated} creados (mes pasado: ${stats.prev.ticketsCreated}) · ${stats.ticketsResolved} resueltos / casos cerrados (antes: ${stats.prev.ticketsResolved})`] : []),
-      ...(sections.backlog !== false ? [`BACKLOG: ${stats.backlog} actual · inicio ${stats.backlogStart} · variación ${backlogDelta > 0 ? "+" : ""}${backlogDelta}`] : []),
-      ...(sections.sla !== false ? [`SLA: respuesta ${stats.sla.response.cumplidos}/${stats.sla.response.medibles} (${slaRespRate}) · resolución ${stats.sla.resolution.cumplidos}/${stats.sla.resolution.medibles} (${slaResRate}) · sin póliza ${stats.sla.sinPoliza}`] : []),
-      ...(sections.response_times !== false ? [`PRIMERA RESPUESTA Y MTTR: ${firstResponseLabel} (${stats.firstResponseCount} tickets) · MTTR ${mttrHours === null ? "—" : `${mttrHours} h`}`] : []),
-      ...(sections.priority_distribution !== false ? [`PRIORIDAD Y CATEGORÍA:`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`), `  - Prioridades: ${Object.entries(stats.byPriority).map(([k, v]) => `${priorityLabel(k)} ${v}`).join(" · ") || "—"}`] : []),
-      ...(sections.client_activity !== false ? [`ACTIVIDAD POR CLIENTE: ${stats.clients.top.map((c) => `${c.name} ${c.count}`).join(" · ") || "sin actividad"}`] : []),
-      ...(sections.overdue !== false ? [`TICKETS VENCIDOS: ${stats.overdue.count}`, ...stats.overdue.oldest.map((t) => `  - ${t.ticketNumber} · ${t.title} · ${t.daysOverdue} d vencido`)] : []),
-      ...(sections.aging !== false ? [`ANTIGÜEDAD DE PENDIENTES: promedio ${stats.aging.averageDays === null ? "—" : `${stats.aging.averageDays} días`} · ${stats.aging.buckets.map((b) => `${b.label}: ${b.count}`).join(" · ")}`] : []),
-      ...(sections.recurring_incidents !== false ? [`INCIDENCIAS RECURRENTES: ${stats.recurring.totalGroups} grupo(s)`, ...stats.recurring.groups.slice(0, 5).map((g) => `  - ${g.kind === "asset" ? "Equipo" : "Título"}: ${g.label} (${g.count}${g.open > 0 ? `, ${g.open} abierto(s)` : ""})`)] : []),
-      ...(sections.tickets !== false ? [`SEMANAS DEL MES (creados · resueltos):`, ...weeks.map((w) => `  - Del ${w.label}: ${w.created} · ${w.resolved}`)] : []),
-      ...(sections.kpis !== false ? [`TENDENCIA 6 MESES:`, ...trendRows.map((r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`)] : []),
-      ...(sections.maintenance !== false ? [`MANTENIMIENTO: ${maintCount} ejecutados · ${stats.maintenance.completed}/${stats.maintenance.scheduled} programados · ${stats.maintenance.overdue} vencidos`] : []),
-      ...(sections.toner !== false ? [`TÓNER: ${tonerCount} cambios · ${fmtMoney(stats.toner.cost)}`] : []),
-      ...(sections.purchases !== false ? [`COMPRAS: ${purchCount} compras · ${fmtMoney(stats.purchases.total)} · ${stats.assetsNew} altas de inventario`] : []),
+      ...(sections.executive_summary !== false
+        ? [`RESUMEN EJECUTIVO: tasa de resolución ${resolvedRate}% · ${stats.ticketsResolved} de ${stats.ticketsCreated} tickets creados resueltos`]
+        : []),
       ...(attention.length
-        ? [``, `REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${a.replace(/<[^>]+>/g, "")}`)]
+        ? [`REQUIERE ATENCIÓN:`, ...attention.map((a) => `  - ${stripHtml(a)}`)]
+        : []),
+      ``,
+      `PULSO OPERATIVO:`,
+      ...(sections.tickets !== false
+        ? [`  - Creados vs resueltos: ${stats.ticketsCreated} / ${stats.ticketsResolved} (mes pasado: ${stats.prev.ticketsCreated})`]
+        : []),
+      ...(sections.backlog !== false
+        ? [`  - Backlog actual: ${stats.backlog} (inicio ${stats.backlogStart}, variación ${backlogDelta > 0 ? "+" : ""}${backlogDelta})`]
+        : []),
+      ...(sections.sla !== false
+        ? [`  - Cumplimiento SLA: respuesta ${slaRespRate} · resolución ${slaResRate}`]
+        : []),
+      ...(sections.response_times !== false
+        ? [`  - Tiempos promedio: MTTA ${firstResponseLabel} · MTTR ${mttrLabel}`]
+        : []),
+      ...(sections.priority_distribution !== false
+        ? [``, `DEMANDA POR CATEGORÍA:`, ...topCategories.map((c) => `  - ${c.name}: ${c.count}`)]
+        : []),
+      ...(sections.client_activity !== false
+        ? [``, `TOP 5 CLIENTES:`, ...stats.clients.top.map((c) => `  - ${c.name}: ${c.count}`)]
+        : []),
+      ...(sections.overdue !== false
+        ? [
+            ``,
+            `TICKETS VENCIDOS POR SLA: ${stats.overdue.count}`,
+            ...stats.overdue.oldest.map(
+              (t) => `  - ${t.ticketNumber} · ${sentenceCaseTicketTitle(t.title)} · ${t.daysOverdue} d vencido`,
+            ),
+          ]
+        : []),
+      ...(sections.maintenance !== false || sections.toner !== false || sections.purchases !== false
+        ? [
+            ``,
+            `MANTENIMIENTO E INVERSIÓN:`,
+            ...(sections.maintenance !== false
+              ? [`  - Mantenimiento: ${maintCount} ejecutados · ${schedRate}% programados · ${stats.maintenance.overdue} vencidos`]
+              : []),
+            ...(sections.toner !== false
+              ? [`  - Tóner: ${stats.toner.changes} cambios · ${fmtMoney(stats.toner.cost)}`]
+              : []),
+            ...(sections.purchases !== false
+              ? [`  - Compras: ${stats.purchases.count} · ${fmtMoney(stats.purchases.total)} · ${stats.assetsNew} altas de inventario`]
+              : []),
+          ]
+        : []),
+      ...(sections.kpis !== false
+        ? [
+            ``,
+            `TENDENCIA ÚLTIMOS 6 MESES:`,
+            ...trendRows.map(
+              (r) => `  - ${monthShort(r.ym + "-01")} ${r.ym.slice(0, 4)}: ${r.created} · ${r.resolved}`,
+            ),
+            `  El mes en índigo es el reportado.`,
+          ]
         : []),
       ``,
       `Ver estadísticas: ${siteUrl}/estadisticas`,

@@ -21,13 +21,26 @@ const SECTION_OPTIONS: Array<{ key: string; label: string; description: string }
   { key: "purchases", label: "Compras e inventario", description: "Compras y altas de activos." },
 ];
 
-export function ReportSectionSelector({ sections, disabled, hiddenKeys = [], onChange }: {
+export function ReportSectionSelector({
+  sections,
+  disabled,
+  hiddenKeys = [],
+  overrides = {},
+  onChange,
+}: {
   sections: ReportSections;
   disabled?: boolean;
   hiddenKeys?: string[];
+  overrides?: Record<string, { label?: string; description?: string }>;
   onChange: (next: ReportSections) => void;
 }) {
-  const visibles = SECTION_OPTIONS.filter((item) => !hiddenKeys.includes(item.key));
+  const visibles = SECTION_OPTIONS.filter((item) => !hiddenKeys.includes(item.key)).map(
+    (item) => ({
+      ...item,
+      label: overrides[item.key]?.label ?? item.label,
+      description: overrides[item.key]?.description ?? item.description,
+    }),
+  );
   return (
     <Card className="border-muted">
       <CardHeader className="pb-3">

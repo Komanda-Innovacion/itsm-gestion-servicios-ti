@@ -157,7 +157,8 @@ export const MonthlyReportSettings: React.FC = () => {
           </div>
           <CardDescription>
             El día 1 de cada mes a las 07:00 (CDMX) se envía el reporte del mes calendario anterior:
-            deltas contra el mes previo, desglose por semana y tendencia de 6 meses. Usa la misma
+            deltas contra el mes previo, demanda por categoría y cliente, tickets vencidos y
+            tendencia de 6 meses. Usa la misma
             lista de destinatarios que el resumen semanal.
           </CardDescription>
         </CardHeader>
@@ -232,6 +233,13 @@ export const MonthlyReportSettings: React.FC = () => {
       <ReportSectionSelector
         sections={settings?.sections ?? {}}
         disabled={loadingSettings || sectionsMutation.isPending}
+        hiddenKeys={["aging", "recurring_incidents", "daily_activity"]}
+        overrides={{
+          kpis: {
+            label: "Tendencia · últimos 6 meses",
+            description: "Comparativa de creados y resueltos en los últimos seis meses.",
+          },
+        }}
         onChange={(next) => sectionsMutation.mutate(next)}
       />
 
@@ -351,106 +359,74 @@ function MonthlyPreviewGrid({ preview, sections }: { preview: MonthlyReportStats
   const slaResp = fmtRate(preview.sla.response.rate);
   const slaRes = fmtRate(preview.sla.resolution.rate);
   const firstResponse = fmtHours(preview.firstResponseHours);
+  const mttr = fmtHours(preview.mttrHours);
+  const scheduleRate =
+    preview.maintenance.scheduled > 0
+      ? Math.round((preview.maintenance.completed / preview.maintenance.scheduled) * 100)
+      : null;
+  const investment =
+    (sections.purchases !== false ? preview.purchases.total : 0) +
+    (sections.toner !== false ? preview.toner.cost : 0);
   const groups: { title: string; items: { label: string; value: string }[] }[] = [];
 
   if (sections.executive_summary !== false) {
     groups.push({
-      title: "Resumen ejecutivo",
+      title: "Bloque 1 · Resumen ejecutivo",
       items: [
+        { label: "Tasa de resolución", value: `${resolutionRate}%` },
         { label: "Tickets creados", value: String(preview.ticketsCreated) },
-        { label: "Tasa de resolución", value: `${resolutionRate}%` },
-        { label: "Backlog fin de mes", value: String(preview.backlog) },
-        { label: "SLA respuesta", value: slaResp },
-        { label: "Primera respuesta", value: firstResponse },
-        { label: "Tickets vencidos", value: String(preview.overdue.count) },
-      ],
-    });
-  }
-  if (sections.kpis !== false) {
-    groups.push({
-      title: "KPI principales",
-      items: [
-        { label: "Tasa de resolución", value: `${resolutionRate}%` },
-        { label: "SLA respuesta", value: slaResp },
-        { label: "SLA resolución", value: slaRes },
-        { label: "Primera respuesta (MTTA)", value: firstResponse },
-        { label: "MTTR", value: fmtHours(preview.mttrHours) },
-        {
-          label: "Satisfacción",
-          value: preview.avgRating === null ? "—" : `${preview.avgRating}/5 (${preview.surveyCount})`,
-        },
-      ],
-    });
-  }
-  if (sections.tickets !== false) {
-    groups.push({
-      title: "Tickets creados/resueltos",
-      items: [
-        { label: "Creados", value: String(preview.ticketsCreated) },
-        { label: "Resueltos", value: String(preview.ticketsResolved) },
-        { label: "Tasa de resolución", value: `${resolutionRate}%` },
-      ],
-    });
-  }
-  if (sections.backlog !== false) {
-    groups.push({
-      title: "Movimiento del backlog",
-      items: [
-        { label: "Backlog inicial", value: String(preview.backlogStart) },
-        { label: "Backlog fin de mes", value: String(preview.backlog) },
-        { label: "Variación neta", value: `${backlogDelta > 0 ? "+" : ""}${backlogDelta}` },
-      ],
-    });
-  }
-  if (sections.sla !== false) {
-    groups.push({
-      title: "SLA",
-      items: [
-        { label: "Cumplimiento respuesta", value: slaResp },
-        { label: "Cumplimiento resolución", value: slaRes },
-        {
-          label: "Medibles respuesta",
-          value: `${preview.sla.response.cumplidos}/${preview.sla.response.medibles}`,
-        },
-        {
-          label: "Medibles resolución",
-          value: `${preview.sla.resolution.cumplidos}/${preview.sla.resolution.medibles}`,
-        },
-        { label: "Sin póliza", value: String(preview.sla.sinPoliza) },
-      ],
-    });
-  }
-  if (sections.response_times !== false) {
-    groups.push({
-      title: "Primera respuesta y MTTR",
-      items: [
-        { label: "Primera respuesta (MTTA)", value: firstResponse },
-        { label: "Tickets con respuesta", value: String(preview.firstResponseCount) },
-        { label: "MTTR", value: fmtHours(preview.mttrHours) },
         { label: "Tickets resueltos", value: String(preview.ticketsResolved) },
+        ...(sections.overdue !== false
+          ? [{ label: "Vencidos por SLA", value: String(preview.overdue.count) }]
+          : []),
+        ...(sections.backlog !== false && backlogDelta > 0
+          ? [{ label: "Crecimiento de backlog", value: `+${backlogDelta}` }]
+          : []),
       ],
     });
   }
+
+  if (
+    sections.tickets !== false ||
+    sections.backlog !== false ||
+    sections.sla !== false ||
+    sections.response_times !== false
+  ) {
+    groups.push({
+      title: "Bloque 2 · Pulso operativo",
+      items: [
+        ...(sections.tickets !== false
+          ? [{ label: "Creados vs resueltos", value: `${preview.ticketsCreated} / ${preview.ticketsResolved}` }]
+          : []),
+        ...(sections.backlog !== false
+          ? [
+              {
+                label: "Backlog actual",
+                value: `${preview.backlog} (${backlogDelta > 0 ? "+" : ""}${backlogDelta} vs inicio)`,
+              },
+            ]
+          : []),
+        ...(sections.sla !== false
+          ? [{ label: "Cumplimiento SLA", value: `${slaResp} resp · ${slaRes} res` }]
+          : []),
+        ...(sections.response_times !== false
+          ? [{ label: "Tiempos promedio", value: `MTTA ${firstResponse} · MTTR ${mttr}` }]
+          : []),
+      ],
+    });
+  }
+
   if (sections.priority_distribution !== false) {
     groups.push({
-      title: "Prioridad y categoría",
-      items: [
-        {
-          label: "Categoría principal",
-          value: preview.topCategories[0]
-            ? `${preview.topCategories[0].name} (${preview.topCategories[0].count})`
-            : "—",
-        },
-        ...Object.entries(preview.byPriority).map(([priority, count]) => ({
-          label: `Prioridad ${priority}`,
-          value: String(count),
-        })),
-      ],
+      title: "Bloque 3 · Demanda por categoría",
+      items: preview.topCategories.length
+        ? preview.topCategories.map((c) => ({ label: c.name, value: String(c.count) }))
+        : [{ label: "Sin tickets", value: "0" }],
     });
   }
   if (sections.client_activity !== false) {
     groups.push({
-      title: "Actividad por cliente",
+      title: "Bloque 3 · Top 5 clientes",
       items: preview.clients.top.length
         ? preview.clients.top.map((c) => ({ label: c.name, value: String(c.count) }))
         : [{ label: "Sin actividad", value: "0" }],
@@ -458,53 +434,37 @@ function MonthlyPreviewGrid({ preview, sections }: { preview: MonthlyReportStats
   }
   if (sections.overdue !== false) {
     groups.push({
-      title: "Tickets vencidos",
+      title: "Bloque 4 · Tickets vencidos por SLA",
       items: [
         { label: "Total vencidos", value: String(preview.overdue.count) },
-        ...preview.overdue.oldest.map((t) => ({
+        ...preview.overdue.oldest.slice(0, 5).map((t) => ({
           label: `${t.ticketNumber} · ${t.title}`,
           value: `${t.daysOverdue} d`,
         })),
       ],
     });
   }
-  if (sections.aging !== false) {
-    groups.push({
-      title: "Antigüedad de pendientes",
-      items: [
-        {
-          label: "Antigüedad promedio",
-          value: preview.aging.averageDays === null ? "—" : `${preview.aging.averageDays} días`,
-        },
-        ...preview.aging.buckets.map((b) => ({ label: b.label, value: String(b.count) })),
-      ],
-    });
-  }
-  if (sections.recurring_incidents !== false) {
-    groups.push({
-      title: "Incidencias recurrentes",
-      items: preview.recurring.groups.length
-        ? preview.recurring.groups.slice(0, 5).map((g) => ({
-            label: `${g.kind === "asset" ? "Equipo" : "Título"}: ${g.label}`,
-            value: `${g.count}${g.open > 0 ? ` (${g.open} abiertos)` : ""}`,
-          }))
-        : [{ label: "Sin incidencias recurrentes", value: "0" }],
-    });
-  }
   if (sections.maintenance !== false || sections.toner !== false || sections.purchases !== false) {
     groups.push({
-      title: "Operación",
+      title: "Bloque 4 · Mantenimiento e inversión",
       items: [
         ...(sections.maintenance !== false
-          ? [{ label: "Mant. ejecutados", value: String(preview.maintenance.executed) }]
+          ? [
+              { label: "Mantenimiento ejecutado", value: String(preview.maintenance.executed) },
+              { label: "Programados cumplidos", value: fmtRate(scheduleRate) },
+              { label: "Mantenimientos vencidos", value: String(preview.maintenance.overdue) },
+            ]
+          : []),
+        ...(sections.toner !== false || sections.purchases !== false
+          ? [{ label: "Inversión / Tóner", value: `$${Math.round(investment).toLocaleString("es-MX")}` }]
           : []),
         ...(sections.toner !== false
-          ? [{ label: "Cambios tóner", value: String(preview.toner.changes) }]
+          ? [{ label: "Cambios de tóner", value: String(preview.toner.changes) }]
           : []),
         ...(sections.purchases !== false
           ? [
               { label: "Compras", value: String(preview.purchases.count) },
-              { label: "Altas inventario", value: String(preview.assetsNew) },
+              { label: "Altas de inventario", value: String(preview.assetsNew) },
             ]
           : []),
       ],
@@ -526,55 +486,31 @@ function MonthlyPreviewGrid({ preview, sections }: { preview: MonthlyReportStats
           </div>
         </div>
       ))}
-      {(sections.tickets !== false || sections.kpis !== false) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {sections.tickets !== false && (
-            <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">
-                Semanas del mes (creados · resueltos)
-              </p>
-              <div className="space-y-1">
-                {preview.weeklyBreakdown.map((w) => (
-                  <div
-                    key={w.label}
-                    className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-1.5 text-sm"
-                  >
-                    <span className="capitalize text-muted-foreground">Del {w.label}</span>
-                    <span className="font-bold tabular-nums">
-                      {w.created} · {w.resolved}
-                    </span>
-                  </div>
-                ))}
+      {sections.kpis !== false && (
+        <div>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            Bloque 5 · Tendencia · últimos 6 meses (creados · resueltos)
+          </p>
+          <div className="space-y-1">
+            {preview.trend.map((t, i) => (
+              <div
+                key={t.ym}
+                className={cn(
+                  "flex items-center justify-between rounded-lg border px-3 py-1.5 text-sm",
+                  i === preview.trend.length - 1
+                    ? "border-indigo-500/40 bg-indigo-500/5"
+                    : "bg-muted/20",
+                )}
+              >
+                <span className="text-muted-foreground">
+                  {monthShort(t.ym)} {t.ym.slice(0, 4)}
+                </span>
+                <span className="font-bold tabular-nums">
+                  {t.created} · {t.resolved}
+                </span>
               </div>
-            </div>
-          )}
-          {sections.kpis !== false && (
-            <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">
-                Tendencia 6 meses (creados · resueltos)
-              </p>
-              <div className="space-y-1">
-                {preview.trend.map((t, i) => (
-                  <div
-                    key={t.ym}
-                    className={cn(
-                      "flex items-center justify-between rounded-lg border px-3 py-1.5 text-sm",
-                      i === preview.trend.length - 1
-                        ? "border-indigo-500/40 bg-indigo-500/5"
-                        : "bg-muted/20",
-                    )}
-                  >
-                    <span className="text-muted-foreground">
-                      {monthShort(t.ym)} {t.ym.slice(0, 4)}
-                    </span>
-                    <span className="font-bold tabular-nums">
-                      {t.created} · {t.resolved}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
       )}
     </div>
