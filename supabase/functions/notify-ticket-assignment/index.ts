@@ -12,6 +12,7 @@ import { leerNombreOrganizacion } from "../_shared/organizacion.ts";
 import {
   buildSlackAssignmentMessage,
   cleanTicketNumber,
+  resolveProfileEmail,
   ticketAssignmentNotificationMessage,
   ticketAssignmentNotificationTitle,
 } from "../_shared/ticket-assignment.ts";
@@ -31,6 +32,8 @@ interface AssignmentPayload {
   ticket_id?: string | null;
   assignedToId?: string | null;
   assigned_to?: string | null;
+  /** Uso manual: reenvía únicamente el correo (sin duplicar in-app/Slack). */
+  soloCorreo?: boolean;
 }
 
 interface ProfileRow {
@@ -163,17 +166,24 @@ serve(async (req: Request) => {
     const contactId = ticket.contact_id ?? record.contact_id ?? null;
 
     // Perfiles del agente Y (destinatario) y del actor X (asignador).
-    const [agentResult, actorResult, contactResult, clientResult, branchResult] = await Promise.all(
-      [
+    // `public.profiles` NO tiene columna `email`: el correo real vive en
+    // auth.users y se obtiene con la Admin API (service_role).
+    const agentAuthPromise = supabase.auth.admin.getUserById(assignedToId).catch((error) => {
+      console.warn("[notify-ticket-assignment] No se pudo leer auth.users del agente:", error);
+      return { data: { user: null }, error };
+    });
+
+    const [agentResult, actorResult, contactResult, clientResult, branchResult, agentAuth] =
+      await Promise.all([
         supabase
           .from("profiles")
-          .select("id, full_name, username, email")
+          .select("id, full_name, username")
           .eq("id", assignedToId)
           .maybeSingle(),
         actorId
           ? supabase
               .from("profiles")
-              .select("id, full_name, username, email")
+              .select("id, full_name, username")
               .eq("id", actorId)
               .maybeSingle()
           : Promise.resolve({ data: null }),
@@ -190,11 +200,13 @@ serve(async (req: Request) => {
         branchId
           ? supabase.from("branches").select("name").eq("id", branchId).maybeSingle()
           : Promise.resolve({ data: null }),
-      ],
-    );
+        agentAuthPromise,
+      ]);
 
     const agent = (agentResult.data ?? null) as ProfileRow | null;
     const actor = (actorResult.data ?? null) as ProfileRow | null;
+    const agentAuthEmail =
+      (agentAuth?.data as { user?: { email?: string | null } | null } | null)?.user?.email ?? null;
     const contact = (contactResult.data ?? null) as { full_name?: string | null } | null;
     const client = (clientResult.data ?? null) as {
       full_name?: string | null;
@@ -222,8 +234,13 @@ serve(async (req: Request) => {
       "Sin cliente";
     if (!branchName) branchName = "Sin sucursal";
 
-    const agentName = profileName(agent, "Agente");
-    const agentEmail = String(agent?.email ?? "").trim();
+    const agentEmail = resolveProfileEmail(agentAuthEmail, agent?.username);
+    const agentName =
+      String(agent?.full_name ?? "").trim() ||
+      String(agent?.username ?? "").trim() ||
+      String(agent?.email ?? "").trim() ||
+      agentEmail ||
+      "Agente";
     const actorName = actorId ? profileName(actor, "Sistema") : "Sistema";
     const ticketUrl = agentTicketUrl(ticketId, Deno.env.get("APP_URL"));
 
@@ -346,9 +363,14 @@ serve(async (req: Request) => {
     };
 
     // Email y Slack no bloquean entre sí ni tumban la notificación in-app.
-    const settled = await Promise.allSettled([notifyInApp(), sendAgentEmail(), sendSlack()]);
+    const soloCorreo = payload.soloCorreo === true;
+    const tasks = soloCorreo
+      ? [sendAgentEmail()]
+      : [notifyInApp(), sendAgentEmail(), sendSlack()];
+    const channelNames = soloCorreo ? ["email"] : ["in_app", "email", "slack"];
+    const settled = await Promise.allSettled(tasks);
     const results = settled.map((result, index) => {
-      const channel = ["in_app", "email", "slack"][index];
+      const channel = channelNames[index];
       if (result.status === "fulfilled") return result.value;
       console.error(`[notify-ticket-assignment] Falló ${channel}:`, result.reason);
       return { channel, ok: false, error: String(result.reason) };
@@ -360,6 +382,7 @@ serve(async (req: Request) => {
       ticketNumber,
       assignedTo: assignedToId,
       actorId,
+      soloCorreo,
       channels: results,
     });
   } catch (error) {

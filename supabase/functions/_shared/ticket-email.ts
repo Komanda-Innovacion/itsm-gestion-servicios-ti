@@ -74,12 +74,14 @@ export function esc(value: unknown): string {
 }
 
 /**
- * Normaliza la capitalización de títulos de ticket: si llegan en MAYÚSCULAS
- * completas (p. ej. "FORMA DE PAGO"), los deja en formato de oración
- * ("Forma de pago") sin tocar títulos que ya vienen capitalizados.
+ * Normaliza el título del ticket: quita prefijos de reenvío/respuesta
+ * (`Re:`, `Fwd:`, `Fw:`) y convierte MAYÚSCULAS sostenidas a formato oración
+ * ("FORMA DE PAGO" → "Forma de pago") sin tocar títulos ya capitalizados.
  */
 export function normalizeTicketTitle(value?: string | null): string {
-  const clean = String(value ?? "").trim();
+  let clean = String(value ?? "").trim();
+  if (!clean) return "";
+  clean = clean.replace(/^(?:\s*(?:re|fwd|fw)\s*:\s*)+/i, "").trim();
   if (!clean) return "";
   const hasLowercase = /[a-záéíóúñü]/.test(clean);
   const hasUppercase = /[A-ZÁÉÍÓÚÑÜ]/.test(clean);
@@ -496,6 +498,17 @@ export function footer(organizacion?: string | null): string {
   </tr>`;
 }
 
+/** Pie de página limpio para notificaciones internas de Help Desk. */
+export function internalFooter(): string {
+  return `
+  <tr>
+    <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;border-radius:0 0 12px 12px;padding:20px 32px;text-align:center;font-family:${FONT};">
+      <p style="margin:0 0 6px 0;font-size:12px;line-height:1.5;color:#64748b;"><strong style="color:#475569;">Komanda · Notificación interna de Help Desk</strong></p>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">Responde directamente a este correo si deseas agregar una actualización al ticket.</p>
+    </td>
+  </tr>`;
+}
+
 // ---------------------------------------------------------------------------
 // Documento
 // ---------------------------------------------------------------------------
@@ -505,6 +518,8 @@ export interface TicketEmailOptions {
   accent?: string;
   title: string;
   body: string;
+  /** Variante de pie: cliente (por defecto) o interno de Help Desk. */
+  footerVariant?: "client" | "internal";
   /** Nombre de la organización configurada en la plataforma. */
   organizacion?: string | null;
 }
@@ -549,7 +564,7 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
             ${options.body}
           </td>
         </tr>
-        ${footer(options.organizacion)}
+        ${options.footerVariant === "internal" ? internalFooter() : footer(options.organizacion)}
       </table>
       <!--[if mso]></td></tr></table><![endif]-->
     </td>
@@ -579,6 +594,8 @@ export interface TicketEmailBaseInput {
   ctaLabel?: string;
   /** Destino alternativo del CTA (por defecto, el detalle en el Portal). */
   ctaHref?: string;
+  /** Variante de pie: cliente (por defecto) o interno de Help Desk. */
+  footerVariant?: "client" | "internal";
   ticketId: string;
   organizacion?: string | null;
 }
@@ -612,6 +629,7 @@ export function renderTicketEmailBase(input: TicketEmailBaseInput): string {
     preheader: input.preheader,
     title: input.title,
     body,
+    footerVariant: input.footerVariant,
     organizacion: input.organizacion,
   });
 }
@@ -808,6 +826,8 @@ export interface AgentTicketAssignedInput {
   assignedBy?: string | null;
   /** URL opcional; por defecto apunta a la app interna de Komanda. */
   ticketUrl?: string;
+  /** Fecha/hora de referencia opcional para evaluar el vencimiento del SLA. */
+  now?: string | number | Date;
   organizacion?: string | null;
 }
 
@@ -827,14 +847,33 @@ export function renderAgentTicketAssignedEmail(input: AgentTicketAssignedInput):
   const priorityRaw = priorityLabel(input.priority) || "Sin prioridad";
   const priority = priorityRaw.charAt(0).toUpperCase() + priorityRaw.slice(1);
   const sla = shortDate(input.slaDueAt);
+  const slaDate = input.slaDueAt ? new Date(input.slaDueAt) : null;
+  const now = input.now !== undefined ? new Date(input.now) : new Date();
+  const nowMs = Number.isNaN(now.getTime()) ? Date.now() : now.getTime();
+  const slaOverdue = Boolean(
+    sla && slaDate && !Number.isNaN(slaDate.getTime()) && slaDate.getTime() < nowMs,
+  );
+  const slaHtml = sla
+    ? slaOverdue
+      ? `<span style="font-family:${FONT};font-size:14px;color:#DC2626;font-weight:600;">SLA vencido · ${esc(sla)}</span>`
+      : `<span style="font-family:${FONT};font-size:14px;color:#1e293b;">SLA ${esc(sla)}</span>`
+    : "";
   const prioritySla = sla
-    ? `<span style="font-family:${FONT};font-size:14px;color:#1e293b;">${esc(priority)}</span> <span style="color:#94a3b8;">·</span> <span style="font-family:${FONT};font-size:14px;color:#1e293b;">SLA ${esc(sla)}</span>`
+    ? `<span style="font-family:${FONT};font-size:14px;color:#1e293b;">${esc(priority)}</span> <span style="color:#94a3b8;">·</span> ${slaHtml}`
     : `<span style="font-family:${FONT};font-size:14px;color:#1e293b;">${esc(priority)}</span>`;
+
+  // Saludo personalizado: primer nombre del agente; si solo hay correo, se usa tal cual.
+  const agentRaw = String(input.agentName ?? "").trim();
+  const greetingName = agentRaw
+    ? agentRaw.includes("@")
+      ? agentRaw
+      : agentRaw.split(/\s+/)[0]
+    : "Agente";
 
   return renderTicketEmailBase({
     preheader: `Se te ha asignado el ticket #${folio}`,
     title: "Se te ha asignado un ticket",
-    clientName: input.agentName,
+    clientName: greetingName,
     introHtml: `Se te asignó el ticket <strong>#${esc(folio)}</strong>. Revisa el detalle y da seguimiento desde Komanda.`,
     ticketNumber: folio,
     badge: chip("Asignado", TONES.blue),
@@ -847,6 +886,7 @@ export function renderAgentTicketAssignedEmail(input: AgentTicketAssignedInput):
     ],
     ctaLabel: "Abrir ticket en Komanda",
     ctaHref: input.ticketUrl || agentTicketUrl(input.ticketId),
+    footerVariant: "internal",
     ticketId: input.ticketId,
     organizacion: input.organizacion,
   });

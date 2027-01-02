@@ -20,6 +20,21 @@ const PRIORITY_LABEL: Record<string, string> = {
   urgente: "Urgente",
 };
 
+/**
+ * Resuelve el correo de un perfil: primero el email de Auth (fuente real,
+ * porque `public.profiles` no tiene columna email) y como respaldo un
+ * `username` que tenga formato de correo.
+ */
+export function resolveProfileEmail(
+  authEmail: string | null | undefined,
+  profileUsername?: string | null,
+): string {
+  const fromAuth = String(authEmail ?? "").trim();
+  if (fromAuth) return fromAuth;
+  const username = String(profileUsername ?? "").trim();
+  return username.includes("@") ? username : "";
+}
+
 export function cleanTicketNumber(value: unknown): string {
   return String(value ?? "")
     .trim()
