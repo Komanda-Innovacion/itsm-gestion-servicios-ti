@@ -54,6 +54,8 @@ export function supportEmail(): string {
 // ---------------------------------------------------------------------------
 
 const FONT = "Arial,Helvetica,sans-serif";
+const MONO_FONT =
+  "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace";
 
 /** Escape de texto para contenido y atributos HTML. */
 export function esc(value: unknown): string {
@@ -250,23 +252,67 @@ export interface InfoRow {
   value: string;
 }
 
-export function infoCard(rows: InfoRow[]): string {
-  const visible = rows.filter((row) => String(row.value ?? "").trim() !== "");
-  if (!visible.length) return "";
-  const body = visible
-    .map((row, index) => {
+function renderInfoRows(rows: InfoRow[]): string {
+  return rows
+    .filter((row) => String(row.value ?? "").trim() !== "")
+    .map((row, index, visible) => {
       const last = index === visible.length - 1;
       return `<tr>
-        <td width="112" valign="top" style="padding:9px 12px 9px 0;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#64748b;${last ? "" : "border-bottom:1px solid #eef2f7;"}">${esc(row.label)}</td>
+        <td width="128" valign="top" style="padding:9px 12px 9px 0;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#64748b;${last ? "" : "border-bottom:1px solid #eef2f7;"}">${esc(row.label)}</td>
         <td valign="top" style="padding:9px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:#1e293b;${last ? "" : "border-bottom:1px solid #eef2f7;"}">${row.value}</td>
       </tr>`;
     })
     .join("");
+}
+
+export function infoCard(rows: InfoRow[]): string {
+  const body = renderInfoRows(rows);
+  if (!body) return "";
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
     <tr>
-      <td style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 20px;">
+      <td style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 20px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${body}</table>
+      </td>
+    </tr>
+  </table>`;
+}
+
+export interface TicketSummaryCardOptions {
+  ticketNumber: string;
+  badge?: string;
+  rows?: InfoRow[];
+}
+
+/**
+ * Tarjeta de resumen común para todos los correos de tickets:
+ * fila superior con #TCK-XXXXXX (monoespaciada) + badge de estado,
+ * y debajo las filas de detalle sin repetir datos.
+ */
+export function ticketSummaryCard(options: TicketSummaryCardOptions): string {
+  const body = renderInfoRows(options.rows ?? []);
+  const hasRows = body !== "";
+  const ticketRow = `<tr>
+    <td colspan="2" style="padding:0 0 12px 0;${hasRows ? "border-bottom:1px solid #E2E8F0;" : ""}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+        <tr>
+          <td class="ticket-col" valign="middle" style="padding:0;">
+            <span style="font-family:${MONO_FONT};font-size:16px;font-weight:600;letter-spacing:0.3px;color:#0F172A;">#${esc(options.ticketNumber)}</span>
+          </td>
+          ${
+            options.badge
+              ? `<td class="ticket-col" align="right" valign="middle" style="padding:0 0 0 12px;white-space:nowrap;">${options.badge}</td>`
+              : ""
+          }
+        </tr>
+      </table>
+    </td>
+  </tr>`;
+  return `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;border-collapse:collapse;">
+    <tr>
+      <td style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:16px 20px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${ticketRow}${body}</table>
       </td>
     </tr>
   </table>`;
@@ -421,6 +467,9 @@ export interface TicketEmailOptions {
 
 export function ticketEmailDocument(options: TicketEmailOptions): string {
   const marca = nombreOrganizacion(options.organizacion);
+  const brandLabel = String(options.organizacion ?? "").trim()
+    ? `${marca} · Soporte`
+    : "KOMANDA · SOPORTE";
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -431,7 +480,7 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
 <style>
 @media only screen and (max-width:480px){
   .ticket-content{padding:24px 18px !important;}
-  .ticket-title{font-size:22px !important;}
+  .ticket-title{font-size:18px !important;}
   .ticket-hero{font-size:24px !important;}
   .ticket-col{display:block !important;width:100% !important;text-align:left !important;padding:10px 0 0 0 !important;}
 }
@@ -445,14 +494,14 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;">
         <tr>
-          <td bgcolor="#ffffff" style="background-color:#ffffff;border-bottom:1px solid #e2e8f0;border-radius:12px 12px 0 0;padding:28px 32px 22px 32px;">
-            <div style="font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#4F46E5;">${esc(marca)} · Soporte</div>
-            <h1 class="ticket-title" style="margin:8px 0 0 0;font-family:${FONT};font-size:22px;line-height:1.3;font-weight:600;color:#0F172A;">${esc(options.title)}</h1>
+          <td bgcolor="#ffffff" style="background-color:#ffffff;border-bottom:1px solid #e2e8f0;border-radius:12px 12px 0 0;padding:24px 32px 22px 32px;">
+            <div style="margin:0 0 16px 0;font-family:${FONT};font-size:11px;line-height:1.4;color:#94A3B8;text-align:center;">-- Por favor responda sobre esta línea --</div>
+            <div style="font-family:${FONT};font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:#4F46E5;">${esc(brandLabel)}</div>
+            <h1 class="ticket-title" style="margin:6px 0 0 0;font-family:${FONT};font-size:20px;line-height:1.3;font-weight:600;color:#0F172A;">${esc(options.title)}</h1>
           </td>
         </tr>
         <tr>
           <td class="ticket-content" style="background-color:#ffffff;padding:32px;font-family:${FONT};font-size:15px;line-height:1.6;color:#334155;">
-            <div style="margin:0 0 18px 0;font-family:${FONT};font-size:11px;line-height:1.4;color:#94a3b8;text-align:center;">-- Por favor responda sobre esta línea --</div>
             ${options.body}
           </td>
         </tr>
@@ -467,8 +516,54 @@ export function ticketEmailDocument(options: TicketEmailOptions): string {
 }
 
 // ---------------------------------------------------------------------------
-// Plantillas completas
+// Layout base unificado y plantillas completas
 // ---------------------------------------------------------------------------
+
+export interface TicketEmailBaseInput {
+  preheader: string;
+  /** Título del encabezado: claro y sin repetir datos de la tarjeta. */
+  title: string;
+  clientName?: string | null;
+  /** Párrafo introductorio con HTML controlado (usar `esc()` si es texto plano). */
+  introHtml?: string;
+  ticketNumber: string;
+  /** Badge de estado que acompaña al número de ticket en la tarjeta. */
+  badge?: string;
+  rows?: InfoRow[];
+  /** Secciones adicionales en orden (pasos, callouts, adjuntos, encuesta…). */
+  blocks?: string[];
+  ctaLabel?: string;
+  ticketId: string;
+  organizacion?: string | null;
+}
+
+/**
+ * Layout base único para todos los correos transaccionales de tickets:
+ * encabezado blanco minimalista, tarjeta de resumen con #ticket + badge,
+ * contenido específico, CTA único en índigo y footer común.
+ */
+export function renderTicketEmailBase(input: TicketEmailBaseInput): string {
+  const body = [
+    greeting(input.clientName),
+    input.introHtml ? paragraph(input.introHtml) : "",
+    ticketSummaryCard({
+      ticketNumber: input.ticketNumber,
+      badge: input.badge,
+      rows: input.rows,
+    }),
+    ...(input.blocks ?? []),
+    portalCtas(input.ticketId, input.ctaLabel ?? "Ver mi ticket en el Portal"),
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return ticketEmailDocument({
+    preheader: input.preheader,
+    title: input.title,
+    body,
+    organizacion: input.organizacion,
+  });
+}
 
 export interface TicketReceivedInput {
   clientName?: string | null;
@@ -486,36 +581,29 @@ export interface TicketReceivedInput {
 export function renderTicketReceivedEmail(input: TicketReceivedInput): string {
   const category = String(input.categoryName ?? "").trim() || "Por clasificar";
   const received = shortDate(input.receivedAt);
-  const priorityText = priorityLabel(input.priority);
   const priorityChipHtml = priorityChip(input.priority);
-  const body = [
-    greeting(input.clientName),
-    paragraph(
-      `Hemos recibido tu solicitud y generamos el ticket <strong style="color:#0f172a;">${esc(input.ticketNumber)}</strong>. Conserva este número para dar seguimiento.`,
-    ),
-    heroTicket(input.ticketNumber, priorityChipHtml),
-    infoCard([
+  return renderTicketEmailBase({
+    preheader: `Recibimos tu solicitud · Ticket ${input.ticketNumber}`,
+    title: "Hemos recibido tu solicitud",
+    clientName: input.clientName,
+    introHtml:
+      "Hemos recibido tu solicitud y generamos un ticket de soporte. Conserva este número para dar seguimiento.",
+    ticketNumber: input.ticketNumber,
+    badge: statusChip("nuevo"),
+    rows: [
       { label: "Asunto", value: esc(input.subject) },
       { label: "Categoría", value: esc(category) },
-      { label: "Prioridad", value: priorityChipHtml || "" },
-      { label: "Estado", value: statusChip("nuevo") },
+      { label: "Prioridad", value: priorityChipHtml },
       { label: "Recibido", value: esc(received) },
-    ]),
-    sectionTitle("¿Qué sigue?"),
-    nextSteps(),
-    paragraph(
-      "Nuestro equipo revisará y clasificará tu solicitud. Luego será asignado a un técnico especialista quien te contactará por este mismo correo con avances o preguntas.",
-    ),
-    portalCtas(input.ticketId),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return ticketEmailDocument({
-    preheader: `Recibimos tu solicitud · Ticket ${input.ticketNumber}`,
-    title: `Ticket ${input.ticketNumber} recibido | ${input.subject}`,
-    body,
-    accent: ACCENT.blue,
+    ],
+    blocks: [
+      sectionTitle("¿Qué sigue?"),
+      nextSteps(),
+      paragraph(
+        "Nuestro equipo revisará y clasificará tu solicitud. Luego será asignado a un técnico especialista quien te contactará por este mismo correo con avances o preguntas.",
+      ),
+    ],
+    ticketId: input.ticketId,
     organizacion: input.organizacion,
   });
 }
@@ -531,28 +619,20 @@ export interface TicketCreatedInput {
 
 /** Confirmación de ticket creado desde el Portal de Sistemas. */
 export function renderTicketCreatedEmail(input: TicketCreatedInput): string {
-  const ticketNumberHtml =
-    `<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:15px;font-weight:600;letter-spacing:0.3px;color:#0F172A;">#${esc(input.ticketNumber)}</span>`;
-  const body = [
-    greeting(input.clientName),
-    paragraph("Tu ticket fue creado exitosamente en el Sistema de Soporte."),
-    infoCard([
-      { label: "Ticket", value: `${ticketNumberHtml} ${statusChip("nuevo")}` },
-      { label: "Asunto", value: esc(input.ticketTitle) },
-    ]),
-    sectionTitle("¿Qué sigue?"),
-    nextSteps(),
-    paragraph("Recibirás notificaciones por correo cuando haya actualizaciones en tu ticket."),
-    portalCtas(input.ticketId),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return ticketEmailDocument({
+  return renderTicketEmailBase({
     preheader: `Tu ticket ${input.ticketNumber} fue creado`,
     title: "Tu solicitud ha sido registrada",
-    body,
-    accent: ACCENT.blue,
+    clientName: input.clientName,
+    introHtml: "Tu ticket fue creado exitosamente en el Sistema de Soporte.",
+    ticketNumber: input.ticketNumber,
+    badge: statusChip("nuevo"),
+    rows: [{ label: "Asunto", value: esc(input.ticketTitle) }],
+    blocks: [
+      sectionTitle("¿Qué sigue?"),
+      nextSteps(),
+      paragraph("Recibirás notificaciones por correo cuando haya actualizaciones en tu ticket."),
+    ],
+    ticketId: input.ticketId,
     organizacion: input.organizacion,
   });
 }
@@ -571,28 +651,20 @@ export interface CommentAddedInput {
 
 export function renderCommentAddedEmail(input: CommentAddedInput): string {
   const commenter = String(input.commenterName ?? "").trim();
-  const body = [
-    greeting(input.clientName),
-    paragraph(
-      `${commenter ? `<strong style="color:#0f172a;">${esc(commenter)}</strong> añadió` : "Se añadió"} un comentario a tu ticket:`,
-    ),
-    infoCard([
-      { label: "Ticket", value: esc(input.ticketNumber) },
-      { label: "Título", value: esc(input.ticketTitle) },
-    ]),
-    calloutBlock(input.message ?? "", {
-      title: commenter ? `Comentario de ${commenter}` : "Comentario",
-    }),
-    attachmentsBlock(input.attachments),
-    portalCtas(input.ticketId, "Ver ticket completo"),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return ticketEmailDocument({
+  return renderTicketEmailBase({
     preheader: `${commenter || "El equipo"} comentó tu ticket ${input.ticketNumber}`,
     title: "Nuevo comentario",
-    body,
+    clientName: input.clientName,
+    introHtml: `${commenter ? `<strong style="color:#0f172a;">${esc(commenter)}</strong> añadió` : "Se añadió"} un comentario a tu ticket:`,
+    ticketNumber: input.ticketNumber,
+    badge: chip("Comentario", TONES.blue),
+    rows: [{ label: "Título", value: esc(input.ticketTitle) }],
+    blocks: [
+      calloutBlock(input.message ?? "", { title: "Comentario" }),
+      attachmentsBlock(input.attachments),
+    ],
+    ctaLabel: "Ver ticket completo",
+    ticketId: input.ticketId,
     organizacion: input.organizacion,
   });
 }
@@ -608,31 +680,31 @@ export interface StatusChangedInput {
 }
 
 export function renderStatusChangedEmail(input: StatusChangedInput): string {
-  const newStatus = String(input.newStatus ?? "").trim();
-  const isClosed = newStatus.toLowerCase() === "cerrado";
+  const newStatus = String(input.newStatus ?? "").trim().toLowerCase();
+  const isClosed = newStatus === "cerrado";
+  const isResolved = newStatus === "resuelto";
   const statusLabelText = statusLabel(input.newStatus);
-  const statusChipHtml = statusChip(input.newStatus);
-
-  const body = [
-    greeting(input.clientName),
-    paragraph("El estado de tu ticket fue actualizado:"),
-    heroTicket(input.ticketNumber, statusChipHtml),
-    infoCard([{ label: "Título", value: esc(input.ticketTitle) }]),
-    paragraph(
-      isClosed
-        ? "Tu ticket fue cerrado. Si necesitas más ayuda, puedes crear una nueva solicitud desde el Portal o responder a este correo para solicitar seguimiento."
-        : `El estado actual es: ${statusLabelText}. Puedes consultar el detalle y las actualizaciones en el Portal de Sistemas.`,
-    ),
-    portalCtas(input.ticketId, "Ver ticket"),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return ticketEmailDocument({
+  return renderTicketEmailBase({
     preheader: `Tu ticket ${input.ticketNumber} está ${statusLabelText.toLowerCase()}`,
-    title: isClosed ? "Ticket cerrado" : "Actualización de estado",
-    body,
-    accent: isClosed ? ACCENT.emerald : ACCENT.blue,
+    title: isClosed
+      ? "Tu ticket fue cerrado"
+      : isResolved
+        ? "Tu solicitud fue resuelta"
+        : "Actualización de estado",
+    clientName: input.clientName,
+    introHtml: "El estado de tu ticket fue actualizado.",
+    ticketNumber: input.ticketNumber,
+    badge: statusChip(input.newStatus),
+    rows: [{ label: "Título", value: esc(input.ticketTitle) }],
+    blocks: [
+      paragraph(
+        isClosed
+          ? "Si necesitas más ayuda, puedes crear una nueva solicitud desde el Portal o responder a este correo para solicitar seguimiento."
+          : "Puedes consultar el detalle y las actualizaciones en el Portal de Sistemas.",
+      ),
+    ],
+    ctaLabel: "Ver ticket",
+    ticketId: input.ticketId,
     organizacion: input.organizacion,
   });
 }
@@ -649,27 +721,29 @@ export interface TicketAssignedInput {
 
 export function renderTicketAssignedEmail(input: TicketAssignedInput): string {
   const assignedName = String(input.assignedTo ?? "").trim();
-  const body = [
-    greeting(input.clientName),
-    paragraph("Tu ticket fue asignado a un técnico de soporte."),
-    heroTicket(input.ticketNumber, chip("Asignado", TONES.emerald)),
-    infoCard([
-      { label: "Título", value: esc(input.ticketTitle) },
-      { label: "Asignado a", value: esc(assignedName || "Un técnico especialista") },
-    ]),
-    paragraph(
-      "El técnico revisará tu solicitud y te contactará por este correo con avances o preguntas.",
-    ),
-    portalCtas(input.ticketId, "Ver ticket en el Portal"),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return ticketEmailDocument({
+  const assignedTone: ChipTone = {
+    bg: "#ECFDF5",
+    color: "#059669",
+    border: "#A7F3D0",
+  };
+  return renderTicketEmailBase({
     preheader: `Tu ticket ${input.ticketNumber} fue asignado`,
-    accent: ACCENT.emerald,
-    title: `Ticket ${input.ticketNumber} asignado | ${assignedName || "Soporte técnico"}`,
-    body,
+    title: "Tu ticket fue asignado",
+    clientName: input.clientName,
+    introHtml: "Tu ticket fue asignado a un técnico de soporte.",
+    ticketNumber: input.ticketNumber,
+    badge: chip("Asignado", assignedTone),
+    rows: [
+      { label: "Título", value: esc(input.ticketTitle) },
+      { label: "Especialista asignado", value: esc(assignedName || "Un técnico especialista") },
+    ],
+    blocks: [
+      paragraph(
+        "El técnico revisará tu solicitud y te contactará por este correo con avances o preguntas.",
+      ),
+    ],
+    ctaLabel: "Ver ticket en el Portal",
+    ticketId: input.ticketId,
     organizacion: input.organizacion,
   });
 }
@@ -690,37 +764,32 @@ export interface TicketClosedInput {
 export function renderTicketClosedEmail(input: TicketClosedInput): string {
   // Usar la zona horaria centralizada definida en src/config/timezone.ts
   const closed = shortDate(input.closedAt);
-  const body = [
-    greeting(input.clientName),
-    paragraph("Tu ticket fue cerrado."),
-    heroTicket(input.ticketNumber, statusChip("cerrado")),
-    infoCard([
+  return renderTicketEmailBase({
+    preheader: `Tu ticket ${input.ticketNumber} fue cerrado`,
+    title: "Tu ticket fue cerrado",
+    clientName: input.clientName,
+    ticketNumber: input.ticketNumber,
+    badge: statusChip("cerrado"),
+    rows: [
       { label: "Título", value: esc(input.ticketTitle) },
       { label: "Cerrado", value: esc(closed) },
-    ]),
-    // Mostrar el comentario de cierre como resumen de la solución aplicada
-    calloutBlock(input.closingComment ?? "", {
-      title: "Solución aplicada",
-      tone: "emerald",
-    }),
-    attachmentsBlock(input.attachments),
-    // Encuesta solo como acción secundaria respecto a la información principal del cierre
-    surveyBlock(input.surveyUrl),
-    portalLink("Ir al Portal de Sistemas"),
-    // Instrucción visible para informar si el problema persiste
-    paragraph(
-      "Si el problema continúa, puedes responder a este correo para agregar información al ticket o crear una nueva solicitud desde el Portal.",
-      true,
-    ),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  return ticketEmailDocument({
-    preheader: `Tu ticket ${input.ticketNumber} fue cerrado`,
-    title: `Ticket ${input.ticketNumber} cerrado | ${esc(input.ticketTitle)}`,
-    body,
-    accent: ACCENT.emerald,
+    ],
+    blocks: [
+      // Mostrar el comentario de cierre como resumen de la solución aplicada
+      calloutBlock(input.closingComment ?? "", {
+        title: "Solución aplicada",
+        tone: "emerald",
+      }),
+      attachmentsBlock(input.attachments),
+      // Instrucción visible para informar si el problema persiste
+      paragraph(
+        "Si el problema continúa, puedes responder a este correo para agregar información al ticket o crear una nueva solicitud desde el Portal.",
+        true,
+      ),
+      // Encuesta de satisfacción del cierre
+      surveyBlock(input.surveyUrl),
+    ],
+    ticketId: input.ticketId,
     organizacion: input.organizacion,
   });
 }

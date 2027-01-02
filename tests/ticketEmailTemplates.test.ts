@@ -144,9 +144,11 @@ describe("plantillas de correo de tickets", () => {
     expect(html).toContain("Tu solicitud ha sido registrada");
     expect(html).toContain('color:#4F46E5;">');
     expect(html).toContain("background-color:#ffffff");
-    expect(html).toContain("font-size:22px");
+    expect(html).toContain("font-size:20px");
     expect(html).toContain("font-weight:600");
     expect(html).toContain("color:#0F172A");
+    expect(html).toContain("letter-spacing:0.05em");
+    expect(html).toContain("KOMANDA · SOPORTE");
 
     // Número de ticket y badge Nuevo una sola vez, en la tarjeta.
     expect(html).toContain(`#${base.ticketNumber}`);
@@ -157,6 +159,11 @@ describe("plantillas de correo de tickets", () => {
     // El asunto/título solo aparece en la fila de la tarjeta.
     expect(html.split(esc(base.ticketTitle)).length - 1).toBe(1);
 
+    // Tarjeta unificada con borde y radio 12px.
+    expect(html).toContain("background-color:#F8FAFC");
+    expect(html).toContain("border:1px solid #E2E8F0");
+    expect(html).toContain("border-radius:12px");
+
     // Un único CTA al Portal, sin enlace redundante.
     expect(html.match(/Ver mi ticket en el Portal/g)).toHaveLength(1);
     expect(html).not.toContain("Ir al Portal de Sistemas");
@@ -164,6 +171,40 @@ describe("plantillas de correo de tickets", () => {
     // Separador de respuesta y pie con indicación de adjuntos.
     expect(html).toContain("-- Por favor responda sobre esta línea --");
     expect(html).toContain("adjuntos a tu ticket");
+  });
+
+  it("aplica el layout base y evita repeticiones en Ticket Asignado", () => {
+    const html = renderTicketAssignedEmail({ ...base, assignedTo: "Edgar Avalos" });
+
+    // Encabezado claro sin repetir número ni agente.
+    expect(html).toContain("Tu ticket fue asignado");
+    expect(html).not.toContain(`Ticket ${base.ticketNumber} asignado`);
+    expect(html.split("Edgar Avalos").length - 1).toBe(1);
+    // Número de ticket visible una sola vez, con prefijo # y badge Asignado.
+    expect(html.match(new RegExp(`#${base.ticketNumber}`, "g"))).toHaveLength(1);
+    expect(html).toContain(`#${base.ticketNumber}`);
+    expect(html).toContain(">Asignado<");
+    expect(html).toContain("background-color:#ECFDF5");
+    expect(html).toContain("color:#059669");
+    expect(html).toContain("border:1px solid #A7F3D0");
+    expect(html).toContain("Especialista asignado");
+    expect(html).toContain("El técnico revisará tu solicitud y te contactará por este correo con avances o preguntas.");
+    expect(html).toContain("soporte@komanda.mx");
+    expect(html).not.toContain("Ir al Portal de Sistemas");
+    expect(html.match(/Ver ticket en el Portal/g)).toHaveLength(1);
+  });
+
+  it("comparte el layout base y el CTA único en todas las variantes", () => {
+    for (const html of Object.values(documents())) {
+      expect(html).toContain("-- Por favor responda sobre esta línea --");
+      expect(html).toContain("letter-spacing:0.05em");
+      expect(html).toContain("font-size:20px");
+      expect(html).toContain("background-color:#F8FAFC");
+      expect(html).not.toContain("Ir al Portal de Sistemas");
+      expect(html.match(/bgcolor="#4F46E5"/g)?.length).toBeGreaterThanOrEqual(1);
+      // Un solo bloque de CTA hacia el detalle del ticket.
+      expect(html.match(new RegExp(`/portal/solicitud/${base.ticketId}`, "g"))).toHaveLength(1);
+    }
   });
 
   it("incluye la encuesta de satisfacción solo en el cierre", () => {
@@ -226,7 +267,7 @@ describe("identidad organizacional en las plantillas de tickets", () => {
       renderTicketAssignedEmail({ ...base, assignedTo: "Luis Pérez" }),
       renderTicketClosedEmail({ ...base, surveyUrl }),
     ]) {
-      expect(html).toContain(`${esc(NOMBRE_ORGANIZACION_POR_DEFECTO)} · Soporte`);
+      expect(html).toContain("KOMANDA · SOPORTE");
       expect(html).toContain(`<strong style="color:#475569;">${esc(NOMBRE_ORGANIZACION_POR_DEFECTO)}</strong>`);
     }
   });
