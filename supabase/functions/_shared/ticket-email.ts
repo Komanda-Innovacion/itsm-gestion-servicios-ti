@@ -45,6 +45,12 @@ export function portalTicketUrl(ticketId: string): string {
   return `${portalUrl()}/solicitud/${encodeURIComponent(ticketId)}`;
 }
 
+/** URL de la app interna de Komanda para abrir el detalle de un ticket. */
+export function agentTicketUrl(ticketId: string, appUrl?: string | null): string {
+  const base = (appUrl ?? readEnv("APP_URL") ?? "https://komanda.mx").trim().replace(/\/+$/, "");
+  return `${base || "https://komanda.mx"}/helpdesk/tickets/${encodeURIComponent(ticketId)}`;
+}
+
 export function supportEmail(): string {
   return readEnv("FROM_EMAIL")?.trim() || "soporte@komanda.mx";
 }
@@ -571,6 +577,8 @@ export interface TicketEmailBaseInput {
   /** Secciones adicionales en orden (pasos, callouts, adjuntos, encuesta…). */
   blocks?: string[];
   ctaLabel?: string;
+  /** Destino alternativo del CTA (por defecto, el detalle en el Portal). */
+  ctaHref?: string;
   ticketId: string;
   organizacion?: string | null;
 }
@@ -590,7 +598,12 @@ export function renderTicketEmailBase(input: TicketEmailBaseInput): string {
       rows: input.rows,
     }),
     ...(input.blocks ?? []),
-    portalCtas(input.ticketId, input.ctaLabel ?? "Ver mi ticket en el Portal"),
+    input.ctaHref
+      ? `<div style="margin:24px 0 6px 0;">${ctaButton(
+          input.ctaHref,
+          input.ctaLabel ?? "Abrir ticket en Komanda",
+        )}</div>`
+      : portalCtas(input.ticketId, input.ctaLabel ?? "Ver mi ticket en el Portal"),
   ]
     .filter(Boolean)
     .join("\n");
@@ -778,6 +791,62 @@ export function renderTicketAssignedEmail(input: TicketAssignedInput): string {
       ),
     ],
     ctaLabel: "Ver ticket en el Portal",
+    ticketId: input.ticketId,
+    organizacion: input.organizacion,
+  });
+}
+
+export interface AgentTicketAssignedInput {
+  agentName?: string | null;
+  ticketNumber: string;
+  ticketId: string;
+  ticketTitle: string;
+  clientName?: string | null;
+  branchName?: string | null;
+  priority?: string | null;
+  slaDueAt?: string | null;
+  assignedBy?: string | null;
+  /** URL opcional; por defecto apunta a la app interna de Komanda. */
+  ticketUrl?: string;
+  organizacion?: string | null;
+}
+
+/**
+ * Aviso interno al Agente Y cuando un ticket se le asigna o reasigna.
+ * Reutiliza el layout base unificado (encabezado blanco, tarjeta #F8FAFC,
+ * botón primario #4F46E5) y apunta al detalle interno del ticket.
+ */
+export function renderAgentTicketAssignedEmail(input: AgentTicketAssignedInput): string {
+  const folio = String(input.ticketNumber ?? "")
+    .trim()
+    .replace(/^#/, "");
+  const title = normalizeTicketTitle(input.ticketTitle);
+  const clientName = String(input.clientName ?? "").trim() || "Sin cliente";
+  const branchName = String(input.branchName ?? "").trim() || "Sin sucursal";
+  const assignedBy = String(input.assignedBy ?? "").trim() || "Sistema";
+  const priorityRaw = priorityLabel(input.priority) || "Sin prioridad";
+  const priority = priorityRaw.charAt(0).toUpperCase() + priorityRaw.slice(1);
+  const sla = shortDate(input.slaDueAt);
+  const prioritySla = sla
+    ? `<span style="font-family:${FONT};font-size:14px;color:#1e293b;">${esc(priority)}</span> <span style="color:#94a3b8;">·</span> <span style="font-family:${FONT};font-size:14px;color:#1e293b;">SLA ${esc(sla)}</span>`
+    : `<span style="font-family:${FONT};font-size:14px;color:#1e293b;">${esc(priority)}</span>`;
+
+  return renderTicketEmailBase({
+    preheader: `Se te ha asignado el ticket #${folio}`,
+    title: "Se te ha asignado un ticket",
+    clientName: input.agentName,
+    introHtml: `Se te asignó el ticket <strong>#${esc(folio)}</strong>. Revisa el detalle y da seguimiento desde Komanda.`,
+    ticketNumber: folio,
+    badge: chip("Asignado", TONES.blue),
+    rows: [
+      { label: "Título", value: esc(title) },
+      { label: "Cliente", value: esc(clientName) },
+      { label: "Sucursal", value: esc(branchName) },
+      { label: "Prioridad / SLA", value: prioritySla },
+      { label: "Asignado por", value: esc(assignedBy) },
+    ],
+    ctaLabel: "Abrir ticket en Komanda",
+    ctaHref: input.ticketUrl || agentTicketUrl(input.ticketId),
     ticketId: input.ticketId,
     organizacion: input.organizacion,
   });

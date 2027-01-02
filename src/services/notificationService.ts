@@ -246,13 +246,11 @@ export const notificationService = {
     ticketTitle?: string,
     assignedToName?: string,
   ) {
-    await this.createNotification(
-      ticketId,
-      assignedTo,
-      "assigned",
-      "Se te ha asignado un nuevo ticket",
-      { ticket_number: ticketNumber },
-    );
+    // La notificación in-app de asignación la crea el flujo automático
+    // (triggers `trg_ticket_assignment_notify_*` + Edge Function
+    // `notify-ticket-assignment`) con título, mensaje y enlace directo.
+    // Aquí solo se conservan push y correo al cliente para no duplicar la
+    // campana de la Topbar.
 
     // Send push notification to assigned user and email to client in parallel
     const pushPromise = sendPushNotification({
